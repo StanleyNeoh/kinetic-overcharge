@@ -17,11 +17,15 @@ B switches blast direction. A rear blast pushes you towards the crosshair. A for
 | Hold Ctrl | Slide on the ground or brake while gliding |
 | V or Mouse 4 | Boost |
 | B or Mouse 5 | Reverse blast direction |
+| Hold C | Temporarily invert the selected direction for a boost |
+| Q / E | Rear / forward blast without changing the selection |
 | Caps Lock (hold) | Walk |
 | R / T | Restart course / toggle damage-free solo practice |
 | F / H | Switch field of view / hide or show controls |
 | Esc | Session menu and quit |
 | G / X | Host toggles tag / swaps pursuit roles |
+
+Choose Controls in the session menu to change a key or mouse button. Select an action, then press the new input. Esc cancels capture and always opens the session menu in flight. Slide and air brake can share a button or use separate ones. Invert wing lock to steer by default and hold to release. Save applies the layout across launches. Defaults restores the original layout when saved.
 
 A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. The three-second boundary timer still resets you.
 
@@ -37,7 +41,7 @@ Both players use Join room with the server address and matching code. The first 
 
 ## Scope
 
-This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The controls are fixed in this build. The room code is a session check and does not provide encrypted authentication.
+This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The room code is a session check and does not provide encrypted authentication.
 
 Built with Godot 4.8. See Godot-Licenses.txt in the release archive.
 
