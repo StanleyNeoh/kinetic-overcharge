@@ -25,6 +25,8 @@ var dedicated := false
 var connected := false
 var room := ""
 var roster := {}
+var pending := {}
+const JOIN_MS := 3000
 var inbox := {}
 const Stream = preload("res://movement_stream.gd")
 var prediction := Stream.new()
@@ -77,9 +79,12 @@ func _ready():
 	hud.game = self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
-	multiplayer.connected_to_server.connect(func(): register.rpc_id(1,VERSION,room))
-	multiplayer.connection_failed.connect(func(): offline("Connection failed"))
-	multiplayer.server_disconnected.connect(func(): offline("Session ended or code rejected"))
+	multiplayer.connected_to_server.connect(func():
+		if not solo: register.rpc_id(1,VERSION,room))
+	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
+	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
+	multiplayer.peer_connected.connect(func(id):
+		if multiplayer.is_server(): pending[id] = Time.get_ticks_msec()+JOIN_MS)
 	multiplayer.peer_disconnected.connect(depart)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--tuning="):
@@ -254,6 +259,7 @@ func _physics_process(_dt):
 		chase_ticks += 1
 		var starts := {}
 		for id in roster: starts[id] = roster[id].position
+		expire_joins()
 		if not dedicated: pilot.step(cmd)
 		headings[1] = yaw
 		for id in roster:
@@ -299,6 +305,11 @@ func _physics_process(_dt):
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
+func return_to_menu(reason: String):
+	offline(reason)
+	bindings.hide()
+	show_menu(true)
+
 func offline(reason: String):
 	var old := multiplayer.multiplayer_peer
 	if old: old.close()
@@ -306,6 +317,7 @@ func offline(reason: String):
 	for body in roster.values():
 		if body!=pilot: body.queue_free()
 	roster.clear()
+	pending.clear()
 	headings.clear()
 	inbox.clear()
 	prediction = Stream.new()
@@ -321,6 +333,8 @@ func offline(reason: String):
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = false
+	pilot.forward_blast = false
+	pilot.blast_override = 0
 	pilot.reset()
 	reset_course()
 	if reason: tell(reason)
@@ -329,7 +343,7 @@ func host():
 	offline("")
 	room = code.text
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(PORT,2 if dedicated else 1)!=OK:
+	if peer.create_server(PORT,8)!=OK:
 		tell("Port unavailable")
 		return
 	multiplayer.multiplayer_peer = peer
@@ -343,6 +357,22 @@ func host():
 	tag = dedicated
 	show_menu(false)
 	tell("Hosting on UDP 39125")
+
+func expire_joins():
+	var now := Time.get_ticks_msec()
+	for id in pending.keys():
+		var deadline: int = pending[id]
+		if now < absi(deadline): continue
+		if deadline > 0:
+			reject_join(id,"Join timed out")
+		else:
+			pending.erase(id)
+			multiplayer.multiplayer_peer.disconnect_peer(id,true)
+
+func reject_join(id: int, reason: String):
+	# Give reliable delivery time before dropping an unresponsive peer.
+	pending[id] = -(Time.get_ticks_msec()+1000)
+	rejected.rpc_id(id,reason)
 
 func join_room():
 	offline("")
@@ -360,10 +390,17 @@ func join_room():
 func register(version: String, supplied: String):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if id in roster: return
-	if supplied!=room or version!=VERSION or roster.size()>=2:
-		multiplayer.multiplayer_peer.disconnect_peer(id)
+	if pending.get(id,0)<=0: return
+	if supplied!=room:
+		reject_join(id,"Incorrect room code")
 		return
+	if version!=VERSION:
+		reject_join(id,"Incompatible game version")
+		return
+	if roster.size()>=2:
+		reject_join(id,"Room full")
+		return
+	pending.erase(id)
 	var body := Pilot.new()
 	body.online = true
 	body.safe = pilot.safe
@@ -376,6 +413,10 @@ func register(version: String, supplied: String):
 	if not hunter in roster: hunter = id
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe)
 	tell("Pilot joined")
+
+@rpc("authority","call_remote","reliable")
+func rejected(reason: String):
+	return_to_menu(reason)
 
 @rpc("authority","call_remote","reliable")
 func welcome(at: Vector3, tuning: String, safe: bool):
@@ -391,6 +432,7 @@ func welcome(at: Vector3, tuning: String, safe: bool):
 	tell("Connected")
 
 func depart(id: int):
+	pending.erase(id)
 	if id in roster:
 		roster[id].queue_free()
 		roster.erase(id)
