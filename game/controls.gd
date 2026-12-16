@@ -7,11 +7,25 @@ const FILE := "user://controls.cfg"
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
 	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK, "slide": KEY_CTRL, "air_brake": KEY_CTRL,
-	"wings": KEY_SHIFT, "wing_lock": KEY_ALT, "boost": KEY_V, "invert": KEY_B,
-	"boost_alt": -MOUSE_BUTTON_XBUTTON1, "invert_alt": -MOUSE_BUTTON_XBUTTON2,
-	"hold_invert": KEY_C, "rear_blast": KEY_Q, "forward_blast": KEY_E,
-	"reset": KEY_R, "training": KEY_T, "field_of_view": KEY_F,
+	"wings": KEY_V, "wing_lock": KEY_C, "boost": KEY_SHIFT, "invert": KEY_B,
+	"boost_alt": -MOUSE_BUTTON_XBUTTON1, "invert_alt": KEY_N,
+	"hold_invert": KEY_ALT, "rear_blast": KEY_Q, "forward_blast": KEY_E,
+	"reset": KEY_R, "training": KEY_T, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
+}
+const EXTRA := {
+	"wings_alt": -MOUSE_BUTTON_XBUTTON2,
+	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
+	"slot_1": KEY_1, "slot_2": KEY_2, "ability_1": KEY_3, "ability_2": KEY_4,
+	"lightning": -MOUSE_BUTTON_MIDDLE, "lightning_alt": KEY_L, "practice": KEY_P,
+}
+const TITLES := {
+	"wings":"Tap wings", "wings_alt":"Tap wings (alt)", "wing_lock":"Steer / free look",
+	"boost_alt":"Boost (alt)", "invert":"Flip blast", "invert_alt":"Flip blast (alt)",
+	"hold_invert":"Hold reverse blast", "rear_blast":"Rear blast / ability 1",
+	"forward_blast":"Front blast / ability 2", "reset":"Reset / reload",
+	"field_of_view":"Toggle FOV", "ability_1":"Ability 1 (alt)", "ability_2":"Ability 2 (alt)",
+	"lightning_alt":"Lightning (alt)", "practice":"Practice hit",
 }
 # Axis bindings use signed (axis + 1), buttons start at 100.
 const PAD := {
@@ -30,7 +44,19 @@ const PAD := {
 var pad := PAD.duplicate()
 var sensitivity := 360.0
 var dead_zone := 0.2
-var layout := DEFAULTS.duplicate()
+var layout := keyboard_defaults()
+var toggle_steering := true
+var steering := true
+var using_pad := false
+var steer_option := CheckBox.new()
+
+func keyboard_defaults() -> Dictionary:
+	return DEFAULTS.merged(EXTRA)
+
+var wheel_abilities := false
+var toggle_aim := false
+var wheel_option := CheckBox.new()
+var aim_option := CheckBox.new()
 var inverted := false
 var draft: Dictionary
 var listening := ""
@@ -55,6 +81,10 @@ func conflict(bindings: Dictionary, action: String, code: int) -> String:
 		return other
 	return ""
 
+func valid_binding(code: int) -> bool:
+	if code <= 0: return code in [-1,-2,-3,-8,-9]
+	return code < KEY_UNKNOWN and not OS.get_keycode_string(code).is_empty()
+
 func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> Dictionary:
 	var loaded := {}
 	for action in standard:
@@ -63,9 +93,7 @@ func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> 
 		if device == "pad":
 			if not ((-6 <= code and code <= 6 and code != 0) or (100 <= code and code < 100 + JOY_BUTTON_MAX)):
 				return standard.duplicate()
-		elif code <= 0:
-			if code not in [-1,-2,-3,-8,-9]: return standard.duplicate()
-		elif code >= KEY_UNKNOWN or OS.get_keycode_string(code).is_empty():
+		elif not valid_binding(code):
 			return standard.duplicate()
 		if not conflict(loaded, action, code).is_empty(): return standard.duplicate()
 		loaded[action] = code
@@ -77,6 +105,17 @@ func _ready():
 	if config.load(FILE) == OK:
 		pad = load_bindings(config, "pad", PAD)
 		layout = load_bindings(config, "keys", DEFAULTS)
+		for action in EXTRA:
+			var code = config.get_value("keys", action, EXTRA[action])
+			if not code is int or not valid_binding(code) or layout.values().has(code):
+				code = EXTRA[action]
+				for fallback in range(KEY_F1, KEY_F35 + 1):
+					if not layout.values().has(code): break
+					code = fallback
+			layout[action] = code
+		toggle_steering = config.get_value("options", "toggle_steering", not config.has_section("keys")) == true
+		wheel_abilities = config.get_value("options", "wheel_abilities", false) == true
+		toggle_aim = config.get_value("options", "toggle_aim", false) == true
 		var rate = config.get_value("options","turn",360)
 		var percent = config.get_value("options","zone",20)
 		var invert = config.get_value("options","inverted",false)
@@ -103,16 +142,25 @@ func _ready():
 	pad_grid.add_child(zone_button)
 	turn.pressed.connect(cycle_turn)
 	zone_button.pressed.connect(cycle_zone)
-	grid.columns = 4
+	grid.columns = 6
 	box.add_child(grid)
-	for action in DEFAULTS:
-		add_button(grid, action.capitalize(), listen.bind(action))
+	for action in layout:
+		add_button(grid, TITLES.get(action, action.capitalize()), listen.bind(action))
 		var value := Label.new()
-		value.custom_minimum_size.x = 160
+		value.custom_minimum_size.x = 117
 		value.clip_text = true
 		grid.add_child(value)
 		labels[action] = value
-	lock_option.text = "Invert wing lock (hold to release)"
+	steer_option.text = "Tap to switch steering / free look"
+	var choices := HBoxContainer.new()
+	box.add_child(choices)
+	choices.add_child(steer_option)
+	wheel_option.text = "Wheel up/down uses abilities"
+	choices.add_child(wheel_option)
+	aim_option.text = "Tap to aim"
+	choices.add_child(aim_option)
+	grid.visibility_changed.connect(func(): choices.visible = grid.visible)
+	lock_option.text = "Hold for free look instead of steering (hold mode / gamepad)"
 	box.add_child(lock_option)
 	box.add_child(hint)
 	var row := HBoxContainer.new()
@@ -167,6 +215,9 @@ func apply_layout():
 
 func describe(code: int) -> String:
 	if code > 0: return OS.get_keycode_string(code)
+	if code == -MOUSE_BUTTON_LEFT: return "LMB"
+	if code == -MOUSE_BUTTON_RIGHT: return "RMB"
+	if code == -MOUSE_BUTTON_MIDDLE: return "MMB"
 	if code == -MOUSE_BUTTON_XBUTTON1: return "Mouse 4"
 	if code == -MOUSE_BUTTON_XBUTTON2: return "Mouse 5"
 	return "Mouse %d" % -code
@@ -179,6 +230,9 @@ func open():
 	pad_grid.hide()
 	switcher.text = "Gamepad"
 	draft = layout.duplicate()
+	aim_option.button_pressed = toggle_aim
+	wheel_option.button_pressed = wheel_abilities
+	steer_option.button_pressed = toggle_steering
 	lock_option.button_pressed = inverted
 	refresh()
 	show()
@@ -203,7 +257,16 @@ func listen(action: String):
 		return
 	hint.text = "Press a key or mouse button for " + action.capitalize() + " (Esc cancels)"
 
+func steering_active() -> bool:
+	if using_pad or not toggle_steering:
+		return Input.is_action_pressed("wing_lock") != inverted
+	return steering
+
 func _input(event: InputEvent):
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > dead_zone):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
 	if not visible or listening.is_empty(): return
 	get_viewport().set_input_as_handled()
 	if pad_grid.visible:
@@ -225,6 +288,9 @@ func _input(event: InputEvent):
 	listening = ""
 	refresh()
 	if code == KEY_ESCAPE or code == 0: return
+	if code == KEY_TAB:
+		hint.text = "Tab opens teams and settings."
+		return
 	var other := conflict(draft, action, code)
 	if not other.is_empty():
 		hint.text = describe(code) + " already controls " + other.capitalize()
@@ -236,7 +302,10 @@ func defaults():
 	pad_draft = PAD.duplicate()
 	turn_rate = 360
 	zone = 20
-	draft = DEFAULTS.duplicate()
+	draft = keyboard_defaults()
+	aim_option.button_pressed = false
+	wheel_option.button_pressed = false
+	steer_option.button_pressed = true
 	lock_option.button_pressed = false
 	refresh()
 
@@ -244,6 +313,9 @@ func save():
 	var config := ConfigFile.new()
 	for action in draft:
 		config.set_value("keys", action, draft[action])
+	config.set_value("options", "toggle_aim", aim_option.button_pressed)
+	config.set_value("options", "wheel_abilities", wheel_option.button_pressed)
+	config.set_value("options", "toggle_steering", steer_option.button_pressed)
 	config.set_value("options", "inverted", lock_option.button_pressed)
 	for action in pad_draft:
 		config.set_value("pad", action, pad_draft[action])
@@ -252,6 +324,10 @@ func save():
 	if config.save(FILE) != OK:
 		hint.text = "Could not save controls"
 		return
+	toggle_aim = aim_option.button_pressed
+	wheel_abilities = wheel_option.button_pressed
+	toggle_steering = steer_option.button_pressed
+	steering = true
 	layout = draft
 	pad = pad_draft
 	sensitivity = turn_rate
@@ -267,7 +343,7 @@ func close():
 
 func help_keys() -> Array:
 	var rows := []
-	for group in ["forward left back right", "jump walk", "wings wing_lock", "slide air_brake",
+	for group in ["forward left back right", "jump walk", "wings wings_alt wing_lock", "slide air_brake",
 			"boost boost_alt", "invert invert_alt", "hold_invert", "rear_blast forward_blast",
 			"reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()

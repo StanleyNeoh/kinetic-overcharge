@@ -223,6 +223,8 @@ func _unhandled_input(event: InputEvent):
 		return
 	if menu:
 		return
+	if bindings.toggle_steering and not bindings.using_pad and event.is_action_pressed("wing_lock"):
+		bindings.steering = not bindings.steering
 	if event is InputEventMouseMotion:
 		yaw = wrapf(yaw-event.relative.x*0.002*(0.7 if pilot.frozen else 1.0),-PI,PI)
 		pitch = clampf(pitch-event.relative.y*0.002*(0.7 if pilot.frozen else 1.0),-1.56,1.56)
@@ -239,7 +241,7 @@ func _unhandled_input(event: InputEvent):
 	if event.is_action_pressed("help"):
 		hud.help = not hud.help
 
-const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST,
+const controls = {"wings":Pilot.WING,"wings_alt":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST,
 	"invert":Pilot.INVERT,"invert_alt":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
@@ -253,7 +255,7 @@ func input_frame() -> Array:
 	var move := Input.get_vector("left","right","forward","back")
 	var flags := 0
 	if Input.is_action_pressed("jump"): flags |= Pilot.JUMP
-	if Input.is_action_pressed("wing_lock") != bindings.inverted: flags |= Pilot.LOCK
+	if bindings.steering_active(): flags |= Pilot.LOCK
 	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK

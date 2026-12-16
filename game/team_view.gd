@@ -20,6 +20,7 @@ var last_ground := false
 var drop := 0.0
 var shot_delay := 0.0
 var active := false
+var aim_latched := false
 var timed := Node3D.new()
 
 func setup(main):
@@ -97,19 +98,19 @@ func _input(event: InputEvent):
 	if event.is_action_pressed("rear_blast"): action = "ability1"
 	elif event.is_action_pressed("forward_blast"): action = "ability2"
 	elif event.is_action_pressed("reset"): action = "reload"
-	elif event is InputEventMouseButton:
-		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN: action = "swap"
-			MOUSE_BUTTON_LEFT: action = "fire"
-	elif event is InputEventKey:
-		match event.physical_keycode:
-			KEY_1,KEY_2:
-				if game.team_state.me.get("slot",0) != event.physical_keycode-KEY_1:
-					action = "swap"
-			KEY_3: action = "ability1"
-			KEY_4: action = "ability2"
-			KEY_L: action = "lightning"
-			KEY_P: action = "practice"
+	elif event.is_action_pressed("fire"): action = "fire"
+	elif event.is_action_pressed("aim") and game.bindings.toggle_aim:
+		aim_latched = not aim_latched
+	elif event.is_action_pressed("slot_1") and game.team_state.me.get("slot",0) != 0: action = "swap"
+	elif event.is_action_pressed("slot_2") and game.team_state.me.get("slot",0) != 1: action = "swap"
+	elif event.is_action_pressed("ability_1"): action = "ability1"
+	elif event.is_action_pressed("ability_2"): action = "ability2"
+	elif event.is_action_pressed("lightning") or event.is_action_pressed("lightning_alt"): action = "lightning"
+	elif event.is_action_pressed("practice"): action = "practice"
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		action = "swap"
+		if game.bindings.wheel_abilities:
+			action = "ability1" if event.button_index == MOUSE_BUTTON_WHEEL_UP else "ability2"
 	if action != "":
 		get_viewport().set_input_as_handled()
 		game.team_action(action)
@@ -136,7 +137,8 @@ func _process(dt: float):
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
-	var aiming: bool = active and not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if paused or not active: aim_latched = false
+	var aiming: bool = active and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
 	if not active: return
 	var id := multiplayer.get_unique_id()
@@ -145,7 +147,7 @@ func _process(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	shot_delay -= dt
-	if not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
+	if not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.1
 	marker = maxf(0,marker-dt)
