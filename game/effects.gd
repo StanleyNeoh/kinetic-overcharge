@@ -23,6 +23,18 @@ func play(key: String):
 	clips[key].volume_linear = cue_gain
 	clips[key].play()
 
+func remote_pulse(at: Vector3):
+	if not clips.has("pulse") or cue_gain <= 0: return
+	var player := AudioStreamPlayer3D.new()
+	player.stream = clips.pulse.stream
+	player.max_distance = 55
+	player.unit_size = 5
+	player.volume_linear = cue_gain*0.6
+	add_child(player)
+	player.global_position = at
+	player.finished.connect(player.queue_free)
+	player.play()
+
 func flight(speed: float, deployed: bool):
 	if clips.is_empty(): return
 	var strength := clampf(speed/44,0,1)*wind_gain
@@ -42,7 +54,11 @@ func synth(key: String) -> AudioStreamWAV:
 		low = lerpf(low,noise,0.15)
 		var value := 0.0
 		match key:
-			"pulse": value = (sin(TAU*(44*t+4*(1-exp(-34*t))))*0.55 + low)*exp(-10*t)
+			"pulse":
+				var thump := sin(TAU*(47*t+3.8*(1-exp(-39*t))))*0.63*exp(-9*t)
+				var crack := noise*0.56*exp(-80*t)
+				var exhaust := low*(1.1+0.26*sin(58*t))*exp(-7*t)
+				value = tanh(thump+crack+exhaust)
 			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*0.4+low+sin(220*t)*0.55)*exp(-18*t)

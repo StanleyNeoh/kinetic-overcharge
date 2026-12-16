@@ -14,12 +14,14 @@ var orbs := []
 var haze := MeshInstance3D.new()
 var marker := 0.0
 var injury := 0.0
+var thrust := 0.0
 var impulse := 0.0
 var last := {}
 var last_ground := false
 var drop := 0.0
 var shot_delay := 0.0
 var active := false
+var aim_latched := false
 var emitter := preload("res://flight_emitter.gd").new()
 var follow_slot := 0
 var cycle := false
@@ -85,6 +87,8 @@ func clear():
 	clouds.clear()
 	haze.hide()
 	emitter.hide()
+	emitter.kick = 0
+	thrust = 0
 	follow_slot = 0
 	cycle = false
 	last.clear()
@@ -104,19 +108,19 @@ func _input(event: InputEvent):
 	if event.is_action_pressed("rear_blast"): action = "ability1"
 	elif event.is_action_pressed("forward_blast"): action = "ability2"
 	elif event.is_action_pressed("reset"): action = "reload"
-	elif event is InputEventMouseButton:
-		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN: action = "swap"
-			MOUSE_BUTTON_LEFT: action = "fire"
-	elif event is InputEventKey:
-		match event.physical_keycode:
-			KEY_1,KEY_2:
-				if game.team_state.me.get("slot",0) != event.physical_keycode-KEY_1:
-					action = "swap"
-			KEY_3: action = "ability1"
-			KEY_4: action = "ability2"
-			KEY_L: action = "lightning"
-			KEY_P: action = "practice"
+	elif event.is_action_pressed("fire"): action = "fire"
+	elif event.is_action_pressed("aim") and game.bindings.toggle_aim:
+		aim_latched = not aim_latched
+	elif event.is_action_pressed("slot_1") and game.team_state.me.get("slot",0) != 0: action = "swap"
+	elif event.is_action_pressed("slot_2") and game.team_state.me.get("slot",0) != 1: action = "swap"
+	elif event.is_action_pressed("ability_1"): action = "ability1"
+	elif event.is_action_pressed("ability_2"): action = "ability2"
+	elif event.is_action_pressed("lightning") or event.is_action_pressed("lightning_alt"): action = "lightning"
+	elif event.is_action_pressed("practice"): action = "practice"
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		action = "swap"
+		if game.bindings.wheel_abilities:
+			action = "ability1" if event.button_index == MOUSE_BUTTON_WHEEL_UP else "ability2"
 	if action != "":
 		get_viewport().set_input_as_handled()
 		if action == "fire" and follow_slot:
@@ -138,17 +142,23 @@ func _process(dt: float):
 		impulse = 0.12
 	last_ground = pilot.ground
 	drop = -pilot.velocity.y
+	thrust = maxf(0,thrust-dt*4)
 	impulse = maxf(0,impulse-dt)
-	game.camera.v_offset = 0 if options.steady else 0.18*impulse*sin(impulse*41)
+	game.camera.v_offset = 0 if options.steady or options.reduced else 0.18*impulse*sin(impulse*41)
 	game.camera.rotation.z = 0 if options.level else pilot.wall.dot(game.camera.basis.x)*0.055
 	if active and not state.get("active",false):
 		var keep_open := open
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
-	var aiming: bool = active and not follow_slot and not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if paused or not active or follow_slot: aim_latched = false
+	var aiming: bool = active and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
-	if not active: return
+	if not active:
+		emitter.visible = not paused and not options.minimal
+		if emitter.visible:
+			emitter.present(dt,{},last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
+		return
 	var id := multiplayer.get_unique_id()
 	if not id in state.players: return
 	var mine: Dictionary = state.players[id]
@@ -156,9 +166,9 @@ func _process(dt: float):
 	if info.is_empty(): return
 	observe(state.players,mine)
 	emitter.visible = mine.alive and not paused and not options.minimal and info.blind <= 0
-	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov)
+	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
 	shot_delay -= dt
-	if not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
+	if not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.1
 	marker = maxf(0,marker-dt)
@@ -173,7 +183,6 @@ func _process(dt: float):
 		if info.warning and last.warning != info.warning: game.sounds.play("alert")
 		if info.ammo < last.ammo and last.slot == info.slot: game.sounds.play("fire")
 		if mine.armor > last.armor: game.sounds.play("armor")
-		if mine.pulse_seq > last.pulse_seq: impulse = 0.12
 	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,
 		"ammo":info.ammo,"slot":info.slot,"armor":mine.armor,"pulse_seq":mine.pulse_seq}
 	for key in suits.keys():
@@ -196,7 +205,7 @@ func _process(dt: float):
 		if p.pulse_seq > suit.pulse_seq:
 			suit.pulse_seq = p.pulse_seq
 			suit.flare = 0.15
-			pulse(p.position,Suit.COLORS[p.team])
+			pulse(p.pulse_origin,Suit.COLORS[p.team])
 		if p.redirect_seq > suit.redirect_seq:
 			suit.redirect_seq = p.redirect_seq
 			trail(p.position,p.velocity)
@@ -236,13 +245,23 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 		else: model.scale = Vector3.ONE*0.19
 		model.material_override.albedo_color = color
 
-func pulse(at: Vector3, color: Color):
-	var ball := sphere(0.32,Color(color,0.09 if options.dim else 0.29))
-	timed.add_child(ball)
-	ball.position = at
-	var animation := ball.create_tween()
-	animation.tween_property(ball,"scale",Vector3.ONE*7,0.2)
-	animation.tween_callback(ball.queue_free)
+func front_boost() -> bool:
+	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast
+
+func boost_color() -> Color:
+	return Color("ffac54") if front_boost() else Color("6dfbff")
+
+func pulse(at: Vector3, color: Color, own := false):
+	if own:
+		impulse = 0.16
+		emitter.kick = 1
+		thrust = 1
+	else:
+		game.sounds.remote_pulse(at)
+	if DisplayServer.get_name() == "headless": return
+	var blast := preload("res://pulse_burst.gd").new(color,options.dim,options.reduced)
+	timed.add_child(blast)
+	blast.global_position = at
 
 func trail(at: Vector3, velocity: Vector3):
 	if velocity.is_zero_approx(): return

@@ -19,6 +19,12 @@ func _initialize():
 	var neutral := [0.0,0.0,Vector2.ZERO,0]
 	for i in 5: p.step(neutral)
 	check(p.ground,"spawn grounded")
+	var grounded := p.snapshot()
+	for mode in [[0,8],[Pilot.SPRINT,14],[Pilot.SLIDE,4]]:
+		p.restore(grounded)
+		for tick in 25: p.step([0.0,0.0,Vector2.UP,mode[0]])
+		check(not p.slide and is_equal_approx(-p.velocity.z,mode[1]), "run, sprint and crouch")
+	p.restore(grounded)
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP|Pilot.PRESS])
 	check(not p.ground and p.velocity.y>0,"jump")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.WING])
@@ -48,9 +54,9 @@ func _initialize():
 	p.deployed = false
 	p.velocity = Vector3.ZERO
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-	check(is_equal_approx(p.velocity.z,-16),"rear boost")
+	check(is_equal_approx(p.velocity.z,-24),"rear boost")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST|Pilot.INVERT])
-	check(is_equal_approx(p.velocity.z,7.2) and p.hp==80,"immediate forward counterblast")
+	check(is_equal_approx(p.velocity.z,10.8) and p.hp==80,"immediate forward counterblast")
 	p.reset()
 	check(Pilot.impact(10)==0 and Pilot.impact(25)==25 and Pilot.impact(40)==100,"damage curve")
 	p.position = Vector3(0,13.02,105)

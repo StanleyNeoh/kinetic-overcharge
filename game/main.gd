@@ -196,9 +196,16 @@ func _unhandled_input(event: InputEvent):
 		return
 	if menu:
 		return
+	if event.is_action_pressed("boost"):
+		pending_flight |= Pilot.BOOST | (Pilot.FORWARD if front_boost() else Pilot.REAR)
+	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
+		pending_flight |= Pilot.WING
+	if not bindings.using_pad and event.is_action_pressed("wing_lock"):
+		bindings.steering = not bindings.steering
 	if event is InputEventMouseMotion:
-		yaw = wrapf(yaw-event.relative.x*0.002*(0.7 if pilot.frozen else 1.0),-PI,PI)
-		pitch = clampf(pitch-event.relative.y*0.002*(0.7 if pilot.frozen else 1.0),-1.56,1.56)
+		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
+		yaw = wrapf(yaw-event.relative.x*scale_factor,-PI,PI)
+		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if event.is_action_pressed("training") and solo:
 		pilot.safe = not pilot.safe
 		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
@@ -212,32 +219,43 @@ func _unhandled_input(event: InputEvent):
 	if event.is_action_pressed("help"):
 		hud.help = not hud.help
 
-const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST,
-	"invert":Pilot.INVERT,"invert_alt":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
+# Capture direction at press time, even if Ctrl is released before the physics tick.
+var pending_flight := 0
+
+func front_boost() -> bool:
+	return Input.is_action_pressed("slide")
+
+const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
 func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
+		pending_flight = 0
 		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
 	yaw = wrapf(yaw - turn.x,-PI,PI)
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
-	var flags := 0
-	if Input.is_action_pressed("jump"): flags |= Pilot.JUMP
-	if Input.is_action_pressed("wing_lock") != bindings.inverted: flags |= Pilot.LOCK
-	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	var flags := pending_flight
+	pending_flight = 0
+	var glide := pilot.deployed and not bindings.using_pad
+	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
+	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
+	if pilot.ground and Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	if pilot.ground and not bindings.using_pad and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
+	if glide and Input.is_action_pressed("back"):
+		flags |= Pilot.BRAKE
+		move = Vector2(Input.get_axis("left","right"), -Input.get_action_strength("forward")).limit_length()
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
+		if action == "jump" and glide: continue
 		if pilot.team_mode and action in ["reset","rear_blast","forward_blast"]: continue
 		# Releasing Confirm on Resume must not also trigger Jump.
 		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue
 		if Input.is_action_just_pressed(action):
 			flags |= controls[action]
-	if flags & Pilot.BOOST and not flags & (Pilot.REAR | Pilot.FORWARD) and Input.is_action_pressed("hold_invert"):
-		flags |= Pilot.REAR if pilot.forward_blast != bool(flags & Pilot.INVERT) else Pilot.FORWARD
 	if flags & Pilot.RESET:
 		yaw = 0
 		pitch = -0.16
@@ -316,7 +334,8 @@ func _physics_process(_dt):
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
 	if not dedicated:
-		if (solo or multiplayer.is_server() or connected) and cmd[3] & Pilot.BOOST and not cmd[3] & Pilot.RESET:
+		if ((solo and not menu) or connected) and pilot.boosted:
+			team_view.pulse(pilot.pulse_origin,team_view.boost_color(),true)
 			sounds.play("pulse")
 			old_hp -= Pilot.BOOST_COST
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
@@ -362,6 +381,13 @@ func host_tick(cmd: Array):
 				team_bytes += var_to_bytes(state).size()
 				sync_pilot.rpc_id(id,inbox[id].tick,state,roster[id].spawn)
 		return
+	# Pursuit has no team pulse sequence. Forward each live event only to the other pilot.
+	for id in roster:
+		if not roster[id].boosted: continue
+		for viewer in roster:
+			if viewer == id: continue
+			if viewer == 1: chase_pulse(roster[id].pulse_origin)
+			elif can_send(viewer): chase_pulse.rpc_id(viewer,roster[id].pulse_origin)
 	var interrupted := false
 	for id in roster:
 		if roster[id].step_event:
@@ -383,6 +409,10 @@ func host_tick(cmd: Array):
 			other_pos = other(1).position
 			remote_wings = other(1).deployed
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
+
+@rpc("authority","call_remote","unreliable")
+func chase_pulse(at: Vector3):
+	if connected and not pilot.team_mode: team_view.pulse(at,Color("ff915d"))
 
 func return_to_menu(reason: String):
 	offline(reason)

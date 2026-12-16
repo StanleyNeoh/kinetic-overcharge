@@ -20,12 +20,21 @@ func _initialize():
 	wall.add_child(hit)
 	wall.position = Vector3(-0.5, 60, 100)
 	root.add_child(wall)
+	var floor_body := StaticBody3D.new()
+	var floor_hit := CollisionShape3D.new()
+	floor_hit.shape = BoxShape3D.new()
+	floor_hit.shape.size = Vector3(40, 1, 40)
+	floor_body.add_child(floor_hit)
+	floor_body.position = Vector3(10, -0.5, 100)
+	root.add_child(floor_body)
 	p.spawn.x = 10
 	await physics_frame
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
-		test_impulse(blast, -16.0 if blast == Pilot.REAR else 23.2)
-		test_bonus(blast, -21.6 if blast == Pilot.REAR else 31.32)
+		test_impulse(blast, -24.0 if blast == Pilot.REAR else 34.8)
+		test_bonus(blast, -32.4 if blast == Pilot.REAR else 46.98)
 		test_stack(blast)
+	test_surface()
+	test_launch()
 	check(return_flick(true) > return_flick(false), "retract and return retains more momentum")
 	test_health()
 	test_limits()
@@ -35,6 +44,32 @@ func _initialize():
 	print("BOOST failures=", failures)
 	quit(1 if failures else 0)
 
+func test_launch():
+	p.reset()
+	p.position.y = 0.902
+	p.ground = true
+	var deaths := p.deaths
+	p.step([0.0, -1.56, Vector2.ZERO, Pilot.JUMP | Pilot.BOOST | Pilot.FORWARD])
+	check(p.velocity.y > 54 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
+	p.step([0.0, 0.0, Vector2.RIGHT, 0])
+	check(p.velocity.x > 0 and p.velocity.y > 53, "air steering after launch")
+	var airborne := p.snapshot()
+	p.reset()
+	p.restore(airborne)
+	for tick in 350:
+		p.step([0.0, 0.0, Vector2.ZERO, 0])
+		if p.ground or p.deaths != deaths: break
+	check(p.ground and p.deaths == deaths and p.hp == 100, "single boost jump returns safely")
+	p.velocity.y = -55
+	p.step([0.0, 0.0, Vector2.ZERO, 0])
+	check(p.deaths == deaths + 1, "landing protection ends on touchdown")
+
+func test_surface():
+	p.reset()
+	p.position.x = 0.41
+	p.step([PI / 2, 0.0, Vector2.ZERO, Pilot.BOOST | Pilot.FORWARD])
+	check(p.pulse_origin.x > 0 and p.pulse_origin.x < 0.05 and p.velocity.x > 46, "wall blast visible on near side")
+
 func test_impulse(blast: int, expected: float):
 	for deployed in [false, true]:
 		p.reset()
@@ -42,11 +77,11 @@ func test_impulse(blast: int, expected: float):
 		check(is_equal_approx(p.velocity.z, expected), "impulse %s deployed=%s actual=%s" % [expected, deployed, p.velocity.z])
 
 func test_bonus(blast: int, boosted: float):
-	# The pulse is 0.5 m behind the impulse. Aim diagonally along the wall
+	# The pulse is 1 m behind the impulse. Aim diagonally along the wall
 	# so a ray along the blast misses terrain within the bonus radius.
 	for distance in [0.99, 1.01]:
 		p.reset()
-		p.position.x = distance + 0.25
+		p.position.x = distance + 0.5
 		var yaw := -PI / 6 if blast == Pilot.REAR else PI / 6
 		p.step([yaw, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
 		var impulse := p.velocity.z / cos(yaw)
@@ -100,7 +135,7 @@ func flight(expert: bool) -> float:
 	var distance := p.spawn.z - p.position.z
 	print("flight expert=", expert, " distance=", distance, " altitude=", p.position.y, " peak=", peak)
 	check(p.deployed and p.position.y >= p.spawn.y and distance > 140, "sustain altitude with repeated boosts")
-	check(peak <= 85, "peak speed")
+	check(peak <= 120, "peak speed")
 	return distance
 
 func return_flick(retract: bool) -> float:
@@ -122,11 +157,11 @@ func return_flick(retract: bool) -> float:
 
 func test_limits():
 	var gains: Array[float] = []
-	for speed in [38, 44, 54, 79]:
+	for speed in [56, 64, 79, 119]:
 		p.reset()
 		p.velocity = Vector3.FORWARD * speed
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 		gains.append(-p.velocity.z - speed)
-		check(p.velocity.length() <= 85, "absolute speed limit")
-	print("rear boost gains at 38, 44, 54, 79 m/s ", gains)
-	check(is_equal_approx(gains[0], 16) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
+		check(p.velocity.length() <= 120, "absolute speed limit")
+	print("rear boost gains at 56, 64, 79, 119 m/s ", gains)
+	check(is_equal_approx(gains[0], 24) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")

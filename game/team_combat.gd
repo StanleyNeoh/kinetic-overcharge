@@ -57,7 +57,7 @@ func public_state(p: Dictionary) -> Dictionary:
 	return {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze/60.0,
 		"emp":p.emp/60.0,"hidden":p.hidden/60.0,"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
-		"pulse_seq":p.pulse_seq,"redirect_seq":p.redirect_seq}
+		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
@@ -376,7 +376,8 @@ func _pulse(p: Dictionary):
 			continue
 		_damage(p,q,12,false,q.shield>0)
 		if not q.shield and settings.knockback:
-			_push(p,q,origin.direction_to(q.start)*(18-2*distance))
+			var direction := origin.direction_to(q.start) if distance > 0.001 else Vector3(p.start).direction_to(origin)
+			_push(p,q,direction*(18-2*distance))
 
 # Resolve each pair on the swept relative path, so a fast crossing cannot
 # tunnel through another body. The vertical spine belongs to the capsule.

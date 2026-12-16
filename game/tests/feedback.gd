@@ -35,7 +35,7 @@ func _initialize():
 		press("Damage numbers    /    OFF")
 		key(KEY_ESCAPE)
 		assert(not game.team_view.open and not game.menu)
-		key(KEY_F)
+		key(KEY_F9)
 		assert(game.camera.fov == 95)
 		print("FEEDBACK configured")
 	else:
@@ -58,6 +58,13 @@ func _initialize():
 		await process_frame
 		assert(game.team_state.settings.mode == "elimination")
 		assert(game.team_state.players[1].role == "Rogue")
+		key(KEY_Z)
+		for i in 4: await process_frame
+		var zoomed: float = game.camera.fov
+		assert(zoomed < 95)
+		key(KEY_Z)
+		for i in 4: await process_frame
+		assert(game.camera.fov > zoomed)
 		key(KEY_Q)
 		await physics_frame
 		await physics_frame

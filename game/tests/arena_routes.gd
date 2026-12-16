@@ -56,6 +56,7 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 		var flags := Pilot.JUMP if air else Pilot.SLIDE
 		if tick == 0: flags |= Pilot.BOOST
 		if air and tick == 25: flags |= Pilot.WING
+		if air and tick >= 25 and tick < 44: flags |= Pilot.BRAKE
 		var aim := Vector3(side, 0, 0)
 		if air:
 			aim = (Vector3(side*40, 3, 0) - p.position).normalized() if tick >= 32 else Vector3(side,0.32,1.12).normalized()
@@ -87,7 +88,7 @@ func circuits(p: Pilot):
 			Vector3(-10*s,12,47*s),Vector3(-10*s,12,39*s),Vector3(0,12,0)])
 		p.reset()
 		p.position = Vector3(35*s,33.405,0)
-		for tick in 360:
+		for tick in 400:
 			p.step([0.0,0.0,Vector2(s,0),0])
 		check(p.position.y > 33 and p.position.x*s > 85, "connected roofs")
 		clear_path(p, [Vector3(35*s,34,0),Vector3(89*s,34,0)])
@@ -112,9 +113,9 @@ func cross_arena(p: Pilot, side: int, chain: bool):
 		if tick % 91 == 0 and (chain or tick < 182): flags |= Pilot.BOOST
 		p.step([0.0 if side == 1 else PI, 0.0, Vector2.ZERO, flags])
 		if p.position.z*side <= -133:
-			var on_target := tick+1 >= 480
+			var on_target := tick+1 >= 300 and tick+1 <= 420
 			print("Edge side=%d chain=%s ticks=%d final=%.2f target=%s" % [side, chain, tick+1, p.velocity.length(), on_target])
-			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 8–12 s")
+			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 5–7 s")
 			return
 	check(false, "edge timeout "+str(p.position))
 
@@ -139,7 +140,7 @@ func lane(p: Pilot, start: Vector3, direction: Vector3, distance: int, mode: Str
 	var yaw := atan2(-direction.x, -direction.z)
 	if mode != "ground":
 		p.velocity = direction*24
-	for tick in 600:
+	for tick in 660:
 		var flags := 0
 		if mode == "slide": flags = Pilot.SLIDE
 		if mode != "ground" and tick == 0: flags |= Pilot.BOOST

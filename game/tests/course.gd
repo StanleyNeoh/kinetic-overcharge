@@ -80,6 +80,7 @@ func fly_lap():
 		if p.deployed and aim.dot(path) < 0.5:
 			aim = path.slerp(aim,0.3)
 		var flags := Pilot.LOCK
+		if p.velocity.length() > 23: flags |= Pilot.BRAKE
 		if p.ground: flags |= Pilot.JUMP
 		elif not p.deployed: flags |= Pilot.WING
 		if tick > 0 and p.velocity.length() < 12: flags |= Pilot.BOOST
