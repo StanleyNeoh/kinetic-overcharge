@@ -97,12 +97,12 @@ func _initialize():
 	guest.show_menu(true)
 	assert(guest.panel.teams.visible and not guest.panel.share.visible)
 	guest.panel.classes.Hacker.pressed.emit()
-	var id: int = guest.multiplayer.get_unique_id()
+	var guest_id: int = guest.multiplayer.get_unique_id()
 	for tick in 80:
 		await physics_frame
-		if guest.team_state.players[id].next == "Hacker": break
+		if guest.team_state.players[guest_id].next == "Hacker": break
 	guest.panel.refresh()
-	assert(game.team_state.players[id].next == "Hacker" and guest.team_state.players[id].role == "Rogue")
+	assert(game.team_state.players[guest_id].next == "Hacker" and guest.team_state.players[guest_id].role == "Rogue")
 	assert("Rogue" in guest.panel.class_status.text and "Hacker" in guest.panel.class_status.text)
 	await capture("queued")
 	guest.go_home()
