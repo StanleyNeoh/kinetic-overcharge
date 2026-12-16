@@ -24,7 +24,7 @@ const REAR := 1024
 const FORWARD := 2048
 const HELD_MASK := JUMP | LOCK | BRAKE | WALK | SLIDE
 const INPUT_MASK := 4095
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis"]
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -46,6 +46,13 @@ var spawn := Arena.START
 var safe := false
 var online := false
 var step_event := ""
+var team_mode := false
+var disabled := false
+var frozen := false
+var emp := false
+var armored := false
+var healing_blocked := false
+var continuous := false
 
 func _ready():
 	collision_layer = 2
