@@ -103,4 +103,3 @@ func arm(m: Armor,s: int,width: float,heavy: bool,rogue: bool):
 	m.plate(fist,Vector3(0.137,0.155,0.141)*bulk,Armor.RUBBER)
 	for i in 3:
 		m.plate(fist+Vector3((i-1)*0.036,0.016,0.064)*bulk,Vector3(0.035,0.08,0.031)*bulk,Armor.GUNMETAL)
-

@@ -25,6 +25,7 @@ var melee_delay := 0.0
 var active := false
 var aim_latched := false
 var emitter := preload("res://flight_emitter.gd").new()
+var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
 var cycle := false
 var timed := Node3D.new()
@@ -44,6 +45,7 @@ func setup(main):
 	haze.hide()
 	game.camera.add_child(haze)
 	game.camera.add_child(emitter)
+	add_child(legs)
 	var cfg := ConfigFile.new()
 	if cfg.load(PREFS) == OK:
 		for key in DEFAULTS:
@@ -171,6 +173,10 @@ func _process(dt: float):
 	var pilot = game.pilot
 	var speed: float = pilot.velocity.length()
 	var paused: bool = game.menu or open
+	var roster: Dictionary = state.get("players",{})
+	legs.visible = not paused and not follow_slot and (
+		not state.get("active",false) or roster.get(multiplayer.get_unique_id(),{}).get("alive",false))
+	if legs.visible: legs.present(dt,pilot,game.camera.position,game.yaw)
 	melee_delay = maxf(0,melee_delay-dt)
 	game.sounds.flight(0 if paused else speed,pilot.deployed)
 	if pilot.ground and not last_ground and drop > 3.0:
