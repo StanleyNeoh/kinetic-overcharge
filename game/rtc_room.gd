@@ -44,8 +44,19 @@ func open(create: bool, address: String, requested: String) -> String:
 	deadline = Time.get_ticks_msec() + TIMEOUT_MS
 	return ""
 
+# Native data channels can close between MultiplayerAPI polls, before
+# peer_disconnected or the signaling server's departure notice arrives.
+func channels_open(id: int) -> bool:
+	if not peer.has_peer(id): return false
+	var remote := peer.get_peer(id)
+	for channel: WebRTCDataChannel in remote.channels:
+		if channel.get_ready_state() != WebRTCDataChannel.STATE_OPEN:
+			return false
+	return true
+
 func close():
 	socket.close()
+	socket.poll()
 	peer.close()
 	if connection: connection.close()
 	connection = null
