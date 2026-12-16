@@ -149,6 +149,12 @@ func tool_info(p):
 func course_info(minimal: bool):
 	var x := size.x
 	var p = game.pilot
+	if game.trial_index >= 0:
+		trial_info()
+		return
+	if game.get("practice_mode") == "solo":
+		if not minimal: caption(Vector2(x/2,95),"FREE TRAINING",A.ICE,14)
+		return
 	if minimal: return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
@@ -169,6 +175,35 @@ func course_info(minimal: bool):
 	if game.notice<=0:
 		var shortcut := "Esc   Menu & class     /     Tab   Settings" if game.solo else "Esc   Menu & class     /     Tab   Teams & settings"
 		caption(Vector2(x/2,51),shortcut,L)
+
+func trial_info():
+	var x := size.x
+	var points: Array = A.ROUTES[game.trial_index]
+	var complete: bool = game.gate == points.size()
+	var assisted: bool = game.assisted or (not complete and game.pilot.safe)
+	draw_rect(Rect2(26,25,245,62),BG)
+	draw_rect(Rect2(26,25,5,62),L)
+	word(Vector2(45,50),game.trial_names[game.trial_index].to_upper(),17,W,true)
+	var progress := "GATES   %02d / %02d" % [game.gate,points.size()]
+	word(Vector2(45,73),progress,13,L,true)
+	if assisted: word(Vector2(164,73),"ASSISTED",13,HOT,true)
+	draw_rect(Rect2(x-265,25,239,62),BG)
+	word(Vector2(x-248,50),"BEST",13,DIM)
+	word(Vector2(x-248,72),"%.2f"%game.best if game.best else "--.--",16,L,true)
+	word(Vector2(x-158,66),"%06.2f"%game.clock,26,W,true)
+	var bindings = game.bindings
+	var retry: String = bindings.describe_pad(bindings.pad.reset) if bindings.using_pad else key("reset")
+	if complete:
+		var result := "NEW BEST" if game.trial_record else "FINISH"
+		if assisted: result = "ASSISTED FINISH"
+		caption(Vector2(x/2,123),"%s    /    %.2f s" % [result,game.clock],L,22)
+		caption(Vector2(x/2,162),retry+"   Retry     /     Esc   Menu")
+	else:
+		var goal: Vector3 = points[game.gate]
+		marker(goal,L,"%02d"%(game.gate+1))
+		var hint := "Move to start" if not game.running else "Gate %02d   /   %d m"%[game.gate+1,roundi(game.pilot.position.distance_to(goal))]
+		if game.notice <= 0:
+			caption(Vector2(x/2,53),hint+"     "+retry+"   Retry",L,14)
 
 func course_keys():
 	var y := size.y
