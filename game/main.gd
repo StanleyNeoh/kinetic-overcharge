@@ -148,10 +148,10 @@ func setup_menu():
 	panel.add_child(code)
 	button("Join room",join_room)
 	button("Host on this PC",host)
-	button("WebRTC Create",start_rtc.bind(true))
-	button("WebRTC Join",start_rtc.bind(false))
 	button("Solo training",func(): offline("Solo training"); show_menu(false))
 	button("Controls",func(): panel.hide(); bindings.open())
+	button("WebRTC Create",start_rtc.bind(true))
+	button("WebRTC Join",start_rtc.bind(false))
 	button("Quit",get_tree().quit)
 
 func button(title: String, action: Callable):
