@@ -81,6 +81,7 @@ func setup(owner_view):
 	roster.custom_minimum_size = Vector2(183,221)
 	label(board,"",15,Color.WHITE,roster)
 	label(board,"",15,DIM,stats)
+	stats.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var teams := row(pilots)
 	for t in 2:
 		team_buttons.append(button(teams,["1   /   Delta","2   /   Square"][t],game.team_action.bind("team",{"team":t})))
