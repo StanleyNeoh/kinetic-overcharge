@@ -71,7 +71,8 @@ func _draw():
 		var state := "GLIDE" if p.deployed else "FREE FALL"
 		if p.ground: state = "SLIDE" if p.slide else "GROUND"
 		elif p.wall!=Vector3.ZERO: state = "WALL RUN"
-		word(base+Vector2(114,36),state,14,L,true)
+		word(base+Vector2(114,25),state,14,L,true)
+		word(base+Vector2(114,46),"WING LOCK" if game.bindings.steering_active() else "FREE LOOK",12,A.ICE,true)
 	if p.outside>0: caption(Vector2(x/2,149),"RETURN   /   %.1f"%(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if not minimal and help:
@@ -110,14 +111,16 @@ func course_info(minimal: bool):
 
 func course_keys():
 	var y := size.y
-	draw_rect(Rect2(26,y-352,337,234),BG)
+	draw_rect(Rect2(26,y-371,337,253),BG)
 	var keys: Array = game.bindings.help_keys()
-	if keys[3].split(" / ")[0] == keys[3].split(" / ")[1]:
-		keys[3] = keys[3].split(" / ")[0]
-	var labels := ["Move","Jump / walk","Wings / " + ("unlock" if game.bindings.inverted else "lock"),"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
+	var jump := "Jump / vault"
+	if game.pilot.deployed: jump = "Hold free look" if game.bindings.steering else "Hold wing lock"
+	var labels := ["Move",jump,"Sprint / tap wings" if game.pilot.ground else "Tap wings","Toggle wing lock",
+		"Crouch / slide","Glide brake","Boost","Reverse boost","Rear / front blast","Reset / training",
+		"Tag / swap","FOV / help / menu"]
 	for i in keys.size():
-		word(Vector2(42,y-330+i*19),keys[i],12,L,true)
-		word(Vector2(216,y-330+i*19),labels[i],13,W)
+		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
+		word(Vector2(216,y-349+i*19),labels[i],13,W)
 
 func key(action: String) -> String:
 	return game.bindings.describe(game.bindings.layout[action])
@@ -126,9 +129,10 @@ func combat_keys():
 	var at := Vector2(26,size.y-281)
 	draw_rect(Rect2(at,Vector2(288,159)),BG)
 	var lines := [
-		["LMB  /  RMB","Fire  /  Aim"],["1, 2, wheel","Equipment"],
-		[key("reset"),"Reload"],[key("rear_blast")+"  /  "+key("forward_blast"),"Abilities  /  3 & 4"],
-		["L  /  P","Lightning  /  Test hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
+		[key("fire")+" / "+key("aim"),"Fire / "+("Tap zoom" if game.bindings.toggle_aim else "Hold zoom")],
+		[key("slot_1")+" / "+key("slot_2"),"Equipment" if game.bindings.wheel_abilities else "Equipment / wheel"],
+		[key("reset"),"Reload"],[key("rear_blast")+"  /  "+key("forward_blast"),"Abilities / "+("wheel" if game.bindings.wheel_abilities else key("ability_1")+" & "+key("ability_2"))],
+		[key("lightning")+" / "+key("practice"),"Lightning / Test hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
 	for i in lines.size():
 		word(at+Vector2(13,23+i*24),lines[i][0],14,L,true)
 		word(at+Vector2(122,23+i*24),lines[i][1],14,W)
@@ -247,9 +251,9 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			var offset := at+Vector2(14,83+i*25)
 			word(offset,key(["rear_blast","forward_blast"][i])+"   "+ABILITIES[p.role][i],15,W)
 			word(offset+Vector2(175,0),label,14,L if label=="READY" else DIM,true)
-		var extra := "3 / 4    Alternate keys"
+		var extra := key("ability_1")+" / "+key("ability_2")+"    Alternate keys"
 		if p.role=="Rogue": extra = "%d charges    +1 in %.1fs"%[info.charges,info.recharge] if info.charges<3 else "3 charges"
-		if p.role=="Operator": extra = "L   Lightning    × %d"%info.lightning
+		if p.role=="Operator": extra = key("lightning")+" / "+key("lightning_alt")+"   Lightning    × %d"%info.lightning
 		word(at+Vector2(14,140),extra,14,A.ICE,true)
 	var alerts := []
 	if info.warning: alerts.append(info.warning.to_upper())
