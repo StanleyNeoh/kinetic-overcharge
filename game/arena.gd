@@ -183,7 +183,8 @@ func sector(s: int):
 			var at := p + Vector3(side * 0.75, 4 + j * 6, 0)
 			box(at, Vector3(1.9, 0.32, 0.12), ICE, false, Vector3(0, 0, -side * 0.6))
 	# Sky district
-	box(Vector3(38*s,23,-20*s),Vector3(7,2,15),DARK)
+	# Leave a diagonal ascent from the channel clear of the bridge underside.
+	box(Vector3(38*s,23,-16.25*s),Vector3(7,2,7.5),DARK)
 	for j in 3:
 		var q := Vector3(s*(42+j*20),23,0)
 		box(q,Vector3(18,2,25),WHITE)
