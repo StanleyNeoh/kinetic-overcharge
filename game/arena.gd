@@ -17,6 +17,19 @@ const GATES = [
 	Vector3(22, 10, -29), Vector3(55, 8, -45), Vector3(74, 7, -24),
 	Vector3(74, 9, 23), Vector3(59, 11, 59)
 ]
+const CLASSIC := 1
+const STARTS = [Vector3(-84,0.903,0), START, Vector3(460,820.903,437)]
+const RADII = [3.7, GATE_RADIUS, 16.0]
+const ROUTES = [
+	[Vector3(-60,2,0), Vector3(-35,2,0), Vector3(0,-3.5,0),
+		Vector3(35,2,0), Vector3(60,2,0), Vector3(84,2,0)],
+	GATES,
+	[Vector3(460,814,380), Vector3(425,790,302), Vector3(360,745,240),
+		Vector3(265,700,190), Vector3(192,660,103), Vector3(150,620,-5),
+		Vector3(168,565,-125), Vector3(228,500,-232), Vector3(318,420,-310),
+		Vector3(455,355,-340)]
+]
+var route := CLASSIC
 const CHANNELS = [
 	Vector3(-38,0,34), Vector3(38,0,-34),
 	Vector3(0,0,192), Vector3(0,0,-192),
@@ -81,24 +94,31 @@ func ring(at: Vector3, radius: float, thick: float, depth: float, tint: Color):
 		var pos := at + Vector3(cos(a), sin(a), 0) * radius
 		box(pos, Vector3(thick, radius*0.202,depth), c, true, Vector3(0,0,a))
 
-static func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
-	var center: Vector3 = GATES[index]
-	var previous: Vector3 = START if index == 0 else GATES[index-1]
+static func crossed_gate(index: int, start: Vector3, end: Vector3, course_id := CLASSIC) -> bool:
+	var points: Array = ROUTES[course_id]
+	var center: Vector3 = points[index]
+	var previous: Vector3 = STARTS[course_id] if index == 0 else points[index-1]
 	var normal := previous.direction_to(center)
 	var before := normal.dot(start - center)
 	var after := normal.dot(end - center)
 	if before >= 0 or after < 0:
 		return false
 	var crossing := start.lerp(end, -before / (after - before))
-	return crossing.distance_to(center) < GATE_RADIUS
+	return crossing.distance_to(center) < RADII[course_id]
 
-func course():
-	var last: Vector3 = START
-	for center in GATES:
+func course(course_id := CLASSIC):
+	if not gates.is_empty() and route == course_id: return
+	for gate in gates:
+		gate.hide()
+		gate.queue_free()
+	gates.clear()
+	route = course_id
+	var last: Vector3 = STARTS[route]
+	for center in ROUTES[route]:
 		var node := MeshInstance3D.new()
 		var hoop := TorusMesh.new()
-		hoop.inner_radius = GATE_RADIUS
-		hoop.outer_radius = 6.0
+		hoop.inner_radius = RADII[route]
+		hoop.outer_radius = hoop.inner_radius * 1.055
 		node.mesh = hoop
 		add_child(node)
 		node.position = center
@@ -114,7 +134,7 @@ func course():
 func mark_gate(index: int):
 	for i in gates.size():
 		gates[i].visible = i >= index
-		gates[i].material_override.albedo_color = LIME if i == index else DARK
+		gates[i].material_override.albedo_color = LIME if i == index else (ICE if i == index+1 else DARK)
 
 func _ready():
 	var world := WorldEnvironment.new()

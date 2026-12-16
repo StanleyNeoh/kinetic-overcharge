@@ -15,6 +15,12 @@ var hud := Hud.new()
 var sounds := preload("res://effects.gd").new()
 var yaw := 0.0
 var pitch := -0.16
+var trial_names := ["Underpass","Hub Circuit","Sky Dive"]
+var trial_difficulties := ["Easy","Hard","Expert"]
+var trial_descriptions := ["Run the ramps beneath the hub.", "Glide around the launch channel.", "Dive from the high deck through the skyline."]
+var trial_index := -1
+var trial_record := false
+var trial_path := "user://trials_v1.cfg"
 var gate := 0
 var clock := 0.0
 var running := false
@@ -333,7 +339,46 @@ func input_frame() -> Array:
 		reset_course()
 	return [yaw,pitch,move,flags]
 
+func trial_best(index: int) -> float:
+	var records := ConfigFile.new()
+	if records.load(trial_path) != OK: return 0
+	var time = records.get_value(practice_tuning, trial_names[index], 0.0)
+	return time if time is float and is_finite(time) and time > 0 else 0.0
+
+func save_trial_best():
+	var records := ConfigFile.new()
+	if FileAccess.file_exists(trial_path) and records.load(trial_path) != OK:
+		tell("Could not read records")
+		return
+	records.set_value(practice_tuning, trial_names[trial_index], best)
+	var tmp := trial_path + ".tmp"
+	if records.save(tmp) != OK or DirAccess.rename_absolute(tmp,trial_path) != OK:
+		tell("Best time could not be saved")
+		return
+	trial_record = true
+
+func start_trial(index: int):
+	trial_index = index
+	best = trial_best(index)
+	restart_trial()
+
+func restart_trial():
+	if trial_index >= 0: reset_course()
+
 func reset_course():
+	var route := Arena.CLASSIC if trial_index < 0 else trial_index
+	arena.course(route)
+	trial_record = false
+	if trial_index >= 0:
+		pending_boosts.clear()
+		pending_flight = 0
+		pilot.spawn = Arena.STARTS[route]
+		pilot.reset()
+		last_deaths = pilot.deaths
+		var direction := pilot.spawn.direction_to(Arena.ROUTES[route][0])
+		yaw = atan2(-direction.x,-direction.z)
+		pitch = minf(0,asin(direction.y))
+
 	assisted = false
 	notice = 0
 	gate = 0
@@ -342,10 +387,12 @@ func reset_course():
 	arena.mark_gate(0)
 
 func course_tick(start: Vector3):
+	var points: Array = Arena.ROUTES[arena.route]
 	if solo and pilot.safe and pilot.boundary_expired():
+		assisted = true
 		pilot.reset()
-		if gate > 0: pilot.position = Arena.GATES[gate-1]
-		var target: Vector3 = Arena.GATES[gate % Arena.GATES.size()]
+		if gate > 0: pilot.position = points[gate-1]
+		var target: Vector3 = points[gate % points.size()]
 		var direction := pilot.position.direction_to(target)
 		yaw = atan2(-direction.x, -direction.z)
 		pitch = asin(direction.y)
@@ -356,21 +403,23 @@ func course_tick(start: Vector3):
 		reset_course()
 		tell("Respawned")
 		return
-	if gate>=Arena.GATES.size():
+	if gate>=points.size():
 		return
-	if pilot.safe and (running or pilot.position.distance_to(pilot.spawn)>1.0): assisted = true
-	if not running and pilot.position.distance_to(pilot.spawn)>1.0:
+	if not running and pilot.position.distance_to(pilot.spawn)>0.01:
 		running = true
 	if running:
+		if pilot.safe: assisted = true
 		clock += Pilot.DT
-	if Arena.crossed_gate(gate, start, pilot.position):
+	if Arena.crossed_gate(gate, start, pilot.position, arena.route):
 		gate += 1
 		sounds.play("gate")
 		arena.mark_gate(gate)
-		if gate==Arena.GATES.size():
+		if gate==points.size():
 			running = false
-			if not assisted and (best==0 or clock<best): best=clock
 			tell("Assisted finish" if assisted else "Course complete")
+			if not assisted and (best==0 or clock<best):
+				best = clock
+				if trial_index >= 0: save_trial_best()
 
 func _process(dt: float):
 	if not dedicated:
@@ -595,6 +644,8 @@ func offline(reason: String):
 	bots.clear()
 	pending_boosts.clear()
 	pending_flight = 0
+	if trial_index >= 0: best = 0
+	trial_index = -1
 	equip(inventory.role,false)
 	if team_view: team_view.clear()
 	teams.clear()
