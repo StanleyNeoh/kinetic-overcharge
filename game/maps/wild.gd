@@ -65,10 +65,16 @@ static func build(a, id: int):
 	match id:
 		2: _freefall(a, course)
 		4: _rift(a)
-		5: _reactor(a)
+		5: _reactor(a,course)
 		7: _avalanche(a)
 	for pad in course.channels:
 		a.launch_pad(pad)
+	var deck: Vector3 = course.start - Vector3.UP*0.86
+	for s in [-1,1]:
+		a.box(deck+Vector3(9*s,0,6),Vector3(0.36,0.04,21),a.ORANGE,false)
+		for i in 5:
+			a.box(deck+Vector3(1.8*s,0,-3+3*i),Vector3(4,0.045,0.58),a.ORANGE,false,Vector3(0,-s*0.44,0))
+	_batch_static(a)
 
 # Slope endpoints specify the finished surface, so even the steep runs join flush.
 static func _slope(a, start: Vector3, end: Vector3, width: float, tint: Color, depth := 2.0):
@@ -173,7 +179,7 @@ static func _freefall(a, course: Dictionary):
 	# The broken crown surrounds an open vertical chute. Offset its two lips
 	# so a diagonal dive has room to clear the underside.
 	for i in 16:
-		if i in [0,1,15,7,8,9]: continue
+		if i in [0,8]: continue
 		var yaw := TAU*i/16
 		var p: Vector3 = Vector3.BACK.rotated(Vector3.UP,yaw)*184+Vector3.UP*320
 		a.box(p-Vector3.UP*21,Vector3(82,42,125),BASALT,true,Vector3(0,yaw,0))
@@ -181,6 +187,9 @@ static func _freefall(a, course: Dictionary):
 		_rock(a,p-Vector3.UP*55,9,59,82,BASALT,6)
 		if i%2: _ruins(a,p,1.6)
 		if i in [2,6,10,14]: _fall(a,p-Vector3.BACK.rotated(Vector3.UP,yaw)*60,16)
+	for s in [-1,1]:
+		a.box(Vector3(0,314,s*191),Vector3(121,12,38),IVORY)
+		a.box(Vector3(0,310,s*191),Vector3(122,4,41),GOLD)
 	for p in course.channels:
 		if p.y in [0.0,12.0,320.0]: continue
 		_island(a,p,65)
@@ -198,7 +207,6 @@ static func _freefall(a, course: Dictionary):
 		var p: Vector3 = Vector3(sin(i*5.7)*1030,-184-39*cos(i),cos(i*3.8)*1000)
 		_rock(a,p,347,197,122,Color("b7d8ef"),9,false)
 	a.box(Vector3(0,-234,0),Vector3(4400,1,4400),Color("7eaec8"),false)
-
 
 static func _mesa(a, base: Vector3, r: float, h: float):
 	var levels := [0.0,0.24,0.49,0.54,0.81,0.94,1.0]
@@ -237,7 +245,8 @@ static func _rift(a):
 			else:
 				_mesa(a,foot,88,h)
 			_mesa(a,Vector3(s*(610+53*sin(i*1.6)),0,z),151,320+164*sin(i*2.4+s))
-			_mesa(a,Vector3(s*786,0,z),109,430+212*cos(i*2.1+s))
+			var ridge := 430+212*cos(i*2.1+s)
+			_rock(a,Vector3(s*786,ridge*0.5,z),149,92,ridge,Color("ae513c"),7)
 		for i in 10:
 			var z := float(52*i-234)
 			var edge := Vector3(s*(63+21*sin(i*1.32)),0,z)
@@ -270,7 +279,6 @@ static func _rift(a):
 	_mesa(a,Vector3(351,0,-88),57,309)
 	_mesa(a,Vector3(0,0,731),62,208)
 	a.box(Vector3(0,205,707),Vector3(53,6,70),STEEL)
-
 
 static func _band(a, radius: float, y: float, width: float, height: float, tint: Color,
 		count := 24, solid := true):
@@ -305,7 +313,7 @@ static func _vent(a, p: Vector3):
 	vapor.mesh = card
 	a.add_child(vapor)
 
-static func _reactor(a):
+static func _reactor(a, course: Dictionary):
 	a.box(Vector3(0,-5,0),Vector3(800,10,800),STEEL)
 	_terraces(a,CHARCOAL,a.ORANGE)
 	_band(a,368,800,14,1600,CHARCOAL,32)
@@ -321,6 +329,20 @@ static func _reactor(a):
 		if i%2:
 			_vent(a,offset*289)
 			_rock(a,offset*30+Vector3.UP*807,4,4,1550,STEEL)
+	# Four service bays between the cardinal exits make short wall runs
+	# and open into the outer vent lane.
+	for i in 4:
+		var yaw := (i*2+1)*PI/4
+		var radial := Vector3.BACK.rotated(Vector3.UP,yaw)
+		var tangent := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+		for s in [-1,1]:
+			var foot: Vector3 = radial*103+tangent*(s*28)
+			a.box(foot+Vector3.UP*15,Vector3(8,30,60),CHARCOAL,true,Vector3(0,yaw,0))
+			a.box(foot+Vector3.UP*24,Vector3(9,6,61),a.ORANGE,true,Vector3(0,yaw,0))
+			a.box(foot+Vector3.UP*9,Vector3(2,15,61),a.ICE,false,Vector3(0,yaw,0))
+		a.box(radial*103+Vector3.UP*32,Vector3(70,4,64),STEEL,true,Vector3(0,yaw,0))
+		a.box(radial*103+Vector3.UP*31,Vector3(36,1,65),a.ICE,false,Vector3(0,yaw,0))
+		a.label(radial*70+Vector3.UP*24,"0%d" % (i+1),a.ICE,0.092,yaw+PI)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = a.ICE
@@ -348,14 +370,10 @@ static func _reactor(a):
 			var fin: Node3D = a.box(offset+rotor.position,Vector3(8,37,6),a.ICE,false,Vector3(0,yaw,0.32))
 			fin.reparent(rotor)
 		rotor.create_tween().set_loops().tween_property(rotor,"rotation:y",TAU,8.0).from(0.0)
-	for i in 7:
-		var y := 51.0+i*51
-		var p: Vector3 = Vector3(118 if i%2==0 else 229,y,-46)
-
-		_vent(a,p)
+	for pad in course.channels.slice(4):
+		_vent(a,pad)
 	a.box(Vector3(204,451,95),Vector3(53,10,73),STEEL)
 	a.box(Vector3(264,451,104),Vector3(68,10,22),STEEL)
-
 
 static func _peak(a, p: Vector3, radius: float, height: float, angle: float):
 	var split := 0.47+0.15*sin(angle*17.0)
@@ -449,3 +467,37 @@ static func _avalanche(a):
 	snow.mesh = flake
 	a.add_child(snow)
 
+# Only direct children are static. Rotors, particles and the course stay independent.
+# Keep colliders in world space when folding identical box/link draws together.
+static func _batch_static(a):
+	var batches := {}
+	var unit_box := BoxMesh.new()
+	for node in a.get_children():
+		if not node is MeshInstance3D: continue
+		if not (node.mesh is BoxMesh or node.mesh is TorusMesh): continue
+		var mesh: Mesh = unit_box if node.mesh is BoxMesh else node.mesh
+		if not batches.has(mesh): batches[mesh] = {}
+		var material: Material = node.material_override
+		if not batches[mesh].has(material): batches[mesh][material] = []
+		batches[mesh][material].append(node)
+	for mesh in batches:
+		for material in batches[mesh]:
+			var parts: Array = batches[mesh][material]
+			if parts.size()<6: continue
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = mesh
+			batch.instance_count = parts.size()
+			for i in parts.size():
+				var part: MeshInstance3D = parts[i]
+				var placement := part.transform
+				if mesh == unit_box:
+					placement.basis = placement.basis.scaled_local(part.mesh.size)
+				batch.set_instance_transform(i,placement)
+				for body in part.get_children():
+					body.reparent(a)
+				part.free()
+			var holder := MultiMeshInstance3D.new()
+			holder.multimesh = batch
+			holder.material_override = material
+			a.add_child(holder)
