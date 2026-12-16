@@ -348,5 +348,5 @@ func state_for(id: int) -> Dictionary:
 		state.clouds.append({"position":cloud.position,"team":cloud.team,
 			"time":cloud.time/60.0,"radius":cloud.radius})
 	for orb in combat.orbs:
-		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind})
+		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity})
 	return state
