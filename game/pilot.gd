@@ -29,7 +29,7 @@ const FORWARD := 2048
 const SPRINT := 4096
 const HELD_MASK := SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
 const INPUT_MASK := 8191
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit"]
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit","spawn"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -193,7 +193,7 @@ func step(cmd: Array):
 	var jumping := bool(flags & JUMP)
 	shift = maxf(0,shift-DT)
 	heal = maxf(0,heal-DT)
-	if not healing_blocked and (heal <= 0 or continuous) and not flags & BOOST:
+	if hp > 0 and not healing_blocked and (heal <= 0 or continuous) and not flags & BOOST:
 		hp = minf(100,hp+25*DT)
 	if frozen:
 		return

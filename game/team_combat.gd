@@ -75,7 +75,8 @@ func queue(p: Dictionary, command: String) -> String:
 		return "Unknown action"
 	if command in ["ability1","ability2","lightning"] and not settings.abilities:
 		return "Abilities off"
-	p.commands[command] = true
+	# Reliable actions can arrive ahead of the movement stream.
+	p.commands[command] = p.look
 	return ""
 
 func before():
@@ -170,13 +171,13 @@ func _equipment(p: Dictionary):
 		p.ammo[p.slot] -= 1
 		p.cooldown = kit.delay
 		var eye: Vector3 = p.start + Vector3.UP*(0.15 if p.body.slide else 0.6)
-		var end: Vector3 = eye + p.look*kit.reach
+		var end: Vector3 = eye + p.commands.fire*kit.reach
 		var wall: Dictionary = p.body.ray(eye,end)
 		if wall:
 			end = wall.position
 		var hit := _trace(p,eye,end)
 		if kit.name == "Grenade pistol":
-			_launch(p,"Grenade",eye,p.look*42 + p.body.velocity,90)
+			_launch(p,"Grenade",eye,p.commands.fire*42 + p.body.velocity,90)
 		elif hit:
 			var amount: float = kit.power
 			if kit.name == "Shotgun":
@@ -267,9 +268,9 @@ func _abilities(p: Dictionary):
 				p.redirect = 12
 				p.redirect_seq += 1
 				p.hidden = 180
-				p.body.velocity = p.look*maxf(16,0.9*p.body.velocity.length())
+				p.body.velocity = p.commands.ability1*maxf(16,0.9*p.body.velocity.length())
 				if p.body.deployed:
-					p.body.axis = p.look
+					p.body.axis = p.commands.ability1
 		"Operator":
 			if first and not p.overcharge:
 				p.armor = 180
@@ -278,12 +279,12 @@ func _abilities(p: Dictionary):
 				p.lightning = 3
 			if "lightning" in p.commands and p.lightning > 0:
 				p.lightning -= 1
-				_launch(p,"Lightning",p.start,p.look*38,45)
+				_launch(p,"Lightning",p.start,p.commands.lightning*38,45)
 			if second and not p.missile and not p.windup:
-				_acquire(p,"Lock",48)
+				_acquire(p,"Lock",48,p.commands.ability2)
 		"Hacker":
 			if first and not p.cd1 and not p.windup:
-				_acquire(p,"Stall",36)
+				_acquire(p,"Stall",36,p.commands.ability1)
 			elif second and not p.cd2 and not p.windup:
 				p.windup = 24
 				p.casting = "EMP"
@@ -295,18 +296,19 @@ func _warn_emp(p: Dictionary):
 		if p.team != q.team and p.start.distance_to(q.start) <= 24:
 			q.warning = "EMP"
 
-func _acquire(p: Dictionary, kind: String, ticks: int):
+func _acquire(p: Dictionary, kind: String, ticks: int, look: Vector3):
 	var best := 0.975
 	for q in live:
 		if q.team == p.team or not _visible(p,q,p.start):
 			continue
 		if kind == "Stall" and q.stall_immunity:
 			continue
-		var alignment: float = p.start.direction_to(q.start).dot(p.look)
+		var alignment: float = p.start.direction_to(q.start).dot(look)
 		if alignment > best:
 			p.target = q.id
 			p.casting = kind
 			p.windup = ticks+1
+			p.acquisition = look
 			best = alignment
 
 func _cast(p: Dictionary):
@@ -325,7 +327,9 @@ func _cast(p: Dictionary):
 	else:
 		var q = players.get(p.target)
 		var stall: bool = p.casting == "Stall"
-		if not q or not q.body or not q.alive or p.emp or (stall and q.stall_immunity) or not _visible(p,q,p.start) or p.start.direction_to(q.start).dot(p.look) < 0.975:
+		var look: Vector3 = p.get("acquisition",p.look)
+		p.erase("acquisition")
+		if not q or not q.body or not q.alive or p.emp or (stall and q.stall_immunity) or not _visible(p,q,p.start) or p.start.direction_to(q.start).dot(look) < 0.975:
 			if stall:
 				p.cd1 = 120
 			else:
