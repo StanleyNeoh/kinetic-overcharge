@@ -752,7 +752,8 @@ func view_for(id: int) -> Dictionary:
 		var body: Pilot = roster[key]
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
 			"ground":body.ground,"wall":body.wall,"slide":body.slide,"axis":body.axis,
-			"deployed":body.deployed,"yaw":headings.get(key,0.0)})
+			"deployed":body.deployed,"yaw":headings.get(key,0.0),
+			"pitch":asin(clampf(teams.players[key].look.y,-1,1))})
 	return state
 
 func apply_team_state(state: Dictionary):
