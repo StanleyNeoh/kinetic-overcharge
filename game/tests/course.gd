@@ -25,6 +25,13 @@ func _initialize():
 	session = preload("res://main.tscn").instantiate()
 	root.add_child(session)
 	p = session.pilot
+	session.set_physics_process(false)
+	await physics_frame
+	fly_lap()
+	session.best = 0
+	p.reset()
+	session.reset_course()
+	session.set_physics_process(true)
 	await physics_frame
 	await approach(1)
 	await approach(0, Vector3.RIGHT * 5.75)
@@ -59,3 +66,25 @@ func _initialize():
 	check(session.gate == 0 and p.deaths == 1 and p.position == Arena.START, "normal lethal impact resets progress")
 	print("COURSE failures=", failures)
 	quit(int(failures > 0))
+
+# Start on the runway and steer the same pilot continuously through all gates.
+func fly_lap():
+	for tick in 1200:
+		var start := p.position
+		var offset: Vector3 = Arena.GATES[session.gate] - start
+		# Round the west wall of the launch channel before turning east.
+		if session.gate == 4 and start.x < 30:
+			offset = Vector3(30,9,-44) - start
+		var aim := (offset.normalized()*21 - p.velocity*0.5 + Vector3.UP*0.85).normalized()
+		var path := p.velocity.normalized()
+		if p.deployed and aim.dot(path) < 0.5:
+			aim = path.slerp(aim,0.3)
+		var flags := Pilot.LOCK
+		if p.ground: flags |= Pilot.JUMP
+		elif not p.deployed: flags |= Pilot.WING
+		if tick > 0 and p.velocity.length() < 12: flags |= Pilot.BOOST
+		p.step([atan2(-aim.x,-aim.z),asin(aim.y),Vector2.ZERO,flags])
+		session.course_tick(start)
+		if session.gate == Arena.GATES.size() or p.deaths: break
+	print("Continuous lap gates=",session.gate," seconds=",session.clock," deaths=",p.deaths)
+	check(session.gate == Arena.GATES.size() and p.deaths == 0 and session.best > 0, "continuous clean lap")
