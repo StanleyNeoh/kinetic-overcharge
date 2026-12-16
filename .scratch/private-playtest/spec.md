@@ -1,6 +1,8 @@
 # Kinetic Overcharge — remaining work for a private Windows playtest
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
+
+The next step is [human verification](README.md#integration-progress). The pursuit decision remains open.
 
 ## Problem Statement
 

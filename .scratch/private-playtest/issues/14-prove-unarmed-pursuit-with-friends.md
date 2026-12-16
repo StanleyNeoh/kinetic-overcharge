@@ -18,3 +18,4 @@
 ## Comments
 
 - Pending [the Windows network check](10-join-a-private-session-across-networks.md). Use the [trial record](../trial.md) for each attempt. The scripted lap and loopback role swaps provide no evidence of a genuine reversal. No human pursuit decision has been recorded.
+- Build `4a007db` exercised free pursuit followed by tag with impacts enabled and disabled on loopback. Each run recorded one catch and an assigned swap. No human session took place. The 15-minute trial, two genuine reversals per player and both independent responses remain pending.

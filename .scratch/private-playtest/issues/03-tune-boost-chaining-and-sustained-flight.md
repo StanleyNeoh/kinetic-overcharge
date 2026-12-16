@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Closed after verification on `4a007db`.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 3
 
 ## Acceptance criteria

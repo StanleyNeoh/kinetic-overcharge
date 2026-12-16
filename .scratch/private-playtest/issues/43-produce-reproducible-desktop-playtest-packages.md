@@ -21,3 +21,10 @@
 - The deliberate assertion exited 0 in Godot. The runner rejected its script error with status 1. The package check initially rejected the missing trial sheet. After correcting the packaging script, resumed at the Linux and Windows builds.
 - Both ZIP checksums verified. Linux runtime and Windows data passed 120-frame Linux headless smoke runs. Extracted PCK SHA-256 on both platforms was `7b8a1e8ba6ff5b34b2bb05e3b5a802b155ffb58d375e2ac5cdb5b0a516902e16`. UDP 39125 was busy during concurrent recovery tests. Once free, both packaged clients joined the Linux server on loopback.
 - **Native Windows launch pending.** No Windows machine available. Use the [setup guide](../../../SETUP.md#installation-and-build-outputs) and record actual hardware, OS, build and outcome before closing this check.
+- Verified `4a007db` with `scripts/verify-playtest.sh` and rechecked both ZIPs with `scripts/check-packages.sh`. All 70 movement checks passed, both packaged clients joined the Linux server, and the archives contained identical game data. Native Windows launch remains pending.
+
+| Verified artifact | SHA-256 |
+| --- | --- |
+| Windows ZIP | `6372841ab7a3f1fddb60eeee2a7b9876a5897cbcf51d882f2715c9c18bd0bd0c` |
+| Linux ZIP | `4472f7dba0737fcb69a60d8c2d1fef50995ef2c41211f5c771c3f4dfae6ca59c` |
+| Shared PCK | `e136b7a4aa2357a88d3f6102bea849bc1f10f6b5d4a27405c8958b8fee7c6cd1` |
