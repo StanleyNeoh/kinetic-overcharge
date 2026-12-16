@@ -10,8 +10,12 @@
 
 ## Acceptance criteria
 
-- [ ] Verify wrong code, incompatible version, aborted handshake and a full room each give a clear outcome without exhausting capacity.
-- [ ] A guest can leave and rejoin with clean inputs. Host departure returns guests to a usable menu. Repeat simultaneous disconnects without send errors.
-- [ ] Run host and dedicated variants with no credentials in logs.
+- [x] Verify wrong code, incompatible version, aborted handshake and a full room each give a clear outcome without exhausting capacity.
+- [x] A guest can leave and rejoin with clean inputs. Host departure returns guests to a usable menu. Repeat simultaneous disconnects without send errors.
+- [x] Run host and dedicated variants with no credentials in logs.
 
 ## Comments
+
+- Linux headless Godot 4.8, build `39b2158`, `scripts/test.sh`. The original wrong-code attempt showed a generic disconnect and a full room left the guest connecting. Direct and dedicated ENet loopback now report incorrect code, incompatible version, handshake timeout (3 seconds) and full room separately. A compatible guest joined after failures.
+- Three departure and rejoin cycles per host variant used forward movement and blast inversion. The first solo transition retained inversion before the fix. Both variants now reset velocity and blast direction, including simultaneous departures on the dedicated host. Host exit reopened guest menus and a guest successfully hosted again. No send errors or test room credentials appeared in recovery logs.
+- Both existing catch exercises recorded one catch per approach. All 70 movement checks passed. Recovery uses independent Godot multiplayer roots in one process with loopback sockets. Internet and Windows trials remain separate.
