@@ -77,6 +77,12 @@ func _initialize():
 		await physics_frame
 		await physics_frame
 		assert(game.team_state.me.charges == 2)
+		key(KEY_3)
+		key(KEY_E)
+		for i in 4: await physics_frame
+		assert(game.team_state.me.melee_cd > 0 and game.team_state.me.charges == 2)
+		assert(game.team_view.melee_cooldown() >= game.team_state.me.melee_cd)
+		key(KEY_1)
 		key(KEY_P)
 		await physics_frame
 		await physics_frame

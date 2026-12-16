@@ -20,6 +20,8 @@ var last := {}
 var last_ground := false
 var drop := 0.0
 var shot_delay := 0.0
+const MELEE_RECOVERY := preload("res://team_combat.gd").MELEE_TICKS * preload("res://pilot.gd").DT
+var melee_delay := 0.0
 var active := false
 var aim_latched := false
 var emitter := preload("res://flight_emitter.gd").new()
@@ -88,6 +90,7 @@ func clear():
 	haze.hide()
 	emitter.hide()
 	emitter.kick = 0
+	melee_delay = 0
 	thrust = 0
 	follow_slot = 0
 	cycle = false
@@ -104,6 +107,20 @@ func select_slot(slot: int):
 	fire_held = false
 	if active and slot != 3:
 		game.team_action("slot_%d" % slot)
+
+func melee_cooldown() -> float:
+	return maxf(melee_delay,game.team_state.get("me",{}).get("melee_cd",0))
+
+func strike():
+	var state: Dictionary = game.team_state
+	if state.get("active",false):
+		var mine: Dictionary = state.players.get(multiplayer.get_unique_id(),{})
+		if not mine.get("alive",false) or state.phase in ["result","break"]: return
+		if melee_cooldown() > 0: return
+		game.team_action("melee")
+	elif not game.solo or melee_delay > 0:
+		return
+	melee_delay = MELEE_RECOVERY
 
 func _input(event: InputEvent):
 	if event.is_action_released("fire"): fire_held = false
@@ -125,7 +142,11 @@ func _input(event: InputEvent):
 	if event.is_action_pressed("fire") and follow_slot:
 		cycle = true
 		return
-	if game.equipped_slot == 3: return
+	if game.equipped_slot == 3:
+		if event.is_action_pressed("ability"):
+			get_viewport().set_input_as_handled()
+			strike()
+		return
 	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
 	if not active: return
@@ -150,6 +171,7 @@ func _process(dt: float):
 	var pilot = game.pilot
 	var speed: float = pilot.velocity.length()
 	var paused: bool = game.menu or open
+	melee_delay = maxf(0,melee_delay-dt)
 	game.sounds.flight(0 if paused else speed,pilot.deployed)
 	if pilot.ground and not last_ground and drop > 3.0:
 		game.sounds.play("landing")
@@ -267,6 +289,7 @@ func present_emitter(dt: float, info: Dictionary):
 	if game.equipped_slot == 3:
 		var hook: bool = game.bindings.grapple
 		info = {"slot":3 if hook else 2,"reload":0 if hook else pilot.tool_reload,
+			"strike_time":MELEE_RECOVERY-melee_delay,
 			"ammo":1 if hook else pilot.tool_ammo,"capacity":1 if hook else pilot.TOOL_CAPACITY}
 	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot)
 

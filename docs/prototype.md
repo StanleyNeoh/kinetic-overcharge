@@ -31,7 +31,8 @@ The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** rese
 Select **3** for a [movement tool](../PLAY.md#movement-tools). Compare the following with the same approach speed.
 
 - **Launcher** — Left-click to fire. Hold **Ctrl** to crouch at impact and raise the maximum rocket jump impulse from 90 to 135 m/s. The impulse falls off with distance.
-- **Grapple** — Enable **Slot 3 / Grapple instead of launcher** in **Esc → Controls** and save. Hold left-click to fire a 540 m/s hook with 252 m range. Terrain anchors stay fixed and pilot anchors move with the target. The line shortens at 38 m/s only while holding right-click with the grapple equipped. Release left-click while equipped to detach.
+- **Grapple** — Enable **Slot 3 / Grapple instead of launcher** in **Esc → Controls** and save. Hold left-click to fire a 540 m/s hook with 252 m range. Terrain anchors stay fixed. Hold right-click with the grapple equipped to reel at up to 38 m/s. The line stretches slightly and draws both pilots together. Compare folded wings with open wings aligned with the line, then turn perpendicular for maximum resistance. Release left-click while equipped to detach. Switching slots first keeps the tether.
+- **Melee** — Press **E** with either tool selected. Try it while reeling and boosting. A clear strike within 2.5 m eliminates an unprotected opponent in teams. Allow 0.6 seconds between strikes. Solo play shows the swing for practice and Pursuit remains unarmed.
 
 Calculate deployed alignment as the absolute dot product of unit wing and travel vectors. At negligible speed display full alignment. Preserve the previous turn direction at an exact steering tie, using recent mouse motion if needed. With wing lock released, perpendicular wings remain in unstable equilibrium. Recompute alignment when wings open. Show a hollow arc while retracted. Test both backwards coasting and a return flick.
 

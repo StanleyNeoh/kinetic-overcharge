@@ -41,7 +41,7 @@ With wings folded, hold **Space** through each landing to bunny hop and carry sp
 | 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons are active in teams |
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
 | R | Reload your weapon or launcher |
-| E | Use the equipped weapon's ability in teams |
+| E | In teams, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session and controls / teams, rules and comfort |
 
@@ -57,7 +57,9 @@ Press **3** in any mode. The launcher is equipped by default. To change tools, o
 
 - **Rocket jump** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. Hold **Ctrl** at impact for 50% more impulse. Press **R** to refill the four-shot launcher. Reload takes 1.5 seconds.
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
+- **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
+- **Melee** — With either tool in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In teams a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Practise the swing solo. Pursuit stays unarmed.
 
 ### Solo course
 

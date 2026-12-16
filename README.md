@@ -18,7 +18,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. Hold **W** with wings aligned to cruise at 96 m/s. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Check saved bindings in **Esc > Controls**.
 
-Press **Backspace** to restart the solo course. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools). In teams, select **1** or **2** and press **E** for that slot’s ability.
+Press **Backspace** to restart the solo course. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools). In teams, press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 
