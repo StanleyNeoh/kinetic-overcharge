@@ -135,7 +135,7 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try a right-click boost and an airborne Shift tap using the [first flight guide](PLAY.md#first-flight).
+You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
 
 ## Private Internet invites
 
@@ -217,7 +217,7 @@ Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it 
 
 ### Join from both PCs
 
-Press **Esc**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
+Open **Esc > LAN / Direct**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
 
 To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
 

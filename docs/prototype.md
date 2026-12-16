@@ -16,15 +16,22 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 | Gravity | 20 m/s² | Players have time to respond to a fall |
 | Forward glide | 58 m/s² thrust up to 96 m/s | Hold W while aligned. Coasting or braking cuts thrust |
 | Launch channel | 60 m/s upward minimum | Retain lateral momentum |
-| Rear and forward blast | 36 and 50 m/s along the impulse (Quick rear 40.5 m/s) | Compare speed after redeploying from the same approach |
+| Boost towards the crosshair | 36 m/s on Baseline, 40.5 m/s on Quick | Compare speed after redeploying from the same approach |
 | Terrain bonus | 1.35× within 1 m of a solid surface at the pulse origin | An intentional wall pass beats an open-air boost |
-| Boost cost | 10 HP per pulse, no cooldown | Basic gliding can sustain altitude with timing |
-| Soft and absolute speed limits | 155 and 220 m/s | Drag applies on the same tick as the cap |
+| Boost cost | 10 HP per pulse, no cooldown | Pulses stack and are fatal at 10 HP or less |
+| Soft and absolute speed limits | 180 and 400 m/s | Extra drag above the soft limit gradually reduces speed |
 | Wing deployment and retraction | 0.15 s each | Fast sequences remain controllable |
 | Safe and lethal normal impact speed | 10 and 40 m/s at 100 HP | At 25 m/s, expect 25 damage |
 | Jump and traversal buffers | 0.1 s | One input produces one action |
 
-Use the [current keyboard and mouse layout](../PLAY.md#first-flight). Use movement input relative to the view during free glide. Allow air brakes and steering together. Start with limited air strafing and test speed gain separately.
+The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the solo course. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
+
+**Q** is the only default boost key and works in any slot. There is no reverse boost. In teams, **E** activates the selected weapon’s ability in slot **1** or **2**.
+
+Select **3** for a [movement tool](../PLAY.md#movement-tools). Compare the following with the same approach speed.
+
+- **Launcher** — Left-click to fire. Hold **Ctrl** to crouch at impact and raise the maximum rocket jump impulse from 90 to 135 m/s. The impulse falls off with distance.
+- **Grapple** — Enable **Slot 3 / Grapple instead of launcher** in **Esc → Controls** and save. Hold left-click to fire a 540 m/s hook with 252 m range. Terrain anchors stay fixed and pilot anchors move with the target. The line shortens at 38 m/s only while holding right-click with the grapple equipped. Release left-click while equipped to detach.
 
 Calculate deployed alignment as the absolute dot product of unit wing and travel vectors. At negligible speed display full alignment. Preserve the previous turn direction at an exact steering tie, using recent mouse motion if needed. With wing lock released, perpendicular wings remain in unstable equilibrium. Recompute alignment when wings open. Show a hollow arc while retracted. Test both backwards coasting and a return flick.
 
@@ -40,7 +47,7 @@ Calculate deployed alignment as the absolute dot product of unit wing and travel
 
 The prototype runs on Godot 4.8 Standard with GDScript and 60 simulation ticks per second. Keep movement simulation independent of rendering and transport. Profile fast collisions and bandwidth before changing the rate.
 
-The original plan considered a relay. The current build uses direct ENet connections on UDP 39125 with a room code. One player can [host on a LAN](../SETUP.md#play-on-a-lan). For the [two-network test](../SETUP.md#verify-a-session-across-networks), both players join a reachable dedicated Linux server. Neither client needs port forwarding. The prototype has no managed relay or NAT traversal.
+Friends can exchange [private Internet invites](../SETUP.md#private-internet-invites) over chat to negotiate a direct WebRTC connection using STUN. Direct ENet rooms use UDP 39125 and an optional room code. One player can [host on a LAN](../SETUP.md#play-on-a-lan). For the [two-network test](../SETUP.md#verify-a-session-across-networks), both players join a reachable dedicated Linux server. Neither client needs port forwarding. The prototype has no built-in relay.
 
 The host owns movement, cooldowns, impacts, catches and respawns. Predict local movement, reconcile against host state and interpolate remote motion. Reject incompatible builds before joining. Allow a dropped guest to rejoin the room. On host departure return to the menu with an explanation.
 

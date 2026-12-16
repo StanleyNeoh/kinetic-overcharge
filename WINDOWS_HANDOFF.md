@@ -11,16 +11,16 @@
    ```
 
 2. If it differs, stop and request a fresh copy. Otherwise use **Extract All** to a new folder. Keep the EXE, PCK, WebRTC DLL and notices together. Open `BUILD.txt` to compare revisions.
-3. Run `KineticOvercharge.exe`. If Windows blocks startup, record the message and leave security settings unchanged. On the runway, sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, **right-click** to boost and tap **Shift** in the air to open your wings. Check **Esc → Controls** for saved bindings.
-4. Open the included [player guide](PLAY.md). On different networks use **Esc → Create invite** and exchange one private invite and reply per guest. Allow 120 seconds per exchange. On the same network use **Host on this PC** and **Join room**. For more than two pilots, the host opens **Tab → Team sandbox** before pilot three joins.
+3. Run `KineticOvercharge.exe`. If Windows blocks startup, record the message and leave security settings unchanged. On the runway, sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Check **Esc → Controls** for saved bindings.
+4. Open the included [player guide](PLAY.md). On different networks use **Esc → Internet / Private invite → Create invite** and exchange one private invite and reply per guest. Allow 120 seconds per exchange. On the same network use **Host on this PC** and **Join room**. For more than two pilots, the host opens **Tab → Team sandbox** before pilot three joins.
 
 Internet invitations contact Cloudflare STUN by default and reveal network addresses to the recipient. No relay is included. Direct connectivity depends on both networks. The group still needs to test live Internet play, full 4v4 matches and physical controllers.
 
 ## What to try
 
-- **Solo** — Fly the eight gates, resume from the menu, quit and relaunch. Try holding **Ctrl** and looking down before a right-click to launch upward. Check that the HUD changes from **REAR BLAST** to **FRONT BLAST** when you hold Ctrl. Record your time, missed gates and any visual issues.
-- **Two pilots** — Check both see movement, swap roles with **X**, disconnect and rejoin. For the unarmed trial, play free Pursuit and tag for 15 minutes. Record genuine Reversals and each player's independent answer to “Would you play another 15 minutes?” in `trial.md`.
-- **Teams** — Try both modes with all three classes. Note unsafe spawns, hard-to-read cues, unexpected returns and any differences between screens. Record what happened when a guest rejoined.
+- **Solo** — Fly the eight gates, resume from the menu, quit and relaunch. Restart with **Backspace**. Press **3**, jump and left-click the ground behind you. Compare the launch with and without **Ctrl** held at impact. Record your time, missed gates and any visual issues.
+- **Two pilots** — In **Esc → Controls**, enable **Slot 3 / Grapple instead of launcher** and save. Press **3** and hold left-click to hook a moving pilot. Check that the line follows them and shortens only while you hold right-click. Release left-click to detach. Check both see movement, swap roles with **X**, disconnect and rejoin. For the unarmed trial, play free Pursuit and tag for 15 minutes. Record genuine Reversals and each player's independent answer to “Would you play another 15 minutes?” in `trial.md`.
+- **Teams** — Try both modes with all three classes. Press **E** with slot **1** selected, then repeat with **2** to compare abilities. Note unsafe spawns, hard-to-read cues, unexpected returns and any differences between screens. Record what happened when a guest rejoined.
 
 ## Report a problem privately
 

@@ -7,7 +7,7 @@ Armoured infantry use momentum and terrain to chase opponents and reverse the ad
 ### Movement and pursuit
 
 **Glide**:
-Wing-assisted flight in which a player trades altitude for speed or speed for altitude. Sustaining altitude indefinitely requires an external source of energy such as a **Boost**.
+Wing-assisted flight in which a player trades altitude for speed or speed for altitude. Holding forward with aligned wings supplies thrust up to cruising speed.
 _Avoid_: Hover
 
 **Wing vector**:
@@ -36,20 +36,20 @@ A low-speed loss of lift during a **Glide** that causes a gradual descent.
 _Avoid_: Targeted stall (the Hacker ability)
 
 **Boost**:
-A short propulsion pulse that adds momentum to a player's existing motion. Each press costs 10 HP and restarts the three-second healing delay. Pulses stack without a cooldown and can kill the player.
+A propulsion pulse from behind the player that adds momentum towards the crosshair. Each press costs 10 HP and restarts the three-second healing delay. Pulses stack without a cooldown and can kill the player.
 _Avoid_: Jet thrust
 
-**Rear blast**:
-A **Boost** originating behind the player that adds momentum towards the crosshair.
+**Rocket jump**:
+A launch away from a nearby movement launcher impact. Crouching at impact increases the impulse.
 
-**Forward blast**:
-A **Boost** originating in front of the player that adds momentum away from the crosshair.
+**Grapple**:
+An optional movement tool that tethers a player to terrain or a moving pilot. The player can swing at a fixed rope length or reel in.
 
 **Boost protection**:
 A short window after a **Boost** that prevents self-damage (excluding the 10 HP propulsion cost) and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
 
 **Terrain bonus**:
-Additional propulsion from a **Rear blast** or **Forward blast** whose origin is near a solid surface.
+Additional propulsion from a **Boost** whose origin is near a solid surface.
 
 **Air strafing**:
 Limited airborne steering with the wings retracted.
@@ -75,7 +75,7 @@ _Avoid_: Kill
 A grounded manoeuvre that preserves horizontal momentum, including speed carried into a shallow landing.
 
 **Bunny hopping**:
-A sequence of jumps that carries momentum across successive landings.
+A sequence of jumps that carries momentum across successive landings. Hold jump with wings folded to repeat on landing.
 
 **Wall run**:
 A deliberate run along a wall sustained by entry speed as gravity pulls the player down.

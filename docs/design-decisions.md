@@ -58,13 +58,13 @@ Test opponent knockback and brief protection against other players’ boosts as 
 
 ## Classes and abilities
 
-Hacker, Operator and Rogue share baseline acceleration, gravity, drag, boost strength and speed limits. Every class can use every traversal technique, including forward blasts, surfing, backwards gliding, air strafing, wall jumps and short taps of wing lock. Convey the Operator’s weight through animation, sound and visual effects.
+Hacker, Operator and Rogue share baseline acceleration, gravity, drag, boost strength and speed limits. Every class can use every traversal technique, including rocket jumps, grappling, surfing, backwards gliding, air strafing, wall jumps and short taps of wing lock. Convey the Operator’s weight through animation, sound and visual effects.
 
 - Hacker disrupts enemy manoeuvres to create interception opportunities.
 - Operator uses temporary invulnerability to take dangerous approaches and sustain pressure.
 - Rogue uses sharp changes of direction and temporary outline suppression to escape or reverse a pursuit.
 
-Start with two dedicated abilities per class and no passive bonuses. Abilities recharge through cooldowns or class resources independently of eliminations, damage dealt and pickups. Allow activation during all movement states by default, including during a boost.
+In teams, select weapon slot **1** or **2** and press **E** to activate its class ability. Abilities recharge through cooldowns or class resources independently of eliminations, damage dealt and pickups. Allow activation during all movement states by default, including during a boost.
 
 For each ability, demonstrate at least one response available to every class through ordinary movement, timing or terrain. Test the response without using a class ability.
 
@@ -109,7 +109,7 @@ Only opponents within range and unobstructed by solid geometry at emission are a
 
 - Retract wings immediately and preserve velocity. Airborne targets enter free-fall unless frozen. Disable wings and air brakes for the duration. Buffer requested wing deployment until recovery, using the cursor direction at deployment.
 - Disable both class ability inputs and enemy outlines. Keep cooldowns and resource recharge running. Existing effects, including Armor Overcharge and deployed smoke, continue.
-- Retain ordinary forward and rear blasts, ground traversal, attacking, aiming and reloading.
+- Retain ordinary boosts, ground traversal, attacking, aiming and reloading.
 - Show brief digital distortion followed by clear disabled-equipment indicators and a recovery countdown. Keep navigation, health, vision and camera control readable throughout.
 
 ### Operator Armor Overcharge
@@ -167,19 +167,13 @@ Offer free pursuit and an optional tag exercise. Register a catch when the pursu
 ## Flight and propulsion
 
 - At higher speed, widen the turning circle. Efficient gliding has low drag. Sharp manoeuvres, climbing and impacts cost speed. Looking backwards during auto-alignment with no movement input preserves glide efficiency and direction.
-- Reduce acceleration progressively near a high soft speed ceiling. Keep a separate absolute safety limit.
-- Both blast directions add momentum. An opposing impulse brakes first and a sideways impulse adds lateral speed. Rogue retains sharper redirection and rechargeable rockets.
-- Allow a boost from a standstill on the ground, including horizontal launches into slides. Skilled players can sustain flight indefinitely by timing boosts and managing their glide.
-- Both directions work in open air. Either receives a terrain bonus when the pulse originates near a solid surface. Cursor placement controls the direction and therefore where the pulse originates.
-- Align boosts with velocity for the greatest speed gain. Skilled players can chain well-timed boosts to travel substantially faster than ordinary cruising speed. Keep sustained flight accessible with rear blasts and gliding.
+- Hold forward with aligned wings to cruise. Extra drag limits sustained speed above the soft limit. See [movement tuning](prototype.md#movement) for both limits.
+- Aim along the flight path for the greatest speed gain. A sideways impulse adds lateral speed and an opposing impulse brakes first.
+- Boost from a standstill or in open air. A nearby solid surface at the pulse origin adds a terrain bonus.
 
 ### Blast direction
 
-Name the blast for its origin. Rear blast propels the player towards the crosshair. Forward blast propels them away from it with a stronger impulse. Right-click defaults to rear blast. Hold Ctrl to use the forward blast instead. Show the active direction on the HUD.
-
-Choose the direction per pulse. On Baseline the forward blast adds 45% more impulse than the rear blast. The resulting speed depends on existing momentum, alignment, the terrain bonus, wing drag and the soft speed ceiling. Allow these effects to combine.
-
-Reward expert execution with a substantial advantage in retained speed. A mistimed or misaligned forward blast can cost more speed than a rear blast or send the player into an obstacle. Rear blasts preserve a clear view of the route and allow immediate acceleration towards it.
+**Q** always boosts towards the crosshair, even while crouching. To launch away from an impact, select the [movement launcher](../PLAY.md#movement-tools) in slot **3** and left-click nearby terrain. Hold **Ctrl** at impact for a stronger rocket jump.
 
 ### Wing control
 
@@ -209,7 +203,7 @@ With wings retracted, set alignment to 100% and remove wing lift and wing drag. 
 
 On every deployment, orient the wings towards the crosshair, even with wing lock released. Preserve incoming velocity and calculate alignment from the opening orientation and current flight path. Recalculate alignment as the wings open.
 
-After a forward blast, open facing along the new trajectory to see the route ahead or directly opposite it to coast backwards while watching a pursuer. Both preserve speed. Opening roughly 90° across the flight path deliberately brakes. Once open, the wings resume auto-alignment unless wing lock is held.
+After a boost, open facing along the new trajectory to see the route ahead or directly opposite it to coast backwards while watching a pursuer. Both preserve speed. Opening roughly 90° across the flight path deliberately brakes. Once open, the wings resume auto-alignment unless wing lock is held.
 
 ### Aerodynamics
 
@@ -221,11 +215,11 @@ Keep gravity consistent across movement states. Model lift and drag separately a
 
 ### Wing resistance and timing
 
-One advanced sequence is to flick to face opposite the intended acceleration, retract the wings before the pulse, use a forward blast, flick back, align with the resulting trajectory and redeploy. Test how wing timing affects retained speed while keeping free look independent of steering.
+One advanced sequence is to aim along the intended acceleration, retract the wings, boost, align with the resulting trajectory and redeploy. Test how wing timing affects retained speed while keeping free look independent of steering.
 
 Deployed wings resist rapid speed changes during a boost. A change of heading alone adds no extra boost resistance. Sharp steering still has its usual energy cost. Drag is lowest when the wing vector is parallel or antiparallel to travel and highest when it is perpendicular.
 
-Keep the initial impulse identical for the same blast type regardless of wing state. Compare retained speed after redeployment with the same approach and blast using deployed wings throughout. Check whether retraction rewards timing or becomes compulsory on every boost.
+Keep the initial impulse identical regardless of wing state. Compare retained speed after redeployment with the same approach and blast using deployed wings throughout. Check whether retraction rewards timing or becomes compulsory on every boost.
 
 ## Ground movement and surfaces
 
