@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-02"
+const VERSION = "ko-03"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -24,9 +24,8 @@ var connected := false
 var room := ""
 var roster := {}
 var inbox := {}
-var ack := {}
-var seq := 0
-var pending := {}
+const Stream = preload("res://movement_stream.gd")
+var prediction := Stream.new()
 var opponent := Node3D.new()
 var other_pos := Vector3.ZERO
 var have_other := false
@@ -214,18 +213,15 @@ func _physics_process(_dt):
 		headings[1] = yaw
 		for id in roster:
 			if id == 1: continue
-			var q: Array = inbox[id]
-			if q.size():
-				var packet: Array = q.pop_front()
-				ack[id] = packet[0]
-				headings[id] = packet[1][0]
-				roster[id].step(packet[1])
+			var stream: Stream = inbox[id]
+			stream.advance(roster[id])
+			headings[id] = stream.held[0]
 		check_tag()
 		if Engine.get_physics_frames()%2==0:
 			for id in roster:
 				if id==1: continue
 				var remote = other(id)
-				sync_state.rpc_id(id,ack[id],roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
+				sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
 		if not dedicated:
 			have_other = roster.size()==2
 			if have_other:
@@ -233,11 +229,8 @@ func _physics_process(_dt):
 				remote_wings = other(1).deployed
 				remote_yaw = headings.get(roster.find_key(other(1)),0.0)
 	elif connected:
-		seq += 1
-		pending[seq] = cmd
-		if pending.size()>120: pending.erase(pending.keys()[0])
-		submit.rpc_id(1,seq,cmd)
-		pilot.step(cmd)
+		var batch := prediction.predict(pilot,cmd)
+		submit.rpc_id(1,prediction.tick,batch)
 	if not dedicated:
 		if old[0]<pilot.cooldown: sounds.play("pulse")
 		if old[0]>0 and pilot.cooldown==0: sounds.play("ready")
@@ -262,9 +255,7 @@ func offline(reason: String):
 	roster.clear()
 	headings.clear()
 	inbox.clear()
-	ack.clear()
-	pending.clear()
-	seq = 0
+	prediction = Stream.new()
 	connected = false
 	have_other = false
 	solo = true
@@ -319,8 +310,7 @@ func register(version: String, supplied: String):
 		body.spawn = Arena.START+Vector3(3,0,4)
 	add_child(body)
 	roster[id] = body
-	inbox[id] = []
-	ack[id] = 0
+	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
 	welcome.rpc_id(id,body.spawn)
 	tell("Pilot joined")
@@ -338,29 +328,21 @@ func depart(id: int):
 		roster.erase(id)
 		inbox.erase(id)
 		headings.erase(id)
-		ack.erase(id)
 		count = 0
 		touching = false
 		if roster.size(): hunter = roster.keys()[0]
 		tell("Pilot left")
 
 @rpc("any_peer","call_remote","unreliable_ordered")
-func submit(tick: int, cmd: Array):
+func submit(tick: int, batch: Array):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if not id in inbox or inbox[id].size()>=6 or tick<=ack[id]: return
-	if cmd.size()!=4 or not cmd[0] is float or not cmd[1] is float or not cmd[2] is Vector2 or not cmd[3] is int: return
-	if not is_finite(cmd[0]) or not is_finite(cmd[1]) or not cmd[2].is_finite(): return
-	if absf(cmd[0])>3.15 or absf(cmd[1])>1.57 or cmd[2].length()>1.001 or cmd[3]<0 or cmd[3]>511: return
-	inbox[id].append([tick,cmd])
+	if id in inbox: inbox[id].receive(tick,batch)
 
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float):
 	if not connected: return
-	pilot.restore(values)
-	for key in pending.keys():
-		if key<=tick: pending.erase(key)
-		else: pilot.step(pending[key])
+	prediction.reconcile(pilot,tick,values)
 	have_other = present
 	other_pos = pos
 	remote_wings = wings

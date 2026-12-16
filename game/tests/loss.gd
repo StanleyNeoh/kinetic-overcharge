@@ -1,0 +1,89 @@
+extends SceneTree
+
+const Pilot = preload("res://pilot.gd")
+const Stream = preload("res://movement_stream.gd")
+var failures := 0
+
+func check(ok: bool, message: String):
+	if not ok:
+		printerr("FAIL ", message)
+		failures += 1
+
+func _initialize():
+	await physics_frame
+	var session = preload("res://main.tscn").instantiate()
+	root.add_child(session)
+	session.set_physics_process(false)
+	await physics_frame
+	var body: Pilot = session.pilot
+	var host = Stream.new()
+	body.position.y = 50
+	var pulse := [[0.0, 0.0, Vector2.RIGHT, Pilot.BOOST | Pilot.INVERT]]
+	host.receive(1, pulse)
+	host.receive(1, pulse)
+	for i in 8:
+		host.advance(body)
+	var speed := body.velocity
+	var cooldown := body.cooldown
+	for i in 20:
+		host.advance(body)
+	check(body.velocity.y < speed.y - 5 and body.cooldown < cooldown - 0.3, "gravity and cooldown during silence")
+	check(speed.x > 0 and body.velocity.x < 1, "stale strafe expires")
+	check(body.forward_blast, "duplicate invert and held input never replay edges")
+	host = Stream.new()
+	body.reset()
+	body.forward_blast = false
+	host.receive(500000, pulse)
+	host.receive(1, [[0.0,0.0,Vector2.RIGHT * 4,Pilot.INVERT]])
+	for i in 10: host.advance(body)
+	check(not body.forward_blast and body.velocity.x == 0, "reject amplified input")
+	check(host.tick == 0, "implausible sequence cannot start stream")
+	var guest := Pilot.new()
+	session.add_child(guest)
+	var clean := trial(body, guest, false)
+	var impaired := trial(body, guest, true)
+	check(clean.is_equal_approx(impaired), "same landing position")
+	body.position.y = -40
+	host.advance(body)
+	for i in 20: host.advance(body)
+	check(body.deaths == 1, "one death through outage")
+	print("LOSS failures=", failures)
+	quit(int(failures > 0))
+
+# Each direction loses one packet per fifty, including the first boost.
+# Three ticks each way on average, varying by one tick.
+func trial(body: Pilot, guest: Pilot, impaired: bool) -> Vector3:
+	var host = Stream.new()
+	var client = Stream.new()
+	body.reset()
+	guest.reset()
+	var commands := []
+	var snapshots := []
+	var boosts := 0
+	var toggles := 0
+	var fell := false
+	for i in 400:
+		var flags := Pilot.BOOST if i == 10 else (Pilot.WING if i in [30,60] else 0)
+		var batch = client.predict(guest, [0.0,1.52,Vector2.ZERO,flags])
+		if not impaired or i % 50 != 10:
+			commands.append([i + ([2,3,4,3][i%4] if impaired else 0),i+1,batch])
+		while commands and commands[0][0] <= i:
+			var packet: Array = commands.pop_front()
+			host.receive(packet[1], packet[2])
+		var before := body.cooldown
+		var wings := body.deployed
+		host.advance(body)
+		if body.cooldown > before: boosts += 1
+		if body.deployed != wings: toggles += 1
+		if body.velocity.y < -3: fell = true
+		if i % 2 == 0 and (not impaired or i % 100 != 30):
+			snapshots.append([i + (2 + (i%4) if impaired else 0),host.tick,body.snapshot()])
+		while snapshots and snapshots[0][0] <= i:
+			var state: Array = snapshots.pop_front()
+			client.reconcile(guest,state[1],state[2])
+	print("impaired=",impaired," corrections=",client.corrections," hp=",body.hp," velocity=",body.velocity," position=",body.position)
+	check(boosts == 1 and toggles == 2 and fell and body.ground, "one boost, glide, fall and landing")
+	check(body.deaths == 0 and guest.deaths == 0, "no extra deaths")
+	check(guest.hp == body.hp and body.hp == 100 and guest.velocity.is_equal_approx(body.velocity) and body.velocity.is_zero_approx(), "recovered health and velocity")
+	check(guest.position.is_equal_approx(body.position), "guest recovers position")
+	return body.position
