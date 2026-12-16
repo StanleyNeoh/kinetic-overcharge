@@ -139,7 +139,7 @@ With no game arguments the desktop build opens at home. Pick **Solo training**, 
 
 ## Private Internet invites
 
-Use matching builds. Both players select **Internet invites / WebRTC** at home or press **Esc** in the arena and use **Internet / Private invite**. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. Repeat with a fresh invitation for each guest.
+Use matching builds. From solo training, choose **Esc > Home**. The host picks a multiplayer mode. Both players open **Internet invites / WebRTC > Internet / Private invite** at home. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. The host can open **Esc > Internet invites** to repeat with a fresh invitation for each guest.
 
 The default Internet exchange contacts Cloudflare STUN at `stun.cloudflare.com:3478`. Invites and replies contain network addresses and temporary credentials. Share only with trusted friends. The exchange needs no signaling account. STUN helps find a direct route. There is no built-in relay and no guarantee of connectivity across networks. For a restricted network, consider a [dedicated host](#host-on-a-linux-vps) or configure your own TURN service below.
 
@@ -147,7 +147,7 @@ Direct hosts can choose a team mode at home. For a two-pilot room, before pilot 
 
 ## WebRTC rooms
 
-Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. On a trusted LAN, leave the address at `127.0.0.1`, select **WebRTC Create** and open **Esc > Copy LAN invite**. Guests copy the shared text and select **Paste LAN invite**. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
+Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. On a trusted LAN, both players open **Home > Internet invites / WebRTC > LAN / Direct**. As host, leave the address at `127.0.0.1`, select **WebRTC Create** and open **Esc > Copy LAN invite**. Guests copy the shared text and select **Paste LAN invite**. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
 
 For a command-line session, run the first command on the host and the second on the guest from the Windows export directory.
 
@@ -181,7 +181,7 @@ Two-network WebRTC play remains unverified. For local Windows checks from the ch
 For direct ENet play without signaling, use UDP 39125.
 
 1. Launch the same version on both computers. Choose **Pursuit** for two pilots or a team mode for a larger group.
-2. Select **Host room**. For an optional room code, host from the arena instead via **Esc > LAN / Direct > Host on this PC** after entering a temporary code.
+2. Select **Host room**. For an optional room code, instead open **Internet invites / WebRTC** at home, enter a temporary code under **LAN / Direct** and select **Host on this PC**.
 3. On the guest, select **Join room** at home. Enter the host’s LAN address and any matching code and select **Join room**.
 4. Look for **Connected** on the guest. Select **Enter arena** on the flight brief. In Pursuit, the host presses **G** to toggle tag and **X** to swap roles. The online menu leaves the session running.
 
@@ -217,7 +217,7 @@ Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it 
 
 ### Join from both PCs
 
-Choose **Join room** at home or open **Esc > LAN / Direct**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
+Choose **Join room** at home, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
 
 To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
 
