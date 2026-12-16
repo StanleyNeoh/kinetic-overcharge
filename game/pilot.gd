@@ -131,6 +131,9 @@ func near_terrain(origin: Vector3) -> bool:
 	query.collision_mask = 1
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
+func boundary_expired() -> bool:
+	return outside >= 3 or is_equal_approx(outside, 3.0)
+
 func step(cmd: Array):
 	var flags: int = cmd[3]
 	if flags & RESET:
@@ -167,9 +170,10 @@ func step(cmd: Array):
 	if ground:
 		wall_time = 0
 		if slide:
-			velocity += Vector3.DOWN.slide(floor_axis)*20*DT
-			velocity = velocity.move_toward(Vector3.ZERO,3*DT)
-			velocity += wish.slide(velocity.normalized())*12*DT
+			var steer := wish.slide(floor_axis)
+			var turn := maxf(0,steer.length()-steer.dot(velocity.normalized()))
+			velocity = velocity.move_toward(Vector3.ZERO,(3+10*turn)*DT)
+			velocity += steer.slide(velocity.normalized())*12*DT
 		elif not jumping:
 			velocity = velocity.move_toward(wish*(4 if flags & WALK else 9),52*DT)
 		velocity.y -= 20*DT
@@ -177,9 +181,7 @@ func step(cmd: Array):
 			velocity.y = 8
 			ground = false
 			jump_buffer = 0
-			if wish.length()>0.5 and ray(position-Vector3.UP*0.5,position-Vector3.UP*0.5+wish*1.4) and not ray(position+Vector3.UP*0.6,position+Vector3.UP*0.6+wish*1.4):
-				velocity.y = 10
-				velocity += wish*3
+			try_vault(wish)
 	elif wall_time>0 and jump_buffer>0:
 		velocity += last_wall*9
 		velocity.y = 8
@@ -196,6 +198,7 @@ func step(cmd: Array):
 		if deployed:
 			fly(look,wish,bool(flags & LOCK),brake,toggle)
 		elif wall != Vector3.ZERO:
+			velocity = velocity.move_toward(Vector3.UP*velocity.y,6*DT)
 			velocity -= wall*1.5
 			velocity.y -= 5*DT
 		else:
@@ -220,11 +223,11 @@ func step(cmd: Array):
 	resolve_motion(wish,jumping)
 	for timer in ["wall_time","boost_buffer","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
-	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or position.y< -1:
+	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or Arena.below_course(position):
 		outside += DT
 	else:
 		outside = 0
-	if hp<=0 or outside>=3 or position.y< -35:
+	if hp<=0 or (not safe and boundary_expired()):
 		deaths += 1
 		reset()
 
@@ -244,14 +247,16 @@ func resolve_motion(wish: Vector3, jumping: bool):
 			ground = true
 			floor_axis = n
 			deployed = false
-		elif absf(n.y)<0.15 and jumping and wish.dot(n)<-0.2 and velocity.slide(n).length()>5 and not deployed:
+		elif absf(n.y)<0.15 and jumping and wish.dot(n)<-0.2 and absf(velocity.dot(Vector3.UP.cross(n).normalized()))>5 and not deployed:
 			wall = n
 		velocity = velocity.slide(n)
 		travel = hit.get_remainder().slide(n)
 		if travel.length_squared()<0.000001:
 			break
 	if was_ground and not ground and not jumping and velocity.y<=0 and not deployed:
-		var probe := move_and_collide(Vector3.DOWN*0.22,true)
+		# Follow the downhill ramp even when a boost carries us past the lip in one tick.
+		var snap := 0.22 + (velocity.length()*DT*0.25 if slide else 0.0)
+		var probe := move_and_collide(Vector3.DOWN*snap,true)
 		if probe and probe.get_normal().y>0.65:
 			position += probe.get_travel()
 			floor_axis = probe.get_normal()
@@ -260,3 +265,21 @@ func resolve_motion(wish: Vector3, jumping: bool):
 	if worst>10 and not safe:
 		hp -= impact(worst)
 		heal = 3
+
+func try_vault(wish: Vector3):
+	if wish.length()<0.5 or velocity.dot(wish)<=0:
+		return
+	var reach := wish.normalized()*1.4
+	var feet := position-Vector3.UP*0.9
+	if not ray(feet+Vector3.UP*0.2,feet+Vector3.UP*0.2+reach):
+		return
+	var top := ray(feet+reach+Vector3.UP*1.4,feet+reach)
+	if top.is_empty() or top.normal.y<0.65:
+		return
+	var rise: float = top.position.y-feet.y
+	if rise<0.15 or rise>1.3:
+		return
+	# Sweep the whole capsule through both legs before committing to the lift.
+	var lift := Vector3.UP*(rise+0.02)
+	if not test_move(global_transform,lift) and not test_move(global_transform.translated(lift),reach):
+		position += lift
