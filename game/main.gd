@@ -55,6 +55,7 @@ var remote_yaw := 0.0
 var headings := {}
 var last_deaths := 0
 var menu := false
+var pad_keyboard := preload("res://pad_keyboard.gd").new()
 var address := LineEdit.new()
 var code := LineEdit.new()
 var bindings := preload("res://controls.gd").new()
@@ -116,6 +117,8 @@ func make_avatar():
 
 func setup_menu():
 	hud.add_child(panel)
+	hud.add_child(pad_keyboard)
+	pad_keyboard.visibility_changed.connect(hud.queue_redraw)
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
 	bindings.closed.connect(show_menu.bind(true))
@@ -154,6 +157,19 @@ func tell(words: String):
 	message = words
 	notice = 3
 	print(words)
+
+func _input(event: InputEvent):
+	if pad_keyboard.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"):
+			get_viewport().set_input_as_handled()
+			pad_keyboard.finish(false)
+		return
+	if not menu or not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	var target := get_viewport().gui_get_focus_owner()
+	if target in [address,code] and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		pad_keyboard.open(target)
 
 func _unhandled_input(event: InputEvent):
 	if bindings.visible:

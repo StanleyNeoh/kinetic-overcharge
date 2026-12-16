@@ -29,6 +29,12 @@ Choose Controls in the session menu to change a key or mouse button. Select an a
 
 A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. After three seconds outside, training returns you to the last cleared gate or the start. Runs using training are marked assisted and cannot set a best time. Disable training and restart for a clean attempt. In normal play, death or a boundary timeout restarts the course.
 
+## Gamepad
+
+Use the left stick to move and the right stick to look. A jumps, B slides or brakes, RB toggles wings and LB locks wings to your view. RT gives a rear blast and LT gives a forward blast. Press Y to restart. Open Controls → Gamepad to remap inputs or cycle the turn rate and dead zone.
+
+Press Start for the session menu. Navigate with the D-pad, confirm with A and go back with B. Confirm on the server address or room code to open the on-screen keyboard. Clear replaces the existing text with an empty field. Choose Aa to switch letter case, Done to apply or B to discard. Move down to Join room and confirm. You can also type directly into either field with a physical keyboard.
+
 ## Two pilots
 
 For LAN play, press Esc, enter a matching private room code on both machines and select Host on this PC on one. On the guest, replace 127.0.0.1 with the host’s LAN address and select Join room. The host can toggle tag with G. Come within two metres with a clear path to register a catch, then separate before trying again. X changes the hunter and resets the count.
