@@ -197,6 +197,10 @@ func combat_keys():
 		[key("slot_1")+" / "+key("slot_2")+" / "+key("slot_3"),"Slots / wheel"],
 		[key("reload")+" / "+key("ability"),"Reload / Melee" if game.equipped_slot == 3 else "Reload / Ability"],
 		[key("boost"),"Forward boost"],[key("practice"),"Practice hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
+	if game.practice_mode == "bots":
+		lines[4] = ["Esc","Pause match"]
+	elif game.practice_mode == "solo":
+		lines[4] = ["Esc" if game.bindings.using_pad else key("reset"),"Reset training"]
 	if game.equipped_slot == 3:
 		if game.bindings.grapple:
 			lines[0][1] = "Hook / reel"
@@ -267,6 +271,7 @@ func match_info(state: Dictionary, view):
 			detail = "%d alive    /    First to five"%state.living[team]
 		word(base+Vector2(43,29),score,17,tint,true)
 		word(base+Vector2(17,55),detail,15,W)
+	var labels: Array[Rect2] = []
 	for other in view.suits:
 		if not other in state.players or other in info.obscured: continue
 		var suit = view.suits[other]
@@ -284,8 +289,15 @@ func match_info(state: Dictionary, view):
 		elif p.recovery>0: tag += "  VENT"
 		elif p.casting: tag += "  "+str(p.casting).to_upper()
 		pos.y -= 16
+		var width := bold.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
+		for previous in labels:
+			if bounds.intersects(previous):
+				bounds.position.y = previous.position.y - 30
+		labels.append(bounds)
+		pos = bounds.get_center()
 		caption(pos,tag,SUIT.COLORS[p.team],13)
-		symbol(pos-Vector2(bold.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x/2-5,0),p.team)
+		symbol(pos-Vector2(width/2-5,0),p.team)
 	if state.phase in ["result","break"]:
 		caption(Vector2(x,y*0.33),state.result,L,24)
 		caption(Vector2(x,y*0.33+42),"Tab   /   Rematch" if state.phase=="result" else "Tab   /   Change class     %.1fs"%state.timer)

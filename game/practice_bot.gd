@@ -9,6 +9,8 @@ var target := 0
 var seen := 0
 var goal := CENTER
 var yaw := PI
+var previous := CENTER
+var sidestep := 0
 
 func _init(fight: bool):
 	active = fight
@@ -46,7 +48,7 @@ func think(teams, id: int) -> Array:
 	var wave := tick*0.052 + id*2.3
 	# Track a sampled position with limited turn speed and lateral aim drift.
 	var aim := offset - Vector3.UP*0.6
-	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * (0.3 + distance*0.018)
+	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * (0.48 + distance*0.018)
 	yaw = rotate_toward(yaw,atan2(-aim.x,-aim.z),0.085)
 	var pitch := asin(aim.normalized().y)
 	teams.aim(id,yaw,pitch)
@@ -54,11 +56,24 @@ func think(teams, id: int) -> Array:
 	if target:
 		seen += 1
 		move = Vector2(0.55*sin(wave*0.65),clampf((13-distance)/8,-1,0.6)).limit_length()
-		if seen >= 36 and not p.blind and not p.freeze and p.look.dot(aim.normalized()) > 0.999:
+		if seen >= 52 and not p.blind and not p.freeze and p.look.dot(aim.normalized()) > 0.999:
 			if not p.ammo[p.slot] and not p.reload:
 				teams.action(id,"reload",{})
-			elif not p.cooldown and tick%13 == 0:
+			elif not p.cooldown and tick%19 == 0:
 				teams.action(id,"fire",{})
 			if seen%480 == 180:
 				teams.action(id,"ability",{})
-	return [yaw,pitch,move,0]
+	# Jump low obstacles, and strafe free of taller walls before resuming pursuit.
+	var flags := 0
+	if tick%60 == 0:
+		if origin.distance_to(previous) < 0.75 and not p.freeze:
+			sidestep = 36
+		previous = origin
+	if sidestep > 0:
+		move = Vector2.RIGHT if id%2 else Vector2.LEFT
+		sidestep -= 1
+	if p.body.ground and (sidestep == 35 or (target and (tick+id*71)%216 == 0)):
+		flags = Pilot.JUMP | Pilot.PRESS
+	if target and offset.y > 6 and pitch > 0.32 and p.body.hp > 60 and tick%180 == 0:
+		flags |= Pilot.BOOST | Pilot.REAR
+	return [yaw,pitch,move,flags]

@@ -323,7 +323,7 @@ func after_tick():
 	var order := players.values()
 	order.sort_custom(func(a,b): return a.slot_id < b.slot_id)
 	for p in order:
-		if p.alive and p.body and p.body.hp <= 0:
+		if p.alive and p.body and (p.body.hp <= 0 or p.body.boundary_expired()):
 			_death(p)
 	if phase != "sandbox":
 		timer = maxi(0,timer-1)
