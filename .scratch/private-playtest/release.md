@@ -4,33 +4,37 @@
 
 ## Build identity
 
-Both archives in `build/friends/` identify Godot 4.8.stable x86-64 and revision `ed0c87ee3f96a66fa8cf680cf38973dda99ebaf8` in `BUILD.txt`. Use [protocol `ko-11`](../../game/main.gd#L7) on every peer. These hashes identify the exact archives, including their packaged guides.
+Both archives in `build/friends/` identify Godot 4.8.stable x86-64 and revision `c488ce2b3ac3a42bffc97dbc285fc4080dbafe77` in `BUILD.txt`. Use [protocol `ko-11`](../../game/main.gd#L7) on every peer. These hashes identify the exact archives, including their packaged guides.
 
 | Archive | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `KineticOvercharge-windows.zip` | 39,425,819 | `ff0793bd5b91156da5e931caf0d528e67b3d17ddc40faa0e8a57bb3dff4f7286` |
-| `KineticOvercharge-linux.zip` | 32,418,393 | `9a58a276ec31af4c2930678d6929f9b05482290ae6c093fc1c69ab626bbf4bee` |
+| `KineticOvercharge-windows.zip` | 39,441,609 | `0b2058cf7e1d3bba0ab2db5d7eb2e2d67291179b3ecee21f6abd6de1239f9615` |
+| `KineticOvercharge-linux.zip` | 32,434,182 | `9d40cca42081f143ae2b15adce51ab71a662044ec6918080c65df604ed792dea` |
 
-Recomputed SHA-256 values matched both sidecars. Both ZIPs passed CRC checks and contained 14 files each. The shared PCK hashes to `07b4fdca1a85596893515df79d21b4f3e30bfe6457fa5dec5673cd31030a6f5c` (SHA-256). The Linux binary has execute permission.
+Recomputed SHA-256 values matched both sidecars. Both ZIPs passed CRC checks and contained 14 files each. The shared PCK hashes to `5c17a1d0cfe4275e0ce5caa70448b09fdaa74db011d108f136fd4dddae964b5a` (SHA-256). The Linux binary has execute permission.
 
 The project generates the arena, suits and effects in code. The game source tree contains no standalone third-party art or audio. Each archive includes Godot notices, the platform release library matching the [WebRTC 1.2.2 digest](../../game/addons/webrtc_native/README.md) and seven matching dependency and extension licence files.
 
 ## Local results
 
-- **Extracted packages** — Windows and Linux under WSL each completed 300 headless frames. Windows also completed 300 desktop frames without warnings. Windows WebRTC and the dedicated Linux server passed loopback tests. Both Linux guests reported zero corrections through tick 240.
-- **Windows source tests** — The [base suite](../../game/tests/run.gd) passed 72 checks and [team rules](../../game/tests/team_rules.gd) passed 115. Course, boost, hopping, loss, arena and both movement presets passed. Movement tools, pilot replication, private invites, controls and feedback also passed.
-- **Source networking** — Direct and dedicated ENet recovery tests rejected an incompatible version and recovered on loopback. The WebRTC host and guest each recorded motion and one Catch. All four eight-pilot runs passed on ENet and WebRTC with playing and dedicated hosts. The dedicated WebRTC run logged one SCTP stream reset warning after reporting success.
-- **Graphical menus** — The [hangar test](../../game/tests/hangar.gd) passed at 1280×800 and 1280×720. Solo paused with no invitation controls. Switching to Rogue restored the saved third slot. The team menu allowed the host to switch classes immediately in the sandbox. During a live match the guest stayed Rogue while the server queued Hacker for the next spawn.
-- **Glide** — In the [pull-up test](../../game/tests/boost.gd) starting at 8 m/s, the pilot lost 0.36 m in half a second with forward held. Adding one boost gained 2.78 m over the same interval. After another second the boosted pilot was descending. Diving after the unboosted stall recovered more than 5 m/s in half a second.
-- **Controller limitation** — The [synthetic gamepad test](../../game/tests/gamepad.gd) passed menu navigation, then failed a velocity assertion that also failed on `2e8305f`. A separate rerun passed menu navigation, flight, remapped jump and turning. Physical testing remains on hold. Use keyboard and mouse for this trial.
+Source checks ran on `dc8d60c`. The packaged revision `c488ce2` differs only in documentation.
+
+- **Extracted packages** — Windows and Linux each completed 300 headless frames. Windows also completed 300 desktop frames. Windows WebRTC and the dedicated Linux server passed loopback checks. Both Linux guests reported zero corrections through tick 240.
+- **Windows regression tests** — The [base suite](../../game/tests/run.gd) passed 72 checks and [team rules](../../game/tests/team_rules.gd) passed 115. Course, boost, hopping, loss, arena, both movement presets, movement tools, pilot replication, private invites, controls and feedback also passed.
+- **Source networking** — Direct and dedicated ENet recovery and WebRTC host and guest tests passed on loopback. All four eight-pilot runs passed on ENet and WebRTC with playing and dedicated hosts. The dedicated WebRTC run logged one SCTP stream reset warning after reporting success.
+- **Class practice and bot match** — The [offline practice suite](../../game/tests/practice.gd) passed 21 checks. Two passive targets took hits and returned after elimination. All six class abilities worked, including Operator lightning after Armor Overcharge. The 2v2 test covered bot movement and fire, pausing, match completion and a fresh rematch.
+- **Time trials** — The [automated routes](../../game/tests/trials.gd) crossed all 24 gates. Underpass took 21.42 s, Hub Circuit 16.68 s and Sky Dive 30.87 s. Retrying reset the timer and gate count. Saved records reloaded for each course. A faster assisted Underpass run of 12.33 s left the clean best intact.
+- **Menus and controls** — The [hangar checks](../../game/tests/hangar.gd) exercised the offline modes at 1280×720 and 1280×800, including keyboard restart with Backspace. [Simulated gamepad input](../../game/tests/gamepad.gd) also passed. Physical controller checks remain on hold.
 
 ## What to try
 
-Follow the [player guide](../../PLAY.md) and [host instructions](../../SETUP.md).
+Start with the [offline modes](../../PLAY.md#offline-play). No host or invite is needed.
 
-- **Glide** — Start with a dive and pull up slowly. Watch the speed change as you climb. Try a single **Q** boost, keep steering up until the glide stalls, then dive to recover. Each boost costs 10 HP and can kill you.
-- **Session menu** — Press **Esc** in solo training. Switch class and check the restored starting slot and tool. Choose **Home → Internet invites / WebRTC** to set up a private session. Online matches continue while the menu is open.
-- **Classes** — Change class in the team sandbox, then repeat during a live match. Compare the current and next classes before and after respawning.
+- **Solo training** — Select **1** or **2** and press **E** against a target. Switch class in **Esc → Pilot class**. As Operator, press **E** twice in slot 1 to activate armor and spend a lightning charge.
+- **Bot match** — Fight with your teammate in the central lane. Track the two shared respawns per side, then try **Esc → Rematch**.
+- **Time trial** — Run Underpass, glide around Hub Circuit and dive from the high deck in Sky Dive. Check your personal bests after relaunch. Turn impact damage off to practise without replacing a clean record.
+
+For online play use the [host instructions](../../SETUP.md). Both this build and the previous one use `ko-11`. Compare the revision in `BUILD.txt` before joining.
 
 ## Remaining checks
 
@@ -45,4 +49,4 @@ Follow the [player guide](../../PLAY.md) and [host instructions](../../SETUP.md)
 
 Direct WebRTC invites use Cloudflare STUN by default. Some networks may prevent a direct connection. There is no built-in relay. Use a trusted LAN or a reachable dedicated server if needed. Keep invites, replies and codes private.
 
-Follow the [Windows handoff](../../WINDOWS_HANDOFF.md#report-a-problem-privately) for redaction and crash reporting. Keep raw logs and dumps private. To [roll back](../../WINDOWS_HANDOFF.md#roll-back-together), stop every client and host, verify the previous pair's checksums and extract to fresh folders. Restart everyone on the same revision. The earlier `b9b55f0` pair is in `build/archive-b9b55f0/` with both original checksums verified. Its local results are preserved in commit `2e8305f`.
+Follow the [Windows handoff](../../WINDOWS_HANDOFF.md#report-a-problem-privately) for redaction and crash reporting. Keep raw logs and dumps private. To [roll back](../../WINDOWS_HANDOFF.md#roll-back-together), stop every client and host, verify the previous pair's checksums and extract to fresh folders. Restart everyone on the same revision. The earlier `ed0c87e` pair is in `build/archive-ed0c87e/` with both original checksums verified. Its local results are preserved in commit `01ecef2`.
