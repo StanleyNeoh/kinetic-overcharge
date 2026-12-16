@@ -72,7 +72,15 @@ var team_view
 var credentials := {}
 var action_budget := {}
 var team_bytes := 0
+const PART_BYTES := 1100
+const MAX_PARTS := 16
+const MAX_STATE_BYTES := 262144
+const CODEC := FileAccess.COMPRESSION_ZSTD
 var last_team_tick := -1
+var assembling_tick := -1
+var assembling_size := 0
+var assembling_count := 0
+var fragments := {}
 var host_usec := 0
 var host_samples := 0
 var panel := preload("res://session_menu.gd").new()
@@ -347,10 +355,7 @@ func host_tick(cmd: Array):
 	if chase_ticks % (3 if teams.active else 12) == 0:
 		for id in roster:
 			if id==1 or not can_send(id): continue
-			var raw := var_to_bytes(view_for(id))
-			var packet := raw.compress(FileAccess.COMPRESSION_FASTLZ)
-			team_bytes += packet.size()
-			sync_teams.rpc_id(id,chase_ticks,raw.size(),packet)
+			send_team_state(id,view_for(id))
 	if teams.active:
 		have_other = false
 		if chase_ticks % 2 == 0:
@@ -393,6 +398,8 @@ func offline(reason: String):
 	teams.clear()
 	team_state.clear()
 	last_team_tick = -1
+	assembling_tick = -1
+	fragments.clear()
 	pilot.team_mode = false
 	pilot.disabled = false
 	pilot.frozen = false
@@ -793,10 +800,39 @@ func apply_team_state(state: Dictionary):
 		pitch = -0.16
 	team_state = state
 
+func send_team_state(id: int, state: Dictionary):
+	var raw := var_to_bytes(state)
+	if raw.size()>MAX_STATE_BYTES: return
+	var packet := raw.compress(CODEC)
+	var parts := ceili(float(packet.size())/PART_BYTES)
+	if parts>MAX_PARTS: return
+	team_bytes += packet.size()
+	for index in parts:
+		var start := index*PART_BYTES
+		sync_teams.rpc_id(id,chase_ticks,raw.size(),parts,index,packet.slice(start,start+PART_BYTES))
+
+# Each tick carries a full state. Keep just one incomplete generation and
+# let the next update replace a lost fragment without delaying movement.
 @rpc("authority","call_remote","unreliable")
-func sync_teams(tick: int, length: int, packet: PackedByteArray):
-	if not connected or tick<=last_team_tick or length<=0 or length>262144: return
-	var state = bytes_to_var(packet.decompress(length,FileAccess.COMPRESSION_FASTLZ))
+func sync_teams(tick: int, length: int, parts: int, index: int, chunk: PackedByteArray):
+	if not connected or tick<=last_team_tick or tick<assembling_tick: return
+	if length<=0 or length>MAX_STATE_BYTES or parts<1 or parts>MAX_PARTS: return
+	if index<0 or index>=parts or chunk.is_empty() or chunk.size()>PART_BYTES: return
+	if index<parts-1 and chunk.size()!=PART_BYTES: return
+	if tick!=assembling_tick:
+		assembling_tick = tick
+		assembling_size = length
+		assembling_count = parts
+		fragments.clear()
+	if length!=assembling_size or parts!=assembling_count or fragments.has(index): return
+	fragments[index] = chunk
+	if fragments.size()!=parts: return
+	var packet := PackedByteArray()
+	for i in parts: packet.append_array(fragments[i])
+	fragments.clear()
+	var raw := packet.decompress(length,CODEC)
+	if raw.size()!=length: return
+	var state = bytes_to_var(raw)
 	if state is Dictionary:
 		last_team_tick = tick
 		apply_team_state(state)
