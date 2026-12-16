@@ -28,3 +28,11 @@
 | Windows ZIP | `6372841ab7a3f1fddb60eeee2a7b9876a5897cbcf51d882f2715c9c18bd0bd0c` |
 | Linux ZIP | `4472f7dba0737fcb69a60d8c2d1fef50995ef2c41211f5c771c3f4dfae6ca59c` |
 | Shared PCK | `e136b7a4aa2357a88d3f6102bea849bc1f10f6b5d4a27405c8958b8fee7c6cd1` |
+
+### 2026-12-16 13:46 UTC — local Windows rebuild of 4a007db
+
+The original archive was unavailable. Exported an isolated copy of the revision with Godot 4.8 Standard on Windows 11 Home 26H2 build 26300.10253, Ryzen 7 4800H, RTX 2060, 1920 × 1080. Scaling unverified.
+
+- Pass — official templates matched the pinned SHA-512, headless editor smoke test ran for 120 frames, and all six extracted files matched the local export.
+- Fail — both rebuilt hashes differ from the reference above. ZIP SHA-256 `c5da0ff047c7a1b9b001ce4ea070288088b3dcebcd1e9034b4395418a8222565`, PCK SHA-256 `1d2f19d95db6d9c8da8c851f31b01de098fe5f739efb29772c443b48c8e93806`.
+- Pending — stopped before native launch per the handoff. Obtain the reference archive before testing movement, menu, exit, relaunch and the course. No controller, network or pursuit trial took place.
