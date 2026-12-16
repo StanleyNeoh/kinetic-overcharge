@@ -61,4 +61,15 @@ func _initialize():
 		press("Defaults")
 		press("Save")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_SPACE)
+		session.show_menu(false)
+		for blast in [KEY_E, KEY_Q, KEY_V]:
+			key(KEY_R)
+			for i in 4: await physics_frame
+			key(KEY_R, false)
+			if blast == KEY_V: key(KEY_C)
+			key(blast)
+			for i in 3: await physics_frame
+			assert(pilot.velocity.z < -10 if blast == KEY_Q else pilot.velocity.z > 10)
+			assert(not pilot.forward_blast)
+			key(blast, false)
 	quit()
