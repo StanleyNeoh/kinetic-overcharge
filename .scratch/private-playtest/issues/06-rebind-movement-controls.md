@@ -10,8 +10,10 @@
 
 ## Acceptance criteria
 
-- [ ] Expose all current actions, distinct slide and air brake options, hold-to-invert and independent blast keys. Provide inverted wing lock.
-- [ ] Detect conflicts, cancel changes, restore defaults and verify persistence after relaunch.
-- [ ] Show current bindings in help and exercise a remapped jump, boost and steering sequence in a live scene.
+- [x] Expose all current actions, distinct slide and air brake options, hold-to-invert and independent blast keys. Provide inverted wing lock.
+- [x] Detect conflicts, cancel changes, restore defaults and verify persistence after relaunch.
+- [x] Show current bindings in help and exercise a remapped jump, boost and steering sequence in a live scene.
 
 ## Comments
+
+- Godot 4.8 Linux headless on task06 from 38009e9. `scripts/test-controls.sh` saved J/K/L for jump, boost and wing lock, rejected a duplicate J, cancelled defaults, then relaunched the scene in a new process. J, K, Shift and L produced velocity (-2.09, 0.29, -15.75) and wing axis (-0.49, -0.15, -0.86) after turning. Saving defaults restored Space. `scripts/test.sh --movement-only` passed 23 checks. Native Windows input remains untested.

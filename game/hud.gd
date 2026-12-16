@@ -29,11 +29,12 @@ func _draw():
 	var y := size.y
 	var center := size/2
 	if game.menu:
+		if game.bindings.visible: return
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
 		draw_rect(Rect2(center-Vector2(222,270),Vector2(444,522)),BG)
 		word(center-Vector2(190,230),"KINETIC   /   SESSION",23,L,true)
-		word(center+Vector2(-190,178),"LAN or hosted server   /   UDP 39125",14,DIM)
-		if game.notice>0: word(center+Vector2(-190,210),game.message,14,L)
+		word(center+Vector2(-190,211),"LAN or hosted server   /   UDP 39125",14,DIM)
+		if game.notice>0: word(center+Vector2(-190,234),game.message,14,L)
 		return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
@@ -58,7 +59,7 @@ func _draw():
 	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/3,A.ICE)
 	base = Vector2(x-293,y-100)
 	draw_rect(Rect2(base,Vector2(267,74)),BG)
-	word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast else "REAR BLAST",16,W,true)
+	word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast != Input.is_action_pressed("hold_invert") else "REAR BLAST",16,W,true)
 	word(base+Vector2(183,30),"READY" if p.cooldown<=0 else "%.2f"%p.cooldown,14,L,true)
 	bar(base+Vector2(17,47),231,1-p.cooldown/1.5,L)
 	base = Vector2(x/2-110,y-86)
@@ -78,12 +79,12 @@ func _draw():
 		if not game.camera.is_position_behind(ahead):
 			draw_arc(game.camera.unproject_position(ahead),8,0,TAU,25,A.ICE,2,true)
 	if help:
-		draw_rect(Rect2(26,y-286,239,168),BG)
-		var keys := ["WASD","SPACE","SHIFT","ALT","CTRL","V / B","R / T","H / ESC"]
-		var labels := ["Move","Jump / wall run","Toggle wings","Steer wings","Slide / brake","Boost / reverse","Reset / training","Hide keys / menu"]
+		draw_rect(Rect2(26,y-352,337,234),BG)
+		var keys: Array = game.bindings.help_keys()
+		var labels := ["Move","Jump / walk","Wings / " + ("unlock" if game.bindings.inverted else "lock"),"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
 		for i in keys.size():
-			word(Vector2(42,y-264+i*19),keys[i],12,L,true)
-			word(Vector2(112,y-264+i*19),labels[i],13,W)
+			word(Vector2(42,y-330+i*19),keys[i],12,L,true)
+			word(Vector2(216,y-330+i*19),labels[i],13,W)
 	if game.notice>0 or p.outside>0:
 		draw_rect(Rect2(x/2-190,26,380,43),BG)
 		word(Vector2(x/2-168,54),"RETURN   /   %.1f"%(3-p.outside) if p.outside>0 else game.message,17,L,true)

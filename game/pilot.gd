@@ -11,7 +11,12 @@ const INVERT := 32
 const WALK := 64
 const RESET := 128
 const PRESS := 256
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","cooldown","hp","heal","ground","wall","wall_time","last_wall","boost_buffer","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis"]
+const SLIDE := 512
+const REAR := 1024
+const FORWARD := 2048
+const HELD_MASK := JUMP | LOCK | BRAKE | WALK | SLIDE
+const INPUT_MASK := 4095
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","cooldown","hp","heal","ground","wall","wall_time","last_wall","boost_buffer","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","blast_override"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -29,6 +34,7 @@ var outside := 0.0
 var deaths := 0
 var slide := false
 var forward_blast := false
+var blast_override := 0
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var spawn := Arena.START
@@ -123,11 +129,12 @@ func step(cmd: Array):
 		jump_buffer = 0.1
 	if flags & BOOST:
 		boost_buffer = 0.1
+		blast_override = flags & (REAR | FORWARD)
 	if flags & WING:
 		wing_buffer = 0.1
 	if flags & INVERT:
 		forward_blast = not forward_blast
-	slide = ground and brake and velocity.length()>2
+	slide = ground and bool(flags & SLIDE) and velocity.length()>2
 	if wall != Vector3.ZERO and not jumping:
 		last_wall = wall
 		wall_time = 0.12
@@ -168,8 +175,9 @@ func step(cmd: Array):
 		else:
 			velocity += (wish*7+Vector3.DOWN*20)*DT
 	if boost_buffer>0 and cooldown<=0:
-		var dir := -look if forward_blast else look
-		var strength := 23.2 if forward_blast else 16.0
+		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
+		var dir := -look if forward else look
+		var strength := 23.2 if forward else 16.0
 		if ray(position,position-dir*1.5):
 			strength *= 1.35
 		if deployed:
