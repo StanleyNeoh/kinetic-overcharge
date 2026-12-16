@@ -49,7 +49,7 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 		if air and tick == 25: flags |= Pilot.WING
 		var aim := Vector3(side, 0, 0)
 		if air:
-			aim = (Vector3(side*40, 3, 0) - p.position).normalized() if tick >= 39 else Vector3(side,0.32,1.12).normalized()
+			aim = (Vector3(side*40, 3, 0) - p.position).normalized() if tick >= 32 else Vector3(side,0.32,1.12).normalized()
 			flags |= Pilot.LOCK
 		p.step([atan2(-aim.x,-aim.z), asin(aim.y), Vector2.ZERO, flags])
 		if p.position.x*side >= 40:
