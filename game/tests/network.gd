@@ -39,6 +39,51 @@ func _initialize():
 	if "--expect-quick" in OS.get_cmdline_user_args():
 		success = success and session.pilot.tuning == "quick"
 	var catches: int = session.count
+	if host and success:
+		for i in 90:
+			await physics_frame
+			if session.other(1).position.distance_to(session.other(1).spawn)<1: break
+		var a = session.pilot
+		var b = session.other(1)
+		a.position = Vector3(-0.65,90,0)
+		b.position = Vector3(0.65,90,1.95)
+		a.velocity = Vector3.RIGHT*80
+		b.velocity = Vector3.LEFT*80
+		await physics_frame
+		print("Swept catches ", session.count)
+		success = session.count == 2
+		await physics_frame
+		session.arena.box(Vector3(0,90,0),Vector3(0.1,5,5),Color.WHITE)
+		a.position = Vector3(-0.9,90,0)
+		b.position = Vector3(0.9,90,0)
+		a.velocity = Vector3.ZERO
+		b.velocity = Vector3.ZERO
+		for i in 5: await physics_frame
+		success = success and session.count == 2
+		a.position.z = 5
+		b.position.z = 5
+		for i in 5: await physics_frame
+		success = success and session.count == 3
+		session.change_mode(true)
+		for i in 5: await physics_frame
+		success = success and session.count == 0
+		a.position = Vector3(150,90,0)
+		a.outside = 3
+		await physics_frame
+		success = success and a.position == a.spawn
+		session.change_mode(false)
+		session.change_mode(false)
+	elif not host and not "--dedicated-test" in OS.get_cmdline_user_args():
+		Input.action_press("reset")
+		await physics_frame
+		Input.action_release("reset")
+		for i in 65: await physics_frame
+	if not "--dedicated-test" in OS.get_cmdline_user_args():
+		print("After swap ",session.tag," ",session.count," ",session.pilot.safe)
+		success = success and session.tag and session.count == 0 and session.hunter != 1 and session.pilot.safe
+		success = success and session.events == ["catch","reset","catch","catch","swap","death","free","tag"]
+	else:
+		success = success and not session.pilot.safe
 	if "--dedicated-test" in OS.get_cmdline_user_args():
 		for i in 30: await physics_frame
 	# Keep the room alive until the guest has taken its own 100-frame sample.
