@@ -6,16 +6,29 @@ This is a private, unarmed movement prototype. Keep the build and results within
 
 ## 1. Verify and launch · Ticket 43
 
-You need this file and `KineticOvercharge-windows.zip`. If you received `Windows-playtest-4a007db.zip`, extract that outer ZIP first. Keep the inner Windows ZIP intact until you verify it. If you only cloned the repository, request the Windows ZIP separately. Git excludes generated builds.
+You need this file and `KineticOvercharge-windows.zip`. Extract the outer ZIP first if supplied. Agree on one pair with the organiser before verifying.
+
+- **local** - `Windows-playtest-4a007db-local.zip`, rebuilt on 2026-12-16.
+- **original** - `Windows-playtest-4a007db.zip`, archived checksums only here.
+
+The inner filenames and revision are identical across pairs, but the bytes differ. Never mix pairs or switch sets to bypass a mismatch. Keep the inner Windows ZIP intact until you verify it. If you only cloned the repository, request the Windows ZIP separately. Git excludes generated builds.
 
 **Expected build** · Godot 4.8 Standard · Windows x86-64 · revision `4a007db`. Later tracker documentation at `5ee2697` refers to this same build.
 
-Open PowerShell in the folder containing the inner ZIP. This checks the archive, extracts it into a fresh folder, and checks the game data. If a check fails, stop and request a fresh copy. Keep the executable and PCK together.
+For the original pair only, change `local` to `original` on the pair assignment line in each verification block. Open PowerShell in the folder containing the inner ZIP. This checks the archive, extracts it into a fresh folder, and checks the game data. If a check fails, stop and request a fresh copy. Keep the executable and PCK together.
 
 ```powershell
+& {
+$ErrorActionPreference = "Stop"
+$pair = "local"
 $zip = ".\KineticOvercharge-windows.zip"
-$zipHash = "6372841ab7a3f1fddb60eeee2a7b9876a5897cbcf51d882f2715c9c18bd0bd0c"
-$packHash = "e136b7a4aa2357a88d3f6102bea849bc1f10f6b5d4a27405c8958b8fee7c6cd1"
+if ($pair -ceq "local") {
+    $zipHash = "c5da0ff047c7a1b9b001ce4ea070288088b3dcebcd1e9034b4395418a8222565"
+    $packHash = "1d2f19d95db6d9c8da8c851f31b01de098fe5f739efb29772c443b48c8e93806"
+} elseif ($pair -ceq "original") {
+    $zipHash = "6372841ab7a3f1fddb60eeee2a7b9876a5897cbcf51d882f2715c9c18bd0bd0c"
+    $packHash = "e136b7a4aa2357a88d3f6102bea849bc1f10f6b5d4a27405c8958b8fee7c6cd1"
+} else { throw "Unknown pair" }
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $zipHash) { throw "ZIP mismatch" }
 $folder = Join-Path $PWD ("KO-4a007db-" + [guid]::NewGuid().ToString("N").Substring(0,8))
 Expand-Archive -LiteralPath $zip -DestinationPath $folder -ErrorAction Stop
@@ -23,7 +36,8 @@ Set-Location -LiteralPath $folder
 Get-Content .\BUILD.txt
 if (-not (Select-String -LiteralPath .\BUILD.txt -Pattern '^Revision 4a007db$' -Quiet)) { throw "Revision mismatch" }
 if ((Get-FileHash .\KineticOvercharge.pck -Algorithm SHA256).Hash -ne $packHash) { throw "PCK mismatch" }
-Write-Output "Verified 4a007db"
+Write-Output "Verified 4a007db $pair in $folder"
+}
 ```
 
 After you see **Verified 4a007db**, open `KineticOvercharge.exe` in the extracted folder. If Windows blocks launch, record the exact message and stop. Keep security settings unchanged.
@@ -33,7 +47,7 @@ After you see **Verified 4a007db**, open `KineticOvercharge.exe` in the extracte
 - [ ] Move with **WASD**, look with the mouse, jump with **Space**, then press **Esc → Resume**. Verify movement and mouse capture return.
 - [ ] Quit through **Esc → Quit** and relaunch. Record any crash, hang, unexpected input or error message with the last successful step.
 
-**Pass for 43** requires a recorded native Windows launch, movement, menu and clean exit on the verified package. Linux smoke tests and simulated input already passed. Windows and physical hardware checks are still open.
+**Pass for 43** requires a recorded native Windows launch, movement, menu and clean exit on the verified package. Record native and physical hardware results separately for each pair.
 
 ## 2. Fly the course
 
@@ -68,7 +82,32 @@ Use a real controller. Record its model, USB or wireless connection, turn sensit
 
 Use two players on different internet connections and an already authorised, reachable Linux x86-64 server. Both players use the same verified Windows ZIP. A LAN session is useful practice but cannot satisfy this check. No client should need port forwarding.
 
-**Server operator.** Obtain `KineticOvercharge-linux.zip` separately. Its SHA-256 is `4472f7dba0737fcb69a60d8c2d1fef50995ef2c41211f5c771c3f4dfae6ca59c`. Check it with `sha256sum` before extraction. Verify the extracted PCK against `$packHash` in section 1. Allow UDP 39125 only from the two players where possible. Use a private, temporary room code of 1–32 characters. It is visible in process arguments and provides no encryption. Share the address and code privately.
+**Server operator.** Obtain `KineticOvercharge-linux.zip` separately. Use the same pair as both players. From the Linux ZIP directory in Bash with `unzip` installed, run this block. Stop on any error and request a fresh copy. Only proceed from the folder printed after **Verified**.
+
+```bash
+(
+set -eu
+pair=local
+case "$pair" in
+    local)
+        zipHash=f1a339c51b85dc69c2e2e0e099777b5e66b783370b1c8a5f02b7c54b5e271a50
+        packHash=1d2f19d95db6d9c8da8c851f31b01de098fe5f739efb29772c443b48c8e93806 ;;
+    original)
+        zipHash=4472f7dba0737fcb69a60d8c2d1fef50995ef2c41211f5c771c3f4dfae6ca59c
+        packHash=e136b7a4aa2357a88d3f6102bea849bc1f10f6b5d4a27405c8958b8fee7c6cd1 ;;
+    *) echo "Unknown pair" >&2; exit 1 ;;
+esac
+echo "$zipHash  KineticOvercharge-linux.zip" | sha256sum -c -
+folder=$(mktemp -d ./KO-4a007db-XXXXXXXX)
+unzip -q KineticOvercharge-linux.zip -d "$folder"
+cd "$folder"
+grep -Fxq "Revision 4a007db" BUILD.txt
+echo "$packHash  KineticOvercharge.pck" | sha256sum -c -
+echo "Verified 4a007db $pair in $PWD"
+)
+```
+
+Allow UDP 39125 only from the two players where possible. Use a private, temporary room code of 1–32 characters. It is visible in process arguments and provides no encryption. Share the address and code privately.
 
 From the extracted Linux folder in Bash, start the server with impacts enabled.
 
@@ -116,7 +155,7 @@ Copy this section per attempt or use the included `trial.md` for longer sessions
 
 ```text
 UTC date and time / duration / pilot alias:
-Build revision / ZIP and PCK hashes match:
+Pair (local or original) / revision / Windows and Linux ZIP hashes / PCK hash:
 Windows version / CPU / GPU / resolution and scaling:
 43 — launch, movement, menu, exit and relaunch:
 Course — preset, time, gates missed, assisted or clean:
