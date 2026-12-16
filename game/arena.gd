@@ -8,6 +8,8 @@ const ORANGE = Color("ff521b")
 const BLUE = Color("3652da")
 const LIME = Color("ccff47")
 const ICE = Color("52f8ff")
+const LIMIT := 402
+const CEILING := 300
 const START = Vector3(0, 12.903, 96)
 const GATE_RADIUS := 5.7
 const GATES = [
@@ -237,8 +239,8 @@ func underpass():
 	box(Vector3(0,-7,0), Vector3(24,2,12), DARK)
 	box(Vector3(0,-0.5,0), Vector3(24,1,12), SHADE)
 	for s in [-1,1]:
-		box(Vector3(0,-4,70.5*s), Vector3(270,8,129), SHADE)
-		box(Vector3(85.5*s,-4,0), Vector3(99,8,12), SHADE)
+		box(Vector3(0,-4,205*s), Vector3(808,8,398), SHADE)
+		box(Vector3(220*s,-4,0), Vector3(368,8,12), SHADE)
 		# Place the top face exactly between the street and the passage floor.
 		var tilt: float = s*atan(0.25)
 		var center := Vector3(24*s,-3,0) - Vector3.UP.rotated(Vector3.BACK,tilt)

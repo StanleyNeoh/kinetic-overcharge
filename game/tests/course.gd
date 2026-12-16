@@ -48,10 +48,10 @@ func _initialize():
 	p.safe = true
 	for cleared in [0, 1]:
 		if cleared: await approach(0)
-		p.position = Vector3(150, 1, 0)
+		p.position = Vector3(420, 1, 0)
 		p.velocity = Vector3.ZERO
 		for tick in 179: await physics_frame
-		check(p.outside > 2.97 and p.position.x > 134, "warn for three seconds")
+		check(p.outside > 2.97 and p.position.x > Arena.LIMIT, "warn for three seconds")
 		await physics_frame
 		var target: Vector3 = Arena.GATES[0] if cleared else Arena.START
 		check(p.position == target and session.gate == cleared and p.velocity == Vector3.ZERO, "safe checkpoint")
