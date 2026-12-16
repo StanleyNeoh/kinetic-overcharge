@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 const Pilot = preload("res://pilot.gd")
 const A = preload("res://arena.gd")
@@ -23,20 +23,78 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 	draw_rect(Rect2(at,Vector2(w,5)),Color("40506a"))
 	draw_rect(Rect2(at,Vector2(w*clampf(pct,0,1),5)),color)
 
+const SUIT = preload("res://flight_suit.gd")
+const HOT = Color("ffa579")
+const ABILITIES = {"Hacker":["Stall","EMP"],"Operator":["Overcharge","Lock-on"],"Rogue":["Redirect","Smoke"]}
+
+func caption(at: Vector2, text: String, color := W, px := 15):
+	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
+	draw_rect(Rect2(at-Vector2(extent.x/2+10,extent.y/2+4),extent+Vector2(20,8)),BG)
+	word(at-Vector2(extent.x/2,-px*0.36),text,px,color,true)
+
 func _draw():
 	if not game: return
-	var p = game.pilot
+	var view = game.team_view
 	var x := size.x
 	var y := size.y
 	var center := size/2
+	if view.open:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
+		return
 	if game.menu:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
 		if game.bindings.visible or game.pad_keyboard.visible: return
 		draw_rect(Rect2(center-Vector2(222,270),Vector2(444,522)),BG)
 		word(center-Vector2(190,230),"KINETIC   /   SESSION",23,L,true)
-		word(center+Vector2(-190,211),"UDP 39125   /   WebRTC LAN   /   Leave code blank to create",14,DIM)
+		word(center+Vector2(-190,211),"Tab   /   Teams & comfort      •      UDP 39125",14,DIM)
 		if game.notice>0: word(center+Vector2(-190,234),game.message,14,L)
 		return
+	var minimal: bool = view.options.minimal
+	var active: bool = game.team_state.get("active",false)
+	if active:
+		match_info(game.team_state,view)
+	else:
+		course_info(minimal)
+	var p = game.pilot
+	var base := Vector2(26,y-100)
+	draw_rect(Rect2(base,Vector2(267,74)),BG)
+	word(base+Vector2(17,32),"%03d"%ceili(p.hp),25,W,true)
+	word(base+Vector2(82,29),"HP   /   "+("IMPACT OFF" if p.safe else "IMPACT ON"),13,DIM)
+	bar(base+Vector2(17,47),231,p.hp/100,L if p.hp>30 else A.ORANGE)
+	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/Pilot.HEAL_DELAY,A.ICE)
+	if not minimal:
+		base = Vector2(x-293,y-100)
+		draw_rect(Rect2(base,Vector2(267,74)),BG)
+		word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast != Input.is_action_pressed("hold_invert") else "REAR BLAST",16,W,true)
+		var fatal: bool = p.hp <= Pilot.BOOST_COST
+		word(base+Vector2(17,55),"%d HP PER BOOST" % Pilot.BOOST_COST,14,L,true)
+		if fatal: word(base+Vector2(180,55),"LETHAL",14,A.ORANGE,true)
+		base = Vector2(x/2-110,y-86)
+		draw_rect(Rect2(base,Vector2(220,60)),BG)
+		word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()),30,W,true)
+		word(base+Vector2(63,39),"m/s",15,DIM)
+		var state := "GLIDE" if p.deployed else "FREE FALL"
+		if p.ground: state = "SLIDE" if p.slide else "GROUND"
+		elif p.wall!=Vector3.ZERO: state = "WALL RUN"
+		word(base+Vector2(114,36),state,14,L,true)
+	if p.outside>0: caption(Vector2(x/2,149),"RETURN   /   %.1f"%(3-p.outside),HOT,20)
+	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
+	if not minimal and help:
+		if active: combat_keys()
+		else: course_keys()
+	draw_circle(center,4,A.INK)
+	draw_circle(center,2.4,W)
+	draw_arc(center,26,0.3,PI-0.3,45,BG,5,true)
+	if p.deployed:
+		draw_arc(center,26,0.3,0.301+(PI-0.6)*p.alignment(),45,L,3,true)
+	else:
+		for radius in [24,28]: draw_arc(center,radius,0.3,PI-0.3,45,W,1,true)
+	if not minimal and p.velocity.length()>4: flight_path(p.velocity)
+
+func course_info(minimal: bool):
+	var x := size.x
+	var p = game.pilot
+	if minimal: return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
 	word(Vector2(46,50),"KINETIC   /   OVERCHARGE",17,W,true)
@@ -53,47 +111,48 @@ func _draw():
 		marker(A.GATES[game.gate],L,"%02d"%(game.gate+1))
 	if game.have_other:
 		marker(game.opponent.position,A.ICE,"P2")
-	var base := Vector2(26,y-100)
-	draw_rect(Rect2(base,Vector2(267,74)),BG)
-	word(base+Vector2(17,32),"%03d"%ceili(p.hp),25,W,true)
-	word(base+Vector2(82,29),"HP   /   "+("IMPACT OFF" if p.safe else "IMPACT ON"),13,DIM)
-	bar(base+Vector2(17,47),231,p.hp/100,L if p.hp>30 else A.ORANGE)
-	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/Pilot.HEAL_DELAY,A.ICE)
-	base = Vector2(x-293,y-100)
-	draw_rect(Rect2(base,Vector2(267,74)),BG)
-	word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast != Input.is_action_pressed("hold_invert") else "REAR BLAST",16,W,true)
-	var fatal: bool = p.hp <= Pilot.BOOST_COST
-	word(base+Vector2(17,55),"%d HP PER BOOST" % Pilot.BOOST_COST,14,L,true)
-	if fatal: word(base+Vector2(180,55),"LETHAL",14,A.ORANGE,true)
-	base = Vector2(x/2-110,y-86)
-	draw_rect(Rect2(base,Vector2(220,60)),BG)
-	word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()),30,W,true)
-	word(base+Vector2(63,39),"m/s",15,DIM)
-	var state := "GLIDE" if p.deployed else "FREE FALL"
-	if p.ground: state = "SLIDE" if p.slide else "GROUND"
-	elif p.wall!=Vector3.ZERO: state = "WALL RUN"
-	word(base+Vector2(114,36),state,14,L,true)
-	draw_circle(center,4,A.INK)
-	draw_circle(center,2.4,W)
-	draw_arc(center,26,0.3,PI-0.3,45,BG,5,true)
-	if p.deployed:
-		draw_arc(center,26,0.3,0.301+(PI-0.6)*p.alignment(),45,L,3,true)
+	if game.notice<=0: caption(Vector2(x/2,51),"Esc   Play with friends     /     Tab   Teams & settings",L)
+
+func course_keys():
+	var y := size.y
+	draw_rect(Rect2(26,y-352,337,234),BG)
+	var keys: Array = game.bindings.help_keys()
+	var labels := ["Move","Jump / walk","Wings / " + ("unlock" if game.bindings.inverted else "lock"),"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
+	for i in keys.size():
+		word(Vector2(42,y-330+i*19),keys[i],12,L,true)
+		word(Vector2(216,y-330+i*19),labels[i],13,W)
+
+func key(action: String) -> String:
+	return game.bindings.describe(game.bindings.layout[action])
+
+func combat_keys():
+	var at := Vector2(26,size.y-281)
+	draw_rect(Rect2(at,Vector2(288,159)),BG)
+	var lines := [
+		["LMB  /  RMB","Fire  /  Aim"],["1, 2, wheel","Equipment"],
+		[key("reset"),"Reload"],[key("rear_blast")+"  /  "+key("forward_blast"),"Abilities  /  3 & 4"],
+		["L  /  P","Lightning  /  Test hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
+	for i in lines.size():
+		word(at+Vector2(13,23+i*24),lines[i][0],14,L,true)
+		word(at+Vector2(122,23+i*24),lines[i][1],14,W)
+
+func flight_path(velocity: Vector3):
+	var local: Vector3 = game.camera.basis.inverse()*velocity.normalized()
+	var pos: Vector2
+	var center := size/2
+	if local.z < -0.001:
+		pos = game.camera.unproject_position(game.camera.position+velocity)
 	else:
-		for radius in [24,28]: draw_arc(center,radius,0.3,PI-0.3,45,W,1,true)
-	if p.velocity.length()>4:
-		var ahead: Vector3 = game.camera.position+p.velocity
-		if not game.camera.is_position_behind(ahead):
-			draw_arc(game.camera.unproject_position(ahead),8,0,TAU,25,A.ICE,2,true)
-	if help:
-		draw_rect(Rect2(26,y-352,337,234),BG)
-		var keys: Array = game.bindings.help_keys()
-		var labels := ["Move","Jump / walk","Wings / " + ("unlock" if game.bindings.inverted else "lock"),"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
-		for i in keys.size():
-			word(Vector2(42,y-330+i*19),keys[i],12,L,true)
-			word(Vector2(216,y-330+i*19),labels[i],13,W)
-	if game.notice>0 or p.outside>0:
-		draw_rect(Rect2(x/2-190,26,380,43),BG)
-		word(Vector2(x/2-168,54),"RETURN   /   %.1f"%(3-p.outside) if p.outside>0 else game.message,17,L,true)
+		var drift := Vector2(local.x,-local.y)
+		pos = center + (Vector2.DOWN if drift.length()<0.04 else drift.normalized())*size.length()
+	var bounded := pos.clamp(Vector2(21,111),size-Vector2(21,115))
+	for width in [5,2]:
+		var tint := A.INK if width==5 else A.ICE
+		draw_arc(bounded,8,0,TAU,24,tint,width,true)
+		for s in [-1,1]: draw_line(bounded+Vector2(8*s,0),bounded+Vector2(17*s,0),tint,width,true)
+		draw_line(bounded+Vector2(0,-8),bounded+Vector2(0,-15),tint,width,true)
+	if local.z>=0:
+		caption(bounded+Vector2(0,24),"AFT",A.ICE,12)
 
 func marker(at: Vector3, color: Color, title: String):
 	var pos: Vector2 = game.camera.unproject_position(at)
@@ -104,3 +163,122 @@ func marker(at: Vector3, color: Color, title: String):
 	pos = pos.clamp(Vector2(35,116),size-Vector2(35,136))
 	draw_rect(Rect2(pos-Vector2(21,14),Vector2(42,25)),BG)
 	word(pos+Vector2(-10,5),title,14,color,true)
+
+func match_info(state: Dictionary, view):
+	var id := multiplayer.get_unique_id()
+	if id not in state.players: return
+	var mine: Dictionary = state.players[id]
+	var info: Dictionary = state.me
+	if info.is_empty(): return
+	var x := size.x/2
+	var y := size.y
+	var mode := "LTS" if state.settings.mode=="lts" else "ELIMINATION"
+	var seconds := ceili(state.timer)
+	var title := "SANDBOX" if state.phase=="sandbox" else "%s    %02d:%02d"%[mode,int(seconds/60),seconds%60]
+	if state.phase=="sudden": title = "SUDDEN DEATH"
+	caption(Vector2(x,39),title,L,19)
+	caption(Vector2(x,75),"TEAM %d   /   %s    •    Tab   Roster"%[mine.team+1,mine.role.to_upper()],W)
+	for team in 2:
+		var base := Vector2(26 if team==0 else size.x-363,23)
+		var tint: Color = SUIT.COLORS[team]
+		draw_rect(Rect2(base,Vector2(337,69)),BG)
+		symbol(base+Vector2(23,22),team)
+		var score := "TEAM %d    /    "%(team+1)
+		var detail := "%d alive    •    %d reserved    •    %d available"%[state.living[team],state.reserved[team],state.pool[team]]
+		if state.phase=="sandbox":
+			score += "%d alive"%state.living[team]
+			detail = "Practice   /   Unlimited returns"
+		elif mode=="LTS": score += "%d effective lives"%state.effective[team]
+		else:
+			score += "%d rounds won"%state.wins[team]
+			detail = "%d alive    /    First to five"%state.living[team]
+		word(base+Vector2(43,29),score,17,tint,true)
+		word(base+Vector2(17,55),detail,15,W)
+	for other in view.suits:
+		if not other in state.players or other in info.obscured: continue
+		var suit = view.suits[other]
+		if not suit.visible: continue
+		var p = state.players[other]
+		if view.options.reduced and game.pilot.ray(game.camera.position,suit.position): continue
+		if game.camera.is_position_behind(suit.position): continue
+		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
+		if pos.y<114 or pos.y>y-120 or absf(pos.x-x)>x-84: continue
+		var tag := "      %d   /   %s"%( [p.slot_id,p.role] )
+		if p.armor>0: tag += "  ARMOR"
+		elif p.freeze>0: tag += "  STALL"
+		elif p.shield>0: tag += "  SHIELD"
+		elif p.recovery>0: tag += "  VENT"
+		elif p.casting: tag += "  "+str(p.casting).to_upper()
+		pos.y -= 16
+		caption(pos,tag,SUIT.COLORS[p.team],13)
+		symbol(pos-Vector2(bold.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x/2-5,0),p.team)
+	if state.phase in ["result","break"]:
+		caption(Vector2(x,y*0.33),state.result,L,24)
+		caption(Vector2(x,y*0.33+42),"Tab   /   Rematch" if state.phase=="result" else "Tab   /   Change class     %.1fs"%state.timer)
+	elif not mine.alive:
+		caption(Vector2(x,y*0.33),"RETURN   %.1fs   /   Tab   Change class"%mine.respawn if mine.respawn>0 else "SPECTATING",HOT,19)
+	if mine.alive:
+		loadout(mine,info,state.settings.abilities,view.options.minimal)
+	feedback(info,view)
+
+func symbol(at: Vector2, team: int):
+	if team==0: draw_colored_polygon([at+Vector2.UP*8,at+Vector2(7,6),at+Vector2(-7,6)],SUIT.COLORS[team])
+	else: draw_rect(Rect2(at-Vector2.ONE*6,Vector2.ONE*12),SUIT.COLORS[team])
+
+func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
+	var at := size-Vector2(293,276)
+	if not minimal:
+		draw_rect(Rect2(at,Vector2(267,159)),BG)
+		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
+		word(at+Vector2(189,25),"%d / %d"%[info.ammo,info.capacity],15,L,true)
+		var status := "READY"
+		if info.reload>0: status = "RELOAD   %.1fs"%info.reload
+		elif info.ammo==0: status = key("reset")+"   /   RELOAD"
+		elif info.cooldown>0: status = "RECOVER   %.1fs"%info.cooldown
+		word(at+Vector2(14,48),status,14,DIM)
+		draw_line(at+Vector2(14,60),at+Vector2(253,60),Color("40506a"))
+		for i in 2:
+			var cd: float = [info.cd1,info.cd2][i]
+			var label := "READY" if cd<=0 else "%.1fs"%cd
+			if not enabled or p.emp>0: label = "OFF"
+			elif p.role=="Rogue" and info.charges==0: label = "EMPTY"
+			elif p.freeze>0 and p.role=="Rogue" and i==0: label = "HELD"
+			var offset := at+Vector2(14,83+i*25)
+			word(offset,key(["rear_blast","forward_blast"][i])+"   "+ABILITIES[p.role][i],15,W)
+			word(offset+Vector2(175,0),label,14,L if label=="READY" else DIM,true)
+		var extra := "3 / 4    Alternate keys"
+		if p.role=="Rogue": extra = "%d charges    +1 in %.1fs"%[info.charges,info.recharge] if info.charges<3 else "3 charges"
+		if p.role=="Operator": extra = "L   Lightning    × %d"%info.lightning
+		word(at+Vector2(14,140),extra,14,A.ICE,true)
+	var alerts := []
+	if info.warning: alerts.append(info.warning.to_upper())
+	if p.casting: alerts.append("%s    %.1fs"%[p.casting.to_upper(),p.windup])
+	for pair in [["freeze","STALLED"],["emp","EMP"],["armor","ARMOR"],["recovery","VENTING"],["shield","PULSE SHIELD"],["hidden","CONCEALED"],["stall_immunity","STALL IMMUNE"],["emp_immunity","EMP IMMUNE"],["blind","SMOKE"]]:
+		var duration: float = p.get(pair[0],info.get(pair[0],0))
+		if duration>0:
+			var label: String = pair[1]
+			if pair[0]=="armor" and duration<=0.5: label = "ARMOR ENDING"
+			alerts.append("%s   %.1fs"%[label,duration])
+	for i in alerts.size(): caption(Vector2(size.x-158,121+32*i),alerts[i],HOT if i==0 else W,15)
+
+func feedback(info: Dictionary, view):
+	var center := size/2
+	if view.marker>0:
+		var tint := A.ICE if info.hit=="PROTECTED" else (W if info.hit=="HIT" else HOT)
+		for i in 4:
+			var ray := Vector2.RIGHT.rotated(PI/4+i*PI/2)
+			draw_line(center+ray*7,center+ray*18,A.INK,5,true)
+			draw_line(center+ray*7,center+ray*18,tint,3,true)
+		caption(center+Vector2(0,59),info.hit+("   %d"%info.amount if view.options.numbers else ""),tint)
+	if view.injury>0:
+		var local: Vector3 = game.camera.basis.inverse()*info.incoming
+		var ray := Vector2(local.x,local.z).normalized()
+		if ray.is_zero_approx(): ray = Vector2.UP
+		var hit := center+ray*86
+		if not view.options.dim:
+			draw_arc(center,90,ray.angle()-0.25,ray.angle()+0.25,24,Color(HOT,view.injury),7,true)
+		var altitude := "ABOVE" if info.incoming.y>0.17 else ("BELOW" if info.incoming.y< -0.17 else "LEVEL")
+		var horizontal := ("LEFT" if local.x<0 else "RIGHT") if absf(local.x)>absf(local.z) else ("REAR" if local.z>0 else "FRONT")
+		var message := "%s    %s   /   %s"%[info.received,horizontal,altitude]
+		if view.options.numbers: message += "   −%d"%info.loss
+		caption(hit+ray*32,message,HOT,14)

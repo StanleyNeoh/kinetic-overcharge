@@ -10,6 +10,7 @@ var view
 var game
 var title := Label.new()
 var roster := Label.new()
+var stats := Label.new()
 var hint := Label.new()
 var host := []
 var values := {}
@@ -76,11 +77,13 @@ func setup(owner_view):
 	var columns := row(body)
 	columns.add_theme_constant_override("separation",24)
 	var pilots := column(columns,"01   /   FLIGHT ROSTER",350)
-	roster.custom_minimum_size.y = 221
-	label(pilots,"",16,Color.WHITE,roster)
+	var board := row(pilots)
+	roster.custom_minimum_size = Vector2(183,221)
+	label(board,"",15,Color.WHITE,roster)
+	label(board,"",15,DIM,stats)
 	var teams := row(pilots)
 	for t in 2:
-		team_buttons.append(button(teams,["A   /   Delta","B   /   Square"][t],game.team_action.bind("team",{"team":t})))
+		team_buttons.append(button(teams,["1   /   Delta","2   /   Square"][t],game.team_action.bind("team",{"team":t})))
 	var roles := row(pilots)
 	for role in ["Hacker","Operator","Rogue"]:
 		pilot_buttons.append(button(roles,role,game.team_action.bind("class",{"role":role})))
@@ -152,10 +155,11 @@ func refresh():
 	var id: int = multiplayer.get_unique_id()
 	var manage: bool = game.connected and game.can_manage()
 	var phase: String = state.get("phase","pursuit")
-	var editable: bool = manage and phase in ["pursuit","sandbox","result"]
+	var editable: bool = manage and phase in ["sandbox","result"]
 	title.text = "KINETIC    /    %s      +      %s" % [phase.to_upper(), "HOST" if manage else ("SOLO" if game.solo else "GUEST")]
 	hint.text = "Esc → Host on this PC or Join room, then Tab for teams." if game.solo else (
-		"Choose Team sandbox to pick teams and classes before a match." if editable else "The host sets the rules. Use Tab to return to play.")
+		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Use Tab to return to play.")
+	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
 	if game.notice>0: hint.text = game.message.left(110)
 	pursuit.disabled = not manage or phase == "pursuit"
 	sandbox.disabled = not manage or phase == "sandbox"
@@ -163,14 +167,16 @@ func refresh():
 	start.text = "Rematch" if phase == "result" else "Start match"
 	var players: Dictionary = state.get("players",{})
 	var mine: Dictionary = players.get(id,{})
-	roster.text = "PILOT       CLASS                     K  /  D\n"
+	roster.text = "TEAM  /  ID     CLASS\n"
+	stats.text = "K  /  D       STATE\n"
 	if players.is_empty(): roster.text += "\nWaiting for a private room"
 	for p_id in players:
 		var p = players[p_id]
 		var status := "YOU" if id==p_id else ""
 		if not p.online: status = "%ds"%ceili(p.grace)
 		elif not p.alive: status = "%.1fs"%p.respawn if p.respawn>0 else "OUT"
-		roster.text += "%s   %02d      %-12s      %d  /  %d    %s\n"%[["A","B"][p.team],p.slot_id,p.role,p.kills,p.deaths,status]
+		roster.text += "   %d    /   %02d     %s\n"%[p.team+1,p.slot_id,p.role]
+		stats.text += "%d  /  %d        %s\n"%[p.kills,p.deaths,status]
 	if mine and mine.next != mine.role: roster.text += "Next   /   "+mine.next
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox"
 	for b in pilot_buttons: b.disabled = mine.is_empty() or (phase not in ["sandbox","break"] and mine.respawn<=0)

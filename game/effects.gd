@@ -1,20 +1,33 @@
-extends Node
+﻿extends Node
 
 var clips := {}
 var random := RandomNumberGenerator.new()
+var cue_gain := 0.8
+var wind_gain := 0.45
 
 func _ready():
+	if DisplayServer.get_name() == "headless": return
 	random.seed = 13
-	for key in ["pulse","deploy","gate","impact"]:
+	for key in ["pulse","deploy","gate","impact","wind","glide","landing","alert","armor","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 3
 		add_child(player)
 		clips[key] = player
+		if key in ["wind","glide"]:
+			player.volume_db = -80
+			player.play()
 
 func play(key: String):
-	if DisplayServer.get_name() == "headless": return
+	if key not in clips or cue_gain <= 0: return
+	clips[key].volume_linear = cue_gain
 	clips[key].play()
+
+func flight(speed: float, deployed: bool):
+	if clips.is_empty(): return
+	var strength := clampf(speed/44,0,1)*wind_gain
+	clips.wind.volume_linear = strength
+	clips.glide.volume_linear = strength if deployed else 0.0
 
 func synth(key: String) -> AudioStreamWAV:
 	var sound := AudioStreamWAV.new()
@@ -22,6 +35,7 @@ func synth(key: String) -> AudioStreamWAV:
 	sound.mix_rate = 22050
 	var data := PackedByteArray()
 	var low := 0.0
+	data.resize(22050)
 	for i in 11025:
 		var t := float(i)/22050.0
 		var noise := random.randf_range(-1,1)
@@ -32,7 +46,19 @@ func synth(key: String) -> AudioStreamWAV:
 			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*0.4+low+sin(220*t)*0.55)*exp(-18*t)
-		data.resize(data.size()+2)
+			"wind": value = low*0.49
+			"glide": value = low*0.2 + sin(TAU*188*t)*0.045*(1+sin(TAU*6*t))
+			"landing": value = (sin(360*t)*0.46+low)*exp(-26*t)
+			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
+			"armor": value = (sin(TAU*(100*t+500*t*t))+low)*0.38*exp(-6*t)
+			"fire": value = (low+sin(TAU*260*t)*0.28)*exp(-35*t)
+			"HIT": value = (noise+sin(TAU*1100*t))*0.44*exp(-42*t)
+			"CRITICAL": value = (sin(TAU*1220*t)+sin(TAU*1660*t))*0.27*exp(-13*t)
+			"PROTECTED": value = sin(TAU*248*t)*signf(sin(112*t))*0.34*exp(-11*t)
+			"ELIMINATION": value = (sin(TAU*580*t)+sin(TAU*870*t)+sin(TAU*1160*t))*0.18*exp(-5*t)
 		data.encode_s16(i*2,int(clampf(value,-1,1)*24000))
+	if key in ["wind","glide"]:
+		sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		sound.loop_end = 11025
 	sound.data = data
 	return sound
