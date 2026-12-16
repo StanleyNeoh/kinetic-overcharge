@@ -18,8 +18,8 @@ const BOOST := 16
 const BOOST_COST := 10
 const GLIDE_SPEED := 96.0
 const GLIDE_ACCEL := 58.0
-const SOFT_LIMIT := 155.0
-const MAX_SPEED := 220.0
+const SOFT_LIMIT := 180.0
+const MAX_SPEED := 400.0
 const HEAL_DELAY := 3.0
 const INVERT := 32
 const WALK := 64
@@ -29,9 +29,19 @@ const SLIDE := 512
 const REAR := 1024
 const FORWARD := 2048
 const SPRINT := 4096
-const HELD_MASK := SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
-const INPUT_MASK := 8191
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit","spawn"]
+const Utility = preload("res://movement_utility.gd")
+const TOOL_CAPACITY := 4
+const UTILITY := 8192
+const HOOK := 16384
+const USE_TOOL := 32768
+const REEL := 65536
+const REFILL := 131072
+const RELEASE_TOOL := 262144
+const HELD_MASK := UTILITY | HOOK | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
+const INPUT_MASK := 524287
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit","spawn",
+	"tool_equipped", "tool_is_hook", "tool_ammo", "tool_reload", "tethered", "anchor",
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "rockets", "rocket_ticks"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -67,6 +77,31 @@ var healing_blocked := false
 var continuous := false
 var pending_wing := false
 var landing_credit := 0.0
+var tool_equipped := false
+var tool_is_hook := false
+var tool_ammo := TOOL_CAPACITY
+var tool_reload := 0.0
+var hook_flying := false
+var hook_position := Vector3.ZERO
+var hook_velocity := Vector3.ZERO
+var hook_ticks := 0
+var tethered := false
+var anchor := Vector3.ZERO
+var anchor_id := 0
+var anchor_deaths := 0
+var rope_length := 0.0
+var rockets := []
+var rocket_ticks := []
+var tool_id := 0
+var tool_targets := []
+var tool_blasts: Array[Vector3] = []
+
+func apply_tool_blast(origin: Vector3, crouched := false):
+	if disabled or frozen:
+		return
+	var impulse := Utility.impulse(position - origin, crouched)
+	velocity = (velocity + impulse).limit_length(MAX_SPEED)
+	landing_credit = maxf(landing_credit, minf(velocity.y, impulse.y))
 
 func _ready():
 	collision_layer = 2
@@ -82,14 +117,31 @@ func _ready():
 func snapshot() -> Array:
 	var values := []
 	for key in SERVER_STATE:
-		values.append(get(key))
+		var value = get(key)
+		values.append(value.duplicate(true) if value is Array else value)
 	return values
 
 func restore(values: Array):
 	for i in SERVER_STATE.size():
-		set(SERVER_STATE[i],values[i])
+		var value = values[i]
+		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
+	hook_flying = false
+	hook_position = Vector3.ZERO
+	hook_velocity = Vector3.ZERO
+	hook_ticks = 0
+	rockets.clear()
+	rocket_ticks.clear()
+	tethered = false
+	anchor = Vector3.ZERO
+	anchor_id = 0
+	anchor_deaths = 0
+	rope_length = 0
+	tool_reload = 0
+	tool_ammo = TOOL_CAPACITY
+	tool_equipped = false
+	tool_is_hook = false
 	position = spawn
 	velocity = Vector3.ZERO
 	hp = 100
@@ -167,6 +219,7 @@ func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
 func step(cmd: Array):
+	tool_blasts.clear()
 	step_event = ""
 	boosted = false
 	impact_lethal = false
@@ -277,6 +330,7 @@ func step(cmd: Array):
 		landing_credit = maxf(landing_credit, minf(velocity.y, dir.y * strength))
 		hp -= BOOST_COST
 		heal = HEAL_DELAY
+	Utility.step(self, flags, look)
 	if launch<=0:
 		for p in Arena.CHANNELS:
 			if Arena.in_channel(position,p):

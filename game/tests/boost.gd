@@ -157,7 +157,7 @@ func flight(expert: bool) -> float:
 	var distance := p.spawn.z - p.position.z
 	print("flight expert=", expert, " distance=", distance, " altitude=", p.position.y, " peak=", peak)
 	check(p.deployed and p.position.y >= p.spawn.y and distance > 140, "sustain altitude with repeated boosts")
-	check(peak <= 220, "peak speed")
+	check(peak <= 400, "peak speed")
 	return distance
 
 func return_flick(retract: bool) -> float:
@@ -179,13 +179,13 @@ func return_flick(retract: bool) -> float:
 
 func test_limits():
 	var gains: Array[float] = []
-	for speed in [119, 130, 154, 219]:
+	for speed in [144, 155, 179, 399]:
 		p.reset()
 		p.velocity = Vector3.FORWARD * speed
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 		gains.append(-p.velocity.z - speed)
-		check(p.velocity.length() <= 220, "absolute speed limit")
-	print("rear boost gains at 119, 130, 154, 219 m/s ", gains)
+		check(p.velocity.length() <= 400, "absolute speed limit")
+	print("rear boost gains at 144, 155, 179, 399 m/s ", gains)
 	check(is_equal_approx(gains[0], 36) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
 
 func test_cruise():
@@ -200,9 +200,10 @@ func test_cruise():
 		check(reached > 0 and reached <= 100 and -p.velocity.z >= 95 and p.hp == 100, "fast sustained glide")
 		for tick in 30: p.step([0.0, 0.0, Vector2.UP, Pilot.BRAKE | lock])
 		check(p.velocity.length() < 55, "braking overrides acceleration")
+	p.velocity = Vector3.FORWARD * 220
 	for tick in 6: p.step([0.0, 0.0, Vector2.UP, Pilot.BOOST])
 	print("Stacked peak=", p.velocity.length())
-	check(p.velocity.length() > 215 and p.velocity.length() <= 220, "stacking reaches cap")
+	check(p.velocity.length() > 390 and p.velocity.length() <= 400, "stacking reaches cap")
 	p.reset()
 	p.velocity = Vector3.UP * 60
 	for tick in 960:
