@@ -157,6 +157,31 @@ func _initialize():
 		assert(game.connected and not ui.enter.disabled)
 		if id == "pursuit": assert(game.tag and not game.teams.active)
 		else: assert(game.teams.active and (id == "sandbox" or game.teams.settings.mode == id))
+		if id == "sandbox":
+			game.rtc.broker = preload("res://peer_signaling.gd").new()
+			game.rtc.broker.close(false)
+			game.rtc.progress.emit(game.rtc.OFFLINE_NOTICE)
+			assert("offline" in ui.briefing_note.text and not ui.copy_code.visible and not ui.room_label.visible)
+			ui.enter.pressed.emit()
+			game.show_menu(true)
+			assert(not game.panel.share.visible and "offline" in game.panel.status.text)
+			game.copy_room_code()
+			assert("offline" in game.message)
+			game.notice = 0
+			game.panel.refresh()
+			assert("offline" in game.panel.status.text)
+			game.go_home()
+			continue
+		if id == "elimination":
+			ui.enter.pressed.emit()
+			game.show_menu(true)
+			assert(game.panel.share.visible)
+			game.rtc.broker = preload("res://peer_signaling.gd").new()
+			game.rtc.broker.close(false)
+			game.rtc.progress.emit(game.rtc.OFFLINE_NOTICE)
+			assert(not game.panel.share.visible and "offline" in game.panel.status.text)
+			game.go_home()
+			continue
 		ui.cancel()
 	ui.modes.solo.pressed.emit()
 	ui.launch.pressed.emit()

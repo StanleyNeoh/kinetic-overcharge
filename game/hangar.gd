@@ -449,12 +449,13 @@ func copy_room_code():
 
 func deploy():
 	if mode == "join":
-		code.text = code.text.strip_edges().to_upper()
-		if not RegEx.create_from_string("^[A-Z0-9]{8}$").search(code.text):
+		var normalized := preload("res://rtc_room.gd").public_code(code.text)
+		if normalized.is_empty():
 			summary.text = "Check the code. Enter 8 letters or digits."
 			code.grab_focus()
 			code.select_all()
 			return
+		code.text = normalized
 	choices.hide()
 	brief.show()
 	update_card()
@@ -514,13 +515,15 @@ func ready_to_play(note: String):
 		else:
 			abilities[2].text = "Slot 3 locked"
 			abilities[3].text = "Host rules override your inventory. Use %s to strike a nearby rival."%key("ability")
-	if game.host_mode and game.connected:
-		room_label.text = game.room
-		room_label.show()
-		copy_code.show()
-	briefing_note.text = note
+	update_room_code(note)
 	enter.disabled = false
 	enter.grab_focus()
+
+func update_room_code(note: String):
+	briefing_note.text = note
+	copy_code.visible = game.can_share_room_code()
+	room_label.visible = copy_code.visible
+	room_label.text = game.room if copy_code.visible else ""
 
 func play():
 	hide()

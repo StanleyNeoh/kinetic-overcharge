@@ -13,12 +13,21 @@ var lost_at := 0
 var heartbeat := false
 var missing_checked := false
 var sent := false
+var warning := ""
 
 func _initialize():
 	if live:
 		OS.unset_environment("KO_ICE_SERVERS")
 		OS.unset_environment("KO_PEER_SERVER")
 	else:
+		OS.unset_environment("KO_ICE_SERVERS")
+		var defaults := Room.new()
+		defaults.public_room = true
+		if defaults.configure(true,""): return finish("Cannot prepare public room")
+		if defaults.connection_options(1800000000).iceServers[1].username != "1800003600" \
+				or defaults.connection_options(1800007200).iceServers[1].username != "1800010800":
+			return finish("Late joins need fresh TURN credentials")
+		defaults.close()
 		OS.set_environment("KO_ICE_SERVERS","[]")
 		if server.listen(0,"127.0.0.1") != OK: return finish("Cannot listen")
 		OS.set_environment("KO_PEER_SERVER","ws://127.0.0.1:%s" % server.get_local_port())
@@ -28,8 +37,11 @@ func _initialize():
 	host.capacity = 2
 	rooms.append(host)
 	host.waiting.connect(func(): ready = true)
+	host.progress.connect(func(message): warning = message)
 	var error := host.open(true,"public","")
 	if error: finish(error)
+	elif not live and host.connection_options().iceServers != []:
+		return finish("Ignored ICE override")
 
 func _process(_delta):
 	if not live: relay()
@@ -53,6 +65,7 @@ func _process(_delta):
 	if lost_at:
 		if Time.get_ticks_msec() - lost_at > 500:
 			if not heartbeat: return finish("Missing heartbeat")
+			if not warning.contains("offline"): return finish("Missing host warning")
 			if not host.channels_open(2) or not host.channels_open(3):
 				return finish("Relay failure disconnected players")
 			return finish("")

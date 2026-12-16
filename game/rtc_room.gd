@@ -5,6 +5,8 @@ signal guest_left(id: int)
 signal assigned
 signal progress(message: String)
 
+const OFFLINE_NOTICE := "Room service offline. New players cannot join."
+
 const Invite = preload("res://internet_invite.gd")
 const EXCHANGE_MS := 120000
 var manual := false
@@ -48,15 +50,20 @@ func open(create: bool, address: String, requested: String) -> String:
 	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"
 	return ""
 
+static func public_code(value: String) -> String:
+	var normalized := value.strip_edges().to_upper()
+	return normalized if RegEx.create_from_string("^[A-Z0-9]{8}\\z").search(normalized) else ""
+
 func configure(create: bool, requested: String) -> String:
 	hosting = create
 	code = requested.strip_edges().to_upper()
 	if hosting and code.is_empty():
 		for byte in Crypto.new().generate_random_bytes(8):
 			code += ALPHABET[byte % 32]
-	if public_room and not RegEx.create_from_string("^[A-Z0-9]{8}\\z").search(code):
-		return "Enter the 8-character room code"
-	if RegEx.create_from_string("^[A-Z0-9]{6,12}$").search(code) == null:
+	if public_room:
+		code = public_code(code)
+		if not code: return "Enter the 8-character room code"
+	elif RegEx.create_from_string("^[A-Z0-9]{6,12}$").search(code) == null:
 		return "Use 6-12 letters or digits for WebRTC"
 	if not OS.has_feature("web") and not ClassDB.class_exists("WebRTCLibPeerConnection"):
 		return "WebRTC extension unavailable"
@@ -68,8 +75,6 @@ func configure(create: bool, requested: String) -> String:
 			if not server is Dictionary or not server.has("urls"):
 				return "Invalid KO_ICE_SERVERS"
 		options.iceServers = servers
-	elif public_room:
-		options.iceServers = preload("res://public_ice.gd").servers()
 	elif manual:
 		options.iceServers = [{"urls":["stun:stun.cloudflare.com:3478"]}]
 	var err := peer.create_server() if hosting else OK
@@ -171,7 +176,7 @@ func poll() -> String:
 		if error:
 			if not connections.keys().any(channels_open): return error
 			broker.close(false)
-			if hosting: progress.emit("Room service offline. New players cannot join.")
+			if hosting: progress.emit(OFFLINE_NOTICE)
 	elif manual:
 		poll_exchange()
 	else:
@@ -264,11 +269,16 @@ func receive(packet: Dictionary):
 		_:
 			failure = "Unknown signaling reply"
 
+func connection_options(now: int = int(Time.get_unix_time_from_system())) -> Dictionary:
+	if public_room and not options.has("iceServers"):
+		return {"iceServers":preload("res://public_ice.gd").servers(now)}
+	return options
+
 func pair(id: int):
 	var connection := WebRTCPeerConnection.new()
 	connections[id] = connection
 	if hosting and not manual: negotiating[id] = Time.get_ticks_msec() + TIMEOUT_MS
-	if connection.initialize(options) != OK:
+	if connection.initialize(connection_options()) != OK:
 		drop(id)
 		return
 	connection.session_description_created.connect(description.bind(id))

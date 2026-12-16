@@ -763,8 +763,18 @@ func stop_rtc():
 var room_service := "public"
 var rtc_endpoint := ""
 
+func can_share_room_code() -> bool:
+	return connected and rtc != null and rtc.hosting and rtc_endpoint == room_service \
+		and not rtc.deadline and (not rtc.broker or not rtc.broker.offline)
+
+func room_progress(words: String):
+	tell(words)
+	if hangar and hangar.brief.is_visible_in_tree():
+		hangar.update_room_code(words)
+	panel.refresh()
+
 func copy_room_code():
-	if rtc and rtc.hosting and not rtc.deadline:
+	if can_share_room_code():
 		DisplayServer.clipboard_set(room)
 		tell("Room code copied")
 
@@ -787,6 +797,7 @@ func start_rtc(create: bool, signal_url := ""):
 		return_to_menu(failure)
 		return
 	rtc.waiting.connect(room_ready)
+	rtc.progress.connect(room_progress)
 	rtc.guest_left.connect(depart)
 	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
 	room = rtc.code

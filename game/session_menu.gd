@@ -210,8 +210,10 @@ func refresh():
 	damage.visible = game.solo and not bots
 	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
 	teams.visible = game.connected
-	share.visible = host and game.rtc != null and game.rtc_endpoint == game.room_service and not game.rtc.deadline
+	share.visible = game.can_share_room_code()
 	if share.visible: share.text = "Copy code    /    "+game.room
+	if host and game.rtc and game.rtc.broker and game.rtc.broker.offline and not status.text:
+		status.text = game.rtc.OFFLINE_NOTICE
 	class_card.visible = not trial
 	trial_card.visible = trial
 	if trial:
