@@ -45,6 +45,8 @@ var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var spawn := Arena.START
 var safe := false
+var online := false
+var step_event := ""
 
 func _ready():
 	collision_layer = 2
@@ -135,8 +137,10 @@ func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
 func step(cmd: Array):
+	step_event = ""
 	var flags: int = cmd[3]
 	if flags & RESET:
+		step_event = "reset"
 		forward_blast = false
 		reset()
 		return
@@ -227,8 +231,9 @@ func step(cmd: Array):
 		outside += DT
 	else:
 		outside = 0
-	if hp<=0 or (not safe and boundary_expired()):
+	if hp<=0 or ((online or not safe) and boundary_expired()):
 		deaths += 1
+		step_event = "death"
 		reset()
 
 func resolve_motion(wish: Vector3, jumping: bool):
