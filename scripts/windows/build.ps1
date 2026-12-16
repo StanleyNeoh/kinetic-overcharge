@@ -24,18 +24,21 @@ Initialize-GodotProject
 foreach ($target in $targets) {
     $folder = $target.Folder
     $output = Join-Path $root "build\$folder"
-    # Validate a fresh pair before replacing a previously working export.
+    # Validate all artifacts before replacing a previously working export.
     $stage = Join-Path $output ('.export-' + [guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($stage)
     $exe = Join-Path $stage "KineticOvercharge.$($target.Extension)"
     $pack = Join-Path $stage 'KineticOvercharge.pck'
     Invoke-GodotCheck "export-$folder" @('--export-release',$target.Preset,$exe)
-    foreach ($file in $exe,$pack) {
+    $suffix = if ($folder -eq 'windows') { 'dll' } else { 'so' }
+    $runtime = Join-Path $stage "libwebrtc_native.$folder.template_release.x86_64.$suffix"
+    foreach ($file in $exe,$pack,$runtime) {
         $artifact = Get-Item -LiteralPath $file
         if (!$artifact.Length) { throw "Empty export: $file" }
     }
     Invoke-GodotCheck "smoke-$folder" @('--main-pack',$pack,'--quit-after','120')
-    Move-Item -LiteralPath $exe,$pack -Destination $output -Force
+    Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $output -Force
+    Move-Item -LiteralPath $exe,$pack,$runtime -Destination $output -Force
     if (![IO.Directory]::GetFileSystemEntries($stage).Length) { [IO.Directory]::Delete($stage) }
-    Write-Host "Exported $folder executable and PCK to $output"
+    Write-Host "Exported $folder executable, PCK, WebRTC runtime and notices to $output"
 }

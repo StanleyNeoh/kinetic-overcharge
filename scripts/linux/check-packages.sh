@@ -10,7 +10,12 @@ for platform in linux windows; do
     (
         cd "$stage/$platform"
         ext=exe
-        if [[ $platform == linux ]]; then ext=x86_64; fi
+        lib=dll
+        if [[ $platform == linux ]]; then ext=x86_64; lib=so; fi
+        runtime="libwebrtc_native.$platform.template_release.x86_64.$lib"
+        addon="$ROOT/game/addons/webrtc_native"
+        cmp "$runtime" "$addon/lib/$runtime"
+        for notice in "$addon"/LICENSE.*; do cmp "$notice" "${notice##*/}"; done
         cmp "KineticOvercharge.$ext" "$BUILD/$platform/KineticOvercharge.$ext"
         cmp KineticOvercharge.pck "$BUILD/$platform/KineticOvercharge.pck"
         for file in KineticOvercharge.pck BUILD.txt Godot-Licenses.txt PLAY.md trial.md; do

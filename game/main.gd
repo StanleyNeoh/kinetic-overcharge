@@ -61,6 +61,10 @@ var pad_keyboard := preload("res://pad_keyboard.gd").new()
 var address := LineEdit.new()
 var code := LineEdit.new()
 var bindings := preload("res://controls.gd").new()
+const RtcRoom = preload("res://rtc_room.gd")
+const Signaling = preload("res://rtc_signaling.gd")
+var rtc: RtcRoom
+var signaling: Signaling
 var panel := VBoxContainer.new()
 
 func _ready():
@@ -89,7 +93,9 @@ func _ready():
 	multiplayer.peer_connected.connect(func(id):
 		if multiplayer.is_server(): pending[id] = Time.get_ticks_msec()+JOIN_MS)
 	multiplayer.peer_disconnected.connect(depart)
+	var signal_url := ""
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--signal="): signal_url = arg.trim_prefix("--signal=")
 		if arg.begins_with("--tuning="):
 			var requested := arg.trim_prefix("--tuning=")
 			if requested in Pilot.TUNING:
@@ -102,11 +108,15 @@ func _ready():
 		if arg.begins_with("--join="):
 			address.text = arg.trim_prefix("--join=")
 	dedicated = "--server" in OS.get_cmdline_user_args()
-	if dedicated or "--host" in OS.get_cmdline_user_args():
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var args := OS.get_cmdline_user_args()
+	if "--rtc" in args and not dedicated:
+		if "--host" in args or "--join="+address.text in args:
+			start_rtc("--host" in args,signal_url)
+	elif dedicated or "--host" in args:
 		host()
 	elif "--join="+address.text in OS.get_cmdline_user_args():
 		join_room()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func make_avatar():
 	for side in [-1,1]:
@@ -131,7 +141,7 @@ func setup_menu():
 	panel.hide()
 	button("Resume",func(): show_menu(false))
 	address.text = "127.0.0.1"
-	address.placeholder_text = "Server IP or hostname"
+	address.placeholder_text = "Server IP, hostname or signaling URL"
 	code.placeholder_text = "Private room code"
 	code.max_length = 32
 	panel.add_child(address)
@@ -140,12 +150,14 @@ func setup_menu():
 	button("Host on this PC",host)
 	button("Solo training",func(): offline("Solo training"); show_menu(false))
 	button("Controls",func(): panel.hide(); bindings.open())
+	button("WebRTC Create",start_rtc.bind(true))
+	button("WebRTC Join",start_rtc.bind(false))
 	button("Quit",get_tree().quit)
 
 func button(title: String, action: Callable):
 	var b := Button.new()
 	b.text = title
-	b.custom_minimum_size.y = 42
+	b.custom_minimum_size.y = 32
 	b.pressed.connect(action)
 	panel.add_child(b)
 
@@ -268,6 +280,11 @@ func course_tick(start: Vector3):
 			tell("Assisted finish" if assisted else "Course complete")
 
 func _physics_process(_dt):
+	if rtc:
+		var failure := rtc.poll()
+		if failure:
+			return_to_menu(failure)
+			return
 	var start := pilot.position
 	var cmd := input_frame()
 	var old_hp := pilot.hp
@@ -310,7 +327,7 @@ func _physics_process(_dt):
 	elif connected:
 		var batch := prediction.predict(pilot,cmd)
 		submit.rpc_id(1,prediction.tick,batch)
-		if prediction.tick % 60 == 0:
+		if prediction.tick % 60 == 0 and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 			var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 			var server := peer.get_peer(1)
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
@@ -339,7 +356,8 @@ func return_to_menu(reason: String):
 
 func offline(reason: String):
 	var old := multiplayer.multiplayer_peer
-	if old: old.close()
+	if rtc: stop_rtc()
+	elif old: old.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	for body in roster.values():
 		if body!=pilot: body.queue_free()
@@ -365,6 +383,49 @@ func offline(reason: String):
 	reset_course()
 	if reason: tell(reason)
 
+func _exit_tree():
+	stop_rtc()
+
+func stop_rtc():
+	if rtc:
+		rtc.close()
+		rtc = null
+	if signaling:
+		signaling.stop()
+		signaling.queue_free()
+		signaling = null
+
+func start_rtc(create: bool, signal_url := ""):
+	offline("")
+	var target := address.text.strip_edges()
+	if signal_url:
+		target = signal_url
+	elif create and target == "127.0.0.1":
+		signaling = Signaling.new()
+		add_child(signaling)
+		if signaling.start("0.0.0.0",9080) != OK:
+			return_to_menu("Signaling port 9080 unavailable")
+			return
+	rtc = RtcRoom.new()
+	var failure := rtc.open(create,target,code.text)
+	if failure:
+		return_to_menu(failure)
+		return
+	rtc.waiting.connect(room_ready)
+	rtc.guest_left.connect(depart.bind(2))
+	room = rtc.code
+	code.text = room
+	multiplayer.multiplayer_peer = rtc.peer
+	solo = false
+	if create: begin_host()
+	show_menu(false)
+	tell("Connecting to WebRTC room...")
+
+func room_ready():
+	print("WebRTC room ready")
+	message = "WebRTC room   /   " + room
+	notice = INF
+
 func host():
 	offline("")
 	room = code.text
@@ -373,6 +434,11 @@ func host():
 		tell("Port unavailable")
 		return
 	multiplayer.multiplayer_peer = peer
+	begin_host()
+	show_menu(false)
+	tell("Hosting on UDP 39125")
+
+func begin_host():
 	solo = false
 	connected = true
 	pilot.online = true
@@ -381,8 +447,6 @@ func host():
 		roster[1] = pilot
 		hunter = 1
 	tag = dedicated
-	show_menu(false)
-	tell("Hosting on UDP 39125")
 
 func expire_joins():
 	var now := Time.get_ticks_msec()
@@ -438,6 +502,7 @@ func register(version: String, supplied: String):
 	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe)
+	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
 
 @rpc("authority","call_remote","reliable")
@@ -455,6 +520,7 @@ func welcome(at: Vector3, tuning: String, safe: bool):
 	pilot.spawn = at
 	pilot.reset()
 	connected = true
+	if rtc: rtc.deadline = 0
 	tell("Connected")
 
 func depart(id: int):
