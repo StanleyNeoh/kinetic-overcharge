@@ -165,6 +165,23 @@ Press **Esc**, enter the VPS address or hostname without a URL scheme or port, e
 
 To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
 
+### Verify a session across networks
+
+Before renting, check the rate and billing increment. Estimate cost as billable hours rounded up to the provider’s increment times hourly rate, plus storage, address and transfer charges. For example, 75 minutes billed by whole hours at a hypothetical $0.10/hour costs $0.20 before extras. Record the quote and final charge separately. Keep the public hostname or IP and UDP 39125 private. Give both players that endpoint and a fresh code privately. Neither client needs port forwarding.
+
+1. Use the same Windows ZIP on two separate networks. From the extracted directory in PowerShell, run the following for each attempt. Leave PowerShell open, join through the menu and exit the game when done.
+
+   ```powershell
+   $log = Join-Path $env:TEMP ("ko-" + [guid]::NewGuid() + ".log")
+   (Get-FileHash .\KineticOvercharge.pck -Algorithm SHA256).Hash
+   Start-Process .\KineticOvercharge.exe -ArgumentList "--log-file `"$log`"" -Wait
+   Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^(Connected|Host disconnected|CHASE [0-9]+\.[0-9]{2}s P[12] (catch|swap|tag|free|death|reset))$' }
+   ```
+
+2. Have A join first, then B. Take turns moving while the other reports the direction. A presses **X** once. Verify CHASE and EVADE exchange sides. B exits. Wait for the server to report `Pilot left`, then B relaunches and rejoins. Repeat movement and swap. Record failures and elapsed reconnect time. Identify players by join order per attempt since slot numbers can change.
+3. Save only reviewed, filtered lines in the [trial record](.scratch/private-playtest/trial.md). Compare swap timestamps on both PCs with the server console. Treat missing lines as missing evidence. Keep raw logs private and delete them after review.
+4. Stop the server with **Ctrl+C**, remove both firewall exceptions and any container port mapping, and release rented instances, disks and reserved addresses. Check billing for remaining resources and record the UTC end time.
+
 ## Run from source
 
 Use Git and **Godot 4.8 Standard**. The project uses GDScript and the Compatibility renderer. If you already have the repository, open its root and skip cloning.

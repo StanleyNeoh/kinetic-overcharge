@@ -11,6 +11,11 @@ func _initialize():
 			if session.count > 1: break
 			if session.count == 1: caught = true
 			if caught and session.count == 0:
+				if session.events != ["catch", "swap"]:
+					print("Expected dedicated catch and swap, got ", session.events)
+					quit(1)
+					return
+				for j in 60: await physics_frame
 				print("SERVER catches=1")
 				quit(0)
 				return
@@ -85,7 +90,17 @@ func _initialize():
 	else:
 		success = success and not session.pilot.safe
 	if "--dedicated-test" in OS.get_cmdline_user_args():
-		for i in 30: await physics_frame
+		var first_guest: bool = session.hunter == session.multiplayer.get_unique_id()
+		for i in 20: await physics_frame
+		if first_guest:
+			var swap := InputEventAction.new()
+			swap.action = "swap"
+			swap.pressed = true
+			Input.parse_input_event(swap)
+		for i in 40: await physics_frame
+		success = success and session.have_other and session.count == 0
+		success = success and first_guest != (session.hunter == session.multiplayer.get_unique_id())
+		success = success and session.events == ["catch", "swap"]
 	# Keep the room alive until the guest has taken its own 100-frame sample.
 	# Disconnect cleanup clears the live count on both peers.
 	if host and success:
