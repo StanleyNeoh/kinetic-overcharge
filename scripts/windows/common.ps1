@@ -58,6 +58,14 @@ function Invoke-GodotCheck {
 
 function Initialize-GodotProject {
     Invoke-GodotCheck 'version' @('--version') '4\.8\.stable\.official\..+'
+    # Godot 4.8 on Windows can crash on exit when an existing project first
+    # discovers WebRTC during import. Load it at startup on that upgrade only.
+    $extension = 'addons/webrtc_native/webrtc_native.gdextension'
+    $list = Join-Path $game '.godot/extension_list.cfg'
+    if ((Test-Path "$game/.godot/editor" -PathType Container) -and
+        (Test-Path "$game/$extension" -PathType Leaf) -and !(Test-Path $list)) {
+        New-Item -ItemType File -Path $list -Value "res://$extension`n" | Out-Null
+    }
     Invoke-GodotCheck 'import' @('--import')
     Write-Host 'Project imported.'
 }
