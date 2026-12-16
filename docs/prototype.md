@@ -14,10 +14,12 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 | --- | --- | --- |
 | Run / sprint / walk or crouch | 8 / 14 / 4 m/s | Ground shortcuts can intercept flight |
 | Gravity | 20 m/s² | Players have time to respond to a fall |
-| Rear and forward blast | 24 and 34.8 m/s added speed along the impulse | Compare speed after redeploying from the same approach |
+| Forward glide | 58 m/s² thrust up to 96 m/s | Hold W while aligned. Coasting or braking cuts thrust |
+| Launch channel | 60 m/s upward minimum | Retain lateral momentum |
+| Rear and forward blast | 36 and 50 m/s along the impulse (Quick rear 40.5 m/s) | Compare speed after redeploying from the same approach |
 | Terrain bonus | 1.35× within 1 m of a solid surface at the pulse origin | An intentional wall pass beats an open-air boost |
 | Boost cost | 10 HP per pulse, no cooldown | Basic gliding can sustain altitude with timing |
-| Soft and absolute speed limits | 80 and 120 m/s | Skilled chaining still matters near the soft limit |
+| Soft and absolute speed limits | 155 and 220 m/s | Drag applies on the same tick as the cap |
 | Wing deployment and retraction | 0.15 s each | Fast sequences remain controllable |
 | Safe and lethal normal impact speed | 10 and 40 m/s at 100 HP | At 25 m/s, expect 25 damage |
 | Jump and traversal buffers | 0.1 s | One input produces one action |
