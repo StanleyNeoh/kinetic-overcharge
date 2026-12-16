@@ -73,7 +73,10 @@ func _draw():
 	draw_circle(center,4,A.INK)
 	draw_circle(center,2.4,W)
 	draw_arc(center,26,0.3,PI-0.3,45,BG,5,true)
-	draw_arc(center,26,0.3,0.301+(PI-0.6)*p.alignment(),45,L if p.deployed else W,3 if p.deployed else 1,true)
+	if p.deployed:
+		draw_arc(center,26,0.3,0.301+(PI-0.6)*p.alignment(),45,L,3,true)
+	else:
+		for radius in [24,28]: draw_arc(center,radius,0.3,PI-0.3,45,W,1,true)
 	if p.velocity.length()>4:
 		var ahead: Vector3 = game.camera.position+p.velocity
 		if not game.camera.is_position_behind(ahead):

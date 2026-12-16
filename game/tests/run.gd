@@ -43,6 +43,8 @@ func _initialize():
 	p.restore(state)
 	p.step([PI,0.0,Vector2.ZERO,Pilot.LOCK])
 	check(p.axis.dot(Vector3.FORWARD)>0.999,"180 degree symmetry")
+	check_wings(p,state)
+	p.restore(state)
 	p.deployed = false
 	p.velocity = Vector3.ZERO
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
@@ -79,3 +81,52 @@ func _initialize():
 	if "--check-failure" in OS.get_cmdline_user_args(): check(false,"runner self-test")
 	print("COMPLETE ", checks, " checks, ",failed," failures")
 	quit(1 if failed else 0)
+
+func check_wings(p: Pilot, state: Array):
+	var neutral := [0.0,0.0,Vector2.ZERO,0]
+	p.restore(state)
+	p.axis = Vector3.RIGHT
+	for tick in 8: p.step(neutral)
+	check(p.axis == Vector3.RIGHT and is_zero_approx(p.velocity.x), "broadside never turns itself")
+	for degrees in [89,91]:
+		p.restore(state)
+		p.axis = Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(degrees))
+		var start := p.alignment()
+		p.step(neutral)
+		check(p.alignment()>start and signf(p.velocity.x)==(-1 if degrees==89 else 1),"nearest recovery %d"%degrees)
+	p.restore(state)
+	p.step([PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
+	var tie := p.velocity
+	p.restore(state)
+	p.axis = Vector3.BACK
+	p.step([PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
+	check(absf(tie.x)>0 and p.velocity.is_equal_approx(tie),"locked tie independent of wing sign")
+	p.restore(state)
+	p.step([-PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
+	check(p.velocity.is_equal_approx(tie),"equivalent locked views choose same tie")
+	p.restore(state)
+	p.step([deg_to_rad(-10),0.0,Vector2.ZERO,Pilot.LOCK])
+	var small_turn := p.velocity
+	p.restore(state)
+	p.step([deg_to_rad(170),0.0,Vector2.ZERO,Pilot.LOCK])
+	check(p.velocity.is_equal_approx(small_turn) and small_turn.x>0,"170 requests minus ten")
+	var partial := p.alignment()
+	p.step(neutral)
+	check(p.velocity.x>small_turn.x and p.alignment()>partial,"release keeps turning during recovery")
+	p.restore(state)
+	p.axis = Vector3.RIGHT
+	p.step(neutral)
+	var coast := p.velocity.length()
+	p.restore(state)
+	p.axis = Vector3.RIGHT
+	p.step([0.0,0.0,Vector2.ZERO,Pilot.BRAKE])
+	check(p.velocity.length()<coast,"braking adds to broadside drag")
+	p.restore(state)
+	for tick in 10: p.step(neutral)
+	var incoming := p.velocity
+	p.step([0.0,0.0,Vector2.RIGHT,Pilot.WING|Pilot.BRAKE|Pilot.LOCK])
+	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(7,-20,0)*Pilot.DT),"fall with only air strafe and gravity")
+	for tick in 10: p.step(neutral)
+	p.step([PI/4,0.0,Vector2.ZERO,Pilot.WING])
+	check(p.deployed and p.axis.is_equal_approx(Vector3(-1,0,-1).normalized()),"open on cursor")
+	check(p.alignment()>0.70 and p.alignment()<0.75,"meter reflects opening motion")

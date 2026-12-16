@@ -95,20 +95,25 @@ func alignment() -> float:
 func ray(start: Vector3, end: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
 
-func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool):
+func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
 	if speed == 0:
 		velocity.y -= 20*DT
 		return
 	var target := look if locked else direction
-	if axis.dot(target)<0:
+	if locked and absf(axis.dot(target)) <= 0.00001:
+		# Match dominant component signs to keep ties symmetric.
+		if axis[axis.abs().max_axis_index()] * target[target.abs().max_axis_index()] < 0:
+			target = -target
+	elif axis.dot(target)<0:
 		target = -target
 	var dot := clampf(axis.dot(target),0,1)
-	if locked or dot>0.00001:
+	if not opening and (locked or dot>0.00001):
 		axis = axis.lerp(target, DT*(10 if locked else 6*dot)).normalized()
 	var guide := axis if axis.dot(direction)>=0 else -axis
 	var aligned := alignment()
+	if aligned <= 0.00001: guide = Vector3.ZERO
 	var lift := clampf((speed-3)/12,0,1)
 	# A straight dive converts altitude to speed. A pull-up costs energy.
 	velocity.y -= 20*DT*(1-0.94*lift*(1-absf(direction.y))*aligned)
@@ -180,7 +185,8 @@ func step(cmd: Array):
 		velocity.y = 8
 		wall_time = 0
 		jump_buffer = 0
-	if wing_buffer>0 and shift<=0 and not ground:
+	var toggle := wing_buffer>0 and shift<=0 and not ground
+	if toggle:
 		deployed = not deployed
 		wall = Vector3.ZERO
 		axis = look
@@ -188,7 +194,7 @@ func step(cmd: Array):
 		shift = 0.15
 	if not ground:
 		if deployed:
-			fly(look,wish,bool(flags & LOCK),brake)
+			fly(look,wish,bool(flags & LOCK),brake,toggle)
 		elif wall != Vector3.ZERO:
 			velocity -= wall*1.5
 			velocity.y -= 5*DT
