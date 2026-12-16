@@ -75,7 +75,7 @@ var team_bytes := 0
 var last_team_tick := -1
 var host_usec := 0
 var host_samples := 0
-var panel := VBoxContainer.new()
+var panel := preload("res://session_menu.gd").new()
 
 func _ready():
 	# All pilot state travels through the host. Guests never relay to each other.
@@ -148,47 +148,12 @@ func setup_menu():
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
 	bindings.closed.connect(show_menu.bind(true))
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = get_viewport().get_visible_rect().size*0.5-Vector2(190,202)
-	panel.size.x = 380
-	panel.add_theme_constant_override("separation",7)
-	panel.hide()
-	button("Resume",func(): show_menu(false))
-	address.text = "127.0.0.1"
-	address.placeholder_text = "Server IP, hostname or signaling URL"
-	code.placeholder_text = "Private room code"
-	code.max_length = 32
-	panel.add_child(address)
-	panel.add_child(code)
-	button("Join room",join_room)
-	button("Host on this PC",host)
-	button("Solo training",func(): offline("Solo training"); show_menu(false))
-	button("Controls",func(): panel.hide(); bindings.open())
-	var rtc_actions := HBoxContainer.new()
-	panel.add_child(rtc_actions)
-	for entry in [["WebRTC Create",start_rtc.bind(true)],["WebRTC Join",start_rtc.bind(false)]]:
-		menu_button(rtc_actions,entry[0],entry[1])
-	var invites := HBoxContainer.new()
-	panel.add_child(invites)
-	menu_button(invites,"Copy Invite",copy_invite)
-	menu_button(invites,"Join Clipboard",join_invite)
-	button("Quit",get_tree().quit)
-
-func button(title: String, action: Callable):
-	menu_button(panel,title,action)
-
-func menu_button(parent: Container, title: String, action: Callable):
-	var b := Button.new()
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.text = title
-	b.custom_minimum_size.y = 32
-	b.pressed.connect(action)
-	parent.add_child(b)
+	panel.setup(self)
 
 func show_menu(open: bool):
 	menu = open
 	panel.visible = open
-	if open: panel.get_child(0).grab_focus()
+	if open: panel.resume.grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func tell(words: String):
