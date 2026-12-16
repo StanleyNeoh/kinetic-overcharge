@@ -1,0 +1,131 @@
+﻿extends Node3D
+# All moving parts are visual children. The authoritative capsule never changes.
+const STEEL = Color("445471")
+const INK = Color("131b2c")
+const IVORY = Color("deeaff")
+const COLORS = [Color("53f5ff"), Color("ff925f")]
+var role: String
+var team: int
+var spine := Node3D.new()
+var legs := []
+var arms := []
+var wings := []
+var seams := StandardMaterial3D.new()
+var outline := ShaderMaterial.new()
+var panels := []
+var stride := 0.0
+var spread := 0.0
+var outlines := false
+var pulse_seq := 0
+var redirect_seq := 0
+var flare := 0.0
+
+func _init(data: Dictionary):
+	role = data.role
+	team = data.team
+	position = data.position
+	pulse_seq = data.pulse_seq
+	redirect_seq = data.redirect_seq
+	outline.shader = preload("res://rim.gdshader")
+	outline.set_shader_parameter("team", COLORS[team])
+	seams.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	seams.albedo_color = COLORS[team]
+	add_child(spine)
+	var heavy := role == "Operator"
+	var slim := role == "Rogue"
+	var width := 0.65 if heavy else (0.43 if slim else 0.52)
+	plate(spine, Vector3(0,0.1,0), Vector3(width,0.6,0.36), INK)
+	plate(spine, Vector3(0,0.28,0), Vector3(width+0.04,0.31,0.44), IVORY)
+	plate(spine, Vector3(0,0.59,0), Vector3(0.39,0.41,0.39), STEEL if heavy else INK)
+	plate(spine, Vector3(0,0.62,-0.08), Vector3(0.4,0.08 if slim else 0.12,0.32), COLORS[team])
+	plate(spine, Vector3(0,0.75,0), Vector3(0.42,0.15,0.44), IVORY)
+	plate(spine,Vector3(0,0.29,0.24),Vector3(0.37,0.45,0.18),STEEL)
+	for s in [-1,1]:
+		if role == "Hacker":
+			plate(spine,Vector3(0.21*s,0.76,0.09),Vector3(0.05,0.41,0.075),COLORS[team],-0.29*s)
+		if slim:
+			plate(spine,Vector3(0.16*s,0.72,0.22),Vector3(0.12,0.14,0.5),IVORY).rotation.x = -0.48
+		plate(spine,Vector3(s*0.105,0.3,-0.205),Vector3(0.065,0.19,0.06),COLORS[team],s*0.78 if team == 0 else 0)
+		var arm := joint(spine,arms,Vector3(s*width*0.57,0.31,0))
+		plate(arm,Vector3(0,-0.16,0),Vector3(0.18,0.42,0.22),INK)
+		plate(arm,Vector3.ZERO,Vector3.ONE*(0.38 if heavy else 0.23),STEEL,s*0.22)
+		plate(arm,Vector3(0,0.04,0),Vector3(0.39 if heavy else 0.24,0.055,0.26),COLORS[team],s*0.22)
+		plate(arm,Vector3(0,-0.37,-0.125),Vector3(0.18,0.2,0.36),IVORY).rotation.x = -0.25
+		var leg := joint(spine,legs,Vector3(0.145*s,-0.105,0))
+		plate(leg,Vector3(0,-0.185,0),Vector3(0.24,0.38,0.27),STEEL)
+		plate(leg,Vector3(0,-0.49,0),Vector3(0.215,0.41,0.25),INK)
+		plate(leg,Vector3(0,-0.45,-0.06),Vector3(0.22,0.32,0.23),IVORY)
+		plate(leg,Vector3(0,-0.7,-0.05),Vector3(0.23,0.17,0.37),STEEL)
+		var wing := joint(spine,wings,Vector3(0.16*s,0.31,0.32))
+		plate(wing,Vector3(s*0.4,0,0),Vector3(0.88,0.13,0.18),INK)
+		for j in 3:
+			var at := Vector3(s*(0.59+0.32*j),0,0.14+0.09*j)
+			var span := 0.82-0.09*j
+			plate(wing,at,Vector3(span,0.07,0.49-j*0.06),IVORY if j != 1 else STEEL).rotation.y = -s*0.45
+			plate(wing,at+Vector3(0,0,0.16),Vector3(span,0.085,0.055),COLORS[team]).rotation.y = -s*0.45
+
+func joint(root, list: Array, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	root.add_child(node)
+	node.position = at
+	list.append(node)
+	return node
+
+func plate(root, at: Vector3, dimensions: Vector3, tint: Color, roll := 0.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.radial_segments = 8
+	mesh.rings = 0
+	mesh.top_radius = 0.52
+	mesh.bottom_radius = 0.42
+	mesh.height = 1
+	var model := MeshInstance3D.new()
+	model.mesh = mesh
+	model.position = at
+	model.rotation.z = roll
+	model.scale = dimensions
+	if tint == COLORS[team]:
+		model.material_override = seams
+	else:
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = tint
+		paint.metallic = 0.36
+		paint.roughness = 0.38
+		model.material_override = paint
+	root.add_child(model)
+	panels.append(model)
+	return model
+
+func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool):
+	if outlines != show_outline:
+		outlines = show_outline
+		for panel in panels: panel.material_overlay = outline if outlines else null
+	if position.distance_to(p.position)>5: position = p.position
+	position = position.lerp(p.position,1-exp(-32*dt))
+	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
+	var frozen: bool = p.freeze>0
+	outline.set_shader_parameter("frozen",frozen)
+	var running: bool = p.wall != Vector3.ZERO
+	var stride_weight := minf(1,p.velocity.length()/8) if (p.ground or running) and not frozen else 0.0
+	if not frozen: stride += dt*14*stride_weight
+	if not frozen or not p.deployed:
+		spread = move_toward(spread,float(p.deployed),dt*6)
+	spine.position.y = -0.41 if p.slide else sin(stride*2)*0.03*stride_weight
+	spine.rotation.x = 0.48 if p.slide else (-0.77*spread-0.12*stride_weight)
+	spine.rotation.z = -0.49*transform.basis.x.dot(p.wall)
+	for i in 2:
+		var s := -1 if i == 0 else 1
+		var swing := sin(stride)*stride_weight*s
+		legs[i].rotation.x = (1.2 if i else 0.8) if p.slide else swing*0.62
+		arms[i].rotation = Vector3(0.31-swing*0.39,0,s*(0.87 if frozen else 0.22))
+		wings[i].rotation.z = s*lerpf(-1.49,0.21,spread)
+		if not frozen:
+			wings[i].rotation.x = spread*(asin(clampf(p.axis.y,-1,1))*signf(-p.axis.dot(transform.basis.z))-spine.rotation.x)
+	flare = maxf(0,flare-dt)
+	var tint: Color = COLORS[team]
+	if p.armor>0:
+		tint = Color("fff459") if p.armor>0.5 else Color("ffa933")
+	elif p.recovery>0: tint = tint.lerp(Color("ff6621"),p.recovery/4.0)
+	elif p.emp>0: tint = STEEL
+	elif p.shield>0: tint = Color.WHITE
+	if flare>0 and not reduced: tint = tint.lerp(Color.WHITE,flare*6)
+	seams.albedo_color = tint

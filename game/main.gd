@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-05"
+const VERSION = "ko-06"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -65,6 +65,16 @@ const RtcRoom = preload("res://rtc_room.gd")
 const Signaling = preload("res://rtc_signaling.gd")
 var rtc: RtcRoom
 var signaling: Signaling
+const TeamMatch = preload("res://team_match.gd")
+var teams := TeamMatch.new()
+var team_state := {}
+var team_view
+var credentials := {}
+var action_budget := {}
+var team_bytes := 0
+var last_team_tick := -1
+var host_usec := 0
+var host_samples := 0
 var panel := VBoxContainer.new()
 
 func _ready():
@@ -86,8 +96,12 @@ func _ready():
 	hud.game = self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
+	if ResourceLoader.exists("res://team_view.gd"):
+		team_view = load("res://team_view.gd").new()
+		add_child(team_view)
+		team_view.setup(self)
 	multiplayer.connected_to_server.connect(func():
-		if not solo and can_send(1): register.rpc_id(1,VERSION,room))
+		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key()))
 	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
 	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
 	multiplayer.peer_connected.connect(func(id):
@@ -110,9 +124,9 @@ func _ready():
 	dedicated = "--server" in OS.get_cmdline_user_args()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()
-	if "--rtc" in args and not dedicated:
-		if "--host" in args or "--join="+address.text in args:
-			start_rtc("--host" in args,signal_url)
+	if "--rtc" in args:
+		if dedicated or "--host" in args or "--join="+address.text in args:
+			start_rtc(dedicated or "--host" in args,signal_url)
 	elif dedicated or "--host" in args:
 		host()
 	elif "--join="+address.text in OS.get_cmdline_user_args():
@@ -150,16 +164,26 @@ func setup_menu():
 	button("Host on this PC",host)
 	button("Solo training",func(): offline("Solo training"); show_menu(false))
 	button("Controls",func(): panel.hide(); bindings.open())
-	button("WebRTC Create",start_rtc.bind(true))
-	button("WebRTC Join",start_rtc.bind(false))
+	var rtc_actions := HBoxContainer.new()
+	panel.add_child(rtc_actions)
+	for entry in [["WebRTC Create",start_rtc.bind(true)],["WebRTC Join",start_rtc.bind(false)]]:
+		menu_button(rtc_actions,entry[0],entry[1])
+	var invites := HBoxContainer.new()
+	panel.add_child(invites)
+	menu_button(invites,"Copy Invite",copy_invite)
+	menu_button(invites,"Join Clipboard",join_invite)
 	button("Quit",get_tree().quit)
 
 func button(title: String, action: Callable):
+	menu_button(panel,title,action)
+
+func menu_button(parent: Container, title: String, action: Callable):
 	var b := Button.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.text = title
 	b.custom_minimum_size.y = 32
 	b.pressed.connect(action)
-	panel.add_child(b)
+	parent.add_child(b)
 
 func show_menu(open: bool):
 	menu = open
@@ -173,6 +197,10 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if team_view and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		team_view.toggle()
+		get_viewport().set_input_as_handled()
+		return
 	if pad_keyboard.visible:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"):
 			get_viewport().set_input_as_handled()
@@ -186,6 +214,7 @@ func _input(event: InputEvent):
 		pad_keyboard.open(target)
 
 func _unhandled_input(event: InputEvent):
+	if team_view and team_view.open: return
 	if bindings.visible:
 		if event.is_action_pressed("ui_cancel"): bindings.close()
 		return
@@ -195,17 +224,18 @@ func _unhandled_input(event: InputEvent):
 	if menu:
 		return
 	if event is InputEventMouseMotion:
-		yaw = wrapf(yaw-event.relative.x*0.002,-PI,PI)
-		pitch = clampf(pitch-event.relative.y*0.002,-1.56,1.56)
+		yaw = wrapf(yaw-event.relative.x*0.002*(0.7 if pilot.frozen else 1.0),-PI,PI)
+		pitch = clampf(pitch-event.relative.y*0.002*(0.7 if pilot.frozen else 1.0),-1.56,1.56)
 	if event.is_action_pressed("training") and solo:
 		pilot.safe = not pilot.safe
 		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
-	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected:
+	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and not pilot.team_mode:
 		var swap := event.is_action_pressed("swap")
 		if multiplayer.is_server(): change_mode(swap)
 		elif can_send(1): request_mode.rpc_id(1,swap)
 	if event.is_action_pressed("field_of_view"):
-		camera.fov = 95 if camera.fov==78 else 78
+		if team_view: team_view.toggle_fov()
+		else: camera.fov = 95 if camera.fov==78 else 78
 	if event.is_action_pressed("help"):
 		hud.help = not hud.help
 
@@ -214,7 +244,7 @@ const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
 func input_frame() -> Array:
-	if menu:
+	if menu or (team_view and team_view.open):
 		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
@@ -228,6 +258,7 @@ func input_frame() -> Array:
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
+		if pilot.team_mode and action in ["reset","rear_blast","forward_blast"]: continue
 		# Releasing Confirm on Resume must not also trigger Jump.
 		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue
 		if Input.is_action_just_pressed(action):
@@ -292,39 +323,17 @@ func _physics_process(_dt):
 	var deaths := pilot.deaths
 	if solo:
 		if not menu: pilot.step(cmd)
-	elif multiplayer.is_server():
-		chase_ticks += 1
-		var starts := {}
-		for id in roster: starts[id] = roster[id].position
-		expire_joins()
-		if not dedicated: pilot.step(cmd)
-		headings[1] = yaw
-		for id in roster:
-			if id == 1: continue
-			var stream: Stream = inbox[id]
-			stream.advance(roster[id])
-			headings[id] = stream.held[0]
-		var interrupted := false
-		for id in roster:
-			if roster[id].step_event:
-				record_event(roster[id].step_event,id)
-				interrupted = true
-		if interrupted:
-			touching = roster.size()==2 and roster[hunter].position.distance_to(other(hunter).position)<=CATCH_RADIUS
-		else:
-			check_tag(starts)
-		if Engine.get_physics_frames()%2==0:
-			for id in roster:
-				if id==1: continue
-				var remote = other(id)
-				if not can_send(id): continue
-				sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
-		if not dedicated:
-			have_other = roster.size()==2
-			if have_other:
-				other_pos = other(1).position
-				remote_wings = other(1).deployed
-				remote_yaw = headings.get(roster.find_key(other(1)),0.0)
+	elif multiplayer.is_server() and connected:
+		var begin := Time.get_ticks_usec()
+		host_tick(cmd)
+		host_usec += Time.get_ticks_usec() - begin
+		host_samples += 1
+		if host_samples >= 60:
+			if teams.active:
+				print("TEAM pilots=%d host_us_per_tick=%d snapshot_bytes_per_60_ticks=%d" % [roster.size(),host_usec/host_samples,team_bytes])
+			host_usec = 0
+			host_samples = 0
+			team_bytes = 0
 	elif connected:
 		var batch := prediction.predict(pilot,cmd)
 		if can_send(1): submit.rpc_id(1,prediction.tick,batch)
@@ -339,7 +348,7 @@ func _physics_process(_dt):
 			old_hp -= Pilot.BOOST_COST
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
-		if (solo or connected) and not cmd[3] & Pilot.RESET: course_tick(start)
+		if (solo or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
 		camera.position = pilot.position+Vector3.UP*(0.15 if pilot.slide else 0.6)
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other
@@ -349,6 +358,62 @@ func _physics_process(_dt):
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
+func host_tick(cmd: Array):
+	chase_ticks += 1
+	var starts := {}
+	for id in roster: starts[id] = roster[id].position
+	expire_joins()
+	action_budget.clear()
+	if teams.active: teams.before_tick()
+	if not dedicated: pilot.step(cmd)
+	headings[1] = yaw
+	if not dedicated: teams.aim(1,yaw,pitch)
+	for id in roster:
+		if id == 1: continue
+		var stream: Stream = inbox[id]
+		stream.advance(roster[id])
+		headings[id] = stream.held[0]
+		teams.aim(id,stream.held[0],stream.held[1])
+	if teams.active: teams.after_tick()
+	if not dedicated: apply_team_state(view_for(1))
+	if chase_ticks % (3 if teams.active else 12) == 0:
+		for id in roster:
+			if id==1 or not can_send(id): continue
+			var raw := var_to_bytes(view_for(id))
+			var packet := raw.compress(FileAccess.COMPRESSION_FASTLZ)
+			team_bytes += packet.size()
+			sync_teams.rpc_id(id,chase_ticks,raw.size(),packet)
+	if teams.active:
+		have_other = false
+		if chase_ticks % 2 == 0:
+			for id in roster:
+				if id==1 or not can_send(id): continue
+				var state: Array = roster[id].snapshot()
+				team_bytes += var_to_bytes(state).size()
+				sync_pilot.rpc_id(id,inbox[id].tick,state,roster[id].spawn)
+		return
+	var interrupted := false
+	for id in roster:
+		if roster[id].step_event:
+			record_event(roster[id].step_event,id)
+			interrupted = true
+	if interrupted:
+		touching = roster.size()==2 and roster[hunter].position.distance_to(other(hunter).position)<=CATCH_RADIUS
+	else:
+		check_tag(starts)
+	if Engine.get_physics_frames()%2==0:
+		for id in roster:
+			if id==1: continue
+			var remote = other(id)
+			if not can_send(id): continue
+			sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
+	if not dedicated:
+		have_other = roster.size()==2
+		if have_other:
+			other_pos = other(1).position
+			remote_wings = other(1).deployed
+			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
+
 func return_to_menu(reason: String):
 	offline(reason)
 	if pad_keyboard.visible: pad_keyboard.finish(false)
@@ -356,6 +421,17 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	if team_view: team_view.clear()
+	teams.clear()
+	team_state.clear()
+	last_team_tick = -1
+	pilot.team_mode = false
+	pilot.disabled = false
+	pilot.frozen = false
+	pilot.emp = false
+	pilot.armored = false
+	pilot.continuous = false
+	pilot.healing_blocked = false
 	var old := multiplayer.multiplayer_peer
 	if rtc: stop_rtc()
 	elif old: old.close()
@@ -399,6 +475,35 @@ func stop_rtc():
 		signaling.queue_free()
 		signaling = null
 
+var rtc_endpoint := ""
+
+func invite_text() -> String:
+	if not rtc or not rtc.hosting or rtc.deadline: return ""
+	var endpoint := rtc_endpoint
+	if signaling:
+		for ip in IP.get_local_addresses():
+			if ip.is_valid_ip_address() and not ":" in ip and (ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32))):
+				endpoint = ip
+				break
+	return "KO6|" + rtc.code + "|" + endpoint
+
+func copy_invite():
+	var invite := invite_text()
+	if invite.is_empty():
+		tell("Create a WebRTC room first")
+		return
+	DisplayServer.clipboard_set(invite)
+	tell("LAN invite copied" if signaling else "WebRTC invite copied")
+
+func join_invite():
+	var parts := DisplayServer.clipboard_get().strip_edges().split("|")
+	if parts.size()!=3 or parts[0]!="KO6" or not RegEx.create_from_string("^[A-Z0-9]{6,12}\\z").search(parts[1]) or not RegEx.create_from_string("^(wss?://)?[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9_./-]*)?\\z").search(parts[2]):
+		tell("Copy a valid WebRTC invite first")
+		return
+	address.text = parts[2]
+	code.text = parts[1]
+	start_rtc(false)
+
 func start_rtc(create: bool, signal_url := ""):
 	offline("")
 	var target := address.text.strip_edges()
@@ -410,18 +515,22 @@ func start_rtc(create: bool, signal_url := ""):
 		if signaling.start("0.0.0.0",9080) != OK:
 			return_to_menu("Signaling port 9080 unavailable")
 			return
+	rtc_endpoint = target
 	rtc = RtcRoom.new()
+	rtc.capacity = 8 if dedicated else 7
 	var failure := rtc.open(create,target,code.text)
 	if failure:
 		return_to_menu(failure)
 		return
 	rtc.waiting.connect(room_ready)
-	rtc.guest_left.connect(depart.bind(2))
+	rtc.guest_left.connect(depart)
+	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
 	room = rtc.code
 	code.text = room
-	multiplayer.multiplayer_peer = rtc.peer
 	solo = false
-	if create: begin_host()
+	if create:
+		multiplayer.multiplayer_peer = rtc.peer
+		begin_host()
 	show_menu(false)
 	tell("Connecting to WebRTC room...")
 
@@ -450,7 +559,9 @@ func begin_host():
 	if not dedicated:
 		roster[1] = pilot
 		hunter = 1
+		teams.join(1,pilot,"host")
 	tag = dedicated
+	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
 
 func expire_joins():
 	var now := Time.get_ticks_msec()
@@ -461,7 +572,8 @@ func expire_joins():
 			reject_join(id,"Join timed out")
 		else:
 			pending.erase(id)
-			multiplayer.multiplayer_peer.disconnect_peer(id,true)
+			if rtc: rtc.drop(id)
+			else: multiplayer.multiplayer_peer.disconnect_peer(id,true)
 
 func reject_join(id: int, reason: String):
 	# Give reliable delivery time before dropping an unresponsive peer.
@@ -481,7 +593,7 @@ func join_room():
 	tell("Connecting...")
 
 @rpc("any_peer","call_remote","reliable")
-func register(version: String, supplied: String):
+func register(version: String, supplied: String, token := ""):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
 	if pending.get(id,0)<=0 or not can_send(id): return
@@ -491,7 +603,10 @@ func register(version: String, supplied: String):
 	if version!=VERSION:
 		reject_join(id,"Incompatible game version")
 		return
-	if roster.size()>=2:
+	if token.length()!=64 or not token.is_valid_hex_number():
+		reject_join(id,"Invalid pilot identity")
+		return
+	if not teams.active and roster.size()>=2:
 		reject_join(id,"Room full")
 		return
 	pending.erase(id)
@@ -502,6 +617,11 @@ func register(version: String, supplied: String):
 	if roster.size() and roster.values()[0].spawn==Arena.START:
 		body.spawn = Arena.START+Vector3(3,0,4)
 	add_child(body)
+	var error := teams.join(id,body,token)
+	if error:
+		body.queue_free()
+		reject_join(id,error)
+		return
 	roster[id] = body
 	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
@@ -528,8 +648,10 @@ func welcome(at: Vector3, tuning: String, safe: bool):
 	tell("Connected")
 
 func depart(id: int):
+	if rtc and rtc.hosting and rtc.connections.has(id): rtc.drop.call_deferred(id)
 	pending.erase(id)
 	if id in roster:
+		teams.leave(id)
 		roster[id].queue_free()
 		roster.erase(id)
 		inbox.erase(id)
@@ -587,7 +709,7 @@ func check_tag(starts: Dictionary):
 
 @rpc("any_peer","call_remote","reliable")
 func request_mode(swap: bool):
-	if dedicated and multiplayer.is_server() and roster.size() and roster.keys()[0]==multiplayer.get_remote_sender_id():
+	if not teams.active and dedicated and multiplayer.is_server() and roster.size() and roster.keys()[0]==multiplayer.get_remote_sender_id():
 		change_mode(swap)
 
 func change_mode(swap: bool):
@@ -598,3 +720,101 @@ func change_mode(swap: bool):
 		tag = not tag
 	record_event("swap" if swap else ("tag" if tag else "free"),hunter)
 	count = 0
+
+
+func rejoin_key() -> String:
+	var endpoint := rtc_endpoint if rtc else address.text
+	var key := (endpoint + "|" + room).sha256_text()
+	if credentials.has(key): return credentials[key]
+	var cache := ConfigFile.new()
+	var persist := DisplayServer.get_name() != "headless"
+	if persist: cache.load("user://pilots.cfg")
+	var token = cache.get_value("rooms",key,"")
+	if not token is String or token.length()!=64 or not token.is_valid_hex_number():
+		token = Crypto.new().generate_random_bytes(32).hex_encode()
+		if persist:
+			cache.set_value("rooms",key,token)
+			cache.save("user://pilots.cfg")
+	credentials[key] = token
+	return token
+
+func manages(id: int) -> bool:
+	return id==1 or (dedicated and not roster.is_empty() and roster.keys()[0]==id)
+
+func can_manage() -> bool:
+	return connected and (multiplayer.is_server() or team_state.get("manager",false))
+
+func view_for(id: int) -> Dictionary:
+	var state := teams.state_for(id)
+	state.manager = manages(id)
+	for key in roster:
+		if not state.players.has(key): continue
+		var body: Pilot = roster[key]
+		state.players[key].merge({"position":body.position,"velocity":body.velocity,
+			"ground":body.ground,"wall":body.wall,"slide":body.slide,"axis":body.axis,
+			"deployed":body.deployed,"yaw":headings.get(key,0.0)})
+	return state
+
+func apply_team_state(state: Dictionary):
+	var id := multiplayer.get_unique_id()
+	var old: Dictionary = team_state.get("players",{}).get(id,{})
+	var current: Dictionary = state.players.get(id,{})
+	if team_state.get("active",false) != state.active:
+		reset_course()
+		if state.active:
+			arena.mark_gate(Arena.GATES.size())
+			have_other = false
+			tag = false
+			count = 0
+			touching = false
+	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
+		yaw = PI if current.team==1 else 0.0
+		pitch = -0.16
+	team_state = state
+
+@rpc("authority","call_remote","unreliable")
+func sync_teams(tick: int, length: int, packet: PackedByteArray):
+	if not connected or tick<=last_team_tick or length<=0 or length>262144: return
+	var state = bytes_to_var(packet.decompress(length,FileAccess.COMPRESSION_FASTLZ))
+	if state is Dictionary:
+		last_team_tick = tick
+		apply_team_state(state)
+
+@rpc("authority","call_remote","unreliable_ordered")
+func sync_pilot(tick: int, values: Array, spawn: Vector3):
+	if not connected: return
+	pilot.spawn = spawn
+	prediction.reconcile(pilot,tick,values)
+
+func team_action(action: String, data: Dictionary={}):
+	if not connected: return
+	if multiplayer.is_server(): handle_action(1,action,data)
+	elif can_send(1): request_action.rpc_id(1,action,data)
+
+@rpc("any_peer","call_remote","reliable")
+func request_action(action: String, data: Dictionary):
+	if not multiplayer.is_server(): return
+	var id := multiplayer.get_remote_sender_id()
+	if not roster.has(id) or action_budget.get(id,0)>=8: return
+	action_budget[id] = action_budget.get(id,0)+1
+	handle_action(id,action,data)
+
+func handle_action(id: int, action: String, data: Dictionary):
+	if action.length()>24 or data.size()>24: return
+	for key in data:
+		if not key is String or key.length()>24: return
+		var value = data[key]
+		if value is String:
+			if value.length()>32: return
+		elif not (value is bool or value is int): return
+	if action=="team" and not data.get("team") is int: return
+	var reason := "Host only"
+	if action not in TeamMatch.HOST_ACTIONS or manages(id):
+		reason = teams.action(id,action,data)
+	if reason:
+		if id==1: tell(reason)
+		elif can_send(id): action_error.rpc_id(id,reason)
+
+@rpc("authority","call_remote","reliable")
+func action_error(reason: String):
+	tell(reason)
