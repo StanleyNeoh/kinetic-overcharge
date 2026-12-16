@@ -62,3 +62,11 @@ for log in "$logs/pilot1.log" "$logs/pilot2.log"; do
     grep -H -E '^NETWORK frames=[1-9][0-9]* motion=true catches=1$' "$log" || result=1
 done
 [[ $result == 0 ]] || fail "Dedicated catch failed. See $logs"
+
+for mode in direct dedicated; do
+    log="$logs/recovery-$mode.log"
+    run_checked "$log" "${engine[@]}" res://tests/recovery.gd -- "--$mode-test"
+    grep -qF 'test-code' "$log" && fail "Room credential in $log"
+    grep -qx 'RECOVERY passed' "$log" || fail "Recovery failed. See $log"
+    echo "$mode room recovery passed"
+done
