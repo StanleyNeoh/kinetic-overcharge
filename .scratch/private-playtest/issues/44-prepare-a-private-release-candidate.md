@@ -21,3 +21,5 @@
 - 2026-12-16. Updated the [player guide](../../../PLAY.md), [setup](../../../SETUP.md) and [Windows handoff](../../../WINDOWS_HANDOFF.md) for the current controls and HUD. This documentation review leaves package and live trial checks open.
 
 - 2026-12-16. The [private build record](../release.md) identifies both `ddc986b` archives, verified hashes, packaged notices, local results and unresolved risks. The owner retains distribution control. The experienced 4v4 trial and final package acceptance remain open.
+
+- 2026-12-16. [Build `05a37a3`](../release.md) uses `ko-09` for [shared tether movement](../../../docs/prototype.md#movement) and [slot 3 melee](../../../PLAY.md#movement-tools). Both ZIP hashes match their sidecars. Keep peers on the same revision. The `ddc986b` pair is archived separately. Packaged Windows WebRTC and WSL Linux dedicated ENet team sessions each accepted two local guests. Incompatible-version rejection and reconnect with the final package pair, field diagnostics and the human trials remain open.
