@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, ties, rounds]:
+	for test in [roster, loadouts, ties, rounds]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -112,4 +112,37 @@ func ties() -> bool:
 	check(s.phase == "sudden" and s.reserved == [1,1] and s.pool == [0,0],"expiry honors existing reservations")
 	tick({3:Pilot.BOOST,4:Pilot.BOOST},10)
 	check(teams.state_for(1).effective == [1,1],"no new returns")
+	return true
+
+func loadouts() -> bool:
+	duel()
+	for role in ["Hacker","Operator","Rogue"]:
+		for slot in 2:
+			teams.action(1,"class",{"role":role})
+			teams.action(2,"class",{"role":"Hacker"})
+			bodies[1].position = Vector3(0,30,0)
+			bodies[2].position = Vector3(0,30,-6)
+			for body in bodies.values():
+				body.velocity = Vector3.RIGHT*12
+				body.deployed = true
+				body.axis = Vector3.RIGHT
+			if slot == 1:
+				teams.action(1,"swap",{})
+				tick({},15)
+			teams.action(1,"fire",{})
+			tick({},20)
+			check(bodies[2].hp < 100 and bodies[2].deployed,"gliding hit %s %d" % [role,slot])
+			var s: Dictionary = teams.state_for(1)
+			check(s.me.slot == slot and s.me.ammo < s.me.capacity,"host ammo")
+			teams.action(1,"reload",{})
+			tick()
+			check(teams.state_for(1).me.reload > 0 and bodies[1].deployed,"reload without disruption")
+	teams.action(1,"practice",{})
+	tick()
+	check(bodies[1].hp == 1,"low HP drill")
+	for i in 422:
+		for body in bodies.values():
+			body.position.y = 50
+		tick()
+	check(bodies[1].hp == 100,"heal in seven seconds")
 	return true
