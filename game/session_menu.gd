@@ -92,6 +92,7 @@ func setup(main):
 	button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
 	button(nav,"Controls",func(): hide(); game.bindings.open())
 	button(nav,"Solo training",func(): game.offline("Solo training"); game.show_menu(false))
+	button(nav,"Home",game.go_home)
 	button(nav,"Quit",get_tree().quit)
 	var cards := row(body)
 	var lan := card(cards,"LAN   /   Direct",ICE)
@@ -142,6 +143,8 @@ func _process(_delta):
 func refresh():
 	if not visible: return
 	online.text = "SOLO TRAINING" if game.solo else ("CONNECTED" if game.connected else "CONNECTING")
+	if game.solo and game.hangar and game.host_mode:
+		online.text = "HOST MODE   /   "+game.hangar.MODES[game.host_mode][0].to_upper()
 	status.text = game.message if game.notice>0 else "Press Tab for teams and rules. The host should enable Team sandbox before adding a third pilot."
 	var enabled: bool = game.has_method("host_internet")
 	var room = game.rtc

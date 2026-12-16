@@ -1,0 +1,332 @@
+extends Control
+
+const LIME := Color("ccff47")
+const WHITE := Color("f1f8ff")
+const DIM := Color("b5c7df")
+const INK := Color("081321")
+const ORANGE := Color("ff7845")
+const MODES := {
+	"solo":["Solo training","Run the gates and chase your best time. Class abilities are offline."],
+	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, movement tools only."],
+	"sandbox":["Team sandbox","Practice class abilities with instant access to both teams. Tab opens match settings."],
+	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
+	"elimination":["Elimination","One life per round. Stay alive and win the series."],
+	"join":["Join room","Enter a direct address. The host chooses the mode."]
+}
+const PROFILE := {
+	"Hacker":["Break up enemy flight and control the airspace.","Stall","Lock on to freeze a rival’s movement.","EMP","Force nearby pilots to fold their wings.",Color("54ebff")],
+	"Operator":["Hold the front line with armor and sustained pressure.","Overcharge","Gain armor. Use again for lightning.","Lock-on","Track a target to launch a missile.",Color("ff9656")],
+	"Rogue":["Change direction mid-flight and vanish from sight.","Redirect","Spend a charge to dash and hide.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
+}
+var game
+var kit
+var stage := Control.new()
+var choices := Control.new()
+var brief := Control.new()
+var mode := "solo"
+var ip := LineEdit.new()
+var code := LineEdit.new()
+var host_note: Label
+var summary: Label
+var description: Label
+var launch: Button
+var enter: Button
+var modes := {}
+var classes := {}
+var slots := []
+var tools := []
+var pilot_name: Label
+var heading: Label
+var profile_note: Label
+var abilities := []
+var keys: Label
+var briefing_note: Label
+var model
+var accent := LIME
+var display_font := FontVariation.new()
+var strong := FontVariation.new()
+
+func place(parent: Control, item: Control, x: int, y: int, w: int, h: int):
+	parent.add_child(item)
+	item.position = Vector2(x,y)
+	item.size = Vector2(w,h)
+
+func label(parent: Control, words: String, x: int, y: int, width: int, px := 16, tint := WHITE, bold := false) -> Label:
+	var node := Label.new()
+	node.text = words
+	node.add_theme_color_override("font_color",tint)
+	node.add_theme_font_size_override("font_size",px)
+	if bold: node.add_theme_font_override("font",strong)
+	place(parent,node,x,y,width,0)
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return node
+
+func button(parent: Control, words: String, x: int, y: int, width: int, height: int, action: Callable, px := 16) -> Button:
+	var node := Button.new()
+	node.text = words
+	node.pressed.connect(action)
+	node.add_theme_font_size_override("font_size",px)
+	place(parent,node,x,y,width,height)
+	return node
+
+func highlight(node: Button, on: bool, tint := LIME):
+	node.add_theme_stylebox_override("normal",game.panel.surface(tint if on else Color("192d45"),6))
+	for key in ["font_color","font_focus_color"]:
+		node.add_theme_color_override(key,INK if on else WHITE)
+
+func setup(main):
+	game = main
+	kit = game.inventory
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	theme = game.panel.theme.duplicate()
+	strong.base_font = ThemeDB.fallback_font
+	strong.variation_embolden = 0.7
+	display_font.base_font = ThemeDB.fallback_font
+	display_font.variation_transform = Transform2D(Vector2(0.92,0.18),Vector2(0,1),Vector2.ZERO)
+	display_font.variation_embolden = 1.2
+	theme.set_font("font","Button",strong)
+	theme.set_stylebox("normal","Button",game.panel.surface(Color("192d45"),6))
+	theme.set_stylebox("focus","Button",game.panel.surface(Color.TRANSPARENT,6,ORANGE))
+	place(self,stage,0,0,1280,720)
+	stage.draw.connect(backdrop)
+	resized.connect(layout)
+	layout()
+	portrait()
+	for page in [choices,brief]:
+		place(stage,page,0,0,1280,720)
+	pilot_name = label(stage,"",385,598,510,64,WHITE)
+	pilot_name.add_theme_font_override("font",display_font)
+	pilot_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label(choices,"KINETIC",94,20,232,34,WHITE).add_theme_font_override("font",display_font)
+	label(choices,"OVERCHARGE",247,20,345,34,LIME).add_theme_font_override("font",display_font)
+	button(choices,"Controls",983,24,135,39,controls)
+	button(choices,"Quit",1126,24,106,39,get_tree().quit)
+	label(choices,"01     /     GAME MODE",48,105,340,15,ORANGE,true)
+	for id in MODES:
+		var n := modes.size()
+		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,143+n*53,324,46,select_mode.bind(id),18)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		modes[id] = row
+	summary = label(choices,"",48,477,322,17,DIM)
+	ip.placeholder_text = "Host IP or hostname"
+	ip.max_length = 253
+	code.placeholder_text = "Optional room code"
+	code.max_length = 32
+	place(choices,ip,48,469,324,40)
+	place(choices,code,48,517,324,40)
+	launch = button(choices,"",48,580,324,58,deploy,21)
+	highlight(launch,true)
+	button(choices,"Internet invites   /   WebRTC",48,647,324,38,invites,15)
+	label(choices,"02     /     PILOT CLASS",907,105,325,15,ORANGE,true)
+	for role in kit.ROLES:
+		classes[role] = button(choices,role,907+111*classes.size(),143,103,46,select_role.bind(role))
+	description = label(choices,"",907,206,325,17,DIM)
+	label(choices,"03     /     INVENTORY",907,288,325,15,ORANGE,true)
+	label(choices,"Select your starting slot",907,319,325,16,DIM)
+	for i in 3:
+		var slot := button(choices,"",907,355+i*55,325,48,select_slot.bind(i+1),17)
+		slot.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		slots.append(slot)
+	label(choices,"Movement tool    /    Slot 3",907,546,325,16,DIM)
+	for tool in ["Launcher","Grapple"]:
+		tools.append(button(choices,tool,907+166*tools.size(),580,159,46,select_hook.bind(tool=="Grapple")))
+	host_note = label(choices,"",907,644,325,15,DIM)
+	build_brief()
+
+func layout():
+	stage.position = (size-stage.size)/2
+	queue_redraw()
+
+func _draw():
+	draw_rect(Rect2(Vector2.ZERO,size),INK)
+
+func backdrop():
+	var center := Vector2(640,348)
+	var ink := Color("233752")
+	for x in range(406,884,32):
+		stage.draw_line(Vector2(x,95),Vector2(x,672),Color("122339"))
+	for y in range(96,676,32):
+		stage.draw_line(Vector2(402,y),Vector2(878,y),Color("122339"))
+	stage.draw_circle(center,214,Color("152a40"))
+	stage.draw_circle(center,214,ink,false,2,true)
+	stage.draw_circle(center,189,accent.darkened(0.66),false,1,true)
+	for i in 96:
+		var dir := Vector2.RIGHT.rotated(i*TAU/96)
+		stage.draw_line(center+dir*217,center+dir*(228 if i%4==0 else 220),accent.darkened(0.3),2,true)
+	for i in 3:
+		var x := 554+i*72
+		stage.draw_colored_polygon([Vector2(x,95),Vector2(x+60,95),Vector2(x-78,590),Vector2(x-138,590)],accent.darkened(0.43+i*0.10))
+		x = 50+i*10
+		stage.draw_colored_polygon([Vector2(x+11,29),Vector2(x+17,29),Vector2(x+6,59),Vector2(x,59)],LIME)
+	stage.draw_line(Vector2(48,83),Vector2(1232,83),ink,2)
+	stage.draw_line(Vector2(48,83),Vector2(373,83),LIME,3)
+	stage.draw_line(Vector2(907,266),Vector2(1232,266),ink,2)
+	stage.draw_set_transform(Vector2(640,568),0,Vector2(1,0.1))
+	stage.draw_circle(Vector2.ZERO,180,Color("060d19"))
+	stage.draw_circle(Vector2.ZERO,177,accent,false,3,true)
+	stage.draw_set_transform(Vector2.ZERO)
+
+func portrait():
+	var frame := SubViewportContainer.new()
+	frame.mouse_filter = MOUSE_FILTER_IGNORE
+	place(stage,frame,330,51,620,560)
+	frame.stretch = true
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.msaa_3d = Viewport.MSAA_4X
+	frame.add_child(viewport)
+	var camera := Camera3D.new()
+	viewport.add_child(camera)
+	camera.fov = 30
+	camera.position = Vector3(0,1.25,4.45)
+	camera.look_at(Vector3(0,1,0))
+	for dir in [Vector3(-1,2,3),Vector3(2,1,-2),Vector3(1,-1,1)]:
+		var light := DirectionalLight3D.new()
+		viewport.add_child(light)
+		light.position = dir
+		light.look_at(Vector3.ZERO)
+		light.light_color = Color("a1defd") if dir.z < 0 else Color.WHITE
+		light.light_energy = 1.6 if dir.y > 0 else 0.45
+	model = preload("res://hero_pose.gd").new()
+	viewport.add_child(model)
+
+func home():
+	show()
+	brief.hide()
+	choices.show()
+	select_mode(mode)
+	select_role(kit.role)
+	modes[mode].grab_focus()
+
+func select_mode(id: String):
+	mode = id
+	game.host_mode = "" if mode in ["solo","join"] else mode
+	for entry in modes: highlight(modes[entry],mode == entry)
+	summary.visible = mode != "join"
+	summary.text = MODES[id][1]
+	ip.visible = mode == "join"
+	code.visible = ip.visible
+	launch.text = "HOST ROOM   >"
+	if mode == "solo": launch.text = "START TRAINING   >"
+	if mode == "join": launch.text = "JOIN ROOM   >"
+
+func select_role(role: String):
+	kit.role = role
+	accent = PROFILE[role][5]
+	stage.queue_redraw()
+	model.pose(role)
+	pilot_name.text = role.to_upper()
+	description.text = PROFILE[role][0]
+	for entry in classes: highlight(classes[entry],role == entry,accent)
+	update_inventory()
+
+func select_slot(index: int):
+	kit.slots[kit.role] = index
+	update_inventory()
+
+func select_hook(hook: bool):
+	kit.hooks[kit.role] = hook
+	update_inventory()
+
+func key(action: String) -> String:
+	return game.bindings.describe(game.bindings.layout[action])
+
+func update_inventory():
+	game.equip(kit.role,false)
+	for i in 3:
+		var selected: bool = kit.slots[kit.role] == i+1
+		slots[i].text = "   %s     %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1)]
+		if selected: slots[i].text += "    /    Start"
+		highlight(slots[i],selected,accent)
+	for i in 2: highlight(tools[i],kit.hooks[kit.role] == bool(i),accent)
+	host_note.text = "Saved for "+kit.role if kit.save() == OK else "Could not save inventory"
+
+func controls():
+	choices.hide()
+	game.bindings.open()
+
+func invites():
+	hide()
+	game.show_menu(true)
+
+func build_brief():
+	heading = label(brief,"",94,20,790,34,WHITE)
+	profile_note = label(brief,"",907,16,325,16,DIM)
+	heading.add_theme_font_override("font",display_font)
+	label(brief,"FLIGHT CONTROLS",48,110,324,17,ORANGE,true)
+	keys = label(brief,"",48,163,340,17,WHITE)
+	briefing_note = label(brief,"",48,474,324,17,DIM)
+	enter = button(brief,"ENTER ARENA   >",48,580,324,58,play,21)
+	highlight(enter,true)
+	button(brief,"Back to home",48,647,324,38,cancel)
+	label(brief,"TEAM ABILITIES",907,110,325,17,ORANGE,true)
+	for i in 3:
+		var y := 157+i*125
+		abilities.append(label(brief,"",907,y,325,17,WHITE,true))
+		abilities.append(label(brief,"",907,y+36,325,16,DIM))
+	abilities.append(label(brief,"",907,557,325,16,WHITE))
+	abilities.append(label(brief,"",907,630,325,16,DIM))
+
+func deploy():
+	if mode == "join" and ip.text.strip_edges().is_empty():
+		ip.grab_focus()
+		return
+	choices.hide()
+	brief.show()
+	var profile: Array = PROFILE[kit.role]
+	profile_note.text = profile[0]
+	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
+	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or steer in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Slide\n\n%s     Fire      %s     Aim      %s     Reload\n\n%s     Ability      Tab     Teams"%[
+		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("slide"),key("fire"),key("aim"),key("reload"),key("ability")]
+	for i in 3:
+		var title: String = profile[i*2+1] if i<2 else "Melee"
+		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),title]
+		abilities[i*2].add_theme_color_override("font_color",accent)
+		abilities[i*2+1].text = profile[i*2+2] if i<2 else "Strike a nearby rival with "+key("ability")+"."
+	if kit.hooks[kit.role]: abilities[5].text += " Hold "+key("aim")+" to reel in."
+	abilities[6].text = "Starting slot    /    "+kit.equipment(kit.slots[kit.role])
+	abilities[7].text = MODES[mode][1]
+	briefing_note.text = "Preparing arena…"
+	enter.disabled = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not brief.visible: return
+	if mode == "solo":
+		game.offline("")
+		ready_to_play("Ready   /   Fly through the lime gates.")
+	elif mode == "join":
+		game.address.text = ip.text.strip_edges()
+		game.code.text = code.text
+		briefing_note.text = "Connecting to "+game.address.text.left(50)
+		game.join_room()
+		if game.solo: failed(game.message)
+	else:
+		game.code.clear()
+		game.host()
+		if game.solo: failed(game.message)
+		else:
+			var note := "Hosting on UDP 39125. Share your IP with friends on the same network."
+			if mode in ["lts","elimination"]: note = "Room open. Wait for a rival, then press Tab and start the match."
+			ready_to_play(note)
+
+func failed(reason: String):
+	game.go_home()
+	host_note.text = reason
+
+func _process(_dt):
+	if visible and brief.visible and mode == "join" and enter.disabled and game.connected:
+		ready_to_play("Connected    /    Host rules apply.")
+
+func ready_to_play(note: String):
+	briefing_note.text = note
+	enter.disabled = false
+	enter.grab_focus()
+
+func play():
+	hide()
+	game.show_menu(false)
+
+func cancel():
+	if brief.visible: game.go_home()
+	else: modes[mode].grab_focus()

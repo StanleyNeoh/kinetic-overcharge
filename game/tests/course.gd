@@ -65,7 +65,7 @@ func _initialize():
 	p.position = Vector3(0,13.1,105)
 	p.velocity = Vector3.DOWN*50
 	await physics_frame
-	check(session.gate == 0 and p.deaths == 1 and p.position == Arena.START, "normal lethal impact resets progress")
+	check(session.gate == 8 and p.deaths == 0 and p.ground, "landing keeps progress")
 	print("COURSE failures=", failures)
 	quit(int(failures > 0))
 
