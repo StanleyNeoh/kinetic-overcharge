@@ -29,8 +29,17 @@ func _initialize():
 	await physics_frame
 	var p: Pilot = session.pilot
 	circuits(p)
+	for mode in ["ground", "slide", "glide"]:
+		lane(p, Vector3(-40,0.903,14), Vector3.RIGHT, 80, mode)
+		lane(p, Vector3(36,14.903,51), Vector3.BACK, 30, mode)
+		lane(p, Vector3(35,24.903,0), Vector3.RIGHT, 50, mode)
 	for side in [-1, 1]:
 		underground(p, side)
+		for repeat in 3:
+			cross_arena(p, side, false)
+			cross_arena(p, side, true)
+		channel(p, side, 0)
+		channel(p, side, 24)
 		var slide := cross_hub(p, side, false)
 		var flight := cross_hub(p, side, true)
 		print("Hub ticks slide=", slide, " air=", flight)
@@ -92,3 +101,58 @@ func circuits(p: Pilot):
 		for tick in 30:
 			p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
 		check(p.velocity.x*s < -2 and p.velocity.z>20, "bank redirects slide")
+
+func cross_arena(p: Pilot, side: int, chain: bool):
+	p.reset()
+	p.position = Vector3(side*74, 0.903, side*133)
+	p.ground = true
+	var deaths := p.deaths
+	for tick in 720:
+		var flags := Pilot.SLIDE
+		if tick % 91 == 0 and (chain or tick < 182): flags |= Pilot.BOOST
+		p.step([0.0 if side == 1 else PI, 0.0, Vector2.ZERO, flags])
+		if p.position.z*side <= -133:
+			var on_target := tick+1 >= 480
+			print("Edge side=%d chain=%s ticks=%d final=%.2f target=%s" % [side, chain, tick+1, p.velocity.length(), on_target])
+			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 8–12 s")
+			return
+	check(false, "edge timeout "+str(p.position))
+
+func channel(p: Pilot, side: int, speed: int):
+	p.reset()
+	p.position = Vector3(-38*side, 1.103, 39*side)
+	p.velocity = Vector3(0,0,-side*speed)
+	p.ground = true
+	for tick in 90:
+		p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
+		if p.position.y > 26:
+			print("Channel entry=", speed, " ticks=", tick+1, " velocity=", p.velocity)
+			check(absf(p.velocity.z + side*speed)<0.1, "retain channel speed")
+			return
+	check(false, "channel timeout "+str(p.position))
+
+func lane(p: Pilot, start: Vector3, direction: Vector3, distance: int, mode: String):
+	p.reset()
+	p.position = start
+	p.ground = true
+	var deaths := p.deaths
+	var yaw := atan2(-direction.x, -direction.z)
+	if mode != "ground":
+		p.velocity = direction*24
+	for tick in 600:
+		var flags := 0
+		if mode == "slide": flags = Pilot.SLIDE
+		if mode != "ground" and tick == 0: flags |= Pilot.BOOST
+		if mode == "glide":
+			if tick == 0: flags |= Pilot.JUMP
+			if tick == 15: flags |= Pilot.WING
+			flags |= Pilot.LOCK
+		p.step([yaw,0.0,Vector2.UP if mode == "ground" else Vector2.ZERO,flags])
+		if (p.position-start).dot(direction) >= distance:
+			print("Lane ", start, " ", mode, " ticks=", tick+1, " final=", p.velocity.length())
+			var valid := p.ground
+			if mode == "slide": valid = p.slide
+			if mode == "glide": valid = p.deployed
+			check(valid and p.deaths == deaths and p.position.y >= start.y-0.1, mode+" finish "+str(p.position))
+			return
+	check(false, mode+" timeout "+str(p.position))

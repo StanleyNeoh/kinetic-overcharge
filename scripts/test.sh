@@ -27,7 +27,7 @@ room="test-$RANDOM-$RANDOM"
 host_log="$logs/host.log"
 guest_log="$logs/guest.log"
 : > "$host_log"
-timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --host --tuning=quick --room="$room" >"$host_log" 2>&1 &
+timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --host --no-impact --tuning=quick --room="$room" >"$host_log" 2>&1 &
 host_pid=$!
 trap 'kill "$host_pid" 2>/dev/null || true' EXIT
 wait_for_host "$host_pid" "$host_log"
@@ -50,7 +50,7 @@ trap 'kill "$host_pid" 2>/dev/null || true' EXIT
 wait_for_host "$host_pid" "$server_log"
 clients=()
 for n in 1 2; do
-    timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --dedicated-test --join=127.0.0.1 --room="$room" >"$logs/pilot$n.log" 2>&1 &
+    timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --dedicated-test --no-impact --join=127.0.0.1 --room="$room" >"$logs/pilot$n.log" 2>&1 &
     clients+=("$!")
 done
 for pid in "${clients[@]}" "$host_pid"; do wait "$pid" || result=1; done

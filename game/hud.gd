@@ -41,7 +41,7 @@ func _draw():
 	word(Vector2(46,50),"KINETIC   /   OVERCHARGE",17,W,true)
 	var mode := "SOLO    /    " + str(p.tuning).to_upper() + "    /    REAR %.1f" % p.TUNING[p.tuning].rear_blast if game.solo else "FREE PURSUIT"
 	if game.tag:
-		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS  %02d"%game.count
+		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS 2 m   %02d"%game.count
 	word(Vector2(46,73),mode,13,L,true)
 	draw_rect(Rect2(x-294,25,268,62),BG)
 	word(Vector2(x-277,49),"GATES    %02d / 08"%game.gate,14,L,true)
@@ -55,7 +55,7 @@ func _draw():
 	var base := Vector2(26,y-100)
 	draw_rect(Rect2(base,Vector2(267,74)),BG)
 	word(base+Vector2(17,32),"%03d"%ceili(p.hp),25,W,true)
-	word(base+Vector2(82,29),"HP   /   "+("TRAINING" if p.safe else "IMPACT ON"),13,DIM)
+	word(base+Vector2(82,29),"HP   /   "+("IMPACT OFF" if p.safe else "IMPACT ON"),13,DIM)
 	bar(base+Vector2(17,47),231,p.hp/100,L if p.hp>30 else A.ORANGE)
 	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/3,A.ICE)
 	base = Vector2(x-293,y-100)

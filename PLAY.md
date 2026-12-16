@@ -50,3 +50,11 @@ Built with Godot 4.8. See Godot-Licenses.txt in the release archive.
 Launch with `scripts/godot.sh -- --tuning=baseline` (default) or `scripts/godot.sh -- --tuning=quick`. Quick raises rear blast from 16 to 18 m/s before modifiers. The practice HUD shows the preset and rear blast strength. A room uses its host’s preset until you return to solo training.
 
 Run `scripts/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and deploy wings at 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
+
+### Review a two-pilot chase
+
+Launch the host or dedicated server with `--no-impact` after the Godot argument separator `--` to disable collision damage for both pilots. Restart without the flag for normal impacts. Leaving the arena for three seconds still returns a pilot to spawn. Only solo training restores checkpoints.
+
+In tag, an unobstructed pass within 2 m scores once until separation. Swapping roles or toggling mode clears the tag tally. Both peers log `CHASE` lines with seconds since hosting and pilot numbers in join order. For a swap or mode change the number identifies the newly assigned hunter. Start a new record after a disconnect as pilot numbers can change.
+
+Copy the [trial sheet](.scratch/private-playtest/trial.md) for each run. Match times to the host clock and add the route and each pilot's observation. Mark a disengagement when someone escapes and the chase ends. Mark a reversal only when the defender gains positional advantage and begins pursuing. No automatic event establishes a reversal.

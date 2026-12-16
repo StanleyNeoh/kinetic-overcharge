@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-03"
+const VERSION = "ko-04"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -37,6 +37,18 @@ var tag := false
 var hunter := 0
 var touching := false
 var count := 0
+var events := []
+var chase_ticks := 0
+
+func record_event(kind: String, id: int):
+	var slot := roster.keys().find(id) + 1
+	chase_event.rpc(kind, slot, chase_ticks)
+
+@rpc("authority","call_local","reliable")
+func chase_event(kind: String, slot: int, ticks: int):
+	print("CHASE %.2fs P%d %s" % [ticks*Pilot.DT, slot, kind])
+	events.append(kind)
+	if events.size() > 256: events.pop_front()
 
 var remote_wings := false
 var remote_yaw := 0.0
@@ -244,6 +256,9 @@ func _physics_process(_dt):
 	if solo:
 		if not menu: pilot.step(cmd)
 	elif multiplayer.is_server():
+		chase_ticks += 1
+		var starts := {}
+		for id in roster: starts[id] = roster[id].position
 		expire_joins()
 		if not dedicated: pilot.step(cmd)
 		headings[1] = yaw
@@ -252,7 +267,15 @@ func _physics_process(_dt):
 			var stream: Stream = inbox[id]
 			stream.advance(roster[id])
 			headings[id] = stream.held[0]
-		check_tag()
+		var interrupted := false
+		for id in roster:
+			if roster[id].step_event:
+				record_event(roster[id].step_event,id)
+				interrupted = true
+		if interrupted:
+			touching = roster.size()==2 and roster[hunter].position.distance_to(other(hunter).position)<=CATCH_RADIUS
+		else:
+			check_tag(starts)
 		if Engine.get_physics_frames()%2==0:
 			for id in roster:
 				if id==1: continue
@@ -304,6 +327,9 @@ func offline(reason: String):
 	tag = false
 	count = 0
 	touching = false
+	events.clear()
+	chase_ticks = 0
+	pilot.online = false
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = false
@@ -323,6 +349,8 @@ func host():
 	multiplayer.multiplayer_peer = peer
 	solo = false
 	connected = true
+	pilot.online = true
+	pilot.safe = "--no-impact" in OS.get_cmdline_user_args()
 	if not dedicated:
 		roster[1] = pilot
 		hunter = 1
@@ -374,6 +402,8 @@ func register(version: String, supplied: String):
 		return
 	pending.erase(id)
 	var body := Pilot.new()
+	body.online = true
+	body.safe = pilot.safe
 	body.tuning = pilot.tuning
 	if roster.size() and roster.values()[0].spawn==Arena.START:
 		body.spawn = Arena.START+Vector3(3,0,4)
@@ -381,7 +411,7 @@ func register(version: String, supplied: String):
 	roster[id] = body
 	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
-	welcome.rpc_id(id,body.spawn,body.tuning)
+	welcome.rpc_id(id,body.spawn,body.tuning,body.safe)
 	tell("Pilot joined")
 
 @rpc("authority","call_remote","reliable")
@@ -389,10 +419,12 @@ func rejected(reason: String):
 	return_to_menu(reason)
 
 @rpc("authority","call_remote","reliable")
-func welcome(at: Vector3, tuning: String):
+func welcome(at: Vector3, tuning: String, safe: bool):
 	if tuning not in Pilot.TUNING:
 		offline("Unsupported movement preset")
 		return
+	pilot.online = true
+	pilot.safe = safe
 	pilot.tuning = tuning
 	pilot.spawn = at
 	pilot.reset()
@@ -434,16 +466,26 @@ func other(id: int):
 		if k!=id: return roster[k]
 	return null
 
-func check_tag():
+const CATCH_RADIUS := 2.0
+
+func check_tag(starts: Dictionary):
 	if not tag or roster.size()!=2: return
 	var a: Pilot = roster[hunter]
 	var b: Pilot = other(hunter)
-	var dist := a.position.distance_to(b.position)
-	if dist>2.4: touching = false
-	if not touching and dist<2 and not a.ray(a.position,b.position):
+	var start_a: Vector3 = starts[hunter]
+	var start_b: Vector3 = starts[roster.find_key(b)]
+	var offset := start_a - start_b
+	var travel := (a.position - b.position) - offset
+	if offset.length() > CATCH_RADIUS: touching = false
+	var t := 0.0
+	if travel.length_squared() > 0:
+		t = clampf(-offset.dot(travel)/travel.length_squared(), 0, 1)
+	var close_a := start_a.lerp(a.position,t)
+	var close_b := start_b.lerp(b.position,t)
+	if not touching and close_a.distance_to(close_b) <= CATCH_RADIUS and not a.ray(close_a,close_b):
 		touching = true
 		count += 1
-		print("Catch ",count)
+		record_event("catch",hunter)
 
 
 @rpc("any_peer","call_remote","reliable")
@@ -457,5 +499,5 @@ func change_mode(swap: bool):
 		hunter = roster.keys()[1] if hunter==roster.keys()[0] else roster.keys()[0]
 	else:
 		tag = not tag
-	touching = false
+	record_event("swap" if swap else ("tag" if tag else "free"),hunter)
 	count = 0
