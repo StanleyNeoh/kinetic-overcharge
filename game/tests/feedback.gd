@@ -58,6 +58,13 @@ func _initialize():
 		await process_frame
 		assert(game.team_state.settings.mode == "elimination")
 		assert(game.team_state.players[1].role == "Rogue")
+		key(KEY_Z)
+		for i in 4: await process_frame
+		var zoomed: float = game.camera.fov
+		assert(zoomed < 95)
+		key(KEY_Z)
+		for i in 4: await process_frame
+		assert(game.camera.fov > zoomed)
 		key(KEY_Q)
 		await physics_frame
 		await physics_frame

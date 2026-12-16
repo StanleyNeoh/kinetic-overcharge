@@ -196,7 +196,11 @@ func _unhandled_input(event: InputEvent):
 		return
 	if menu:
 		return
-	if bindings.toggle_steering and not bindings.using_pad and event.is_action_pressed("wing_lock"):
+	if event.is_action_pressed("boost"):
+		pending_flight |= Pilot.BOOST | (Pilot.FORWARD if front_boost() else Pilot.REAR)
+	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
+		pending_flight |= Pilot.WING
+	if not bindings.using_pad and event.is_action_pressed("wing_lock"):
 		bindings.steering = not bindings.steering
 	if event is InputEventMouseMotion:
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
@@ -215,32 +219,43 @@ func _unhandled_input(event: InputEvent):
 	if event.is_action_pressed("help"):
 		hud.help = not hud.help
 
-const controls = {"wings":Pilot.WING,"wings_alt":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST,
-	"invert":Pilot.INVERT,"invert_alt":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
+# Capture direction at press time, even if Ctrl is released before the physics tick.
+var pending_flight := 0
+
+func front_boost() -> bool:
+	return Input.is_action_pressed("slide")
+
+const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
 func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
+		pending_flight = 0
 		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
 	yaw = wrapf(yaw - turn.x,-PI,PI)
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
-	var flags := 0
-	if Input.is_action_pressed("jump"): flags |= Pilot.JUMP
-	if bindings.steering_active(): flags |= Pilot.LOCK
-	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	var flags := pending_flight
+	pending_flight = 0
+	var glide := pilot.deployed and not bindings.using_pad
+	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
+	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
+	if pilot.ground and Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	if pilot.ground and not bindings.using_pad and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
+	if glide and Input.is_action_pressed("back"):
+		flags |= Pilot.BRAKE
+		move = Vector2(Input.get_axis("left","right"), -Input.get_action_strength("forward")).limit_length()
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
+		if action == "jump" and glide: continue
 		if pilot.team_mode and action in ["reset","rear_blast","forward_blast"]: continue
 		# Releasing Confirm on Resume must not also trigger Jump.
 		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue
 		if Input.is_action_just_pressed(action):
 			flags |= controls[action]
-	if flags & Pilot.BOOST and not flags & (Pilot.REAR | Pilot.FORWARD) and Input.is_action_pressed("hold_invert"):
-		flags |= Pilot.REAR if pilot.forward_blast != bool(flags & Pilot.INVERT) else Pilot.FORWARD
 	if flags & Pilot.RESET:
 		yaw = 0
 		pitch = -0.16

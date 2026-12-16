@@ -72,7 +72,7 @@ func _draw():
 		if p.ground: state = "SLIDE" if p.slide else "GROUND"
 		elif p.wall!=Vector3.ZERO: state = "WALL RUN"
 		word(base+Vector2(114,25),state,14,L,true)
-		word(base+Vector2(114,46),"STEER" if game.bindings.steering_active() else "FREE LOOK",12,A.ICE,true)
+		word(base+Vector2(114,46),"WING LOCK" if game.bindings.steering_active() else "FREE LOOK",12,A.ICE,true)
 	if p.outside>0: caption(Vector2(x/2,149),"RETURN   /   %.1f"%(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if not minimal and help:
@@ -113,12 +113,11 @@ func course_keys():
 	var y := size.y
 	draw_rect(Rect2(26,y-371,337,253),BG)
 	var keys: Array = game.bindings.help_keys()
-	if keys[4].split(" / ")[0] == keys[4].split(" / ")[1]:
-		keys[4] = keys[4].split(" / ")[0]
-	var steer := "Tap for free look" if game.bindings.steering_active() else "Tap to steer"
-	if not game.bindings.toggle_steering:
-		steer = "Hold for free look" if game.bindings.inverted else "Hold to steer"
-	var labels := ["Move","Jump / walk","Tap wings",steer,"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
+	var jump := "Jump / vault"
+	if game.pilot.deployed: jump = "Hold free look" if game.bindings.steering else "Hold wing lock"
+	var labels := ["Move",jump,"Sprint / tap wings" if game.pilot.ground else "Tap wings","Toggle wing lock",
+		"Crouch / slide","Glide brake","Boost","Reverse boost","Rear / front blast","Reset / training",
+		"Tag / swap","FOV / help / menu"]
 	for i in keys.size():
 		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
 		word(Vector2(216,y-349+i*19),labels[i],13,W)
@@ -130,7 +129,7 @@ func combat_keys():
 	var at := Vector2(26,size.y-281)
 	draw_rect(Rect2(at,Vector2(288,159)),BG)
 	var lines := [
-		[key("fire")+" / "+key("aim"),"Fire / "+("Tap aim" if game.bindings.toggle_aim else "Hold aim")],
+		[key("fire")+" / "+key("aim"),"Fire / "+("Tap zoom" if game.bindings.toggle_aim else "Hold zoom")],
 		[key("slot_1")+" / "+key("slot_2"),"Equipment" if game.bindings.wheel_abilities else "Equipment / wheel"],
 		[key("reset"),"Reload"],[key("rear_blast")+"  /  "+key("forward_blast"),"Abilities / "+("wheel" if game.bindings.wheel_abilities else key("ability_1")+" & "+key("ability_2"))],
 		[key("lightning")+" / "+key("practice"),"Lightning / Test hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]

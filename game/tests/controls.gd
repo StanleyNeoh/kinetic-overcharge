@@ -17,6 +17,14 @@ func key(code: Key, down := true, shifted := false):
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
+func mouse(button: MouseButton, down := true, ctrl := false):
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = down
+	event.ctrl_pressed = ctrl
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 func bind_key(action: String, code: Key):
 	press(action)
 	key(code)
@@ -36,50 +44,84 @@ func _initialize():
 	root.add_child(session)
 	for i in 10: await physics_frame
 	if configure:
-		assert(not session.bindings.toggle_steering)
+		assert(session.bindings.layout.boost == -MOUSE_BUTTON_RIGHT)
 		key(KEY_L)
 		assert(Input.is_action_pressed("jump") and not Input.is_action_pressed("lightning_alt"))
 		key(KEY_L, false)
 		assert(session.bindings.layout.training == -MOUSE_BUTTON_LEFT)
 		assert(session.bindings.layout.fire != -MOUSE_BUTTON_LEFT)
-		assert(session.bindings.layout.wings_alt != -MOUSE_BUTTON_XBUTTON2)
+		assert(session.bindings.layout.wing_lock == -MOUSE_BUTTON_MIDDLE)
 		session.show_menu(true)
 		press("Controls")
 		press("Defaults")
 		press("Save")
 		session.show_menu(false)
+		var pilot = session.pilot
+		assert(pilot.ground)
+		key(KEY_S)
+		assert(session.input_frame()[2].y > 0)
+		key(KEY_S, false)
 		key(KEY_D)
 		key(KEY_SHIFT, true, true)
+		assert(session.input_frame()[3] & session.Pilot.SPRINT)
 		key(KEY_1, true, true)
 		assert(Input.is_action_pressed("slot_1"))
 		key(KEY_1, false, true)
 		assert(not Input.is_action_pressed("slot_1"))
-		for i in 3: await physics_frame
-		assert(session.pilot.velocity.z < -10 and session.pilot.velocity.x > 0)
-		key(KEY_SHIFT, false)
-		key(KEY_D, false)
 		key(KEY_SPACE)
-		for i in 3: await physics_frame
-		key(KEY_SPACE, false)
-		key(KEY_V)
-		key(KEY_V, false)
 		for i in 4: await physics_frame
-		assert(session.pilot.deployed)
-		assert(session.input_frame()[3] & session.Pilot.LOCK)
-		key(KEY_C)
-		key(KEY_C, false)
+		assert(not pilot.ground and not pilot.deployed)
+		key(KEY_SPACE, false)
+		key(KEY_SHIFT, false)
+		mouse(MOUSE_BUTTON_RIGHT)
+		for i in 3: await physics_frame
+		assert(pilot.velocity.z < -10 and pilot.velocity.x > 0)
+		mouse(MOUSE_BUTTON_RIGHT, false)
+		key(KEY_D, false)
+		key(KEY_SHIFT)
+		key(KEY_SHIFT, false)
+		for i in 4: await physics_frame
+		assert(pilot.deployed)
 		assert(not session.input_frame()[3] & session.Pilot.LOCK)
+		key(KEY_SPACE)
+		assert(session.input_frame()[3] & session.Pilot.LOCK)
+		assert(not session.input_frame()[3] & (session.Pilot.JUMP | session.Pilot.PRESS))
+		key(KEY_SPACE, false)
+		mouse(MOUSE_BUTTON_MIDDLE)
+		mouse(MOUSE_BUTTON_MIDDLE, false)
+		assert(session.input_frame()[3] & session.Pilot.LOCK)
+		key(KEY_SPACE)
+		assert(not session.input_frame()[3] & session.Pilot.LOCK)
+		key(KEY_SPACE, false)
+		key(KEY_S)
+		assert(session.input_frame()[2].y == 0)
+		assert(session.input_frame()[3] & session.Pilot.BRAKE)
+		key(KEY_S, false)
+		key(KEY_CTRL)
+		assert(not session.input_frame()[3] & session.Pilot.BRAKE)
+		mouse(MOUSE_BUTTON_RIGHT,true,true)
+		mouse(MOUSE_BUTTON_RIGHT,false,true)
+		key(KEY_CTRL, false)
+		for i in 3: await physics_frame
+		assert(pilot.velocity.z > 0 and not pilot.forward_blast)
+		for i in 2:
+			for j in 10: await physics_frame
+			key(KEY_SHIFT)
+			key(KEY_SHIFT, false)
+			for j in 2: await physics_frame
+			assert(pilot.deployed == (i == 1))
+		assert(session.input_frame()[3] & session.Pilot.LOCK)
 		session.show_menu(true)
 		press("Controls")
-		bind_key("Jump", KEY_J)
+		bind_key("Jump / hold lock", KEY_J)
 		bind_key("Menu", KEY_M)
 		bind_key("Boost", KEY_K)
 		press("Mouse speed 100%")
 		press("Invert mouse Y")
 		bind_key("Fire", KEY_I)
-		bind_key("Aim", KEY_O)
-		bind_key("Steer / free look", KEY_U)
-		bind_key("Steer / free look", KEY_J)
+		bind_key("Zoom", KEY_O)
+		bind_key("Toggle wing lock", KEY_U)
+		bind_key("Toggle wing lock", KEY_J)
 		press("Save")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_J)
 		assert(InputMap.action_get_events("wing_lock")[0].keycode == KEY_U)
@@ -109,18 +151,17 @@ func _initialize():
 		key(KEY_J)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.y > 4)
+		key(KEY_J, false)
 		key(KEY_K)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.z < -10)
-		key(KEY_V)
-		key(KEY_V, false)
+		key(KEY_SHIFT)
+		key(KEY_SHIFT, false)
 		for i in 3: await physics_frame
 		session.yaw = 0.8
 		key(KEY_U)
 		key(KEY_U, false)
-		assert(not session.input_frame()[3] & session.Pilot.LOCK)
-		key(KEY_U)
-		key(KEY_U, false)
+		assert(session.input_frame()[3] & session.Pilot.LOCK)
 		for i in 6: await physics_frame
 		assert(pilot.deployed and pilot.axis.x < -0.3)
 		print("CONTROLS flight ", pilot.velocity, " axis ", pilot.axis)
@@ -130,11 +171,10 @@ func _initialize():
 		press("Save")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_SPACE)
 		session.show_menu(false)
-		for blast in [KEY_E, KEY_Q, KEY_SHIFT]:
+		for blast in [KEY_E, KEY_Q]:
 			key(KEY_R)
 			for i in 4: await physics_frame
 			key(KEY_R, false)
-			if blast == KEY_SHIFT: key(KEY_ALT)
 			key(blast)
 			for i in 3: await physics_frame
 			assert(pilot.velocity.z < -10 if blast == KEY_Q else pilot.velocity.z > 10)
