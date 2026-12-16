@@ -8,7 +8,9 @@ Two friends on separate networks should be able to chase each other in a Windows
 
 ## Offline modes
 
-[Offline play](../PLAY.md#offline-play) uses the same movement kit without opening a room. Solo training and Bot match use the team rules and local [practice bots](../game/practice_bot.gd). The [practice checks](../game/tests/practice.gd) exercise target respawns, all class abilities, bot combat and returning home. The [trial checks](../game/tests/trials.gd) follow each course, reload records and compare an assisted finish against a clean best.
+[Offline play](../PLAY.md#offline-play) uses the same movement kit without opening a room. Solo training and Bot match use the team rules and local [practice bots](../game/practice_bot.gd). The [practice checks](../game/tests/practice.gd) exercise target respawns, all class abilities, bot combat and returning home. The [trial checks](../game/tests/trials.gd) follow the three Overcharge courses, reload records and compare an assisted finish against a clean best.
+
+The [arena tests](../game/tests/worlds.gd) cover the other nine timed routes, launch pads and records. Hosts choose a map and one [modifier](../PLAY.md#private-room-modifiers) before opening a room. Compare the [modifier tests](../game/tests/modifiers.gd) with [guest synchronisation](../game/tests/world_network.gd) when changing either rule.
 
 ## Movement
 
@@ -17,7 +19,7 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 | Setting | First trial | What to watch |
 | --- | --- | --- |
 | Walk / sprint / slow walk or crouch | 8 / 14 / 4 m/s | Ground shortcuts can intercept flight |
-| Gravity | 30 m/s² | Players have time to respond to a fall |
+| Gravity | 30 m/s² normally, 15 m/s² in Orbit or with Low gravity | Players have time to respond to a fall |
 | Forward glide | No engine thrust | W steers. Dive or boost to accelerate |
 | Launch channel | 60 m/s upward minimum | Retain lateral momentum |
 | Boost towards the crosshair | 12 m/s on Baseline, 13.5 m/s on Quick | Compare speed after redeploying from the same approach |
@@ -30,7 +32,7 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 
 During a glide, lift and steering act perpendicular to travel. Gravity along the flight path reduces speed uphill and adds it downhill. Drag always costs speed. Lift and steering fade as speed falls from 15 to 3 m/s. In the [flight checks](../game/tests/boost.gd), compare the initial climb after a boost, the stall with forward held and the speed recovered in a dive.
 
-The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the active time trial or training encounter. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
+The [Overcharge arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the active time trial or training encounter. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
 
 **Q** is the only default boost key and works in any slot. There is no reverse boost. In teams, **E** activates the selected weapon’s ability in slot **1** or **2**.
 
@@ -66,7 +68,7 @@ Advance when both players can join without router changes, finish the course, us
 
 ## After pursuit
 
-- Compare Rogue redirection against standard movement from identical starting speeds. Start with 90% speed retention and a 16 m/s minimum launch speed.
+- Compare Rogue redirection against standard movement from identical starting speeds. Check the [Redirect speed limits](../PLAY.md#class-abilities) from rest and through a reversal.
 - Introduce the six provisional loadouts from the [handoff](initial-draft/Kinetic_Overcharge_Handoff_v3.md#6-classes-and-provisional-loadouts) in pairs. Compare engagement length, successful escapes, hit clarity and airborne versus grounded outcomes. Keep the same movement kit and test one balance change per session.
 - Retain the Operator’s three temporary lightning charges during Armor Overcharge. Expire unused charges when protection ends. Keep the second ability from the handoff as a separate experiment with readable feedback and a movement-based escape opportunity. Evaluate whether opponents can respond before finalising balance.
 - Start with 0.35 seconds of boost protection. For simultaneous boosts, apply both protections before resolving interactions. Test opponent contact separately from tag. Keep friendly fire off.

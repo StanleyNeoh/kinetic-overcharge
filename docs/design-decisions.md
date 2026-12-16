@@ -30,7 +30,7 @@ A typical engagement should allow several movement decisions after the first hit
 
 ### Health and recovery
 
-Start all three classes at 100 HP. After 3 seconds without taking damage, regenerate 25 HP per second up to full health. Any health loss, including minor impact damage, interrupts healing and restarts the full delay. A fully blocked hit causes no health loss. Boosting costs health and restarts the delay. Movement, gliding and attacking leave recovery uninterrupted.
+Start all three classes at 100 HP. After 3 seconds without taking damage, regenerate 25 HP per second up to full health. Any health loss, including minor impact damage, interrupts healing and restarts the full delay. A fully blocked hit causes no health loss. Boosting costs health and restarts the delay except under Unlimited boost. Movement, gliding and attacking leave recovery uninterrupted.
 
 A player at 1 HP can recover fully in about 7 seconds after the last hit. Preserve movement, vision and aiming at low health. Start without health pickups, permanent health loss or separate shield pools.
 
@@ -52,7 +52,7 @@ Use these rules for the initial boost combat playtest.
 - Apply knockback as an impulse added to existing momentum. Displaced players immediately retain steering, wing control, air brakes with deployed wings and any available boost.
 - Boost protection prevents self-damage while preserving propulsion. It also blocks damage and knockback from enemy boosts. Ordinary incoming damage still applies. Protection never waives the propulsion cost.
 - Signal active protection to opponents through the wings or outline. Make the cue visually distinct from Operator invulnerability.
-- Each boost costs 10 HP. Consecutive pulses stack without a cooldown and can kill the pilot.
+- Outside Unlimited boost rooms, each boost costs 10 HP. Consecutive pulses stack without a cooldown and can kill the pilot.
 
 Test opponent knockback and brief protection against other players’ boosts as separate experiments. In a close pursuit, compare the same encounter with each effect enabled separately and then together. Watch whether both players retain a chance to reverse the chase.
 
@@ -120,9 +120,9 @@ Disable healing throughout Overcharge and for four seconds after expiry. Run the
 
 Signal activation at range with bright emissive armour seams, angular energy effects and distinct mechanical audio. In the last half-second, show the effect destabilising. During recovery, show fading thermal vents and dimmer armour accents so opponents can recognise the healing restriction.
 
-### Rogue rocket manoeuvre
+### Rogue Redirect
 
-Spend one charge to redirect velocity immediately towards the cursor, including through a 180° reversal. Preserve most incoming speed and provide a minimum launch speed for stationary or slow starts. Align deployed wings with the new trajectory. Tune the minimum speed and retention through playtests.
+Spend one charge to redirect velocity immediately towards the cursor, including through a 180° reversal. Add speed and apply the [Redirect launch limits](../PLAY.md#class-abilities). Align deployed wings with the new trajectory. Tune the minimum speed and retention through playtests.
 
 Store up to three charges. Restore one charge every four seconds, sequentially. Start with a 0.2-second minimum interval between manoeuvres. Standard boosts remain available during recharge. The manoeuvre produces no standard boost pulse.
 

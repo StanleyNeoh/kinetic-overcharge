@@ -117,8 +117,8 @@ An **Operator** ability that temporarily prevents damage while preserving physic
 **Rogue**:
 A class that uses rapid redirection and temporary outline suppression to escape or reverse a **Pursuit**.
 
-**Rocket manoeuvre**:
-A charge-based **Rogue** ability that redirects travel towards the cursor and triggers **Outline suppression**.
+**Redirect**:
+A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and trigger **Outline suppression**.
 
 **Outline suppression**:
 A temporary loss of the enemy-visible outline while the player remains visible in direct view.
@@ -128,6 +128,12 @@ _Avoid_: Invisibility
 A stationary cloud the **Rogue** creates by spending all available rocket charges. It limits enemy vision and obscures outlines along affected sightlines.
 
 ### Arena
+
+**Arena**:
+A playable map selected at home for offline modes and hosted rooms. The host’s choice applies to all guests.
+
+**Modifier**:
+A single private room rule affecting movement or equipment for everyone in the room.
 
 **Sector**:
 A named or numbered area of the arena used for navigation and team callouts.

@@ -1,8 +1,14 @@
 # Kinetic Overcharge • Play with friends
 
-Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Everyone needs the same revision in `BUILD.txt`. No game account or editor required.
+Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Use matching revisions from `BUILD.txt` on all peers. This build uses protocol `ko-12`. No game account or editor required.
 
 On the home screen pick a mode, class and starting slot. Choose **Launcher** or **Grapple** for slot 3. The game saves inventory separately for each class. Check your controls and equipment on the **Flight brief**, then choose **Enter arena**.
+
+## Choose an arena
+
+At home, select **Choose arena** on the preview and pick one of ten maps. The game remembers your choice for Solo training, Bot match, Time trial and rooms you host. In **Time trial** the course list changes with the map. Overcharge has three courses and each other arena has one.
+
+In **Join room**, the host chooses the map. Your own choice returns when you leave. Press **Esc** to check the current arena and modifier. To switch maps, return **Home** and choose again. Hosting a different arena starts a new room, so everyone must rejoin.
 
 ## Offline play
 
@@ -24,11 +30,20 @@ Change class in **Esc → Pilot class** for your next spawn. Choose **Esc → Re
 
 Choose **Time trial**, select a course, then choose **Start trial**. Move to start the clock and pass the lime gates in order. Your movement tool works throughout the run. Class abilities are disabled.
 
-| Course | Difficulty | Gates | Route |
-| --- | --- | ---: | --- |
-| Underpass | Easy | 6 | Run the ramps under the hub. |
-| Hub Circuit | Hard | 8 | Start on the runway and glide around the launch channel. |
-| Sky Dive | Expert | 10 | Dive from the high deck through the skyline. |
+| Arena | Course | Difficulty | Gates | Route |
+| --- | --- | --- | ---: | --- |
+| Overcharge | Underpass | Easy | 6 | Run the ramps under the hub. |
+| Overcharge | Hub Circuit | Hard | 8 | Start on the runway and glide around the launch channel. |
+| Overcharge | Sky Dive | Expert | 10 | Dive from the high deck through the skyline. |
+| Vertigo | Skyline Drop | Expert | 8 | Dive through the sky lobby at sunrise. |
+| Freefall | Freefall | Hard | 10 | Weave between floating limestone islands. |
+| Velocity | Freight Line | Easy | 7 | Carry speed through the loading bays. |
+| Rift | Rift | Medium | 10 | Bank under the broken canyon crossing. |
+| Reactor | Reactor | Hard | 10 | Spiral down the containment shaft. |
+| Undertow | High Tide | Hard | 7 | Skim the waterfront and land on the pier. |
+| Avalanche | Avalanche | Easy | 9 | Follow the flags down the snowy valley. |
+| Orbit | Slingshot | Medium | 8 | Thread the transfer rings at half gravity. |
+| Neon District | Night Shift | Hard | 8 | Cut between the illuminated towers. |
 
 Press **Backspace** or choose **Esc → Restart trial** to retry. **T** turns off impact damage and enables checkpoint recovery after three seconds outside the arena. Assisted runs cannot set records. Turn impact damage back on and restart for a clean attempt. Personal bests persist locally for each course and movement preset. Choose **Esc → Home → Time trial** to compare records or change courses.
 
@@ -37,6 +52,21 @@ Press **Backspace** or choose **Esc → Restart trial** to retry. **T** turns of
 Press **Esc** to open **Controls**. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. Check the saved starting slot and movement tool for that class. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
 **Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Home** leaves the session and ends it for everyone if you host.
+
+## Private room modifiers
+
+At home, choose **Pursuit**, **Team sandbox**, **Last team standing** or **Elimination**. Select **Modifier** repeatedly to cycle through the rules before hosting or creating an invite. Pick one rule for everyone. Offline modes use Standard.
+
+| Modifier | How it plays |
+| --- | --- |
+| Standard | Use normal movement and your saved equipment. Orbit always has half gravity. |
+| Low gravity | Gravity falls from 30 to 15 m/s². Orbit stays at 15 m/s². |
+| Unlimited boost | **Q** costs no health and leaves healing uninterrupted. |
+| Permanent wings | Wings open automatically in the air. EMP can still interrupt them. |
+| Grapple only | Everyone stays in slot 3 with the grapple. |
+| Launcher only | Everyone stays in slot 3 with the launcher. |
+
+Both tool restrictions disable weapon fire and class abilities. Melee remains available in teams. Your saved loadout returns after leaving.
 
 ## Internet • different networks
 
@@ -56,7 +86,7 @@ A direct connection may fail across some routers. There is no built-in relay. Tr
 
 ## First flight
 
-Start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
+Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
 **W** steers during a glide without adding thrust. Dive to gain speed, then pull up gently. Climbing spends that speed. Aim up and press **Q** for an initial climb. Keep pointing up and you’ll stall as lift and steering fade. Let the glide tip into a descent, then steer down to rebuild speed before pulling up. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
@@ -79,11 +109,11 @@ With wings folded, hold **Space** through each landing to bunny hop. Only a held
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session, class and controls / settings and online teams |
 
-**Each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. Each one restarts the normal three-second wait before healing at 25 HP per second. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
+Except in Unlimited boost rooms, **each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. Each paid boost restarts the normal three-second wait before healing at 25 HP per second. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
-Old defaults migrate and custom bindings can carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and use **Tab → Comfort** for field of view, sound, shake, flashes, horizon, damage numbers and HUD options.
+Old defaults migrate and custom bindings can carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Less intel** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and **Cues** for sounds such as boosts and hits.
 
 ### Movement tools
 
@@ -99,7 +129,7 @@ Press **3** in any mode. Pick a tool under **Inventory** at home. To change tool
 
 Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](.scratch/private-playtest/trial.md).
 
-For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --server --room=example` from the extracted folder with a fresh private code. Guests use **Join room** with the reachable server address and code. The first guest manages the room. Dedicated play starts in tag. See [WebRTC setup](SETUP.md#webrtc-rooms) for other connection options.
+For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --server --room=example` from the extracted folder with a fresh private code. Guests use **Join room** with the reachable server address and code. The first guest manages the room. Dedicated play starts in tag. Append `--arena=neon-district` to host Neon District. Omit the option for Overcharge.
 
 ## Team matches • 1v1 to 4v4
 
@@ -124,9 +154,11 @@ In Solo training, Bot match or online teams, choose **1** or **2**, then press *
 | Operator | Armor Overcharge protects health and grants three temporary lightning charges | Lock-on tracks a visible opponent |
 | Rogue | Redirect momentum and briefly suppress your outline | Spend remaining charges on stationary Blinding smoke |
 
+**Rogue Redirect** — Select **1**, aim along your escape route and press **E**. You turn immediately, even through 180°, and gain 16 m/s with a minimum launch speed of 35 m/s and a cap of 400 m/s. Each use spends one of three charges and hides your outline for three seconds. Other pilots can still see you directly. Charges return one at a time every four seconds. Slot 2 smoke spends all remaining charges.
+
 ## Exploring the arena
 
-The arena spans **1.6 km on each side** with a **1,600 m ceiling**. Hub Circuit stays in the central district. For free flight, follow the coloured lines out past the start runway. Cyan pads with rising arrows launch you upward.
+Overcharge spans **1.6 km on each side** with a **1,600 m ceiling**. Hub Circuit stays in the central district. For free flight, follow the coloured lines out past the start runway. Cyan pads with rising arrows launch you upward.
 
 - Fly north or south through the three rising octagons. The larger cyan octagons above them trace two crossing climbs from 650 to 1,350 m.
 - Fly east or west under the bridges, or touch down on their launch decks at 140 and 320 m.
@@ -134,4 +166,4 @@ The arena spans **1.6 km on each side** with a **1,600 m ceiling**. Hub Circuit 
 
 Orange rails mark the limits every 400 m up. Turn back when the return countdown appears.
 
-**Reporting a problem** — Send the organiser your build revision, mode, last actions and what each player saw. Remove network addresses, invites, replies, codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.
+**Reporting a problem** — Send the organiser your build revision, arena, modifier, mode, last actions and what each player saw. Remove network addresses, invites, replies, codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.
