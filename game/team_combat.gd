@@ -57,7 +57,7 @@ func public_state(p: Dictionary) -> Dictionary:
 	return {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze/60.0,
 		"emp":p.emp/60.0,"hidden":p.hidden/60.0,"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
-		"pulse_seq":p.pulse_seq,"redirect_seq":p.redirect_seq}
+		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
