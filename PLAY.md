@@ -40,3 +40,9 @@ Both players use Join room with the server address and matching code. The first 
 This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The controls are fixed in this build. The room code is a session check and does not provide encrypted authentication.
 
 Built with Godot 4.8. See Godot-Licenses.txt in the release archive.
+
+### Compare practice movement
+
+Launch with `scripts/godot.sh -- --tuning=baseline` (default) or `scripts/godot.sh -- --tuning=quick`. Quick raises rear blast from 16 to 18 m/s before modifiers. The practice HUD shows the preset and rear blast strength. A room uses its host’s preset until you return to solo training.
+
+Run `scripts/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and deploy wings at 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
