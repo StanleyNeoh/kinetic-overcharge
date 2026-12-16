@@ -75,6 +75,10 @@ func join(id: int, body: Pilot, token: String) -> String:
 			p.grace = 0
 			body.spawn = p.spawn
 			body.restore(p.saved)
+			if p.due:
+				_spawn(p)
+			if phase == "break":
+				body.disabled = true
 			players[id] = p
 			return ""
 	if phase not in ["sandbox","pursuit"]:
@@ -87,7 +91,7 @@ func join(id: int, body: Pilot, token: String) -> String:
 	var size: Array = _counts().size
 	var p := {
 		"id":id,"slot_id":slot,"token":token,"body":body,"team":int(size[0]>size[1]),
-		"role":"Hacker","next":"Hacker","alive":true,"respawn":0,"grace":0,
+		"role":"Hacker","next":"Hacker","alive":true,"due":false,"respawn":0,"grace":0,
 		"kills":0,"deaths":0,"look":Vector3.FORWARD,
 	}
 	players[id] = p
@@ -103,6 +107,7 @@ func leave(id: int):
 	if phase in ["pursuit","sandbox","result"]:
 		players.erase(id)
 	elif p.body != null:
+		p.commands.clear()
 		p.saved = p.body.snapshot()
 		p.spawn = p.body.spawn
 		p.body = null
@@ -110,12 +115,11 @@ func leave(id: int):
 
 func _spawn(p: Dictionary):
 	var body: Pilot = p.body
-	if not body:
-		p.respawn = 1
-		p.alive = false
-		return
 	p.alive = true
 	p.respawn = 0
+	p.due = body == null
+	if p.due:
+		return
 	p.role = p.next
 	combat.spawn(p)
 	body.team_mode = true
@@ -193,6 +197,8 @@ func _host_action(command: String, data: Dictionary) -> String:
 			if not p.body:
 				return "Waiting for reconnect"
 		for p in players.values():
+			p.alive = true
+			p.respawn = 0
 			p.body.team_mode = false
 			p.body.spawn = Pilot.Arena.START + Vector3(3,0,4)*i
 			p.body.disabled = false
@@ -338,6 +344,9 @@ func state_for(id: int) -> Dictionary:
 		state.players[p.id].merge(combat.public_state(p))
 		if p.id == id:
 			state.me = combat.private_state(p)
+	for cloud in combat.clouds:
+		state.clouds.append({"position":cloud.position,"team":cloud.team,
+			"time":cloud.time/60.0,"radius":cloud.radius})
 	for orb in combat.orbs:
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind})
 	return state

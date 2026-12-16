@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, loadouts, ties, rounds]:
+	for test in [roster, departures, cover, encounters, effects, loadouts, ties, rounds]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -145,4 +145,116 @@ func loadouts() -> bool:
 			body.position.y = 50
 		tick()
 	check(bodies[1].hp == 100,"heal in seven seconds")
+	return true
+
+func effects() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	bodies[1].velocity = Vector3.BACK*40
+	bodies[1].deployed = true
+	teams.action(1,"ability1",{})
+	tick()
+	check(is_equal_approx(bodies[1].axis.z,-1) and absf(bodies[1].velocity.z+36)<0.1,"redirect 180")
+	check(teams.state_for(1).me.charges == 2,"charge spent")
+	teams.action(1,"ability2",{})
+	tick()
+	var s: Dictionary = teams.state_for(1)
+	check(s.clouds.size() == 1 and s.clouds[0].radius == 9 and s.me.charges == 0,"spend remaining on smoke")
+	teams.action(1,"sandbox",{})
+	teams.action(1,"class",{"role":"Hacker"})
+	teams.action(2,"class",{"role":"Operator"})
+	bodies[1].position = Vector3(0,70,0)
+	bodies[2].position = Vector3(0,70,-10)
+	teams.action(1,"ability1",{})
+	tick()
+	check(teams.state_for(2).me.warning != "","target warned")
+	tick({},36)
+	check(bodies[2].frozen,"stall lock")
+	var at: Vector3 = bodies[2].position
+	teams.action(2,"ability1",{})
+	teams.action(1,"ability2",{})
+	tick({2:Pilot.BOOST})
+	check(bodies[2].position == at and teams.state_for(2).me.lightning == 3,"armor available while frozen")
+	teams.action(2,"lightning",{})
+	tick({},24)
+	check(bodies[2].emp and bodies[2].armored and teams.state_for(2).me.lightning == 2,"EMP preserves armor")
+	tick({2:Pilot.WING})
+	tick({},65)
+	check(not bodies[2].frozen and bodies[2].emp and not bodies[2].deployed,"release into EMP")
+	for i in 115:
+		for body in bodies.values():
+			body.position.y = 70
+		tick()
+	check(bodies[2].deployed and not bodies[2].emp and not bodies[2].armored and teams.state_for(2).me.lightning == 0,"buffer and expiry")
+	return true
+
+func encounters() -> bool:
+	duel()
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,2)
+	tick({1:Pilot.BOOST,2:Pilot.BOOST})
+	check(bodies[1].hp == 90 and bodies[2].hp == 90,"simultaneous boost protection")
+	teams.action(1,"sandbox",{})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,2)
+	tick({1:Pilot.BOOST})
+	check(bodies[2].hp < 100 and bodies[2].velocity.z > 0,"opponent pulse impulse")
+	for enabled in [true,false]:
+		teams.action(1,"sandbox",{})
+		teams.action(1,"settings",{"contact":enabled})
+		bodies[1].position = Vector3(-0.6,30,0)
+		bodies[2].position = Vector3(0.6,30,0)
+		bodies[1].velocity = Vector3.RIGHT*20
+		bodies[2].velocity = Vector3.LEFT*20
+		tick()
+		check((bodies[1].velocity.x < 0) == enabled,"contact toggle")
+		check((bodies[1].hp < 100) == enabled,"contact damage toggle")
+	return true
+
+func cover() -> bool:
+	duel()
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(8,10,0.2)
+	collision.shape = box
+	wall.add_child(collision)
+	wall.position = Vector3(0,30,3.5)
+	root.add_child(wall)
+	bodies[1].position = Vector3(0,30,5)
+	bodies[2].position = Vector3(0,30,2)
+	teams.action(1,"fire",{})
+	teams.action(1,"ability2",{})
+	tick({},25)
+	check(bodies[2].hp == 100 and not bodies[2].emp,"wall stops hit and EMP")
+	for speed in [29,50]:
+		teams.action(1,"sandbox",{})
+		bodies[1].position = Vector3(0,30,0)
+		bodies[2].position = Vector3(0,30,1)
+		bodies[2].velocity = Vector3.BACK*speed
+		tick({1:Pilot.BOOST})
+		tick({},5)
+		var s: Dictionary = teams.state_for(1)
+		check(s.players[2].deaths == 1,"fatal collision")
+		check(s.players[1].kills == int(speed==29),"credit only necessary impulse")
+	wall.free()
+	return true
+
+func departures() -> bool:
+	duel()
+	teams.action(1,"start",{})
+	tick({2:Pilot.BOOST},10)
+	teams.leave(2)
+	bodies[2].free()
+	bodies.erase(2)
+	tick({},181)
+	check(enter(3,"2") == "" and teams.state_for(3).players[3].alive,"overdue reservation granted immediately")
+	check(teams.action(3,"class",{"role":"Operator"}) != "","no extra selection via reconnect")
+	teams.leave(3)
+	bodies[3].free()
+	bodies.erase(3)
+	for i in 1800:
+		bodies[1].position.y = 50
+		tick()
+	check(teams.phase == "result" and teams.result == "Team 1 wins","forfeit after grace")
 	return true
