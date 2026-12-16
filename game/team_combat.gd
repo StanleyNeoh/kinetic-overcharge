@@ -71,7 +71,16 @@ func private_state(p: Dictionary) -> Dictionary:
 		"stall_immunity":p.stall_immunity/60.0,"emp_immunity":p.emp_immunity/60.0}
 
 func queue(p: Dictionary, command: String) -> String:
-	if command not in ["fire","reload","swap","practice","ability1","ability2","lightning"]:
+	if command in ["slot_1","slot_2","swap"]:
+		var current: int = p.commands.get("slot",p.slot)
+		p.commands.slot = 1-current if command == "swap" else int(command == "slot_2")
+		return ""
+	if command == "ability":
+		var primary: bool = p.commands.get("slot",p.slot) == 0
+		command = "ability1" if primary else "ability2"
+		if primary and p.role == "Operator" and p.armor:
+			command = "lightning"
+	if command not in ["fire","reload","practice","ability1","ability2","lightning"]:
 		return "Unknown action"
 	if command in ["ability1","ability2","lightning"] and not settings.abilities:
 		return "Abilities off"
@@ -135,6 +144,9 @@ func after():
 	for p in live:
 		if p.body.boosted:
 			_pulse(p)
+		if settings.knockback:
+			for origin in p.body.tool_blasts:
+				_tool_blast(p,origin)
 	if settings.contact:
 		for i in live.size():
 			for j in range(i+1,live.size()):
@@ -155,8 +167,8 @@ func _equipment(p: Dictionary):
 		p.ammo[p.slot] = kit.capacity
 	if "practice" in p.commands:
 		_damage(p,p,99)
-	if "swap" in p.commands:
-		p.slot = 1-p.slot
+	if p.commands.get("slot",p.slot) != p.slot:
+		p.slot = p.commands.slot
 		p.reload = 0
 		p.cooldown = maxi(12,p.cooldown)
 		return
@@ -412,10 +424,24 @@ func _contact(a: Dictionary, b: Dictionary):
 		_damage(a,b,amount)
 		_damage(b,a,amount)
 
+func _tool_blast(p: Dictionary, origin: Vector3):
+	for q in live:
+		if p.id == q.id or (p.team == q.team and not settings.friendly):
+			continue
+		if q.shield or q.freeze or q.body.hp <= 0:
+			continue
+		var before: Vector3 = q.body.velocity
+		q.body.apply_tool_blast(origin)
+		if before != q.body.velocity:
+			_attribute(p,q,q.body.velocity-before)
+
 func _push(p: Dictionary, q: Dictionary, impulse: Vector3):
 	if q.freeze or q.body.hp <= 0:
 		return
 	q.body.velocity += impulse
+	_attribute(p,q,impulse)
+
+func _attribute(p: Dictionary, q: Dictionary, impulse: Vector3):
 	# Last tick wins. For simultaneous pushes prefer larger, then lower slot.
 	if q.influence == 45:
 		if q.impulse.length_squared() > impulse.length_squared():

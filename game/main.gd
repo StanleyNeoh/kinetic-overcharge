@@ -4,7 +4,10 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-07"
+const VERSION = "ko-08"
+const ToolView = preload("res://tool_view.gd")
+var tool_view := ToolView.new()
+var tools_live := false
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -99,6 +102,7 @@ func _ready():
 	camera.position = pilot.position+Vector3.UP*0.6
 	camera.rotation.x = pitch
 	add_child(opponent)
+	add_child(tool_view)
 	make_avatar()
 	add_child(hud)
 	hud.game = self
@@ -305,6 +309,10 @@ func course_tick(start: Vector3):
 			if not assisted and (best==0 or clock<best): best=clock
 			tell("Assisted finish" if assisted else "Course complete")
 
+func _process(dt: float):
+	if not dedicated:
+		tool_view.draw_tools(self,dt)
+
 func _physics_process(_dt):
 	if rtc:
 		var failure := rtc.poll()
@@ -317,7 +325,9 @@ func _physics_process(_dt):
 	var was_deployed := pilot.deployed
 	var deaths := pilot.deaths
 	if solo:
-		if not menu: pilot.step(cmd)
+		if not menu:
+			pilot.step(cmd)
+			for origin in pilot.tool_blasts: tool_burst(origin)
 	elif multiplayer.is_server() and connected:
 		var begin := Time.get_ticks_usec()
 		host_tick(cmd)
@@ -362,6 +372,9 @@ func host_tick(cmd: Array):
 	action_budget.clear()
 	if not dedicated: teams.aim(1,cmd[0],cmd[1])
 	if teams.active: teams.before_tick()
+	for body in roster.values():
+		body.tool_targets = roster.values()
+		body.tool_targets.erase(body)
 	if not dedicated: pilot.step(cmd)
 	headings[1] = yaw
 	for id in roster:
@@ -369,8 +382,20 @@ func host_tick(cmd: Array):
 		var stream: Stream = inbox[id]
 		stream.advance(roster[id])
 	if teams.active: teams.after_tick()
+	var previous_tools := tools_live
+	tools_live = false
+	for body in roster.values():
+		if body.tethered or body.hook_flying or body.rockets:
+			tools_live = true
+		for origin in body.tool_blasts:
+			if not teams.active:
+				for target in body.tool_targets:
+					target.apply_tool_blast(origin)
+			if not dedicated: tool_burst(origin)
+			for viewer in roster:
+				if viewer != 1 and can_send(viewer): tool_burst.rpc_id(viewer,origin)
 	if not dedicated: apply_team_state(view_for(1))
-	if chase_ticks % (3 if teams.active else 12) == 0:
+	if chase_ticks % (3 if teams.active or tools_live else 12) == 0 or (previous_tools and not tools_live):
 		for id in roster:
 			if id==1 or not can_send(id): continue
 			send_team_state(id,view_for(id))
@@ -411,6 +436,11 @@ func host_tick(cmd: Array):
 			other_pos = other(1).position
 			remote_wings = other(1).deployed
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
+
+# Burst feedback comes only from the authoritative step, never from prediction replay.
+@rpc("authority","call_remote","unreliable")
+func tool_burst(at: Vector3):
+	if connected or solo: team_view.pulse(at,ToolView.BURST)
 
 @rpc("authority","call_remote","unreliable")
 func chase_pulse(at: Vector3):
@@ -456,6 +486,9 @@ func offline(reason: String):
 	events.clear()
 	chase_ticks = 0
 	pilot.online = false
+	pilot.tool_id = 0
+	pilot.tool_targets.clear()
+	tools_live = false
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = false
@@ -613,6 +646,7 @@ func begin_host():
 	pilot.safe = "--no-impact" in OS.get_cmdline_user_args()
 	if not dedicated:
 		roster[1] = pilot
+		pilot.tool_id = 1
 		hunter = 1
 		teams.join(1,pilot,"host")
 	tag = dedicated
@@ -678,6 +712,7 @@ func register(version: String, supplied: String, token := ""):
 		reject_join(id,error)
 		return
 	roster[id] = body
+	body.tool_id = id
 	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe)
@@ -813,6 +848,7 @@ func view_for(id: int) -> Dictionary:
 	for key in roster:
 		if not state.players.has(key): continue
 		var body: Pilot = roster[key]
+		if key != id: ToolView.describe(body,state.players[key])
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
 			"ground":body.ground,"wall":body.wall,"slide":body.slide,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),
@@ -835,6 +871,7 @@ func apply_team_state(state: Dictionary):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.16
 	team_state = state
+	tool_view.age = 0.0
 
 func send_team_state(id: int, state: Dictionary):
 	var raw := var_to_bytes(state)

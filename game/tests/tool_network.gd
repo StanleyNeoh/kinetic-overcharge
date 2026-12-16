@@ -1,0 +1,101 @@
+extends SceneTree
+
+const Pilot = preload("res://pilot.gd")
+var failures := 0
+var host
+var guest
+
+func session():
+	var branch := Node.new()
+	root.add_child(branch)
+	set_multiplayer(SceneMultiplayer.new(),branch.get_path())
+	var game = preload("res://main.tscn").instantiate()
+	branch.add_child(game)
+	return game
+
+func check(ok: bool, label: String):
+	if not ok:
+		failures += 1
+		push_error(label)
+
+# Drive the ordinary prediction and submission stream without sharing Input.
+func send(flags := 0):
+	var cmd := [0.0,-0.035,Vector2.ZERO,flags]
+	var batch: Array = guest.prediction.predict(guest.pilot,cmd)
+	guest.submit.rpc_id(1,guest.prediction.tick,batch)
+	await physics_frame
+
+func line_up(remote: Pilot):
+	host.pilot.position = Vector3(0,100,-16)
+	host.pilot.velocity = Vector3.ZERO
+	remote.position = Vector3(0,100,0)
+	remote.velocity = Vector3.ZERO
+
+func _initialize():
+	await physics_frame
+	host = session()
+	host.host()
+	guest = session()
+	guest.address.text = "127.0.0.1"
+	guest.join_room()
+	for i in 240:
+		await physics_frame
+		if guest.have_other: break
+	if not guest.have_other:
+		push_error("Missing Pursuit peer")
+		quit(1)
+		return
+	guest.set_physics_process(false)
+	var id: int = guest.multiplayer.get_unique_id()
+	var remote: Pilot = host.roster[id]
+	line_up(remote)
+	await send(Pilot.UTILITY | Pilot.HOOK | Pilot.USE_TOOL)
+	for i in 18: await send()
+	check(remote.anchor_id == 1 and guest.pilot.anchor_id == 1,"Host and guest latch")
+	host.pilot.position.x += 2
+	for i in 8: await send()
+	check(guest.pilot.tethered and guest.pilot.anchor.x == 2,"Moving player anchor")
+	check(host.team_state.players[id].has("anchor"),"Observer tether")
+	host.team_action("sandbox")
+	var observer = session()
+	observer.address.text = "127.0.0.1"
+	observer.join_room()
+	for i in 12: await send()
+	check(not guest.pilot.tethered,"Mode switch detaches")
+	guest.team_action("class",{"role":"Operator"})
+	guest.team_action("ability")
+	for i in 10: await send()
+	guest.team_action("ability")
+	for i in 10: await send()
+	check(guest.team_state.me.lightning == 2,"Operator follow-up")
+	guest.team_action("slot_2")
+	for i in 8: await send()
+	check(guest.team_state.me.slot == 1,"Direct slot replicated")
+	line_up(remote)
+	await send(Pilot.UTILITY | Pilot.USE_TOOL)
+	var seen := false
+	for i in 24:
+		await send()
+		if observer.team_state.get("players",{}).get(id,{}).has("pulses"): seen = true
+	check(seen,"Observer pulse")
+	check(host.teams.players[1].cause == id,"Impact attribution")
+	check(host.pilot.velocity.length() > 55 and host.pilot.hp == 100,"Strong movement without damage")
+	check(guest.pilot.tool_ammo == Pilot.TOOL_CAPACITY-1,"One predicted charge")
+	line_up(remote)
+	host.pilot.position.x = 10
+	var target: Pilot = host.roster[observer.multiplayer.get_unique_id()]
+	target.position = Vector3(0,100,-16)
+	target.velocity = Vector3.ZERO
+	await send(Pilot.UTILITY | Pilot.HOOK | Pilot.USE_TOOL)
+	for i in 15: await send()
+	check(observer.team_state.players[id].has("anchor"),"Remote tether replicated")
+	check(guest.pilot.anchor_id == target.tool_id,"Guest latches onto another guest")
+	observer.offline("")
+	for i in 15: await send()
+	check(not remote.tethered and not guest.pilot.tethered,"Disconnect detaches")
+	for i in Pilot.TOOL_CAPACITY:
+		remote.rockets.append([Vector3.ZERO,Vector3.FORWARD])
+		remote.rocket_ticks.append(60)
+	check(var_to_bytes(remote.snapshot()).size() < 950,"Pilot snapshot budget")
+	print("TOOL NETWORK failures=",failures)
+	quit(int(failures > 0))
