@@ -27,6 +27,8 @@ func _initialize():
 	p = session.pilot
 	session.set_physics_process(false)
 	await physics_frame
+	check_skyline()
+	p.reset()
 	fly_lap()
 	session.best = 0
 	p.reset()
@@ -66,6 +68,35 @@ func _initialize():
 	check(session.gate == 0 and p.deaths == 1 and p.position == Arena.START, "normal lethal impact resets progress")
 	print("COURSE failures=", failures)
 	quit(int(failures > 0))
+
+func check_skyline():
+	var idle := [0.0,0.0,Vector2.ZERO,0]
+	for pad in Arena.CHANNELS.slice(2):
+		p.reset()
+		p.position = pad + Vector3.UP*2
+		p.step(idle)
+		check(p.launch>0 and p.velocity.y>30 and p.outside==0, "skyline pad %s"%pad)
+		if pad.y>0:
+			p.reset()
+			p.position = pad - Vector3.UP*20
+			p.step(idle)
+			check(p.launch==0, "no launch beneath deck %s"%pad)
+	for side in [-1,1]:
+		p.position = Vector3(0,42,220*side)
+		check(not p.test_move(p.global_transform,Vector3(0,350,560*side)), "portal climb")
+		p.position = Vector3(-700,70,460*side)
+		check(not p.test_move(p.global_transform,Vector3.RIGHT*1400), "east-west lane")
+		p.position = Vector3(460*side,70,-700)
+		check(not p.test_move(p.global_transform,Vector3.BACK*1400), "north-south lane")
+		p.position = Vector3(0,650,600*side)
+		check(not p.test_move(p.global_transform,Vector3(0,700,-1200*side)), "upper climb")
+		p.reset()
+		p.position = Vector3(799*side,1599,-799*side)
+		p.step(idle)
+		check(p.outside==0, "inside far corner")
+		p.position.y = 1601
+		p.step(idle)
+		check(p.outside>0, "ceiling warning")
 
 # Start on the runway and steer the same pilot continuously through all gates.
 func fly_lap():

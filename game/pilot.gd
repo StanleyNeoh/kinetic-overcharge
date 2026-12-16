@@ -257,7 +257,7 @@ func step(cmd: Array):
 		heal = HEAL_DELAY
 	if launch<=0:
 		for p in Arena.CHANNELS:
-			if absf(position.x-p.x)<5 and absf(position.z-p.z)<6 and position.y<26:
+			if Arena.in_channel(position,p):
 				velocity.y = maxf(velocity.y,39)
 				launch = 1.8
 	if velocity.length()>80:
