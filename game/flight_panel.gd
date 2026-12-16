@@ -86,10 +86,10 @@ func setup(owner_view):
 	for t in 2:
 		team_buttons.append(button(teams,["1   /   Delta","2   /   Square"][t],game.team_action.bind("team",{"team":t})))
 	var roles := row(pilots)
-	for role in ["Hacker","Operator","Rogue"]:
-		pilot_buttons.append(button(roles,role,game.team_action.bind("class",{"role":role})))
+	for role in game.inventory.ROLES:
+		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
 	label(pilots,"Hacker     Stall  /  EMP\nOperator   Overcharge  /  Lock-on\nRogue       Redirect  /  Smoke",15,DIM)
-	label(pilots,"Class changes apply on spawn.",14,LIME)
+	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME)
 	var rules := column(columns,"02   /   MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
 	values.mode = host.back()
@@ -158,7 +158,7 @@ func refresh():
 	var phase: String = state.get("phase","pursuit")
 	var editable: bool = manage and phase in ["sandbox","result"]
 	title.text = "KINETIC    /    %s      +      %s" % [phase.to_upper(), "HOST" if manage else ("SOLO" if game.solo else "GUEST")]
-	hint.text = "Esc → Host on this PC or Join room, then Tab for teams." if game.solo else (
+	hint.text = "Esc → Home for online play." if game.solo else (
 		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Use Tab to return to play.")
 	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
 	if game.notice>0: hint.text = game.message.left(110)
@@ -180,7 +180,7 @@ func refresh():
 		stats.text += "%d  /  %d        %s\n"%[p.kills,p.deaths,status]
 	if mine and mine.next != mine.role: roster.text += "Next   /   "+mine.next
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox"
-	for b in pilot_buttons: b.disabled = mine.is_empty() or (phase not in ["sandbox","break"] and mine.respawn<=0)
+	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("active",false)
 	for b in host: b.disabled = not editable
 	settings = state.get("settings",{})
 	for key in ["mode","size","respawns","duration"] + OPTIONS.keys():
