@@ -16,6 +16,7 @@ var gate := 0
 var clock := 0.0
 var running := false
 var best := 0.0
+var assisted := false
 var message := ""
 var notice := 0.0
 var practice_tuning := "baseline"
@@ -190,32 +191,46 @@ func input_frame() -> Array:
 	return [yaw,pitch,move,flags]
 
 func reset_course():
+	assisted = false
+	notice = 0
 	gate = 0
 	running = false
 	clock = 0
 	arena.mark_gate(0)
 
-func course_tick():
+func course_tick(start: Vector3):
+	if solo and pilot.safe and pilot.boundary_expired():
+		pilot.reset()
+		if gate > 0: pilot.position = Arena.GATES[gate-1]
+		var target: Vector3 = Arena.GATES[gate % Arena.GATES.size()]
+		var direction := pilot.position.direction_to(target)
+		yaw = atan2(-direction.x, -direction.z)
+		pitch = asin(direction.y)
+		tell("Checkpoint   /   %02d" % gate)
+		return
 	if pilot.deaths!=last_deaths:
 		last_deaths = pilot.deaths
 		reset_course()
 		tell("Respawned")
+		return
 	if gate>=Arena.GATES.size():
 		return
+	if pilot.safe and (running or pilot.position.distance_to(pilot.spawn)>1.0): assisted = true
 	if not running and pilot.position.distance_to(pilot.spawn)>1.0:
 		running = true
 	if running:
 		clock += Pilot.DT
-	if pilot.position.distance_to(Arena.GATES[gate])<5.8:
+	if Arena.crossed_gate(gate, start, pilot.position):
 		gate += 1
 		sounds.play("gate")
 		arena.mark_gate(gate)
 		if gate==Arena.GATES.size():
 			running = false
-			if best==0 or clock<best: best=clock
-			tell("Course complete   /   R to retry")
+			if not assisted and (best==0 or clock<best): best=clock
+			tell("Assisted finish" if assisted else "Course complete")
 
 func _physics_process(_dt):
+	var start := pilot.position
 	var cmd := input_frame()
 	var old := [pilot.cooldown,pilot.hp,pilot.deployed,pilot.deaths]
 	if solo:
@@ -249,7 +264,7 @@ func _physics_process(_dt):
 		if old[0]>0 and pilot.cooldown==0: sounds.play("ready")
 		if old[1]>pilot.hp or old[3]!=pilot.deaths: sounds.play("impact")
 		if old[2]!=pilot.deployed: sounds.play("deploy")
-		if solo or connected: course_tick()
+		if (solo or connected) and not cmd[3] & Pilot.RESET: course_tick(start)
 		camera.position = pilot.position+Vector3.UP*(0.15 if pilot.slide else 0.6)
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other

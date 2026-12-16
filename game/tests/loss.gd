@@ -45,7 +45,7 @@ func _initialize():
 	check(clean.is_equal_approx(impaired), "same landing position")
 	body.position.y = -40
 	host.advance(body)
-	for i in 20: host.advance(body)
+	for i in 190: host.advance(body)
 	check(body.deaths == 1, "one death through outage")
 	print("LOSS failures=", failures)
 	quit(int(failures > 0))

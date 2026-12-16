@@ -6,6 +6,8 @@ logs="$BUILD/logs"
 engine=("$GODOT" --headless --path "$ROOT/game" --script)
 run_checked "$logs/movement.log" "${engine[@]}" res://tests/run.gd
 grep -E '^COMPLETE [1-9][0-9]* checks, 0 failures$' "$logs/movement.log" || fail "Missing movement pass marker. See $logs/movement.log"
+run_checked "$logs/course.log" "${engine[@]}" res://tests/course.gd
+grep -qx "COURSE failures=0" "$logs/course.log" || fail "Missing course pass marker."
 run_checked "$logs/boost.log" "${engine[@]}" res://tests/boost.gd
 grep -qx "BOOST failures=0" "$logs/boost.log" || fail "Missing boost pass marker."
 run_checked "$logs/loss.log" "${engine[@]}" res://tests/loss.gd
