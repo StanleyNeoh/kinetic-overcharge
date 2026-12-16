@@ -25,7 +25,7 @@ var live := []
 
 func register(p: Dictionary):
 	p.merge({"hit_seq":0,"incoming_seq":0,"pulse_seq":0,"redirect_seq":0,
-		"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
+		"shot_seq":0,"burst_seq":0,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
 		"cd1":0,"cd2":0,"overcharge":0,"missile":0,"charges":3,"recharge":0,"recovery":0})
 	spawn(p)
 
@@ -54,7 +54,7 @@ func spawn(p: Dictionary):
 	for timer in TIMERS:
 		if timer != "recovery":
 			p[timer] = 0
-	p.merge({"slot":0,"ammo":full_ammo(p.role),"magazines":{},
+	p.merge({"slot":0,"ammo":full_ammo(p.role),"magazines":{},"shot_ticks":0,"burst_ticks":0,
 		"casting":"","target":0,"windup":0,"lightning":0,"warning":"",
 		"buffer":false,"attacker":0,"cause":0,"commands":{},"obscured":[]},true)
 	if p.body:
@@ -77,10 +77,19 @@ func reset():
 		p.charges = 3
 
 func public_state(p: Dictionary) -> Dictionary:
-	return {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze/60.0,
+	var state := {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze/60.0,
 		"emp":p.emp/60.0,"hidden":p.hidden/60.0,"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
+	# Repeat recent events over a few unreliable snapshots. Never transmit idle traces.
+	if p.shot_ticks: state.shot = p.shot
+	if p.burst_ticks: state.burst = p.burst
+	return state
+
+func _burst(p: Dictionary, at: Vector3, kind: String):
+	p.burst_seq += 1
+	p.burst_ticks = 10
+	p.burst = [p.burst_seq,at,kind]
 
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
@@ -129,7 +138,7 @@ func before():
 		if cloud.time <= 0:
 			clouds.erase(cloud)
 	for p in players.values():
-		for key in ["cd1","cd2","overcharge","missile","recharge"]:
+		for key in ["cd1","cd2","overcharge","missile","recharge","shot_ticks","burst_ticks"]:
 			p[key] = maxi(0,p[key]-1)
 		if p.charges < 3 and not p.recharge:
 			p.charges += 1
@@ -210,6 +219,7 @@ func _melee(p: Dictionary):
 			nearest = distance
 			target = q
 	if target:
+		_burst(p,target.start,"Strike")
 		_damage(p,target,target.body.hp,false,target.shield > 0)
 
 func _equipment(p: Dictionary):
@@ -239,6 +249,9 @@ func _equipment(p: Dictionary):
 		if wall:
 			end = wall.position
 		var hit := _trace(p,eye,end)
+		p.shot_seq += 1
+		p.shot_ticks = 10
+		p.shot = [p.shot_seq,eye,hit.get("point",end),kit.name,not hit.is_empty() or not wall.is_empty()]
 		if kit.name == "Grenade pistol":
 			_launch(p,"Grenade",eye,p.commands.fire*42 + p.body.velocity,90)
 		elif hit:
@@ -286,6 +299,7 @@ func _projectiles():
 		var hit := _trace(p,orb.position,end)
 		orb.position = hit.point if hit else end
 		if hit or wall or orb.time == 0:
+			_burst(p,orb.position,orb.kind)
 			orbs.erase(orb)
 			for q in live:
 				if p != q and (p.team != q.team or settings.friendly):
@@ -380,6 +394,7 @@ func _cast(p: Dictionary):
 		if p.windup:
 			_warn_emp(p)
 			return
+		_burst(p,p.start,"EMP")
 		for q in live:
 			if p.team == q.team or q.emp_immunity or p.start.distance_to(q.start)>18:
 				continue
@@ -401,6 +416,7 @@ func _cast(p: Dictionary):
 			q.warning = p.casting
 			return
 		elif stall:
+			_burst(p,q.start,"Stall")
 			q.saved_velocity = q.body.velocity
 			q.body.velocity = Vector3.ZERO
 			q.freeze = 90

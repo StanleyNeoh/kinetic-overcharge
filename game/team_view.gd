@@ -29,12 +29,18 @@ var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
 var cycle := false
 var timed := Node3D.new()
+const Billow = preload("res://billow.gd")
+var banks := Node3D.new()
+var climate := -1
+var fx := preload("res://flight_fx.gd").new()
 
 func setup(main):
 	game = main
 	game.hud.add_child(sheet)
 	sheet.setup(self)
 	add_child(timed)
+	add_child(banks)
+	add_child(fx)
 	haze.mesh = QuadMesh.new()
 	haze.mesh.size = Vector2(2,2)
 	haze.material_override = ShaderMaterial.new()
@@ -83,6 +89,7 @@ func toggle():
 	game.hud.queue_redraw()
 
 func clear():
+	fx.reset()
 	if open: toggle()
 	for model in suits.values(): model.queue_free()
 	for node in clouds + orbs + timed.get_children(): node.queue_free()
@@ -171,6 +178,16 @@ func _input(event: InputEvent):
 
 func _process(dt: float):
 	if game == null or game.dedicated: return
+	if fx.active:
+		var key: int = game.arena_id*2 + int(options.dim or options.reduced)
+		if climate != key:
+			climate = key
+			Billow.atmosphere(banks,game.arena_id,options.dim or options.reduced)
+			haze.material_override.set_shader_parameter("field",Billow.field)
+	refresh(dt)
+	fx.finish(dt)
+
+func refresh(dt: float):
 	if open: sheet.refresh()
 	var state: Dictionary = game.team_state
 	var pilot = game.pilot
@@ -237,10 +254,12 @@ func _process(dt: float):
 		"ammo":info.ammo,"slot":info.slot,"armor":mine.armor,"pulse_seq":mine.pulse_seq}
 	for key in suits.keys():
 		if key not in state.players or not state.players[key].online:
+			fx.seen.erase(key)
 			suits[key].queue_free()
 			suits.erase(key)
 	for key in state.players:
 		var p = state.players[key]
+		if p.online: fx.combat(key,p,key==id,key in info.obscured)
 		if key==id or not p.online: continue
 		if key in suits and (suits[key].role!=p.role or suits[key].team!=p.team):
 			suits[key].queue_free()
@@ -258,7 +277,7 @@ func _process(dt: float):
 			pulse(p.pulse_origin,Suit.COLORS[p.team])
 		if p.redirect_seq > suit.redirect_seq:
 			suit.redirect_seq = p.redirect_seq
-			trail(p.position,p.velocity)
+			if not options.reduced and key not in info.obscured: trail(p.position,p.velocity)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
 	haze.visible = info.blind>0
@@ -279,11 +298,12 @@ func sphere(radius: float, tint: Color) -> MeshInstance3D:
 	return ball
 
 func volumes(models: Array, state: Array, team: int, cloud: bool):
+	if not fx.active: return
 	while models.size()>state.size(): models.pop_back().queue_free()
 	for i in state.size():
 		var item = state[i]
 		if i>=models.size():
-			var ball := sphere(1,Color.WHITE)
+			var ball := Billow.new() if cloud else sphere(1,Color.WHITE)
 			add_child(ball)
 			models.append(ball)
 		var model = models[i]
@@ -291,9 +311,16 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 		var color: Color = Suit.COLORS[item.team]
 		if cloud:
 			model.scale = Vector3.ONE*item.radius
-			color = Color("b3ccff30") if item.team==team else Color("414263fc")
-		else: model.scale = Vector3.ONE*0.19
-		model.material_override.albedo_color = color
+			if item.team == team:
+				model.configure(Color("b3ccff"),.36,.08)
+			else:
+				# The outer, low-density fringe extends around the gameplay radius.
+				model.scale *= 1.17
+				model.configure(Color("484b70"),12.,.08,true)
+		else:
+			model.scale = Vector3.ONE*0.19
+			model.material_override.albedo_color = color
+			fx.exhaust(item.position,item.velocity,fx.TINT.get(item.kind,fx.ICE))
 
 func present_emitter(dt: float, info: Dictionary):
 	var pilot = game.pilot
@@ -318,12 +345,22 @@ func pulse(at: Vector3, color: Color, own := false):
 	else:
 		game.sounds.remote_pulse(at)
 	if DisplayServer.get_name() == "headless": return
+	if timed.get_child_count() >= 32: return
 	var blast := preload("res://pulse_burst.gd").new(color,options.dim,options.reduced)
 	timed.add_child(blast)
 	blast.global_position = at
+	if not options.reduced and timed.get_child_count() <= 5 and game.camera.position.distance_squared_to(at)<6400:
+		var vapour := Billow.new()
+		blast.add_child(vapour)
+		vapour.configure(color.lerp(Color("b2c3d5"),.75),.65,.31)
+		vapour.scale = Vector3.ONE*.6
+		var tween := vapour.create_tween().set_parallel()
+		tween.tween_property(vapour,"scale",Vector3(3.2,2.4,3.2),.63).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(vapour,"position",Vector3.UP*.8,.63)
+		tween.tween_property(vapour.material_override,"shader_parameter/density",0.,.63)
 
 func trail(at: Vector3, velocity: Vector3):
-	if velocity.is_zero_approx(): return
+	if not fx.active or velocity.is_zero_approx() or timed.get_child_count() >= 26: return
 	for i in 6:
 		var mote := sphere(0.12,Color("c699ff"))
 		timed.add_child(mote)

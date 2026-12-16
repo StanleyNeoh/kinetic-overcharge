@@ -7,6 +7,7 @@ const BURST := Color("ff9354")
 var used := 0
 var box := BoxMesh.new()
 var age := 0.0
+var fx
 
 static func describe(body: Pilot, state: Dictionary):
 	if body.disabled: return
@@ -20,6 +21,9 @@ static func describe(body: Pilot, state: Dictionary):
 		state.pulses = pulses
 
 func draw_tools(game, dt: float):
+	if game.team_view:
+		fx = game.team_view.fx
+		fx.begin(game.team_view)
 	used = 0
 	var body: Pilot = game.pilot
 	if not body.disabled:
@@ -44,10 +48,12 @@ func draw_tools(game, dt: float):
 	for i in range(used,get_child_count()): get_child(i).hide()
 
 func cable(start: Vector3, end: Vector3):
+	if fx: fx.tether(start,end)
 	segment(start,end,0.038,CABLE)
 	segment(end,end+Vector3.UP*0.15,0.15,Color.WHITE)
 
 func pulse(at: Vector3, velocity: Vector3):
+	if fx and fx.camera: fx.exhaust(at,velocity,BURST)
 	var tail := -velocity.normalized()
 	segment(at,at+tail*0.55,0.26,Color("fff5bb"))
 	segment(at+tail*0.55,at+tail*2.1,0.13,BURST)
