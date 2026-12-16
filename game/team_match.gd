@@ -338,6 +338,9 @@ func state_for(id: int) -> Dictionary:
 		state.players[p.id].merge(combat.public_state(p))
 		if p.id == id:
 			state.me = combat.private_state(p)
+	for cloud in combat.clouds:
+		state.clouds.append({"position":cloud.position,"team":cloud.team,
+			"time":cloud.time/60.0,"radius":cloud.radius})
 	for orb in combat.orbs:
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind})
 	return state

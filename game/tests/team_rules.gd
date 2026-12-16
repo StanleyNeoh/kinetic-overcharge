@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, loadouts, ties, rounds]:
+	for test in [roster, encounters, effects, loadouts, ties, rounds]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -145,4 +145,68 @@ func loadouts() -> bool:
 			body.position.y = 50
 		tick()
 	check(bodies[1].hp == 100,"heal in seven seconds")
+	return true
+
+func effects() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	bodies[1].velocity = Vector3.BACK*40
+	bodies[1].deployed = true
+	teams.action(1,"ability1",{})
+	tick()
+	check(is_equal_approx(bodies[1].axis.z,-1) and absf(bodies[1].velocity.z+36)<0.1,"redirect 180")
+	check(teams.state_for(1).me.charges == 2,"charge spent")
+	teams.action(1,"ability2",{})
+	tick()
+	var s: Dictionary = teams.state_for(1)
+	check(s.clouds.size() == 1 and s.clouds[0].radius == 9 and s.me.charges == 0,"spend remaining on smoke")
+	teams.action(1,"sandbox",{})
+	teams.action(1,"class",{"role":"Hacker"})
+	teams.action(2,"class",{"role":"Operator"})
+	bodies[1].position = Vector3(0,70,0)
+	bodies[2].position = Vector3(0,70,-10)
+	teams.action(1,"ability1",{})
+	tick()
+	check(teams.state_for(2).me.warning != "","target warned")
+	tick({},36)
+	check(bodies[2].frozen,"stall lock")
+	var at: Vector3 = bodies[2].position
+	teams.action(2,"ability1",{})
+	teams.action(1,"ability2",{})
+	tick({2:Pilot.BOOST})
+	check(bodies[2].position == at and teams.state_for(2).me.lightning == 3,"armor available while frozen")
+	teams.action(2,"lightning",{})
+	tick({},24)
+	check(bodies[2].emp and bodies[2].armored and teams.state_for(2).me.lightning == 2,"EMP preserves armor")
+	tick({2:Pilot.WING})
+	tick({},65)
+	check(not bodies[2].frozen and bodies[2].emp and not bodies[2].deployed,"release into EMP")
+	for i in 115:
+		for body in bodies.values():
+			body.position.y = 70
+		tick()
+	check(bodies[2].deployed and not bodies[2].emp and not bodies[2].armored and teams.state_for(2).me.lightning == 0,"buffer and expiry")
+	return true
+
+func encounters() -> bool:
+	duel()
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,2)
+	tick({1:Pilot.BOOST,2:Pilot.BOOST})
+	check(bodies[1].hp == 90 and bodies[2].hp == 90,"simultaneous boost protection")
+	teams.action(1,"sandbox",{})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,2)
+	tick({1:Pilot.BOOST})
+	check(bodies[2].hp < 100 and bodies[2].velocity.z > 0,"opponent pulse impulse")
+	for enabled in [true,false]:
+		teams.action(1,"sandbox",{})
+		teams.action(1,"settings",{"contact":enabled})
+		bodies[1].position = Vector3(-0.6,30,0)
+		bodies[2].position = Vector3(0.6,30,0)
+		bodies[1].velocity = Vector3.RIGHT*20
+		bodies[2].velocity = Vector3.LEFT*20
+		tick()
+		check((bodies[1].velocity.x < 0) == enabled,"contact toggle")
+		check((bodies[1].hp < 100) == enabled,"contact damage toggle")
 	return true
