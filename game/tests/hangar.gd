@@ -14,22 +14,39 @@ func tap(code: Key):
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
 
+var signaling := preload("res://rtc_signaling.gd").new()
+
 func session():
 	var branch := Node.new()
 	root.add_child(branch)
 	set_multiplayer(SceneMultiplayer.new(),branch.get_path())
 	var game = preload("res://main.tscn").instantiate()
 	branch.add_child(game)
+	game.room_service = "ws://127.0.0.1:%d"%signaling.listener.get_local_port()
 	game.go_home()
 	return game
 
 func _initialize():
 	await process_frame
+	OS.set_environment("KO_ICE_SERVERS","[]")
+	root.add_child(signaling)
+	var error := signaling.listener.listen(0,"127.0.0.1")
+	assert(error == OK)
 	var game = session()
 	var ui = game.hangar
 	await process_frame
 	assert(root.gui_get_focus_owner() == ui.modes.solo)
 	await capture("home")
+	ui.modes.join.pressed.emit()
+	var fields := root.find_children("*","LineEdit",true,false).filter(func(field): return field.is_visible_in_tree())
+	assert(fields == [ui.code] and root.gui_get_focus_owner() == ui.code)
+	await process_frame
+	await capture("join")
+	ui.code.text = "wrong"
+	ui.launch.pressed.emit()
+	assert(ui.choices.visible and "8" in ui.summary.text)
+	ui.modes.solo.pressed.emit()
+	ui.modes.solo.grab_focus()
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
 	assert(ui.mode == "bots")
@@ -48,8 +65,20 @@ func _initialize():
 	ui.classes.Operator.pressed.emit()
 	game.inventory.restore(false)
 	assert(game.inventory.role == "Operator" and game.inventory.slots.Rogue == 3)
+	ui.modifier.pressed.emit()
+	signaling.set_process(false)
 	ui.launch.pressed.emit()
-	for tick in 4: await process_frame
+	for tick in 5: await process_frame
+	assert(ui.enter.disabled and not ui.copy_code.is_visible_in_tree())
+	tap(KEY_ESCAPE)
+	assert(ui.choices.visible and game.rtc == null)
+	signaling.set_process(true)
+	ui.launch.pressed.emit()
+	for tick in 180:
+		await process_frame
+		if not ui.enter.disabled: break
+	assert(ui.copy_code.is_visible_in_tree() and game.room.length() == 8)
+	assert(game.room in ui.room_label.text and game.modifier_id == 1)
 	for tick in 6: await physics_frame
 	assert(game.connected and game.teams.active and game.teams.settings.mode == "lts")
 	assert(game.team_state.players[1].role == "Operator")
@@ -60,7 +89,7 @@ func _initialize():
 	tap(KEY_ESCAPE)
 	await process_frame
 	assert(game.panel.teams.is_visible_in_tree() and not game.panel.restart.is_visible_in_tree())
-	assert(not game.panel.share.is_visible_in_tree())
+	assert(game.panel.share.is_visible_in_tree() and game.room in game.panel.share.text)
 	await capture("team-menu")
 	game.panel.classes.Hacker.pressed.emit()
 	for tick in 4: await physics_frame
@@ -74,19 +103,21 @@ func _initialize():
 	join.modes.join.pressed.emit()
 	join.classes.Rogue.pressed.emit()
 	join.slots[1].pressed.emit()
-	join.ip.text = "127.0.0.1"
-	join.code.text = "wrong"
+	join.code.text = "AAAA2222" if game.room != "AAAA2222" else "BBBB3333"
 	join.launch.pressed.emit()
 	for i in 150:
 		await physics_frame
 		if join.choices.visible: break
-	assert(join.choices.visible and join.host_note.text == "Incorrect room code")
-	join.code.clear()
-	join.launch.pressed.emit()
+	assert(join.choices.visible and "unavailable" in join.summary.text)
+	join.code.text = " " + game.room.to_lower() + " "
+	join.code.grab_focus()
+	join.code.edit()
+	tap(KEY_ENTER)
 	for i in 150:
 		await physics_frame
 		if guest.team_state.get("me",{}).get("slot") == 1: break
-	assert(guest.connected and not join.enter.disabled)
+	assert(guest.connected and not join.enter.disabled and guest.modifier_id == 1)
+	assert(not join.copy_code.is_visible_in_tree())
 	assert(guest.team_state.players[guest.multiplayer.get_unique_id()].role == "Rogue")
 	assert(guest.team_state.me.slot == 1 and not guest.bindings.grapple)
 	game.team_action("start")
@@ -120,8 +151,10 @@ func _initialize():
 	for id in ["pursuit","sandbox","elimination"]:
 		ui.modes[id].pressed.emit()
 		ui.launch.pressed.emit()
-		for tick in 4: await process_frame
-		assert(game.connected)
+		for tick in 180:
+			await process_frame
+			if not ui.enter.disabled: break
+		assert(game.connected and not ui.enter.disabled)
 		if id == "pursuit": assert(game.tag and not game.teams.active)
 		else: assert(game.teams.active and (id == "sandbox" or game.teams.settings.mode == id))
 		ui.cancel()
@@ -143,7 +176,6 @@ func _initialize():
 	assert(panel.visible and root.gui_get_focus_owner() == panel.resume)
 	assert(game.clock == 0 and not game.address.is_visible_in_tree())
 	assert(not panel.teams.is_visible_in_tree() and not panel.share.is_visible_in_tree())
-	assert(not panel.invites.is_visible_in_tree())
 	await capture("solo-menu")
 	tap(KEY_RIGHT)
 	assert(root.gui_get_focus_owner() == panel.classes.Hacker)
@@ -202,12 +234,10 @@ func _initialize():
 	game.go_home()
 	assert(game.trial_index == -1 and ui.course == 1)
 	ui.modes.elimination.pressed.emit()
-	ui.invites()
-	await process_frame
-	await capture("invites")
-	assert(game.panel.visible and game.host_mode == "elimination")
-	assert(game.address.is_visible_in_tree() and not game.panel.session.is_visible_in_tree())
+	ui.launch.pressed.emit()
 	tap(KEY_ESCAPE)
-	assert(ui.visible and not game.panel.visible)
+	for tick in 4: await process_frame
+	assert(ui.choices.visible and not game.connected and game.rtc == null)
+	signaling.stop()
 	print("HANGAR OK")
 	quit()

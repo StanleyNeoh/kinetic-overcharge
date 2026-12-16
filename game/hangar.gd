@@ -13,7 +13,7 @@ const MODES := {
 	"sandbox":["Team sandbox","Try both teams and class abilities. Press Tab for match settings."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
-	"join":["Join room","Enter a direct address. The host chooses the mode."]
+	"join":["Join room","Type or paste the 8-character code from your host."]
 }
 const PROFILE := {
 	"Hacker":["Break up enemy flight and control the airspace.","Stall","Lock on to freeze a rival’s movement.","EMP","Force nearby pilots to fold their wings.",Color("54ebff")],
@@ -40,7 +40,6 @@ var stage := Control.new()
 var choices := Control.new()
 var brief := Control.new()
 var mode := "solo"
-var ip := LineEdit.new()
 var code := LineEdit.new()
 var host_note: Label
 var summary: Label
@@ -60,6 +59,9 @@ var heading: Label
 var profile_note: Label
 var abilities := []
 var keys: Label
+var room_label: Label
+var copy_code: Button
+var back: Button
 var briefing_note: Label
 var ability_heading: Label
 var model
@@ -120,7 +122,6 @@ func setup(main):
 	pilot_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label(choices,"KINETIC",94,20,232,34,WHITE).add_theme_font_override("font",display_font)
 	label(choices,"OVERCHARGE",247,20,345,34,LIME).add_theme_font_override("font",display_font)
-	button(choices,"Internet invites   /   WebRTC",716,24,259,39,invites,15)
 	button(choices,"Controls",983,24,135,39,controls)
 	button(choices,"Quit",1126,24,106,39,get_tree().quit)
 	label(choices,"01     /     GAME MODE",48,105,340,15,ORANGE,true)
@@ -141,12 +142,11 @@ func setup(main):
 		record.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		records.append(record)
 		course_buttons.append(pick)
-	ip.placeholder_text = "Host IP or hostname"
-	ip.max_length = 253
-	code.placeholder_text = "Optional room code"
+	code.placeholder_text = "Room code"
 	code.max_length = 32
-	place(choices,ip,48,508,324,44)
-	place(choices,code,48,562,324,44)
+	code.text_submitted.connect(func(_value): deploy())
+	code.text_changed.connect(func(_value): summary.text = MODES.join[1])
+	place(choices,code,48,568,324,52)
 	launch = button(choices,"",48,643,324,54,deploy,21)
 	highlight(launch,true)
 	modifier = button(choices,"",48,586,324,44,cycle_modifier)
@@ -332,14 +332,14 @@ func select_mode(id: String):
 	game.host_mode = "" if mode in ["solo","bots","trial","join"] else mode
 	update_rules()
 	for entry in modes: highlight(modes[entry],mode == entry)
-	summary.visible = mode not in ["join","trial"]
+	summary.visible = mode != "trial"
 	courses.visible = mode == "trial"
 	if courses.visible:
 		select_course(mini(course,game.trial_names.size()-1))
 		course_buttons[course].grab_focus()
 	summary.text = MODES[id][1]
-	ip.visible = mode == "join"
-	code.visible = ip.visible
+	code.visible = mode == "join"
+	if code.visible: code.grab_focus()
 	launch.text = "HOST ROOM   >"
 	if mode == "solo": launch.text = "START TRAINING   >"
 	if mode == "bots": launch.text = "START BOT MATCH   >"
@@ -396,20 +396,18 @@ func controls():
 	choices.hide()
 	game.bindings.open()
 
-func invites():
-	hide()
-	game.panel.open(true)
-
 func build_brief():
 	heading = label(brief,"",94,20,790,34,WHITE)
 	profile_note = label(brief,"",907,16,325,16,DIM)
 	heading.add_theme_font_override("font",display_font)
 	label(brief,"FLIGHT CONTROLS",48,110,324,17,ORANGE,true)
 	keys = label(brief,"",48,163,340,17,WHITE)
-	briefing_note = label(brief,"",48,474,324,17,DIM)
+	briefing_note = label(brief,"",48,460,324,17,DIM)
+	room_label = label(brief,"",48,507,208,24,LIME,true)
+	copy_code = button(brief,"Copy code",258,502,114,46,copy_room_code,17)
 	enter = button(brief,"ENTER ARENA   >",48,580,324,58,play,21)
 	highlight(enter,true)
-	button(brief,"Back to home",48,647,324,38,cancel)
+	back = button(brief,"Back to home",48,647,324,38,cancel)
 	ability_heading = label(brief,"CLASS ABILITIES",907,110,325,17,ORANGE,true)
 	for i in 3:
 		var y := 157+i*125
@@ -430,6 +428,8 @@ func class_brief(profile: Array):
 	if kit.hooks[kit.role]: abilities[5].text += " Hold "+key("aim")+" to reel in."
 	abilities[6].text = "Starting slot    /    "+kit.equipment(kit.slots[kit.role])
 	abilities[7].text = MODES[mode][1]
+	if mode == "join": abilities[7].text = "The host selects the mode and arena."
+	elif mode in ["lts","elimination"]: abilities[7].text = "Once a rival joins, press Tab in the arena to start the match."
 
 func trial_brief():
 	ability_heading.text = "COURSE GUIDE"
@@ -443,10 +443,18 @@ func trial_brief():
 	abilities[6].text = "Movement only. Class abilities are disabled."
 	abilities[7].text = MODES[mode][1]
 
+func copy_room_code():
+	game.copy_room_code()
+	briefing_note.text = game.message
+
 func deploy():
-	if mode == "join" and ip.text.strip_edges().is_empty():
-		ip.grab_focus()
-		return
+	if mode == "join":
+		code.text = code.text.strip_edges().to_upper()
+		if not RegEx.create_from_string("^[A-Z0-9]{8}$").search(code.text):
+			summary.text = "Check the code. Enter 8 letters or digits."
+			code.grab_focus()
+			code.select_all()
+			return
 	choices.hide()
 	brief.show()
 	update_card()
@@ -460,6 +468,9 @@ func deploy():
 	else: class_brief(profile)
 	briefing_note.text = "Preparing arena…"
 	enter.disabled = true
+	copy_code.hide()
+	room_label.hide()
+	back.grab_focus()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not brief.visible: return
@@ -471,24 +482,20 @@ func deploy():
 		game.offline("")
 		game.start_trial(course)
 		ready_to_play("Pause with %s and choose Home to change courses."%key("menu"))
-	elif mode == "join":
-		game.address.text = ip.text.strip_edges()
-		game.code.text = code.text
-		briefing_note.text = "Connecting to "+game.address.text.left(50)
-		game.join_room()
-		if game.solo: failed(game.message)
 	else:
-		game.code.clear()
-		game.host()
-		if game.solo: failed(game.message)
-		else:
-			var note := "Hosting on UDP 39125. Share your IP with friends on the same network."
-			if mode in ["lts","elimination"]: note = "Room open. Wait for a rival, then press Tab and start the match."
-			ready_to_play(note)
+		var hosting := mode != "join"
+		game.code.text = "" if hosting else code.text
+		briefing_note.text = "Creating room..." if hosting else "Joining room..."
+		game.start_rtc(hosting,game.room_service)
 
 func failed(reason: String):
 	game.go_home()
-	host_note.text = reason
+	summary.text = reason
+	if mode == "join":
+		code.grab_focus()
+		code.select_all()
+	else:
+		launch.grab_focus()
 
 func _process(_dt):
 	if visible and brief.visible and mode == "join" and enter.disabled and game.connected:
@@ -507,6 +514,10 @@ func ready_to_play(note: String):
 		else:
 			abilities[2].text = "Slot 3 locked"
 			abilities[3].text = "Host rules override your inventory. Use %s to strike a nearby rival."%key("ability")
+	if game.host_mode and game.connected:
+		room_label.text = game.room
+		room_label.show()
+		copy_code.show()
 	briefing_note.text = note
 	enter.disabled = false
 	enter.grab_focus()
