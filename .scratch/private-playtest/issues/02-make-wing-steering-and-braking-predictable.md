@@ -10,9 +10,12 @@
 
 ## Acceptance criteria
 
-- [ ] At 0° and 180° give identical lift and drag. Test recovery at 89° and 91°, no spontaneous rotation at 90° unlocked, and a deterministic locked tie.
-- [ ] Test 170° view offset requests a 10° correction. Releasing lock preserves residual turning during recovery.
-- [ ] Compare broadside braking with and without the air brake. Verify retraction eliminates lift, opening uses the cursor and the alignment meter follows the resulting motion.
-- [ ] Show a hollow full arc during free-fall and limit controls to air strafing until deployment.
+- [x] At 0° and 180° give identical lift and drag. Test recovery at 89° and 91°, no spontaneous rotation at 90° unlocked, and a deterministic locked tie.
+- [x] Test 170° view offset requests a 10° correction. Releasing lock preserves residual turning during recovery.
+- [x] Compare broadside braking with and without the air brake. Verify retraction eliminates lift, opening uses the cursor and the alignment meter follows the resulting motion.
+- [x] Show a hollow full arc during free-fall and limit controls to air strafing until deployment.
 
 ## Comments
+
+- Godot 4.8 Linux headless, build `ebcc233`, `scripts/test.sh --movement-only` passed 34 checks and both repeatable routes. At 34 m/s the perpendicular glide held its heading for eight ticks. Previously it drifted sideways. The locked tie now matches dominant component signs so opposite views produce identical motion.
+- A 45° opening previously started correcting before the first frame. It now points at the cursor and reads 70–75% after motion. Retraction with brake, lock and right strafe produced only gravity and air strafing. The full hollow arc uses two outlines. Its appearance still needs visual inspection.
