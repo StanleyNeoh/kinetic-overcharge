@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-02"
+const VERSION = "ko-03"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -18,6 +18,7 @@ var running := false
 var best := 0.0
 var message := ""
 var notice := 0.0
+var practice_tuning := "baseline"
 var solo := true
 var dedicated := false
 var connected := false
@@ -68,6 +69,13 @@ func _ready():
 	multiplayer.server_disconnected.connect(func(): offline("Session ended or code rejected"))
 	multiplayer.peer_disconnected.connect(depart)
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tuning="):
+			var requested := arg.trim_prefix("--tuning=")
+			if requested in Pilot.TUNING:
+				practice_tuning = requested
+				pilot.tuning = requested
+			else:
+				push_warning("Unknown movement preset: " + requested)
 		if arg.begins_with("--room="):
 			code.text = arg.trim_prefix("--room=")
 		if arg.begins_with("--join="):
@@ -271,6 +279,7 @@ func offline(reason: String):
 	tag = false
 	count = 0
 	touching = false
+	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = false
 	pilot.reset()
@@ -315,6 +324,7 @@ func register(version: String, supplied: String):
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	var body := Pilot.new()
+	body.tuning = pilot.tuning
 	if roster.size() and roster.values()[0].spawn==Arena.START:
 		body.spawn = Arena.START+Vector3(3,0,4)
 	add_child(body)
@@ -322,11 +332,15 @@ func register(version: String, supplied: String):
 	inbox[id] = []
 	ack[id] = 0
 	if not hunter in roster: hunter = id
-	welcome.rpc_id(id,body.spawn)
+	welcome.rpc_id(id,body.spawn,body.tuning)
 	tell("Pilot joined")
 
 @rpc("authority","call_remote","reliable")
-func welcome(at: Vector3):
+func welcome(at: Vector3, tuning: String):
+	if tuning not in Pilot.TUNING:
+		offline("Unsupported movement preset")
+		return
+	pilot.tuning = tuning
 	pilot.spawn = at
 	pilot.reset()
 	connected = true
