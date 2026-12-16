@@ -27,7 +27,7 @@ B switches blast direction. A rear blast pushes you towards the crosshair. A for
 
 Choose Controls in the session menu to change a key or mouse button. Select an action, then press the new input. Esc cancels capture and always opens the session menu in flight. Slide and air brake can share a button or use separate ones. Invert wing lock to steer by default and hold to release. Save applies the layout across launches. Defaults restores the original layout when saved.
 
-A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. The three-second boundary timer still resets you.
+A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. After three seconds outside, training returns you to the last cleared gate or the start. Runs using training are marked assisted and cannot set a best time. Disable training and restart for a clean attempt. In normal play, death or a boundary timeout restarts the course.
 
 ## Two pilots
 

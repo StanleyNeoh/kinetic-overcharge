@@ -66,8 +66,9 @@ func _initialize():
 	check(p.velocity.y>=39 and p.velocity.x==10,"launch channel")
 	p.reset()
 	for i in 230:
+		var start: Vector3 = p.position
 		p.step([0.0,0.0,Vector2.UP,0])
-		scene.course_tick()
+		scene.course_tick(start)
 	print("Course: ",p.position, " gate ",scene.gate)
 	check(scene.gate>=1,"first gate on foot")
 	for g in Arena.GATES:

@@ -131,6 +131,9 @@ func near_terrain(origin: Vector3) -> bool:
 	query.collision_mask = 1
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
+func boundary_expired() -> bool:
+	return outside >= 3 or is_equal_approx(outside, 3.0)
+
 func step(cmd: Array):
 	var flags: int = cmd[3]
 	if flags & RESET:
@@ -224,7 +227,7 @@ func step(cmd: Array):
 		outside += DT
 	else:
 		outside = 0
-	if hp<=0 or outside>=3 or position.y< -35:
+	if hp<=0 or (not safe and boundary_expired()):
 		deaths += 1
 		reset()
 
