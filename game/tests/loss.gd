@@ -85,7 +85,8 @@ func trial(body: Pilot, guest: Pilot, impaired: bool) -> Vector3:
 	var fell := false
 	for i in 400:
 		var flags := Pilot.BOOST if i == 10 else (Pilot.WING if i in [30,60] else 0)
-		var batch = client.predict(guest, [0.0,1.52,Vector2.ZERO,flags])
+		# Keep the higher jump on the flat runway, clear of the downhill ramp.
+		var batch = client.predict(guest, [0.0,1.56,Vector2.ZERO,flags])
 		if not impaired or i % 50 != 10:
 			commands.append([i + ([2,3,4,3][i%4] if impaired else 0),i+1,batch])
 		while commands and commands[0][0] <= i:

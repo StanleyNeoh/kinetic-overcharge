@@ -39,6 +39,10 @@ func _initialize():
 	test_health()
 	test_limits()
 	test_cruise()
+	var cruise := quarter_turn(96, false)
+	var fast := quarter_turn(180, false)
+	var braking := quarter_turn(180, true)
+	check(fast > cruise * 1.25 and braking < fast, "boosted turns take longer and braking tightens the arc")
 	var basic := flight(false)
 	var expert := flight(true)
 	check(expert > basic, "expert gains distance")
@@ -64,6 +68,23 @@ func test_launch():
 	p.velocity.y = -55
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.deaths == deaths + 1, "landing protection ends on touchdown")
+
+func quarter_turn(speed: float, brake: bool) -> int:
+	p.reset()
+	p.velocity = Vector3.FORWARD * speed
+	p.axis = Vector3.FORWARD
+	p.deployed = true
+	for tick in 300:
+		# Sweep the view to the right while keeping the nearer wing direction.
+		var yaw := maxf(-PI/2, atan2(-p.velocity.x,-p.velocity.z) - PI/3)
+		p.step([yaw, 0.0, Vector2.ZERO, Pilot.LOCK | (Pilot.BRAKE if brake else 0)])
+		if p.velocity.x > 0 and absf(p.velocity.z) < p.velocity.x * tan(deg_to_rad(5)):
+			print("Turn speed=", speed, " brake=", brake, " seconds=", (tick+1)*Pilot.DT,
+				" depth=", p.spawn.z-p.position.z, " final=", p.velocity.length())
+			check(p.velocity.length() < speed * 0.9, "tight turns bleed speed")
+			return tick+1
+	check(false, "complete a quarter turn")
+	return 0
 
 func test_surface():
 	p.reset()

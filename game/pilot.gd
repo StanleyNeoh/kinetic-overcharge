@@ -141,9 +141,9 @@ func fly(look: Vector3, wish: Vector3, forward_input: float, locked: bool, brake
 	if locked:
 		steer_input += (look - Vector3(look.x,0,look.z).normalized()) * forward_input
 	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
-	# Keep turn response at speed without changing precision steering near gates.
-	var turn_scale := clampf(speed/40, 1, 4)
-	velocity += steer.limit_length()*DT*(44 if brake else 72)*turn_scale
+	# Finite lateral force makes fast turns sweep wider. Braking trades speed for grip.
+	var turn_force := lerpf(44 if brake else 72, 132 if brake else 104, smoothstep(40,80,speed))
+	velocity += steer.limit_length()*DT*turn_force
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*DT
 	# Forward input drives aligned travel. Leave surplus boost and dive speed intact.

@@ -24,6 +24,8 @@ A direct connection may fail across some routers. There is no built-in relay. Tr
 
 Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, **right-click** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
+Hold **W** with wings aligned to reach **96 m/s**. For a steep climb, hold **W + Space** and look up. Release **W** to coast, and hold **S** to slow down for tight turns. At high speed, start steering early and sweep the view through the turn. A rear boost adds 36 m/s and a forward blast pushes you back at 50 m/s. Both get a 35% bonus when the pulse is within a metre of terrain.
+
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
