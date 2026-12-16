@@ -10,7 +10,7 @@ Two friends on separate networks should be able to chase each other in a Windows
 
 [Offline play](../PLAY.md#offline-play) uses the same movement kit without opening a room. Solo training and Bot match use the team rules and local [practice bots](../game/practice_bot.gd). The [practice checks](../game/tests/practice.gd) exercise target respawns, all class abilities, bot combat and returning home. The [trial checks](../game/tests/trials.gd) follow the three Overcharge courses, reload records and compare an assisted finish against a clean best.
 
-The [arena tests](../game/tests/worlds.gd) cover the other nine timed routes, launch pads and records. Hosts choose a map and one [modifier](../PLAY.md#private-room-modifiers) before opening a room. Compare the [modifier tests](../game/tests/modifiers.gd) with [guest synchronisation](../game/tests/world_network.gd) when changing either rule.
+The [arena tests](../game/tests/worlds.gd) cover the other nine timed routes, launch channels and records. Hosts choose a map and one [modifier](../PLAY.md#private-room-modifiers) before opening a room. Compare the [modifier tests](../game/tests/modifiers.gd) with [guest synchronisation](../game/tests/world_network.gd) when changing either rule.
 
 ## Movement
 
