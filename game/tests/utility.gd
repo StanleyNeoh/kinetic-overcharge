@@ -50,6 +50,12 @@ func test_pulses():
 	tick(FIRE | Pilot.SLIDE | Pilot.BOOST, -PI / 2)
 	check(p.hp == 90 and p.velocity.y > 98 and p.velocity.y < 99, "crouch plus boost")
 	p.reset()
+	p.position.y = 3.35
+	p.velocity.y = -120
+	tick(FIRE, -PI / 2)
+	tick(FIRE, -PI / 2)
+	check(p.tool_blasts.size() == 2 and p.velocity.y > 49, "timed pulses stack on the same tick")
+	p.reset()
 	for i in 5:
 		tick(FIRE)
 	check(p.rockets.size() == 4 and p.tool_ammo == 0, "four travelling pulses")
@@ -94,6 +100,9 @@ func test_hook():
 	for i in 25:
 		tick(HOOK | Pilot.REEL)
 	check(p.rope_length == 1, "resume to minimum")
+	p.rope_length = 0.8
+	tick(HOOK | Pilot.REEL)
+	check(p.rope_length == 0.8, "no payout below minimum")
 	tick(HOOK | Pilot.RELEASE_TOOL)
 	check(not p.tethered, "release")
 	p.safe = false
@@ -106,6 +115,12 @@ func test_players():
 		tick(HOOK | Pilot.USE_TOOL)
 		tick(HOOK)
 		check(p.tethered and p.anchor_id == 2, "player attachment")
+		p.velocity = Vector3.ZERO
+		var length := p.rope_length
+		target.position.z -= 0.5
+		tick(HOOK)
+		check(p.velocity.z < -29 and p.position.distance_to(target.position) <= length + 0.001,
+			"moving anchor pulls a stationary wearer at fixed length")
 		target.position.x += 0.5
 		tick(HOOK | Pilot.REEL)
 		check(p.anchor == target.position and target.velocity.is_zero_approx(), "follow only")
