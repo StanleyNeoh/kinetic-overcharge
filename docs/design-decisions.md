@@ -156,7 +156,7 @@ In Last Team Standing, start with five shared respawns per team member, excludin
 
 At ten minutes compare effective lives. A tie triggers sudden death with no further respawns until one team is eliminated. In Elimination, play three-minute rounds to five round wins.
 
-Allow selection through the in-game class menu at any time. Apply the saved class inventory immediately in solo, Pursuit and the team sandbox. In live games apply the selection at the next spawn in Last Team Standing or the next round in Elimination. Preserve relevant ability cooldown progress across switches. Identify classes through silhouettes and outline symbols.
+Offer in-game class selection outside Time trial. Apply the saved class inventory immediately in Solo training, Pursuit and the team sandbox. In live games apply the selection at the next spawn in Bot match or Last Team Standing or the next round in Elimination. Preserve relevant ability cooldown progress across switches. Identify classes through silhouettes and outline symbols.
 
 Private hosts can adjust mode, team size, shared respawns, duration, friendly fire, impact damage, ability availability and automatic team balancing. Defer further mode tuning until core gameplay has been tested.
 
@@ -255,7 +255,7 @@ Teammates pass through each other. Prototype physical contact between opponents 
 
 Aim for a large movement skill gap while keeping basic flight approachable. Give players a way to practise advanced techniques independently.
 
-Include a repeatable traversal course with timed checkpoints alongside the first greybox pursuit arena. Players can compare routes and techniques independently of an opponent. Provide an optional speedometer and velocity direction indicator, both enabled by default during development.
+Separate [offline class practice and bot matches](../PLAY.md#offline-play) from movement-only time trials. Save clean times locally by course and movement preset. Players can compare routes and techniques independently of an opponent. Provide an optional speedometer and velocity direction indicator, both enabled by default during development.
 
 ## Controls
 

@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-**Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Solo, two-pilot Pursuit or private teams up to 4v4
+**Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Host on a VPS](SETUP.md#host-on-a-linux-vps) · [Playtest backlog](.scratch/private-playtest/README.md)
 
@@ -16,9 +16,11 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-Choose **Solo training**, set your class and inventory, then select **Start training → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Press **Esc** to switch class or check **Controls**. Solo pauses while online play continues.
+For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
 
-Press **Backspace** to restart the solo course. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools). In teams, press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
+Press **Backspace** to restart the trial. Choose **Esc → Home** to try the other two courses. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools).
+
+Use [Solo training](PLAY.md#solo-training) to try all three classes against two passive targets, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 

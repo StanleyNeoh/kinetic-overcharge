@@ -2,14 +2,41 @@
 
 Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Everyone needs the same revision in `BUILD.txt`. No game account or editor required.
 
-On the home screen choose **Solo training**, a pilot class and a starting slot. Pick **Launcher** or **Grapple** for slot 3. The game remembers your inventory for each class. Select **Start training**, check your bindings and equipment on the **Flight brief**, then choose **Enter arena**. Class abilities are available in team modes.
+On the home screen pick a mode, class and starting slot. Choose **Launcher** or **Grapple** for slot 3. The game saves inventory separately for each class. Check your controls and equipment on the **Flight brief**, then choose **Enter arena**.
 
-### In the arena
+## Offline play
 
-Press **Esc** to change class or open **Controls**. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. Check the saved starting slot and movement tool for that class. In solo and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
+All three modes run locally. **Esc** pauses play. Choose **Home** to change modes or set up a room.
 
-- **Solo training** pauses. Choose **Restart training** for a fresh run or toggle **Impact damage**. To set up a room, choose **Home**.
-- **Online** play continues. Choose **Teams / Tab** for team settings. **Home** leaves the session and ends it for everyone if you host.
+### Solo training
+
+Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** in slot 1 for Armor Overcharge, then press it again to spend a lightning charge. See the [class abilities](#class-abilities) below.
+
+Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
+
+### Bot match
+
+Choose **Bot match → Start bot match** to fight alongside one bot against two others. The bots fight in the central lane using their primary weapons and first abilities. Each team shares two respawns. Eliminate the opposing team or lead on living pilots plus reserved and unused respawns after two minutes. If the score is tied when time expires, sudden death begins with no new respawns.
+
+Change class in **Esc → Pilot class** for your next spawn. Choose **Esc → Rematch** for a fresh match.
+
+### Time trial
+
+Choose **Time trial**, select a course, then choose **Start trial**. Move to start the clock and pass the lime gates in order. Your movement tool works throughout the run. Class abilities are disabled.
+
+| Course | Difficulty | Gates | Route |
+| --- | --- | ---: | --- |
+| Underpass | Easy | 6 | Run the ramps under the hub. |
+| Hub Circuit | Hard | 8 | Start on the runway and glide around the launch channel. |
+| Sky Dive | Expert | 10 | Dive from the high deck through the skyline. |
+
+Press **Backspace** or choose **Esc → Restart trial** to retry. **T** turns off impact damage and enables checkpoint recovery after three seconds outside the arena. Assisted runs cannot set records. Turn impact damage back on and restart for a clean attempt. Personal bests persist locally for each course and movement preset. Choose **Esc → Home → Time trial** to compare records or change courses.
+
+## In the arena
+
+Press **Esc** to open **Controls**. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. Check the saved starting slot and movement tool for that class. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
+
+**Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Home** leaves the session and ends it for everyone if you host.
 
 ## Internet • different networks
 
@@ -29,7 +56,7 @@ A direct connection may fail across some routers. There is no built-in relay. Tr
 
 ## First flight
 
-Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
+Start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
 **W** steers during a glide without adding thrust. Dive to gain speed, then pull up gently. Climbing spends that speed. Aim up and press **Q** for an initial climb. Keep pointing up and you’ll stall as lift and steering fade. Let the glide tip into a descent, then steer down to rebuild speed before pulling up. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
@@ -45,10 +72,10 @@ With wings folded, hold **Space** through each landing to bunny hop. Only a held
 | Middle click | Toggle wing lock to steer with the mouse |
 | Hold Space while gliding | Temporarily reverse the lock setting. With lock on, hold for free look |
 | Q | Boost toward the crosshair with any slot equipped |
-| 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons are active in teams |
+| 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Solo training, Bot match and online teams |
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
 | R | Reload your weapon or launcher |
-| E | In teams, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
+| E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session, class and controls / settings and online teams |
 
@@ -66,11 +93,7 @@ Press **3** in any mode. Pick a tool under **Inventory** at home. To change tool
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
-- **Melee** — With either tool in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In teams a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Practise the swing solo. Pursuit stays unarmed.
-
-### Solo course
-
-Pass eight gates in order. **Backspace** restarts. **T** toggles impact-free training with checkpoint recovery after three seconds outside the arena. Assisted runs cannot set a clean best. Turn training off and restart for a timed attempt.
+- **Melee** — With either tool in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In combat modes a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Try it on a target in Solo training. Pursuit stays unarmed.
 
 ## Two pilots
 
@@ -91,7 +114,9 @@ For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --serv
 
 In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, try rejoining the same host immediately from the same game. The match holds the slot for 30 seconds. Internet guests need a fresh invitation. Closing the host ends the session.
 
-Choose **1** or **2**, then press **E** to use that weapon's ability. With Armor Overcharge active, **E** in slot 1 spends a lightning charge. Right-click toggles zoom by default. Clear **Tap to zoom** in **Esc → Controls** for hold-to-zoom.
+## Class abilities
+
+In Solo training, Bot match or online teams, choose **1** or **2**, then press **E** to use that weapon's ability. With Armor Overcharge active, **E** in slot 1 spends a lightning charge. Right-click toggles zoom by default. Clear **Tap to zoom** in **Esc → Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
@@ -101,7 +126,7 @@ Choose **1** or **2**, then press **E** to use that weapon's ability. With Armor
 
 ## Exploring the arena
 
-The arena spans **1.6 km on each side** with a **1,600 m ceiling**. The eight timed gates stay in the central district. For free flight, follow the coloured lines out past the start runway. Cyan pads with rising arrows launch you upward.
+The arena spans **1.6 km on each side** with a **1,600 m ceiling**. Hub Circuit stays in the central district. For free flight, follow the coloured lines out past the start runway. Cyan pads with rising arrows launch you upward.
 
 - Fly north or south through the three rising octagons. The larger cyan octagons above them trace two crossing climbs from 650 to 1,350 m.
 - Fly east or west under the bridges, or touch down on their launch decks at 140 and 320 m.

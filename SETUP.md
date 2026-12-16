@@ -23,7 +23,7 @@ From the checkout root in PowerShell, run the bundled editor and tests without i
 .\scripts\windows\godot.ps1 --editor
 ```
 
-Run `.\scripts\windows\test.ps1` with UDP 39125 free to include network and recovery checks. See the [Windows command guide](docs/agents/godot-windows.md) for setup, logs and export options.
+Run `.\scripts\windows\test-offline.ps1` for the practice, bot and time trial checks in isolated profiles. Run `.\scripts\windows\test.ps1` with UDP 39125 free to include network and recovery checks. See the [Windows command guide](docs/agents/godot-windows.md) for setup, logs and export options.
 
 ## Linux automation
 
@@ -85,7 +85,7 @@ Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP conta
 
 On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
-For native Windows verification, launch the extracted executable on Windows, select **Solo training > Start training > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
+For native Windows verification, launch the extracted executable on Windows, select **Time trial > Hub Circuit > Start trial > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
 ### Optional rendered preview
 
@@ -135,11 +135,11 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-With no game arguments the desktop build opens at home. Pick **Solo training**, choose your class, starting slot and movement tool, then select **Start training**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
+With no game arguments the desktop build opens at home. Choose [Solo training](PLAY.md#solo-training) for class practice or [Bot match](PLAY.md#bot-match) for offline 2v2. For a runway start, choose **Time trial > Hub Circuit > Start trial**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
 
 ## Private Internet invites
 
-Use matching builds. From solo training, choose **Esc > Home**. The host picks a multiplayer mode. Both players open **Internet invites / WebRTC > Internet / Private invite** at home. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. The host can open **Esc > Internet invites** to repeat with a fresh invitation for each guest.
+Use matching builds. From offline play, choose **Esc > Home**. The host picks a multiplayer mode. Both players open **Internet invites / WebRTC > Internet / Private invite** at home. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. The host can open **Esc > Internet invites** to repeat with a fresh invitation for each guest.
 
 The default Internet exchange contacts Cloudflare STUN at `stun.cloudflare.com:3478`. Invites and replies contain network addresses and temporary credentials. Share only with trusted friends. The exchange needs no signaling account. STUN helps find a direct route. There is no built-in relay and no guarantee of connectivity across networks. For a restricted network, consider a [dedicated host](#host-on-a-linux-vps) or configure your own TURN service below.
 

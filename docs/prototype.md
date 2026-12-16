@@ -6,6 +6,10 @@ The [design decisions](design-decisions.md) and [glossary](../GLOSSARY.md) defin
 
 Two friends on separate networks should be able to chase each other in a Windows build without configuring their routers. Test identical movement kits first. Save class abilities, combat, player collision damage and team scoring for later. Terrain impacts, instant respawns, free pursuit, optional tag and a timed course belong in the first playable.
 
+## Offline modes
+
+[Offline play](../PLAY.md#offline-play) uses the same movement kit without opening a room. Solo training and Bot match use the team rules and local [practice bots](../game/practice_bot.gd). The [practice checks](../game/tests/practice.gd) exercise target respawns, all class abilities, bot combat and returning home. The [trial checks](../game/tests/trials.gd) follow each course, reload records and compare an assisted finish against a clean best.
+
 ## Movement
 
 Use metres and seconds. Store tuning values together so a playtest can change one variable at a time.
@@ -26,7 +30,7 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 
 During a glide, lift and steering act perpendicular to travel. Gravity along the flight path reduces speed uphill and adds it downhill. Drag always costs speed. Lift and steering fade as speed falls from 15 to 3 m/s. In the [flight checks](../game/tests/boost.gd), compare the initial climb after a boost, the stall with forward held and the speed recovered in a dive.
 
-The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the solo course. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
+The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the active time trial or training encounter. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
 
 **Q** is the only default boost key and works in any slot. There is no reverse boost. In teams, **E** activates the selected weapon’s ability in slot **1** or **2**.
 
@@ -34,7 +38,7 @@ Select **3** for a [movement tool](../PLAY.md#movement-tools). Compare the follo
 
 - **Launcher** — Left-click to fire. Hold **Ctrl** to crouch at impact and raise the maximum rocket jump impulse from 22.2 to 27.1 m/s. The impulse falls off with distance.
 - **Grapple** — Enable **Slot 3 / Grapple instead of launcher** in **Esc → Controls** and save. Hold left-click to fire a 540 m/s hook with 252 m range. Terrain anchors stay fixed. Hold right-click with the grapple equipped to reel at up to 38 m/s. The line stretches slightly and draws both pilots together. Compare folded wings with open wings aligned with the line, then turn perpendicular for maximum resistance. Release left-click while equipped to detach. Switching slots first keeps the tether.
-- **Melee** — Press **E** with either tool selected. Try it while reeling and boosting. A clear strike within 2.5 m eliminates an unprotected opponent in teams. Allow 0.6 seconds between strikes. Solo play shows the swing for practice and Pursuit remains unarmed.
+- **Melee** — Press **E** with either tool selected. Try it while reeling and boosting. A clear strike within 2.5 m eliminates an unprotected opponent in teams. Allow 0.6 seconds between strikes. Solo training offers two passive targets and Pursuit remains unarmed.
 
 Calculate deployed alignment as the absolute dot product of unit wing and travel vectors. At negligible speed display full alignment. Preserve the previous turn direction at an exact steering tie, using recent mouse motion if needed. With wing lock released, perpendicular wings remain in unstable equilibrium. Recompute alignment when wings open. Show a hollow arc while retracted. Test both backwards coasting and a return flick.
 

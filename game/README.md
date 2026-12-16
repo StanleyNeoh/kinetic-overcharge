@@ -2,7 +2,7 @@
 
 For the bundled editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
 
-In Windows PowerShell, use `.\scripts\windows\test.ps1` for movement, loopback and recovery checks, or `.\scripts\windows\test.ps1 -MovementOnly` to skip network sessions. Open the editor with `.\scripts\windows\godot.ps1 --editor`.
+In Windows PowerShell, use `.\scripts\windows\test.ps1` for movement, loopback and recovery checks, or `.\scripts\windows\test.ps1 -MovementOnly` to skip network sessions. Run `.\scripts\windows\test-offline.ps1` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd) in fresh profiles. Open the editor with `.\scripts\windows\godot.ps1 --editor`.
 
 On Linux x86-64, the [repository scripts](../SETUP.md#linux-automation) handle editor setup, imports, tests and packaging. Run them from the repository root. After setup, use `./scripts/linux/godot.sh --editor` to open the project on a desktop. Use `./scripts/linux/godot.sh --headless --version` to verify the local engine.
 
@@ -35,4 +35,4 @@ Install matching export templates. From inside `game/`, create `../build/windows
     godot --headless --export-release "Windows Desktop" ../build/windows/KineticOvercharge.exe
     godot --headless --export-release Linux ../build/linux/KineticOvercharge.x86_64
 
-Use separate folders to keep the platform data packs apart. The project uses Compatibility rendering and GodotPhysics3D. The pilot simulation runs at 60 Hz. The host processes input commands and sends snapshots every second tick. The guest replays pending inputs and interpolates the other pilot. Course timing is local for practice. Run a real two-network test before relying on multiplayer performance.
+Use separate folders to keep the platform data packs apart. The project uses Compatibility rendering and GodotPhysics3D. The pilot simulation runs at 60 Hz. The host processes input commands and sends snapshots every second tick. The guest replays pending inputs and interpolates the other pilot. Time trial records are local to each course and movement preset in `user://trials_v1.cfg`. Run a real two-network test before relying on multiplayer performance.
