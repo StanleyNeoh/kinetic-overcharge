@@ -23,22 +23,18 @@ Allow about 3 GB of free space during setup. On Ubuntu 24.04 with administrator 
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git bash coreutils grep ca-certificates curl unzip zip libfontconfig1
+sudo apt-get install -y git bash coreutils grep sed diffutils ca-certificates curl unzip zip libfontconfig1
 ```
 
 Run the scripts as your normal user. Setup downloads [Godot 4.8 Standard and its matching export templates](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable), checks both archives against pinned SHA-512 hashes and extracts the editor and desktop release templates. The template archive is approximately 1.3 GB.
 
 ```bash
-./scripts/setup-godot.sh
-./scripts/test.sh
-./scripts/build-windows.sh
-./scripts/build-linux.sh
-./scripts/test-server.sh
+./scripts/verify-playtest.sh
 ```
 
-A successful run reports zero movement failures, one catch on each peer and two clients joining the packaged server. Both network tests need UDP 39125 available locally. Stop any existing server first. No display is required.
+Use a clean checkout for a shareable build. The verifier checks the runner with an intentional assertion. Only the negative test logs should contain this error. It then launches the main scene headlessly and runs the movement, loopback, keyboard, mouse and gamepad checks. A successful run reports zero movement failures, one catch on each peer and two clients joining the packaged server. Network tests need UDP 39125 available locally. Stop any existing server first. No display is required.
 
-**Minimal Ubuntu container without sudo:** If the editor reports missing fontconfig, use the following setup command in place of the first command above. This option needs current Ubuntu 24.04 APT indexes, curl and dpkg-deb. It downloads fontconfig, FreeType and PNG packages over HTTPS, checks APT’s SHA-512 digests and extracts them under the checkout. Continue with the test and build commands above.
+**Minimal Ubuntu container without sudo:** If the editor reports missing fontconfig, use the following setup command in place of the first command above. This option needs current Ubuntu 24.04 APT indexes, curl and dpkg-deb. It downloads fontconfig, FreeType and PNG packages over HTTPS, checks APT’s SHA-512 digests and extracts them under the checkout. Then run the verifier above.
 
 ```bash
 KO_LOCAL_FONTS=1 ./scripts/setup-godot.sh
@@ -48,6 +44,8 @@ KO_LOCAL_FONTS=1 ./scripts/setup-godot.sh
 
 | Command | Result |
 | --- | --- |
+| `./scripts/verify-playtest.sh` | Set up, test, build both platforms, verify the archive pair and run the Linux server test. |
+| `./scripts/check-packages.sh` | Recheck ZIP checksums and contents against this revision and local exports, compare extracted packs byte for byte and print the shared PCK SHA-256. |
 | `./scripts/setup-godot.sh --editor-only` | Install the editor and import the game. Run full setup later for exports. |
 | `./scripts/godot.sh --version` | Check the project-local engine. Pass `--editor` on a desktop to edit, or omit arguments to play. |
 | `./scripts/test.sh --movement-only` | Import and run the movement suite without binding a network port. |
@@ -71,6 +69,8 @@ Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP conta
 ```
 
 On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
+
+For native Windows verification, launch the extracted executable on Windows, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
 ### Optional rendered preview
 
