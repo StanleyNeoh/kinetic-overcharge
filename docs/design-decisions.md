@@ -156,7 +156,7 @@ In Last Team Standing, start with five shared respawns per team member, excludin
 
 At ten minutes compare effective lives. A tie triggers sudden death with no further respawns until one team is eliminated. In Elimination, play three-minute rounds to five round wins.
 
-Allow class changes between lives in Last Team Standing and between rounds in Elimination. Preserve relevant ability cooldown progress across switches. Identify classes through silhouettes and outline symbols.
+Allow selection through the in-game class menu at any time. Apply the saved class inventory immediately in solo, Pursuit and the team sandbox. In live games apply the selection at the next spawn in Last Team Standing or the next round in Elimination. Preserve relevant ability cooldown progress across switches. Identify classes through silhouettes and outline symbols.
 
 Private hosts can adjust mode, team size, shared respawns, duration, friendly fire, impact damage, ability availability and automatic team balancing. Defer further mode tuning until core gameplay has been tested.
 
@@ -211,7 +211,7 @@ Keep gravity consistent across movement states. Model lift and drag separately a
 
 - Retracting the wings in a dive allows greater speed with less control. After deploying, a sweeping pull-up carries most of that speed into horizontal flight. Abrupt pull-ups cost more speed.
 - With default bindings, hold S during a glide to apply the air brake. It works even at 100% alignment and leaves the wing vector under normal steering control. The meter continues to show actual alignment. Partial steering remains available. Air braking adds to drag from misalignment. At a given speed, braking at 0% alignment produces maximum deceleration. Retracting the wings disables the air brake. There is no cooldown or usage limit.
-- At low speed, let lift fade into a gentle glide stall. Preserve control and camera orientation as the player descends and recovers speed.
+- Keep lift and steering perpendicular to the flight path. Only the component of gravity along the path changes glide speed before drag. Let lift and steering fade together in a stall. Keep the camera free as the player descends and regains control.
 
 ### Wing resistance and timing
 

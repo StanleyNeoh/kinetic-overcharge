@@ -32,7 +32,7 @@ A steering mode, toggled or held, that turns the **Wing vector** towards the nea
 A control available with deployed wings that adds braking force to drag from **Wing alignment** while preserving some steering control.
 
 **Glide stall**:
-A low-speed loss of lift during a **Glide** that causes a gradual descent.
+A loss of lift and steering at low speed during a **Glide**. The pilot descends and regains control as speed builds.
 _Avoid_: Targeted stall (the Hacker ability)
 
 **Boost**:

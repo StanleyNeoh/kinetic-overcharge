@@ -24,6 +24,8 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 | Wall and ceiling damage | 0.1 HP per m/s of normal speed above 10 m/s, capped at 8 HP | Leave at least 1 HP. Landings cost nothing |
 | Jump and traversal buffers | 0.1 s | One input produces one action |
 
+During a glide, lift and steering act perpendicular to travel. Gravity along the flight path reduces speed uphill and adds it downhill. Drag always costs speed. Lift and steering fade as speed falls from 15 to 3 m/s. In the [flight checks](../game/tests/boost.gd), compare the initial climb after a boost, the stall with forward held and the speed recovered in a dive.
+
 The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the solo course. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
 
 **Q** is the only default boost key and works in any slot. There is no reverse boost. In teams, **E** activates the selected weapon’s ability in slot **1** or **2**.
