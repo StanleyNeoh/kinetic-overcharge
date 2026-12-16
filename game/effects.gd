@@ -1,5 +1,7 @@
 ﻿extends Node
 
+var ambience: AudioStreamPlayer
+var ambient_id := -1
 var clips := {}
 var random := RandomNumberGenerator.new()
 var cue_gain := 0.8
@@ -12,6 +14,8 @@ func _ready():
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0,limiter)
+	ambience = AudioStreamPlayer.new()
+	add_child(ambience)
 	random.seed = 13
 	for key in ["pulse","deploy","gate","impact","wind","glide","landing","alert","armor","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
 		var player := AudioStreamPlayer.new()
@@ -45,6 +49,12 @@ func remote_pulse(at: Vector3):
 
 func flight(speed: float, deployed: bool):
 	if clips.is_empty(): return
+	var game = get_parent()
+	if ambient_id != game.arena_id:
+		ambient_id = game.arena_id
+		ambience.stream = soundscape(ambient_id)
+		ambience.play()
+	ambience.volume_linear = 0.0 if game.menu or game.team_view.open else 0.55*wind_gain
 	var strength := clampf(speed/155,0,1)*wind_gain
 	clips.wind.volume_linear = strength
 	clips.glide.volume_linear = strength if deployed else 0.0
@@ -94,5 +104,42 @@ func synth(key: String) -> AudioStreamWAV:
 	if key in ["wind","glide"]:
 		sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		sound.loop_end = 11025
+	sound.data = data
+	return sound
+
+# A single mono loop under the movement sounds. Tones complete whole cycles
+# in eight seconds. Taper the noise at the seam to prevent clicks.
+static func soundscape(id: int) -> AudioStreamWAV:
+	var sound := AudioStreamWAV.new()
+	sound.mix_rate = 11025
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	sound.loop_end = sound.mix_rate*8
+	var data := PackedByteArray()
+	data.resize(sound.loop_end*2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 850+id
+	var air := 0.0
+	var rumble := 0.0
+	for sample in sound.loop_end:
+		var t := float(sample)/sound.mix_rate
+		var phase := TAU*t
+		air = lerpf(air,rng.randf_range(-1,1),0.2)
+		rumble = lerpf(rumble,air,0.034)
+		var swell := 0.5+0.5*sin(phase/4)
+		var value := 0.0
+		match id:
+			0: value = 0.4*rumble+0.026*sin(phase*83)+0.012*sin(phase*166.25)
+			1: value = 0.3*air*swell+0.45*rumble+0.018*sin(phase*142)
+			2: value = 0.28*air+0.024*sin(phase*498+2*sin(phase))*pow(swell,8)
+			3: value = rumble*(0.18+pow(swell,3))+0.03*sin(phase*90-28*cos(phase/4))*swell
+			4: value = 0.6*rumble+0.038*sin(phase*207+8*sin(phase/8))*swell
+			5: value = 0.06*sin(phase*55)+0.03*sin(phase*110.5)+0.26*air*pow(swell,5)
+			6: value = (air*0.42+rumble*0.55)*(0.32+0.68*swell)+0.018*sin(phase*129)*pow(swell,8)
+			7: value = 0.25*air+0.55*rumble*swell+0.017*sin(phase*347+11*sin(phase/4))
+			8: value = 0.045*sin(phase*74)+0.028*sin(phase*111.125)+0.008*sin(phase*444)*swell
+			9: value = 0.032*sin(phase*98)+0.024*sin(phase*147)*swell+0.024*sin(phase*196)*pow(cos(phase),4)
+		var fade := smoothstep(0.0,0.035,minf(t,8.0-t))
+		data.encode_s16(sample*2,int(value*fade*26000))
 	sound.data = data
 	return sound

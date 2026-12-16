@@ -10,7 +10,7 @@ const MODES := {
 	"bots":["Bot match","Fight alongside a bot in a 2v2 match. Each team shares two respawns."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
 	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, movement tools only."],
-	"sandbox":["Team sandbox","Practice class abilities with instant access to both teams. Tab opens match settings."],
+	"sandbox":["Team sandbox","Try both teams and class abilities. Press Tab for match settings."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
 	"join":["Join room","Enter a direct address. The host chooses the mode."]
@@ -18,8 +18,22 @@ const MODES := {
 const PROFILE := {
 	"Hacker":["Break up enemy flight and control the airspace.","Stall","Lock on to freeze a rival’s movement.","EMP","Force nearby pilots to fold their wings.",Color("54ebff")],
 	"Operator":["Hold the front line with armor and sustained pressure.","Overcharge","Gain armor. Use again for lightning.","Lock-on","Track a target to launch a missile.",Color("ff9656")],
-	"Rogue":["Change direction mid-flight and vanish from sight.","Redirect","Spend a charge to dash and hide.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
+	"Rogue":["Change direction mid-flight and vanish from sight.","Redirect","Dash at least 35 m/s and vanish for 3 s.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
 }
+const Catalog = preload("res://arena_catalog.gd")
+const ARENA_PATH := "user://arena.cfg"
+const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Launcher only"]
+var gallery := Control.new()
+var destinations := []
+var arena_card: Button
+var preview := TextureRect.new()
+var waiting: Label
+var arena_title: Label
+var arena_action: Label
+var arena_note: Label
+var gallery_note: Label
+var modifier: Button
+var private_rule := 0
 var game
 var kit
 var stage := Control.new()
@@ -101,7 +115,7 @@ func setup(main):
 	portrait()
 	for page in [choices,brief]:
 		place(stage,page,0,0,1280,720)
-	pilot_name = label(stage,"",385,598,510,64,WHITE)
+	pilot_name = label(stage,"",385,430,510,42,WHITE)
 	pilot_name.add_theme_font_override("font",display_font)
 	pilot_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label(choices,"KINETIC",94,20,232,34,WHITE).add_theme_font_override("font",display_font)
@@ -116,11 +130,11 @@ func setup(main):
 		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,37,select_mode.bind(id),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		modes[id] = row
-	summary = label(choices,"",48,507,322,17,DIM)
+	summary = label(choices,"",48,498,322,17,DIM)
 	place(choices,courses,48,493,324,139)
 	label(courses,"COURSE",0,0,155,14,ORANGE,true)
 	label(courses,"PERSONAL BEST",168,0,156,14,ORANGE,true).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for i in game.trial_names.size():
+	for i in game.DEFAULT_NAMES.size():
 		var pick := button(courses,"",0,26+i*39,324,34,select_course.bind(i),15)
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var record := label(pick,"",214,6,96,15,DIM,true)
@@ -135,6 +149,7 @@ func setup(main):
 	place(choices,code,48,562,324,44)
 	launch = button(choices,"",48,643,324,54,deploy,21)
 	highlight(launch,true)
+	modifier = button(choices,"",48,586,324,44,cycle_modifier)
 	label(choices,"02     /     PILOT CLASS",907,105,325,15,ORANGE,true)
 	for role in kit.ROLES:
 		classes[role] = button(choices,role,907+111*classes.size(),143,103,46,select_role.bind(role))
@@ -150,6 +165,100 @@ func setup(main):
 		tools.append(button(choices,tool,907+166*tools.size(),580,159,46,select_hook.bind(tool=="Grapple")))
 	host_note = label(choices,"",907,644,325,15,DIM)
 	build_brief()
+	build_gallery()
+	var cfg := ConfigFile.new()
+	if cfg.load(ARENA_PATH) == OK and game.arena_id == 0:
+		var saved = cfg.get_value("home","arena",0)
+		if saved is int: game.select_arena(saved)
+
+func thumbnail(parent: Control, id: int, w: int, h: int, item := TextureRect.new()):
+	item.mouse_filter = MOUSE_FILTER_IGNORE
+	item.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	item.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	item.texture = load("res://previews/%d.jpg"%id)
+	place(parent,item,5,5,w-10,h)
+
+func build_gallery():
+	arena_card = button(stage,"",410,499,460,161,open_gallery)
+	thumbnail(arena_card,0,460,108,preview)
+	waiting = label(arena_card,"AWAITING HOST",20,39,420,25,DIM,true)
+	waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arena_title = label(arena_card,"",16,119,256,21,WHITE,true)
+	arena_action = label(arena_card,"CHOOSE ARENA   >",256,123,188,16,LIME,true)
+	arena_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	arena_note = label(stage,"",402,670,476,16,DIM)
+	arena_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	place(stage,gallery,0,0,1280,720)
+	var background := ColorRect.new()
+	background.color = INK
+	place(gallery,background,0,0,1280,720)
+	label(gallery,"CHOOSE ARENA",48,30,560,39,LIME).add_theme_font_override("font",display_font)
+	label(gallery,"Your selection applies to local play and rooms you host.",48,91,850,17,DIM)
+	button(gallery,"Back to home",1032,39,200,44,close_gallery)
+	for id in Catalog.NAMES.size():
+		var tile := button(gallery,"",48+(id%5)*239,154+int(id/5)*216,227,197,choose_arena.bind(id))
+		thumbnail(tile,id,227,132)
+		label(tile,"%02d"%(id+1),13,151,31,16,Catalog.COLORS[id],true)
+		label(tile,Catalog.NAMES[id],48,148,174,19,WHITE,true)
+		tile.mouse_entered.connect(describe.bind(id))
+		tile.focus_entered.connect(describe.bind(id))
+		destinations.append(tile)
+	gallery_note = label(gallery,"",48,605,1184,23,WHITE,true)
+	gallery.hide()
+
+func open_gallery():
+	choices.hide()
+	gallery.show()
+	for id in destinations.size():
+		var edge: Color = Catalog.COLORS[id] if game.arena_id == id else Color.TRANSPARENT
+		destinations[id].add_theme_stylebox_override("normal",game.panel.surface(Color("192d45"),6,edge))
+	destinations[game.arena_id].grab_focus()
+
+func describe(id: int):
+	gallery_note.text = "%s     /     %s"%[Catalog.NAMES[id].to_upper(),Catalog.DESCRIPTIONS[id]]
+	gallery_note.add_theme_color_override("font_color",Catalog.COLORS[id])
+
+func choose_arena(id: int):
+	if game.arena_id != id: course = 0
+	game.select_arena(id)
+	var cfg := ConfigFile.new()
+	cfg.set_value("home","arena",id)
+	if cfg.save(ARENA_PATH) != OK: host_note.text = "Could not save arena"
+	close_gallery()
+
+func close_gallery():
+	gallery.hide()
+	choices.show()
+	select_mode(mode)
+	arena_card.grab_focus()
+
+func cycle_modifier():
+	private_rule = (private_rule+1)%MODIFIERS.size()
+	update_rules()
+
+func update_rules():
+	modifier.visible = not game.host_mode.is_empty()
+	game.modifier_id = private_rule if modifier.visible else 0
+	modifier.text = "Modifier    /    "+MODIFIERS[private_rule]+"    >"
+	update_card()
+
+func update_card():
+	var id: int = game.arena_id
+	preview.texture = destinations[id].get_child(0).texture
+	arena_card.disabled = brief.visible or mode == "join"
+	arena_title.text = Catalog.NAMES[id].to_upper()
+	arena_title.add_theme_color_override("font_color",Catalog.COLORS[id])
+	arena_action.text = "CHOOSE ARENA   >"
+	arena_note.text = Catalog.DESCRIPTIONS[id]
+	waiting.visible = mode == "join" and not game.connected
+	if waiting.visible:
+		arena_action.text = "HOST SELECTS"
+		arena_title.text = "ARENA"
+		preview.visible = false
+		arena_note.text = "The host sets the arena and match rules."
+	else:
+		preview.visible = true
+		if brief.visible: arena_action.text = MODIFIERS[game.modifier_id].to_upper()
 
 func layout():
 	stage.position = (size-stage.size)/2
@@ -159,27 +268,27 @@ func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),INK)
 
 func backdrop():
-	var center := Vector2(640,348)
+	var center := Vector2(640,269)
 	var ink := Color("233752")
 	for x in range(406,884,32):
 		stage.draw_line(Vector2(x,95),Vector2(x,672),Color("122339"))
 	for y in range(96,676,32):
 		stage.draw_line(Vector2(402,y),Vector2(878,y),Color("122339"))
-	stage.draw_circle(center,214,Color("152a40"))
-	stage.draw_circle(center,214,ink,false,2,true)
-	stage.draw_circle(center,189,accent.darkened(0.66),false,1,true)
+	stage.draw_circle(center,163,Color("152a40"))
+	stage.draw_circle(center,163,ink,false,2,true)
+	stage.draw_circle(center,145,accent.darkened(0.66),false,1,true)
 	for i in 96:
 		var dir := Vector2.RIGHT.rotated(i*TAU/96)
-		stage.draw_line(center+dir*217,center+dir*(228 if i%4==0 else 220),accent.darkened(0.3),2,true)
+		stage.draw_line(center+dir*166,center+dir*(177 if i%4==0 else 169),accent.darkened(0.3),2,true)
 	for i in 3:
 		var x := 554+i*72
-		stage.draw_colored_polygon([Vector2(x,95),Vector2(x+60,95),Vector2(x-78,590),Vector2(x-138,590)],accent.darkened(0.43+i*0.10))
+		stage.draw_colored_polygon([Vector2(x,95),Vector2(x+60,95),Vector2(x-40,426),Vector2(x-100,426)],accent.darkened(0.43+i*0.10))
 		x = 50+i*10
 		stage.draw_colored_polygon([Vector2(x+11,29),Vector2(x+17,29),Vector2(x+6,59),Vector2(x,59)],LIME)
 	stage.draw_line(Vector2(48,83),Vector2(1232,83),ink,2)
 	stage.draw_line(Vector2(48,83),Vector2(373,83),LIME,3)
 	stage.draw_line(Vector2(907,266),Vector2(1232,266),ink,2)
-	stage.draw_set_transform(Vector2(640,568),0,Vector2(1,0.1))
+	stage.draw_set_transform(Vector2(640,418),0,Vector2(1,0.1))
 	stage.draw_circle(Vector2.ZERO,180,Color("060d19"))
 	stage.draw_circle(Vector2.ZERO,177,accent,false,3,true)
 	stage.draw_set_transform(Vector2.ZERO)
@@ -187,7 +296,7 @@ func backdrop():
 func portrait():
 	var frame := SubViewportContainer.new()
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
-	place(stage,frame,330,51,620,560)
+	place(stage,frame,420,62,440,390)
 	frame.stretch = true
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
@@ -212,6 +321,7 @@ func portrait():
 func home():
 	show()
 	brief.hide()
+	gallery.hide()
 	choices.show()
 	select_mode(mode)
 	select_role(kit.role)
@@ -220,11 +330,12 @@ func home():
 func select_mode(id: String):
 	mode = id
 	game.host_mode = "" if mode in ["solo","bots","trial","join"] else mode
+	update_rules()
 	for entry in modes: highlight(modes[entry],mode == entry)
 	summary.visible = mode not in ["join","trial"]
 	courses.visible = mode == "trial"
 	if courses.visible:
-		select_course(course)
+		select_course(mini(course,game.trial_names.size()-1))
 		course_buttons[course].grab_focus()
 	summary.text = MODES[id][1]
 	ip.visible = mode == "join"
@@ -242,6 +353,8 @@ func select_course(index: int):
 	course = index
 	for i in course_buttons.size():
 		var pick: Button = course_buttons[i]
+		pick.visible = i < game.trial_names.size()
+		if not pick.visible: continue
 		pick.text = "   %s    /    %s"%[game.trial_names[i],game.trial_difficulties[i]]
 		highlight(pick,i == course,accent)
 		records[i].text = record_text(game.trial_best(i))
@@ -336,6 +449,7 @@ func deploy():
 		return
 	choices.hide()
 	brief.show()
+	update_card()
 	var profile: Array = PROFILE[kit.role]
 	profile_note.text = profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
@@ -381,6 +495,18 @@ func _process(_dt):
 		ready_to_play("Connected    /    Host rules apply.")
 
 func ready_to_play(note: String):
+	update_card()
+	if game.pilot.utility_only or mode == "pursuit":
+		ability_heading.text = "MOVEMENT TOOLS"
+		for line in abilities: line.text = ""
+		abilities[0].text = "Grapple" if game.using_grapple() else "Launcher"
+		abilities[1].text = "Hold %s to reel in."%key("aim") if game.using_grapple() else "Fire at a nearby surface to propel yourself away."
+		if mode == "pursuit":
+			abilities[2].text = "Pursuit"
+			abilities[3].text = MODES.pursuit[1]
+		else:
+			abilities[2].text = "Slot 3 locked"
+			abilities[3].text = "Host rules override your inventory. Use %s to strike a nearby rival."%key("ability")
 	briefing_note.text = note
 	enter.disabled = false
 	enter.grab_focus()
@@ -390,5 +516,6 @@ func play():
 	game.show_menu(false)
 
 func cancel():
-	if brief.visible: game.go_home()
+	if gallery.visible: close_gallery()
+	elif brief.visible: game.go_home()
 	else: modes[mode].grab_focus()
