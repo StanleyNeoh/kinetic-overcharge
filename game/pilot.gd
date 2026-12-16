@@ -177,7 +177,7 @@ func ray(start: Vector3, end: Vector3) -> Dictionary:
 func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, locked: bool, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
-	if speed == 0:
+	if speed <= GRAVITY * DT:
 		velocity.y -= GRAVITY*DT
 		return
 	var target := look if locked else direction
@@ -193,18 +193,20 @@ func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: flo
 	var guide := axis if axis.dot(direction)>=0 else -axis
 	var aligned := alignment()
 	if aligned <= 0.00001: guide = Vector3.ZERO
-	var lift := clampf((speed-3)/12,0,1)
-	# A straight dive converts altitude to speed. A pull-up costs energy.
-	velocity.y -= GRAVITY*DT*(1-0.94*lift*(1-absf(direction.y))*aligned)
+	# As the wing stalls, gravity takes over from both lift and steering.
+	var authority := smoothstep(3,15,speed)
+	var lift := Vector3.UP.slide(direction) * GRAVITY * 0.97 * authority * aligned
 	var steer_input := wish
 	if locked:
 		steer_input += (look - flat_forward) * forward_input
 	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
 	# Finite lateral force makes fast turns sweep wider. Braking trades speed for grip.
 	var turn_force := lerpf(44 if brake else 72, 132 if brake else 104, smoothstep(40,80,speed))
-	# A lateral turn redistributes speed after gravity without adding energy.
-	var coast_speed := velocity.length()
-	velocity = (velocity + steer.limit_length()*DT*turn_force).normalized() * coast_speed
+	var acceleration := Vector3.DOWN * GRAVITY + lift + steer.limit_length() * turn_force * authority
+	# Only gravity along the actual path can add speed. Use this tick's travel
+	# direction so pulling up spends energy even while the nose is still turning.
+	var travel := (velocity + acceleration * DT).normalized()
+	velocity = travel * maxf(0, speed - GRAVITY * travel.y * DT)
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*DT
 
