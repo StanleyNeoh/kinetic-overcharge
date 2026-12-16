@@ -2,6 +2,8 @@
 
 [Parent spec](spec.md) · Baseline 908e989 · 44 tickets
 
+[Two-player trial record](trial.md) for live Windows and pursuit evidence.
+
 Start with any unblocked item. Prioritise movement, room reliability and the shared chase. Ticket 14 is the decision point for starting class combat. The dependencies below are direct prerequisites. Check each linked ticket for its acceptance criteria and current status.
 
 

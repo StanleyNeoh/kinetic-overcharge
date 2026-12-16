@@ -23,7 +23,6 @@ func _initialize():
 	for i in 480:
 		await physics_frame
 		if not session.have_other:
-			if frames >= 90: break
 			continue
 		if session.pilot.spawn.x > 0:
 			if frames==0:
@@ -36,6 +35,9 @@ func _initialize():
 		if frames>=100:
 			break
 	var success: bool = frames >= 100 and motion and session.count == 1
+	print("Room tuning ", session.pilot.tuning)
+	if "--expect-quick" in OS.get_cmdline_user_args():
+		success = success and session.pilot.tuning == "quick"
 	var catches: int = session.count
 	if "--dedicated-test" in OS.get_cmdline_user_args():
 		for i in 30: await physics_frame

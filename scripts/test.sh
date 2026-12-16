@@ -8,6 +8,12 @@ run_checked "$logs/movement.log" "${engine[@]}" res://tests/run.gd
 grep -E '^COMPLETE [1-9][0-9]* checks, 0 failures$' "$logs/movement.log" || fail "Missing movement pass marker. See $logs/movement.log"
 run_checked "$logs/loss.log" "${engine[@]}" res://tests/loss.gd
 grep -qx "LOSS failures=0" "$logs/loss.log" || fail "Missing loss pass marker."
+export KO_BUILD=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
+for preset in baseline quick; do
+    log="$logs/route-$preset.log"
+    run_checked "$log" "${engine[@]}" res://tests/route.gd -- --tuning="$preset"
+    grep "^ROUTE $preset .*pass=true$" "$log" || fail "Missing route result. See $log"
+done
 if [[ ${1:-} == --movement-only ]]; then exit 0; fi
 
 # Wait for the actual listen event. Both processes have a bounded lifetime.
@@ -15,12 +21,12 @@ room="test-$RANDOM-$RANDOM"
 host_log="$logs/host.log"
 guest_log="$logs/guest.log"
 : > "$host_log"
-timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --host --room="$room" >"$host_log" 2>&1 &
+timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --host --tuning=quick --room="$room" >"$host_log" 2>&1 &
 host_pid=$!
 trap 'kill "$host_pid" 2>/dev/null || true' EXIT
 wait_for_host "$host_pid" "$host_log"
 result=0
-timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --join=127.0.0.1 --room="$room" >"$guest_log" 2>&1 || result=1
+timeout -k 3s 25s "${engine[@]}" res://tests/network.gd -- --expect-quick --join=127.0.0.1 --room="$room" >"$guest_log" 2>&1 || result=1
 wait "$host_pid" || result=1
 trap - EXIT
 for log in "$host_log" "$guest_log"; do

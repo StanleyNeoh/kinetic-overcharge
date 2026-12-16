@@ -1,6 +1,12 @@
 extends CharacterBody3D
 
 const Arena = preload("res://arena.gd")
+const TUNING := {
+	"baseline": {"rear_blast": 16.0},
+	"quick": {"rear_blast": 18.0},
+}
+var tuning := "baseline"
+
 const DT := 1.0/60
 const JUMP := 1
 const WING := 2
@@ -171,7 +177,7 @@ func step(cmd: Array):
 			velocity += (wish*7+Vector3.DOWN*20)*DT
 	if boost_buffer>0 and cooldown<=0:
 		var dir := -look if forward_blast else look
-		var strength := 23.2 if forward_blast else 16.0
+		var strength := 23.2 if forward_blast else float(TUNING[tuning].rear_blast)
 		if ray(position,position-dir*1.5):
 			strength *= 1.35
 		if deployed:
