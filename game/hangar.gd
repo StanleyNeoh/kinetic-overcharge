@@ -18,7 +18,7 @@ const MODES := {
 const PROFILE := {
 	"Hacker":["Break up enemy flight and control the airspace.","Stall","Lock on to freeze a rival’s movement.","EMP","Force nearby pilots to fold their wings.",Color("54ebff")],
 	"Operator":["Hold the front line with armor and sustained pressure.","Overcharge","Gain armor. Use again for lightning.","Lock-on","Track a target to launch a missile.",Color("ff9656")],
-	"Rogue":["Change direction mid-flight and vanish from sight.","Redirect","Dash at least 35 m/s and vanish for 3 s.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
+	"Rogue":["Turn mid-flight and hide your outline.","Redirect","Dash at 35 m/s or faster. Hide your outline for 3 s.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 const ARENA_PATH := "user://arena.cfg"
