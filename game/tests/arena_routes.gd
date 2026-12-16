@@ -34,7 +34,8 @@ func _initialize():
 	await physics_frame
 	var p: Pilot = session.pilot
 	circuits(p)
-	for mode in ["ground", "slide", "glide"]:
+	walk_heights(p)
+	for mode in ["ground", "sprint", "glide"]:
 		lane(p, Vector3(-40,0.903,14), Vector3.RIGHT, 80, mode)
 		lane(p, Vector3(36,14.903,51), Vector3.BACK, 30, mode)
 		lane(p, Vector3(35,24.903,0), Vector3.RIGHT, 50, mode)
@@ -45,12 +46,36 @@ func _initialize():
 			cross_arena(p, side, true)
 		channel(p, side, 0)
 		channel(p, side, 24)
-		var slide := cross_hub(p, side, false)
+		var sprint := cross_hub(p, side, false)
 		var flight := cross_hub(p, side, true)
-		print("Hub ticks slide=", slide, " air=", flight)
-		check(slide > 0 and slide < flight, "shortcut beats aerial arc")
+		print("Hub ticks sprint=", sprint, " air=", flight)
+		check(sprint > 0 and sprint < flight, "shortcut beats aerial arc")
 	print("ARENA pass=", not failed)
 	quit(1 if failed else 0)
+
+func walk_heights(p: Pilot):
+	for path in [[Vector3(0,.903,42),Vector2.UP,0,180],
+			[Vector3(0,12.903,98),Vector2.UP,0,390],
+			[Vector3(-40,.903,0),Vector2.RIGHT,0,640],
+			[Vector3(0,.903,42),Vector2.UP,Pilot.SPRINT,70]]:
+		p.reset()
+		p.position = path[0]
+		for i in 3: p.step([0.,0.,Vector2.ZERO,0])
+		var peak := 0.
+		var lost := 0
+		var max_delta := 0.
+		var prev := 0.
+		for i in path[3]:
+			var height := p.position.y
+			p.step([0.,0.,path[1],path[2]])
+			var change := p.position.y - height
+			peak = maxf(peak,absf(change))
+			max_delta = maxf(max_delta,absf(change-prev))
+			prev = change
+			if not p.ground and i > 1: lost += 1
+		check(lost == 0,"stable grounded movement")
+		check(peak < (.005 if path[0].z == 42 else .065),"smooth floor and ramp height")
+		print("WALK ",path[0]," end=",p.position," peak=",peak," delta=",max_delta," lost=",lost)
 
 func cross_hub(p: Pilot, side: int, air: bool) -> int:
 	p.reset()
@@ -58,7 +83,7 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 	p.velocity = Vector3(24*side,0,0)
 	p.ground = true
 	for tick in 300:
-		var flags := Pilot.JUMP if air else Pilot.SLIDE
+		var flags := Pilot.JUMP if air else Pilot.SPRINT
 		if tick == 0: flags |= Pilot.BOOST
 		if air and tick == 16: flags |= Pilot.WING
 		if air and tick >= 16 and tick < 44: flags |= Pilot.BRAKE
@@ -66,7 +91,7 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 		if air:
 			aim = (Vector3(side*40, 3, 0) - p.position).normalized() if tick >= 24 else Vector3(side,0.32,1.12).normalized()
 			flags |= Pilot.LOCK
-		p.step([atan2(-aim.x,-aim.z), asin(aim.y), Vector2.ZERO, flags])
+		p.step([atan2(-aim.x,-aim.z), asin(aim.y), Vector2.ZERO if air else Vector2.UP, flags])
 		if p.position.x*side >= 40:
 			check(absf(p.position.z)<4 and (p.deployed if air else p.position.y<3), "finish near opposite portal "+str(p.position))
 			return tick+1
@@ -105,8 +130,8 @@ func circuits(p: Pilot):
 		p.position = Vector3(131*s,8,0)
 		p.velocity = Vector3(0,-16,25)
 		for tick in 30:
-			p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
-		check(p.velocity.x*s < -2 and p.velocity.z>10 and p.velocity.z<14, "bank redirects slide")
+			p.step([0.0,0.0,Vector2(0,1),Pilot.SPRINT])
+		check(p.velocity.z>10, "sprint across bank")
 
 func cross_arena(p: Pilot, side: int, chain: bool):
 	p.reset()
@@ -114,13 +139,13 @@ func cross_arena(p: Pilot, side: int, chain: bool):
 	p.ground = true
 	var deaths := p.deaths
 	for tick in 720:
-		var flags := Pilot.SLIDE
+		var flags := Pilot.SPRINT
 		if tick % 91 == 0 and (chain or tick < 364): flags |= Pilot.BOOST
-		p.step([0.0 if side == 1 else PI, 0.0, Vector2.ZERO, flags])
+		p.step([0.0 if side == 1 else PI, 0.0, Vector2.UP, flags])
 		if p.position.z*side <= -133:
-			var on_target := tick+1 >= 420 and tick+1 <= 510
+			var on_target := tick+1 >= 270 and tick+1 <= 300
 			print("Edge side=%d chain=%s ticks=%d final=%.2f target=%s" % [side, chain, tick+1, p.velocity.length(), on_target])
-			check((chain or on_target) and deaths == p.deaths, "clean crossing, four blasts in 7-8.5 s")
+			check((chain or on_target) and deaths == p.deaths, "clean crossing, four blasts in 4.5-5 s")
 			return
 	check(false, "edge timeout "+str(p.position))
 
@@ -130,10 +155,10 @@ func channel(p: Pilot, side: int, speed: int):
 	p.velocity = Vector3(0,0,-side*speed)
 	p.ground = true
 	for tick in 90:
-		p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
+		p.step([0.0,0.0,Vector2.ZERO,0])
 		if p.position.y > 26:
 			print("Channel entry=", speed, " ticks=", tick+1, " velocity=", p.velocity)
-			check(absf(p.velocity.z + side*speed)<0.1, "retain channel speed")
+			check(absf(p.velocity.z + side*speed)<1.3, "retain channel speed")
 			return
 	check(false, "channel timeout "+str(p.position))
 
@@ -147,17 +172,17 @@ func lane(p: Pilot, start: Vector3, direction: Vector3, distance: int, mode: Str
 		p.velocity = direction*24
 	for tick in 660:
 		var flags := 0
-		if mode == "slide": flags = Pilot.SLIDE
+		if mode == "sprint": flags = Pilot.SPRINT
 		if mode != "ground" and tick == 0: flags |= Pilot.BOOST
 		if mode == "glide":
 			if tick == 0: flags |= Pilot.JUMP
 			if tick == 10: flags |= Pilot.WING
 			flags |= Pilot.LOCK
-		p.step([yaw,0.0,Vector2.UP if mode == "ground" else Vector2.ZERO,flags])
+		p.step([yaw,0.0,Vector2.UP if mode != "glide" else Vector2.ZERO,flags])
 		if (p.position-start).dot(direction) >= distance:
 			print("Lane ", start, " ", mode, " ticks=", tick+1, " final=", p.velocity.length())
 			var valid := p.ground
-			if mode == "slide": valid = p.slide
+			if mode == "sprint": valid = p.sprinting
 			if mode == "glide": valid = p.deployed
 			check(valid and p.deaths == deaths and p.position.y >= start.y-0.1, mode+" finish "+str(p.position))
 			return

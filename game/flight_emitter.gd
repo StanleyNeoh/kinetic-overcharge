@@ -1,6 +1,13 @@
 extends Node3D
 # Camera-local millimetres keep the cuff between the near plane and arena walls.
 const Suit = preload("res://flight_suit.gd")
+var sword := Node3D.new()
+var steel := Node3D.new()
+var sleeves: Array[Node3D] = []
+var support: Node3D
+var fingers: Array[Node3D] = []
+var draw_weight := 0.
+var guard_weight := 0.
 var core := StandardMaterial3D.new()
 var fins: Array[Node3D] = []
 var bars: Array[Node3D] = []
@@ -10,6 +17,9 @@ var fold := 0.0
 
 var conduit := StandardMaterial3D.new()
 var coils := Node3D.new()
+var attachment := Node3D.new()
+var cell := Node3D.new()
+var weapon := ""
 var stride := 0.0
 const Pilot = preload("res://pilot.gd")
 const RUBBER := Color("0a1020")
@@ -20,6 +30,8 @@ func _init():
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	conduit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	add_child(coils)
+	add_child(attachment)
+	add_child(cell)
 	# Segmented ceramic shell and exposed induction rings.
 	sleeve(self,-17,87,15,Suit.INK)
 	sleeve(self,-58,11,18,RUBBER)
@@ -49,10 +61,67 @@ func _init():
 		plate(self,Vector3(16*side,10,17),Vector3(7,12,23),Suit.STEEL).rotation.z = -0.55*side
 		for i in 3:
 			plate(self,Vector3(16*side,13,10+i*6),Vector3(6,8,3),RUBBER).rotation.z = -0.55*side
-	plate(self,Vector3(0,19,17),Vector3(22,6,29),Suit.INK)
-	plate(self,Vector3(0,22,17),Vector3(18,1,26),RUBBER)
+	plate(cell,Vector3(0,19,17),Vector3(22,6,29),Suit.INK)
+	plate(cell,Vector3(0,22,17),Vector3(18,1,26),RUBBER)
 	for i in 5:
-		bars.append(plate(self,Vector3(0,23,8+4.5*i),Vector3(13,1,2.5),core))
+		bars.append(plate(cell,Vector3(0,23,8+4.5*i),Vector3(13,1,2.5),core))
+
+	add_child(sword)
+	sword.hide()
+	sword.add_child(steel)
+	plate(steel,Vector3(0,-14,0),Vector3(12,62,11),RUBBER)
+	for i in 8:
+		plate(steel,Vector3(0,-40+i*7,0),Vector3(13,3,12),Suit.STEEL).rotation.z = .32
+		plate(steel,Vector3(0,-37+i*7,6),Vector3(3,3,1),core).rotation.z = PI/4
+	plate(steel,Vector3(0,16,0),Vector3(47,5,23),Suit.INK)
+	plate(steel,Vector3(0,19,0),Vector3(45,2,22),GOLD)
+	plate(steel,Vector3(0,24,0),Vector3(17,9,9),Suit.STEEL)
+	# Continuous straight bevels and a single tapered point.
+	plate(steel,Vector3(0,120,0),Vector3(12,184,4),Suit.IVORY)
+	plate(steel,Vector3(3.5,120,0),Vector3(5,184,5),Suit.STEEL)
+	plate(steel,Vector3(-5.5,120,0),Vector3(2,184,5),core)
+	var tip := plate(steel,Vector3(0,224,0),Vector3.ONE,Suit.IVORY)
+	var taper := PrismMesh.new()
+	taper.size = Vector3(12,24,4)
+	taper.left_to_right = .78
+	tip.mesh = taper
+
+	for side in [-1,1]:
+		build_glove(side)
+
+func build_glove(side: int):
+	var hand := Node3D.new()
+	sword.add_child(hand)
+	hand.position.y = 0 if side == 1 else -30
+	if side == -1: support = hand
+	# The thumb crosses the index finger on the camera side of the grip.
+	plate(hand,Vector3(10*side,0,0),Vector3(13,23,20),RUBBER)
+	plate(hand,Vector3(15*side,0,1),Vector3(7,21,18),Suit.STEEL).rotation.z = -.12*side
+	for i in 4:
+		var y := 8.1-i*5.5
+		var reach := 1.5 if i == 3 else 0.
+		plate(hand,Vector3(0,y,-8),Vector3(22,5.2,9),RUBBER)
+		var knuckle := Node3D.new()
+		hand.add_child(knuckle)
+		knuckle.position = Vector3(-9*side,y,-8)
+		if side == -1: fingers.append(knuckle)
+		plate(knuckle,Vector3(0,0,8),Vector3(8,5.2,17),Suit.INK)
+		plate(knuckle,Vector3((4+reach)*side,0,16),Vector3(14-reach,5,8),Suit.STEEL).rotation.y = .24*side
+		plate(knuckle,Vector3(-side,0,17),Vector3(5,4,5),Suit.IVORY).rotation.y = .46*side
+	plate(hand,Vector3(9*side,2,10),Vector3(13,12,9),Suit.INK).rotation.z = -.45*side
+	plate(hand,Vector3(3*side,6,13),Vector3(15,7,7),Suit.STEEL).rotation.z = -.31*side
+	plate(hand,Vector3(-2*side,8,13),Vector3(7,7,7),RUBBER)
+	var arm := Node3D.new()
+	sword.add_child(arm)
+	sleeves.append(arm)
+	arm.position = hand.position+Vector3(14*side,-3,2)
+	sleeve(arm,5,17,11,RUBBER)
+	sleeve(arm,14,8,15,Suit.INK)
+	sleeve(arm,18,2,15.2,core)
+	sleeve(arm,22,6,16,Suit.STEEL)
+	sleeve(arm,146,244,17,Suit.INK)
+	sleeve(arm,35,17,17.5,Suit.IVORY)
+	sleeve(arm,47,3,17.6,core)
 
 func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint):
 	var shell := CylinderMesh.new()
@@ -79,48 +148,161 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	part.position = at
 	return part
 
+func fit_weapon(kind: String):
+	if kind == weapon: return
+	weapon = kind
+	for part in get_children(): part.visible = (part == sword) == (kind == "Katana")
+	for part in attachment.get_children(): part.queue_free()
+	match kind:
+		"Autocannon":
+			sleeve(attachment,-70,24,21,Suit.STEEL)
+			for i in 3: sleeve(attachment,-62-8*i,3,22,core)
+			for i in 6:
+				var tube := Node3D.new()
+				attachment.add_child(tube)
+				tube.position = Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/6)*13
+				sleeve(tube,-93,28,5,Suit.INK)
+			sleeve(attachment,-99,5,19,Suit.IVORY)
+		"Sniper":
+			var length := 62
+			sleeve(attachment,-60-length*.5,length,9,Suit.STEEL)
+			sleeve(attachment,-60-length,12,12,Suit.INK)
+			sleeve(attachment,-63-length,3,12.5,core)
+			plate(attachment,Vector3(0,22,-26),Vector3(12,11,22),RUBBER)
+			var optic := Node3D.new()
+			attachment.add_child(optic)
+			optic.position.y = 32
+			sleeve(optic,-24,56,10,Suit.INK)
+			sleeve(optic,4,6,12,Suit.STEEL)
+			sleeve(optic,7,1,9,core)
+		"Shotgun":
+			for side in [-1,1]:
+				var tube := Node3D.new()
+				attachment.add_child(tube)
+				tube.position.x = side*10
+				var width := 10
+				sleeve(tube,-74,30,width,Suit.STEEL)
+				sleeve(tube,-86,4,width+.5,core)
+		"Rocket launcher":
+			var radius := 23
+			sleeve(attachment,-79,42,radius,Suit.STEEL)
+			for i in 3: sleeve(attachment,-62-13*i,4,radius+1,core)
+			sleeve(attachment,-104,13,radius+3,Suit.INK)
+			sleeve(attachment,-110,4,radius+4,Suit.IVORY)
+		"Laser gun":
+			sleeve(attachment,-86,52,7,core)
+			for side in [-1,1]:
+				plate(attachment,Vector3(side*14,0,-88),Vector3(8,19,66),RUBBER)
+				plate(attachment,Vector3(side*14,10,-88),Vector3(4,2,55),core)
+		"Flamethrower":
+			sleeve(attachment,-79,42,15,Suit.INK)
+			for i in 5: sleeve(attachment,-64-8*i,4,17,Suit.STEEL)
+			sleeve(attachment,-105,12,21,core)
+			sleeve(attachment,-113,7,23,Suit.INK)
+
 var previous := {}
 
 func present(dt: float, info: Dictionary, options: Dictionary,
 		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int):
+	var next_weapon: String = info.get("weapon","")
 	var solo := info.is_empty()
 	if solo: info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
 	conduit.albedo_color = Color("ff6249") if hp <= Pilot.BOOST_COST else tint
+	if next_weapon in ["Lightning","Flamethrower"]: conduit.albedo_color = Color("ffb62b")
 	if options.dim: conduit.albedo_color = conduit.albedo_color.darkened(0.35)
 	if not previous.is_empty():
-		if previous.slot != info.slot: swap = 1
+		if previous.slot != info.slot or previous.get("weapon","") != next_weapon:
+			swap = 1
+			kick = 0
+			fold = 0
 		elif not solo and previous.ammo > info.ammo: kick = 1
 	previous = info
 	var loading: bool = info.reload > 0
+	var progress: float = 1.-info.reload/info.reload_duration if loading else 0.
+	var open_cell := smoothstep(.14,.4,progress)*(1-smoothstep(.58,.78,progress))
+	var seat := sin(PI*clampf((progress-.74)/.16,0,1))
 	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
+	if next_weapon == "Laser gun": accent = Color("44ffdc")
+	if next_weapon == "Katana": accent = Color("d78bff")
 	if info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
-	core.albedo_color = accent if info.ammo and not loading else Color("ff644a")
+	core.albedo_color = accent if (info.ammo and not loading) or progress > .56 else Color("ff644a")
+	if info.get("charge",0)>0: core.albedo_color = accent.lerp(Color("c5ff38"),info.charge)
 	if solo: core.albedo_color = conduit.albedo_color
 	elif options.dim: core.albedo_color = core.albedo_color.darkened(0.3)
 	for i in bars.size():
-		bars[i].visible = info.ammo*bars.size() > i*info.capacity
+		bars[i].visible = progress > .56 or info.ammo*bars.size() > i*info.capacity
 	kick = maxf(0,kick-dt*4.5)
 	stride += dt*minf(velocity.length(),10)
-	swap = move_toward(swap,0,dt*4)
-	fold = move_toward(fold,1 if loading else 0,dt*6)
+	swap = move_toward(swap,0,dt/.28)
+	var dip := smoothstep(0,.34,1-swap)*smoothstep(0,.66,swap)
+	fold = move_toward(fold,smoothstep(0,.22,progress)*(1-smoothstep(.78,1,progress)),dt*12)
 	if options.reduced:
 		kick = 0
 		swap = 0
+		dip = 0
+		open_cell = 0
+		seat = 0
 		fold = 0
-	coils.position.z = kick*7
+	if swap <= .66: fit_weapon(next_weapon)
+	cell.position = Vector3(-6,29,10)*open_cell
+	cell.rotation.x = -.38*open_cell
+	coils.position.z = kick*10 - fold*12 + seat*5
+	coils.rotation.z = TAU*smoothstep(.2,.8,progress) if not options.reduced else 0.
 	for i in fins.size():
 		fins[i].position.z = 12*info.slot + 9*kick
 		fins[i].rotation.y = (1-2*i)*(0.28*fold + 0.095*info.slot)
 	# Compensate for aim zoom without changing the world camera.
 	var extent := tan(deg_to_rad(fov*0.5))
-	scale = Vector3(extent,extent,1)*0.001
+	scale = Vector3(extent*1.2,extent*1.2,1)*0.001
 	var bob := 0.0 if options.reduced else minf(velocity.length()/9,1)
-	position = Vector3((57+sin(stride)*bob)*extent,
-		(-65+cos(stride*2)*bob+4*kick-13*swap-10*fold)*extent,-109+kick*5)*0.001
-	rotation = Vector3(0.13*kick,0.1,0.16+0.33*fold-0.27*swap)
+	position = Vector3((57+sin(stride)*bob-14*fold+12*dip)*extent,
+		(-65+cos(stride*2)*bob+4*kick-86*dip+9*fold-5*seat)*extent,-109+kick*5)*0.001
+	rotation = Vector3(0.2*kick-.34*dip+.1*seat,0.1+.22*fold,0.16+.76*fold-.52*dip)
+	if weapon == "Katana" and next_weapon == weapon:
+		pose_blade(info.blade,info.charge,extent,options.reduced,dt)
 	# Drive the cuff toward the reticle, then ease back into the current tool pose.
 	if info.has("strike_time") and not options.reduced:
 		var t: float = info.strike_time
 		var reach := smoothstep(0.0,0.07,t) - smoothstep(0.09,0.32,t)
 		position = position.lerp(Vector3(28*extent,-46*extent,-145)*0.001,reach)
 		rotation = rotation.lerp(Vector3(0.27,0.34,-0.48),reach)
+
+func pose_blade(blade: Dictionary, charge: float, extent: float, reduced: bool, dt: float):
+	guard_weight = move_toward(guard_weight,float(blade.guard),dt*13.)
+	draw_weight = move_toward(draw_weight,charge,dt*7.)
+	var guard := smoothstep(0.,1.,guard_weight)
+	var draw := smoothstep(0.,1.,draw_weight)
+	rotation = Vector3(-1.39+.93*maxf(draw,guard),0,-.24*draw-1.06*guard)
+	steel.rotation.y = Suit.READY_ROLL
+	position += Vector3((-57.+89.*draw-64.*guard)*extent,(-9.+32.*draw+6.*guard)*extent,-20)*.001
+	if blade.parry > 0:
+		core.albedo_color = Color("77ffff")
+		if not reduced: rotation.z -= .72*sin(PI*blade.parry)
+	var release := 0.
+	var counter := Vector3.ZERO
+	if blade.follow > 0.:
+		if blade.swing or blade.dash: core.albedo_color = Color("ffeaff")
+		var motion := Suit.blade_motion(blade)
+		if not reduced:
+			var direction: Vector3 = (motion.across+Vector3(0,.36,-motion.forward)).normalized()
+			release = motion.release
+			counter = -motion.turn*motion.weight
+			# Sweep the grip around the upper body, reaching furthest at contact.
+			var pivot := Vector3(.018*extent,-.047*extent,-.03)
+			var grip: Vector3 = pivot+motion.orbit*Vector3(.202*extent,.119*extent,.194)
+			position = position.lerp(grip,motion.weight)
+			position.y -= motion.drop*.045*extent
+			steel.rotation.y = Suit.edge_roll(direction,motion)
+			quaternion = quaternion.slerp(Quaternion(Vector3.UP,direction),motion.weight)
+	# The left hand opens before the wind-up and rejoins after the follow-through.
+	var free_hand := Vector3((-.125+.017*counter.x)*extent,(-.092+.018*counter.y)*extent,-.143+.018*counter.x)
+	support.position = Vector3(0,-30,0).lerp(transform.affine_inverse()*free_hand,release)
+	var palm := Quaternion.from_euler(Vector3(-.2+.14*counter.y,.15+.25*counter.x,.6+.15*counter.y))
+	support.quaternion = Quaternion.IDENTITY.slerp(quaternion.inverse()*palm,release)
+	for i in fingers.size():
+		fingers[i].rotation.y = release*(1.48-.17*i)
+	sleeves[0].position = support.transform*Vector3(-14,-3,2)
+	for i in 2:
+		var elbow := Vector3((-1 if i == 0 else 1)*.16*extent,-.16*extent,-.06)
+		var axis: Vector3 = transform.affine_inverse()*elbow-sleeves[i].position
+		sleeves[i].basis = Basis.looking_at(-axis,Vector3.UP)

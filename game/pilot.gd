@@ -2,45 +2,45 @@ extends CharacterBody3D
 
 const Arena = preload("res://arena.gd")
 const TUNING := {
-	"baseline": {"rear_blast": 12.0},
-	"quick": {"rear_blast": 13.5},
+	"baseline": {"rear_blast": 18.0},
+	"quick": {"rear_blast": 20.25},
 }
 var tuning := "baseline"
 
 const DT := 1.0/60
 const GRAVITY := 30.0
 const WALK_SPEED := 8.0
-const SPRINT_SPEED := 14.0
+const SPRINT_SPEED := 34.0
+const STAMINA_MAX := 360
 const AIR_STRAFE_ACCEL := 32.0
 const JUMP := 1
 const WING := 2
 const LOCK := 4
 const BRAKE := 8
 const BOOST := 16
-const BOOST_COST := 10
+const BOOST_COST := 16
+const BOOST_HEAL_DELAY := 0.55
 const SOFT_LIMIT := 180.0
 const MAX_SPEED := 400.0
+const ARMOR_DRAIN := 10.0
+const ARMOR_RESISTANCE := .70
 const HEAL_DELAY := 3.0
 const INVERT := 32
 const WALK := 64
 const RESET := 128
 const PRESS := 256
-const SLIDE := 512
 const REAR := 1024
 const FORWARD := 2048
 const SPRINT := 4096
 const Utility = preload("res://movement_utility.gd")
-const TOOL_CAPACITY := 4
 const UTILITY := 8192
-const HOOK := 16384
 const USE_TOOL := 32768
 const REEL := 65536
-const REFILL := 131072
 const RELEASE_TOOL := 262144
-const HELD_MASK := UTILITY | HOOK | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
+const HELD_MASK := UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
 const INPUT_MASK := 524287
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","spawn",
-	"tool_equipped", "tool_is_hook", "tool_ammo", "tool_reload", "tethered", "anchor",
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
+	"tool_equipped", "tethered", "anchor",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks"]
 var axis := Vector3.FORWARD
 var deployed := false
@@ -55,19 +55,21 @@ var jump_buffer := 0.0
 var launch := 0.0
 var outside := 0.0
 var deaths := 0
-var slide := false
+var stamina := STAMINA_MAX
+var rest_ticks := 0
+var sprinting := false
 var forward_blast := false
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var arena_id := 0
-enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, LAUNCHER_ONLY }
+enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY }
 var modifier_id: int = Modifier.STANDARD
 var gravity: float:
 	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
 var boost_cost: int:
-	get: return 0 if modifier_id == Modifier.UNLIMITED_BOOST else BOOST_COST
+	get: return 0 if armored or modifier_id == Modifier.UNLIMITED_BOOST else BOOST_COST
 var utility_only: bool:
-	get: return modifier_id in [Modifier.GRAPPLE_ONLY, Modifier.LAUNCHER_ONLY]
+	get: return modifier_id == Modifier.GRAPPLE_ONLY
 var channels: Array = Arena.CHANNELS
 var spawn := Arena.START
 var safe := false
@@ -78,15 +80,14 @@ var boosted := false
 var team_mode := false
 var disabled := false
 var frozen := false
-var emp := false
+# Preserve velocity in pilot time, including through a complete stop.
+var motion_rate := 1.
+var motion_dt: float:
+	get: return DT*motion_rate
 var armored := false
 var healing_blocked := false
 var continuous := false
-var pending_wing := false
 var tool_equipped := false
-var tool_is_hook := false
-var tool_ammo := TOOL_CAPACITY
-var tool_reload := 0.0
 var hook_flying := false
 var hook_position := Vector3.ZERO
 var hook_velocity := Vector3.ZERO
@@ -108,12 +109,14 @@ var rockets := []
 var rocket_ticks := []
 var tool_id := 0
 var tool_targets := []
-var tool_blasts: Array[Vector3] = []
+var tool_cue := ""
+var tool_blasts := []
+var is_operator := false
 
-func apply_tool_blast(origin: Vector3, crouched := false):
+func apply_tool_blast(origin: Vector3):
 	if disabled or frozen:
 		return
-	var impulse := Utility.impulse(position - origin, crouched)
+	var impulse := Utility.impulse(position - origin)
 	velocity = (velocity + impulse).limit_length(MAX_SPEED)
 
 func _ready():
@@ -154,14 +157,10 @@ func reset():
 	reel_speed = 0
 	anchor_velocity = Vector3.ZERO
 	anchor_mobility = 0
-	tool_reload = 0
-	tool_ammo = TOOL_CAPACITY
 	tool_equipped = false
-	tool_is_hook = false
 	position = spawn
 	velocity = Vector3.ZERO
 	hp = 100
-	pending_wing = false
 	heal = 0
 	wall = Vector3.ZERO
 	wall_time = 0
@@ -172,7 +171,9 @@ func reset():
 	launch = 0
 	jump_buffer = 0
 	wing_buffer = 0
-	slide = false
+	stamina = STAMINA_MAX
+	rest_ticks = 0
+	sprinting = false
 	floor_axis = Vector3.UP
 
 static func impact(speed: float) -> float:
@@ -187,8 +188,8 @@ func ray(start: Vector3, end: Vector3) -> Dictionary:
 func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, locked: bool, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
-	if speed <= gravity * DT:
-		velocity.y -= gravity*DT
+	if speed <= gravity * motion_dt:
+		velocity.y -= gravity*motion_dt
 		return
 	var target := look if locked else direction
 	if locked and absf(axis.dot(target)) <= 0.00001:
@@ -199,7 +200,7 @@ func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: flo
 		target = -target
 	var dot := clampf(axis.dot(target),0,1)
 	if not opening and (locked or dot>0.00001):
-		axis = axis.lerp(target, DT*(10 if locked else 6*dot)).normalized()
+		axis = axis.lerp(target, motion_dt*(10 if locked else 6*dot)).normalized()
 	var guide := axis if axis.dot(direction)>=0 else -axis
 	var aligned := alignment()
 	if aligned <= 0.00001: guide = Vector3.ZERO
@@ -215,10 +216,10 @@ func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: flo
 	var acceleration := Vector3.DOWN * gravity + lift + steer.limit_length() * turn_force * authority
 	# Only gravity along the actual path can add speed. Use this tick's travel
 	# direction so pulling up spends energy even while the nose is still turning.
-	var travel := (velocity + acceleration * DT).normalized()
-	velocity = travel * maxf(0, speed - gravity * travel.y * DT)
+	var travel := (velocity + acceleration * motion_dt).normalized()
+	velocity = travel * maxf(0, speed - gravity * travel.y * motion_dt)
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
-	velocity *= 1-drag*DT
+	velocity *= 1-drag*motion_dt
 
 func near_terrain(origin: Vector3) -> bool:
 	var pulse := SphereShape3D.new()
@@ -233,15 +234,13 @@ func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
 func pace(flags: int) -> float:
-	if flags & (WALK | SLIDE):
+	if flags & WALK:
 		return 4.0
-	return SPRINT_SPEED if flags & SPRINT else WALK_SPEED
-
-func using_grapple(preference: bool) -> bool:
-	return modifier_id == Modifier.GRAPPLE_ONLY if utility_only else preference
+	return SPRINT_SPEED if sprinting or (flags & SPRINT and stamina and not ground) else WALK_SPEED
 
 func step(cmd: Array):
 	motion_pending = false
+	tool_cue = ""
 	tool_blasts.clear()
 	step_event = ""
 	boosted = false
@@ -250,11 +249,6 @@ func step(cmd: Array):
 	var flags: int = cmd[3]
 	if team_mode:
 		flags &= ~RESET
-	if emp:
-		deployed = false
-		pending_wing = pending_wing or bool(flags & WING)
-		wing_buffer = 0
-		flags &= ~(WING | BRAKE)
 	if flags & RESET:
 		step_event = "reset"
 		forward_blast = false
@@ -266,17 +260,14 @@ func step(cmd: Array):
 	var wish := basis_view*Vector3(move.x,0,move.y)
 	var brake := bool(flags & BRAKE)
 	var jumping := bool(flags & JUMP)
-	shift = maxf(0,shift-DT)
+	shift = maxf(0,shift-motion_dt)
 	heal = maxf(0,heal-DT)
-	if hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
+	if armored and hp > 1:
+		hp = maxf(1.,hp-ARMOR_DRAIN*DT)
+	elif hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
 		hp = minf(100,hp+25*DT)
 	if frozen:
 		return
-	if pending_wing and not emp:
-		if not ground:
-			flags |= WING
-			shift = 0
-		pending_wing = false
 	if flags & PRESS:
 		jump_buffer = 0.1
 	if flags & WING:
@@ -284,34 +275,40 @@ func step(cmd: Array):
 	if flags & INVERT:
 		forward_blast = not forward_blast
 	var takeoff := ground and (jumping or jump_buffer>0)
-	slide = ground and not takeoff and bool(flags & SLIDE) and velocity.length()>6
+	sprinting = ground and not takeoff and bool(flags & SPRINT) and not flags & WALK and wish.length_squared() > .01 and stamina > 0 and (sprinting or stamina >= 60)
+	if sprinting:
+		stamina -= 1
+		rest_ticks = 30 if stamina else 60
+	elif rest_ticks:
+		rest_ticks -= 1
+	else:
+		stamina = mini(STAMINA_MAX,stamina+2)
 	if wall != Vector3.ZERO and not jumping:
 		last_wall = wall
 		wall_time = 0.12
 		wall = Vector3.ZERO
 	if ground:
 		wall_time = 0
-		if slide:
-			var steer := wish.slide(floor_axis)
-			var turn := maxf(0,steer.length()-steer.dot(velocity.normalized()))
-			velocity = velocity.move_toward(Vector3.ZERO,(3+10*turn)*DT)
-			velocity += steer.slide(velocity.normalized())*12*DT
-		elif not takeoff:
-			velocity = velocity.move_toward(wish*pace(flags),52*DT)
-		velocity.y -= gravity*DT
+		if not takeoff:
+			var tangent := wish.slide(floor_axis).normalized()*wish.length()
+			var target := tangent*pace(flags)
+			if sprinting and velocity.dot(tangent)>SPRINT_SPEED:
+				target = tangent*maxf(SPRINT_SPEED,velocity.dot(tangent)-3*motion_dt)
+			velocity = velocity.move_toward(target,(108 if sprinting else 76)*motion_dt)
+		velocity.y -= gravity*motion_dt
 		if takeoff:
-			velocity.y = 8
+			velocity.y = 11
 			ground = false
 			jump_buffer = 0
 			try_vault(wish)
 	elif wall_time>0 and jump_buffer>0:
 		velocity += last_wall*9
-		velocity.y = 8
+		velocity.y = 11
 		wall_time = 0
 		jump_buffer = 0
 	var toggle := wing_buffer>0 and shift<=0 and not ground
 	if modifier_id == Modifier.PERMANENT_WINGS:
-		toggle = not ground and not deployed and not emp
+		toggle = not ground and not deployed
 		wing_buffer = 0
 	if toggle:
 		deployed = not deployed
@@ -323,21 +320,21 @@ func step(cmd: Array):
 		if deployed:
 			fly(look,wish,-basis_view.z,maxf(0,-move.y),bool(flags & LOCK),brake,toggle)
 		elif wall != Vector3.ZERO:
-			velocity = velocity.move_toward(Vector3.UP*velocity.y,6*DT)
-			velocity -= wall*1.5
-			velocity.y -= 5*DT
+			velocity = velocity.move_toward(Vector3.UP*velocity.y,6*motion_dt)
+			velocity -= wall*1.5*motion_rate
+			velocity.y -= 5*motion_dt
 		else:
 			# Only cap speed along the input. Turning opens more room to accelerate.
 			var direction := wish.normalized()
 			var room := pace(flags) * wish.length() - velocity.dot(direction)
 			var accel := Vector2(move.x * AIR_STRAFE_ACCEL, move.y * 7.0).length()
-			velocity += direction * clampf(room, 0.0, accel * DT)
-			velocity.y -= gravity * DT
+			velocity += direction * clampf(room, 0.0, accel * motion_dt)
+			velocity.y -= gravity * motion_dt
 	if flags & BOOST:
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
-		var strength := 12.0 if forward else float(TUNING[tuning].rear_blast)
+		var strength := 18.0 if forward else float(TUNING[tuning].rear_blast)
 		boosted = true
 		pulse_origin = position - dir
 		var surface := ray(position, pulse_origin)
@@ -348,7 +345,7 @@ func step(cmd: Array):
 		velocity += dir*strength
 		if boost_cost:
 			hp -= boost_cost
-			heal = HEAL_DELAY
+			heal = maxf(heal,BOOST_HEAL_DELAY)
 	Utility.step(self, flags, look)
 	if launch<=0:
 		for p in channels:
@@ -364,7 +361,7 @@ func step(cmd: Array):
 
 func solve_tether():
 	if motion_pending and tethered:
-		Utility.swing(self, tool_equipped and tool_is_hook and bool(motion_flags & REEL))
+		Utility.swing(self, tool_equipped and bool(motion_flags & REEL))
 
 func finish_motion():
 	defer_motion = false
@@ -373,10 +370,10 @@ func finish_motion():
 	motion_pending = false
 	if velocity.length()>SOFT_LIMIT:
 		velocity = velocity.limit_length(MAX_SPEED)
-		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*DT*1.7)
+		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*motion_dt*1.7)
 	resolve_motion(motion_wish, motion_flags)
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
-		set(timer,maxf(0,get(timer)-DT))
+		set(timer,maxf(0,get(timer)-motion_dt))
 	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == Arena.Catalog.OVERCHARGE else position.y < -1):
 		outside += DT
 	else:
@@ -391,8 +388,9 @@ func finish_motion():
 
 func resolve_motion(wish: Vector3, flags: int):
 	var jumping := bool(flags & JUMP)
-	var travel := velocity*DT
+	var travel := velocity*motion_dt
 	var was_ground := ground
+	var was_flat := floor_axis.y > .9999
 	ground = false
 	wall = Vector3.ZERO
 	var worst := 0.0
@@ -416,7 +414,7 @@ func resolve_motion(wish: Vector3, flags: int):
 	# Uphill motion is tangent to the floor despite having positive world Y.
 	if was_ground and not ground and not jumping and minf(velocity.y,velocity.dot(floor_axis)) <= 0.001 and not deployed:
 		# Follow the downhill ramp even when a boost carries us past the lip in one tick.
-		var snap := 0.22 + (velocity.length()*DT*0.25 if slide else 0.0)
+		var snap := 0.22 + (velocity.length()*motion_dt*0.25 if sprinting else 0.0)
 		var probe := move_and_collide(Vector3.DOWN*snap,true)
 		if probe and probe.get_normal().y>0.65:
 			position += probe.get_travel()
@@ -430,14 +428,16 @@ func resolve_motion(wish: Vector3, flags: int):
 				floor_axis = support.normal
 				ground = true
 				velocity = velocity.slide(floor_axis)
+	# A downward sweep on very wide slabs can report travel into the slab.
+	# Verify the capsule height on flat ground against the actual supporting face.
+	if was_ground and was_flat and ground and floor_axis.y > .9999:
+		var support := ray(position,position+Vector3.DOWN*1.0)
+		if support and support.normal.y > .9999 and position.y-support.position.y < .92:
+			position.y = support.position.y+.901
 	if ground and not was_ground and not jumping:
-		# Only a held jump carries full momentum. Ctrl can still enter a slide.
-		if flags & SLIDE:
-			velocity = (velocity * 0.6).limit_length(SPRINT_SPEED)
-		else:
-			velocity = velocity.limit_length(pace(flags))
-	if worst>10 and not safe and not armored and hp > 1:
-		hp = maxf(1, hp - impact(worst))
+		velocity = velocity.limit_length(pace(flags))
+	if worst>10 and not safe and hp > 1:
+		hp = maxf(1, hp - impact(worst)*(1.-ARMOR_RESISTANCE if armored else 1.))
 		heal = HEAL_DELAY
 
 func try_vault(wish: Vector3):

@@ -36,7 +36,7 @@ func _initialize():
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 	var ok: bool = (
 		p.tuning == expected
-		and is_equal_approx(-p.velocity.z, 13.5 if expected == "quick" else 12.0)
+		and is_equal_approx(-p.velocity.z, 20.25 if expected == "quick" else 18.0)
 		and absf(first.seconds - second.seconds) <= Pilot.DT
 		and absf(first.speed - second.speed) <= 0.01
 		and first.endpoint.distance_to(second.endpoint) <= 0.01

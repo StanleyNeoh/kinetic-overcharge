@@ -80,41 +80,29 @@ Apply compatible effects together. Resolve movement conflicts in descending prio
 
 Resolve damage protection independently. Only actual health loss restarts the ordinary regeneration delay. Cooldowns and resource recharge continue throughout disruption. Show a separate compact icon and radial countdown for each active restriction.
 
-Targeted stall and EMP can apply in either order. Each has its own duration and subsequent immunity window. EMP retracts the wings even during a freeze.
-
-| First effect to expire | Remaining restrictions |
-| --- | --- |
-| Targeted stall | Resume at 50% of pre-freeze velocity. Airborne players enter free-fall with ordinary boosts available. EMP still blocks wings and class abilities. |
-| EMP | Stay frozen until stall ends. Non-movement class abilities become available again. |
-
-During stall alone, an Operator may activate Armor Overcharge and a Rogue may deploy smoke if they have a charge. EMP blocks both activations but leaves ongoing Overcharge, smoke and Rogue outline suppression on their original timers.
+An Operator may activate Armor Overcharge during Stall. Rogue can still deploy smoke if a charge is available. Aerial beacons continue scanning during Stall.
 
 ### Hacker targeted stall
 
-Require 0.6 seconds of uninterrupted tracking of a visible opponent. Give the target a visual and audio warning during acquisition. Solid cover or smoke breaks acquisition. An interrupted attempt incurs a two-second retry delay.
+Autocannon + E starts a 0.2-second pulse on an enemy in allied beacon coverage. Hold or tap to renew. Acquire within about 8 degrees and maintain within 15 degrees. Check sight, smoke, armor and coverage every tick. Overlapping pulses from several Hackers count once.
 
-Freeze grounded and airborne opponents in place for 1.5 seconds. Suspend gravity, drift and external displacement. Disable boosts and movement abilities. Players can still attack and use non-movement abilities. Reduce look sensitivity to 70% without adding input latency.
-
-Unless EMP retracts the wings, preserve wing deployment and the wing vector throughout the freeze, even when the target turns the camera. On release restore 50% of incoming velocity along the original trajectory and return normal look sensitivity. Start with a 12-second cooldown and three seconds of immunity to further targeted stalls after release.
+Each second of tracking reduces the movement simulation rate by 20 percentage points. At five seconds gravity, steering and drift stop. Preserve wing orientation and momentum. Keep weapon timers and non-movement abilities running. When tracking stops, restore 20 percentage points per second. Armor clears the effect immediately. Show both players the buildup and show the affected player recovery progress.
 
 Show fragmented geometric outlines and suspend wing animations. Make the effect clear to the affected player and observers. Prototype the frozen player as an immovable obstacle for opponents. Teammates still pass through.
 
 Test a stationary target, a ground sprint, a fast dive and a sideways glide. Check for unwanted displacement during the freeze, accidental collision deaths and a fair chance to recover on release. Treat all values as initial playtest settings.
 
-### Hacker EMP
+### Hacker aerial beacon
 
-After a 0.4-second audiovisual warning, emit one instantaneous pulse from the Hacker’s current position. The Hacker moves freely during the warning. Start with an 18 m radius, three seconds of disruption, an 18-second cooldown and three seconds of EMP immunity after disruption ends. Tune the radius against arena scale.
+Each Hacker has three independent beacon slots. Laser gun + E places a stationary beacon up to 18 m overhead, below any intervening ceiling. Each beacon scans a 150 m sphere for 30 seconds. Its charge returns after 15 seconds. A fourth active placement replaces the oldest beacon.
 
-Only opponents within range and unobstructed by solid geometry at emission are affected. The Hacker, teammates and later arrivals are unaffected.
+Both teams see the range in 3D and on the minimap. Share enemy contacts with the scanning team and give Hackers directional arrows. Scanned pilots receive a warning. Cover and smoke still prevent weapon locks.
 
-- Retract wings immediately and preserve velocity. Airborne targets enter free-fall unless frozen. Disable wings and air brakes for the duration. Buffer requested wing deployment until recovery, using the cursor direction at deployment.
-- Disable both class ability inputs and enemy outlines. Keep cooldowns and resource recharge running. Existing effects, including Armor Overcharge and deployed smoke, continue.
-- Retain ordinary boosts, ground traversal, attacking, aiming and reloading.
-- Show brief digital distortion followed by clear disabled-equipment indicators and a recovery countdown. Keep navigation, health, vision and camera control readable throughout.
+A Hacker deals double damage to opponents in their own beacon coverage. Multiple beacons give the same bonus as one. Headshots deal triple damage. Apply armor resistance after the multiplier.
 
 ### Operator Armor Overcharge
 
-Activate immediately during any ordinary movement state. Start with three seconds of invulnerability and a 20-second cooldown. Activation preserves velocity, wing alignment and movement controls. Impacts still remove momentum and knockback still applies. Targeted stall, EMP and smoke still affect the Operator. An active Overcharge continues on its original timer through disruption.
+Activate immediately during any ordinary movement state. Start with three seconds of invulnerability and a 20-second cooldown. Activation preserves velocity, wing alignment and movement controls. Impacts still remove momentum and knockback still applies. Beacon scans and smoke still affect the Operator. An active Overcharge continues on its original timer through disruption.
 
 Disable healing throughout Overcharge and for four seconds after expiry. Run the ordinary three-second regeneration delay concurrently. Healing resumes once both timers have expired. For example, activating at second 0 allows healing at second 7 if undamaged. Taking damage at second 6 delays healing until second 9.
 

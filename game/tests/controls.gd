@@ -50,7 +50,7 @@ func _initialize():
 		key(KEY_L, false)
 		assert(session.bindings.layout.training == -MOUSE_BUTTON_LEFT)
 		assert(session.bindings.layout.fire != -MOUSE_BUTTON_LEFT)
-		assert(session.bindings.layout.wing_lock == -MOUSE_BUTTON_MIDDLE)
+		assert(not session.bindings.layout.has("wing_lock"))
 		session.show_menu(true)
 		press("Controls")
 		press("Defaults")
@@ -82,9 +82,9 @@ func _initialize():
 		key(KEY_SHIFT, false)
 		for i in 4: await physics_frame
 		assert(pilot.deployed)
-		assert(not session.input_frame()[3] & session.Pilot.LOCK)
-		key(KEY_SPACE)
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
+		key(KEY_SPACE)
+		assert(not session.input_frame()[3] & session.Pilot.LOCK)
 		assert(not session.input_frame()[3] & (session.Pilot.JUMP | session.Pilot.PRESS))
 		key(KEY_SPACE, false)
 		mouse(MOUSE_BUTTON_MIDDLE)
@@ -100,7 +100,7 @@ func _initialize():
 		session.pitch = 0.5
 		key(KEY_CTRL)
 		assert(not session.input_frame()[3] & session.Pilot.BRAKE)
-		assert(session.input_frame()[3] & session.Pilot.SLIDE)
+		assert(not session.bindings.layout.has("slide"))
 		key(KEY_Q)
 		key(KEY_Q,false)
 		key(KEY_CTRL, false)
@@ -111,7 +111,7 @@ func _initialize():
 			key(KEY_Q)
 			key(KEY_Q,false)
 		for i in 3: await physics_frame
-		assert(pilot.hp == before_clicks - 20)
+		assert(pilot.hp == before_clicks - 32)
 		for i in 2:
 			for j in 10: await physics_frame
 			key(KEY_SHIFT)
@@ -121,8 +121,7 @@ func _initialize():
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
 		session.show_menu(true)
 		press("Controls")
-		press("Slot 3   /   Grapple instead of launcher")
-		bind_key("Jump / hold lock", KEY_J)
+		bind_key("Jump / free look", KEY_J)
 		bind_key("Menu", KEY_M)
 		bind_key("Boost", KEY_K)
 		bind_key("Ability / melee", KEY_B)
@@ -130,11 +129,9 @@ func _initialize():
 		press("Invert mouse Y")
 		bind_key("Fire", KEY_I)
 		bind_key("Zoom", KEY_O)
-		bind_key("Toggle wing lock", KEY_U)
-		bind_key("Toggle wing lock", KEY_J)
 		press("Save")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_J)
-		assert(InputMap.action_get_events("wing_lock")[0].keycode == KEY_U)
+		assert(not InputMap.has_action("wing_lock"))
 		assert("J" in session.bindings.help_keys()[1])
 		press("Controls")
 		press("Defaults")
@@ -145,7 +142,6 @@ func _initialize():
 		assert(session.menu)
 		print("CONTROLS saved")
 	else:
-		assert(session.bindings.grapple)
 		key(KEY_3)
 		key(KEY_3,false)
 		session.pitch = -1.5
@@ -161,7 +157,7 @@ func _initialize():
 		key(KEY_B,false)
 		assert(session.team_view.melee_cooldown() > 0)
 		var reel: int = session.input_frame()[3]
-		assert(reel & session.Pilot.REEL and reel & session.Pilot.HOOK)
+		assert(reel & session.Pilot.REEL)
 		assert(not reel & session.Pilot.RELEASE_TOOL)
 		assert(session.pilot.tethered and Input.is_action_pressed("fire"))
 		key(KEY_O,false)
@@ -203,13 +199,12 @@ func _initialize():
 		key(KEY_SHIFT, false)
 		for i in 3: await physics_frame
 		session.yaw = 0.8
-		key(KEY_U)
-		key(KEY_U, false)
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
 		for i in 6: await physics_frame
 		assert(pilot.deployed and pilot.axis.x < -0.3)
 		print("CONTROLS flight ", pilot.velocity, " axis ", pilot.axis)
 		session.show_menu(true)
+		assert(session.inventory.equipment(3) == "Grapple")
 		press("Controls")
 		press("Defaults")
 		press("Save")
@@ -243,12 +238,11 @@ func _initialize():
 		for flag in [session.Pilot.BOOST,session.Pilot.REAR,session.Pilot.UTILITY,session.Pilot.USE_TOOL,session.Pilot.REEL]:
 			assert(flags & flag)
 		assert(not session.team_view.aim_latched)
-		assert(not flags & session.Pilot.HOOK)
 		assert(not session.input_frame()[3] & session.Pilot.USE_TOOL)
 		mouse(MOUSE_BUTTON_RIGHT,false)
 		key(KEY_R)
 		key(KEY_R,false)
-		assert(session.input_frame()[3] & session.Pilot.REFILL)
+		assert(not session.input_frame()[3] & session.Pilot.USE_TOOL)
 		mouse(MOUSE_BUTTON_WHEEL_DOWN)
 		mouse(MOUSE_BUTTON_LEFT,false)
 		assert(session.equipped_slot == 1)

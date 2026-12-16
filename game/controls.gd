@@ -6,8 +6,8 @@ const FILE := "user://controls.cfg"
 # Positive values are keyboard codes, negative values are mouse buttons.
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
-	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK, "slide": KEY_CTRL,
-	"wings": KEY_SHIFT, "wing_lock": -MOUSE_BUTTON_MIDDLE, "boost": KEY_Q,
+	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK,
+	"wings": KEY_SHIFT, "boost": KEY_Q,
 	"ability": KEY_E, "reload": KEY_R,
 	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
@@ -16,8 +16,8 @@ const DEFAULTS := {
 	"practice": KEY_P,
 }
 const TITLES := {
-	"wings":"Sprint / tap wings", "wing_lock":"Toggle wing lock", "jump":"Jump / hold lock",
-	"slide":"Crouch / slide", "back":"Back / glide brake", "aim":"Zoom",
+	"wings":"Sprint / tap wings", "free_look":"Hold free look", "jump":"Jump / free look",
+	"back":"Back / glide brake", "aim":"Zoom",
 	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
 }
@@ -26,8 +26,8 @@ const PAD := {
 	"forward":-2, "back":2, "left":-1, "right":1,
 	"look_up":-4, "look_down":4, "look_left":-3, "look_right":3,
 	"jump":100+JOY_BUTTON_A, "walk":100+JOY_BUTTON_LEFT_STICK,
-	"slide":100+JOY_BUTTON_B, "air_brake":100+JOY_BUTTON_B,
-	"wings":100+JOY_BUTTON_RIGHT_SHOULDER, "wing_lock":100+JOY_BUTTON_LEFT_SHOULDER,
+	"air_brake":100+JOY_BUTTON_B,
+	"wings":100+JOY_BUTTON_RIGHT_SHOULDER, "free_look":100+JOY_BUTTON_LEFT_SHOULDER,
 	"rear_blast":6, "forward_blast":5,
 	"reset":100+JOY_BUTTON_Y, "help":100+JOY_BUTTON_BACK,
 	"menu":100+JOY_BUTTON_START, "ui_accept":100+JOY_BUTTON_A,
@@ -39,22 +39,17 @@ var pad := PAD.duplicate()
 var sensitivity := 360.0
 var dead_zone := 0.2
 var layout := DEFAULTS.duplicate()
-var steering := false
 var using_pad := false
 var mouse_speed := 100
 var invert_mouse := false
 var speed_draft := 100
 var speed_option := Button.new()
 var invert_option := CheckBox.new()
-var grapple := false
 var toggle_aim := true
-var tool_option := CheckBox.new()
 var aim_option := CheckBox.new()
-var inverted := false
 var draft: Dictionary
 var listening := ""
 var hint := Label.new()
-var lock_option := CheckBox.new()
 var labels := {}
 var grid := GridContainer.new()
 var pad_grid := GridContainer.new()
@@ -69,7 +64,6 @@ var zone: int
 func conflict(bindings: Dictionary, action: String, code: int) -> String:
 	for other in bindings:
 		if other == action or bindings[other] != code: continue
-		if action in ["slide","air_brake"] and other in ["slide","air_brake"]: continue
 		if action != "menu" and other != "menu" and action.begins_with("ui_") != other.begins_with("ui_"): continue
 		return other
 	return ""
@@ -110,11 +104,11 @@ func keyboard_layout(config: ConfigFile) -> Dictionary:
 	# Earlier versions saved every default, even if only one action changed.
 	if config.has_section_key("options", "tool_slots"):
 		return load_bindings(config, "keys", DEFAULTS)
-	var old := {"boost":KEY_V, "wing_lock":KEY_ALT, "field_of_view":KEY_F}
+	var old := {"boost":KEY_V, "field_of_view":KEY_F}
 	if config.has_section_key("options", "context_keys"):
 		old = {"boost":-MOUSE_BUTTON_RIGHT, "aim":KEY_Z}
 	elif config.has_section_key("options", "toggle_steering"):
-		old = {"boost":KEY_SHIFT, "wings":KEY_V, "wing_lock":KEY_C,
+		old = {"boost":KEY_SHIFT, "wings":KEY_V,
 			"aim":-MOUSE_BUTTON_RIGHT, "lightning":-MOUSE_BUTTON_MIDDLE}
 	old.reset = KEY_R
 	var saved := {}
@@ -145,14 +139,11 @@ func _ready():
 		var speed = config.get_value("options","mouse_speed",100)
 		if speed is int and speed in range(25,301,25): mouse_speed = speed
 		invert_mouse = option(config, "invert_mouse")
-		grapple = option(config, "grapple")
 		toggle_aim = option(config, "toggle_aim", true)
 		var rate = config.get_value("options","turn",360)
 		var percent = config.get_value("options","zone",20)
-		var invert = config.get_value("options","inverted",false)
 		if rate is int and rate in range(90,721,90): sensitivity = rate
 		if percent is int and percent in range(5,51,5): dead_zone = percent / 100.0
-		if invert is bool: inverted = invert
 	apply_layout()
 	Input.joy_connection_changed.connect(connection_changed)
 	add_theme_stylebox_override("panel",surface(SessionMenu.INK,20))
@@ -207,8 +198,6 @@ func _ready():
 		labels[action] = value
 	var choices := HBoxContainer.new()
 	box.add_child(choices)
-	tool_option.text = "Slot 3   /   Grapple instead of launcher"
-	choices.add_child(tool_option)
 	aim_option.text = "Tap to zoom"
 	choices.add_child(aim_option)
 	choices.add_child(speed_option)
@@ -218,10 +207,6 @@ func _ready():
 	invert_option.text = "Invert mouse Y"
 	choices.add_child(invert_option)
 	grid.visibility_changed.connect(func(): choices.visible = grid.visible)
-	lock_option.text = "Hold for free look instead of steering"
-	lock_option.hide()
-	pad_grid.visibility_changed.connect(func(): lock_option.visible = pad_grid.visible)
-	box.add_child(lock_option)
 	box.add_child(hint)
 	var row := HBoxContainer.new()
 	box.add_child(row)
@@ -297,8 +282,6 @@ func open():
 	speed_draft = mouse_speed
 	invert_option.button_pressed = invert_mouse
 	aim_option.button_pressed = toggle_aim
-	tool_option.button_pressed = grapple
-	lock_option.button_pressed = inverted
 	refresh()
 	show()
 	switcher.grab_focus()
@@ -324,9 +307,7 @@ func listen(action: String):
 	hint.text = "Press a key or mouse button for " + action.capitalize() + " (Esc cancels)"
 
 func steering_active() -> bool:
-	if using_pad:
-		return Input.is_action_pressed("wing_lock") != inverted
-	return steering != Input.is_action_pressed("jump")
+	return not Input.is_action_pressed("free_look" if using_pad else "jump")
 
 func _input(event: InputEvent):
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > dead_zone):
@@ -372,8 +353,6 @@ func defaults():
 	speed_draft = 100
 	invert_option.button_pressed = false
 	aim_option.button_pressed = true
-	tool_option.button_pressed = false
-	lock_option.button_pressed = false
 	refresh()
 
 func save():
@@ -383,9 +362,7 @@ func save():
 	config.set_value("options", "mouse_speed", speed_draft)
 	config.set_value("options", "invert_mouse", invert_option.button_pressed)
 	config.set_value("options", "toggle_aim", aim_option.button_pressed)
-	config.set_value("options", "grapple", tool_option.button_pressed)
 	config.set_value("options", "tool_slots", true)
-	config.set_value("options", "inverted", lock_option.button_pressed)
 	for action in pad_draft:
 		config.set_value("pad", action, pad_draft[action])
 	config.set_value("options","turn",turn_rate)
@@ -396,12 +373,10 @@ func save():
 	mouse_speed = speed_draft
 	invert_mouse = invert_option.button_pressed
 	toggle_aim = aim_option.button_pressed
-	grapple = tool_option.button_pressed
 	layout = draft
 	pad = pad_draft
 	sensitivity = turn_rate
 	dead_zone = zone / 100.0
-	inverted = lock_option.button_pressed
 	apply_layout()
 	close()
 
@@ -412,7 +387,7 @@ func close():
 
 func help_keys() -> Array:
 	var rows := []
-	for group in ["forward left back right", "jump", "wings", "wing_lock", "slide", "back",
+	for group in ["forward left back right", "jump", "wings", "walk", "back",
 			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()
 		for action in group.split(" "):

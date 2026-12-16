@@ -9,20 +9,20 @@ const MODES := {
 	"solo":["Solo training","Try your class abilities on two practice targets. Switch classes at any time."],
 	"bots":["Bot match","Fight alongside a bot in a 2v2 match. Each team shares two respawns."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
-	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, movement tools only."],
+	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, grappling hooks only."],
 	"sandbox":["Team sandbox","Try both teams and class abilities. Press Tab for match settings."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
 	"join":["Join room","Type or paste the 8-character code from your host."]
 }
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Stall","Lock on to freeze a rival’s movement.","EMP","Force nearby pilots to fold their wings.",Color("54ebff")],
-	"Operator":["Hold the front line with armor and sustained pressure.","Overcharge","Gain armor. Use again for lightning.","Lock-on","Track a target to launch a missile.",Color("ff9656")],
-	"Rogue":["Turn mid-flight and hide your outline.","Redirect","Dash at 35 m/s or faster. Hide your outline for 3 s.","Smoke","Spend all charges on a smoke cloud.",Color("c89bff")]
+	"Hacker":["Break up enemy flight and control the airspace.","Stall","Hold on a scanned rival to freeze them in 5 s.","Aerial beacon","150 m scan for 30 s. Each charge returns in 15 s.",Color("54ebff")],
+	"Operator":["Hold the front line with armor and sustained pressure.","Overcharge","Toggle armor. Resist 70%, drain 10 HP/s.","Lock-on","Track a target to launch a missile.",Color("ff9656")],
+	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Spend all charges on smoke and a moving double.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 const ARENA_PATH := "user://arena.cfg"
-const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Launcher only"]
+const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only"]
 var gallery := Control.new()
 var destinations := []
 var arena_card: Button
@@ -53,7 +53,6 @@ var records := []
 var course := 0
 var classes := {}
 var slots := []
-var tools := []
 var pilot_name: Label
 var heading: Label
 var profile_note: Label
@@ -160,9 +159,7 @@ func setup(main):
 		var slot := button(choices,"",907,355+i*55,325,48,select_slot.bind(i+1),17)
 		slot.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		slots.append(slot)
-	label(choices,"Movement tool    /    Slot 3",907,546,325,16,DIM)
-	for tool in ["Launcher","Grapple"]:
-		tools.append(button(choices,tool,907+166*tools.size(),580,159,46,select_hook.bind(tool=="Grapple")))
+	label(choices,"Hold fire to grapple. Aim to reel in.",907,546,325,16,DIM)
 	host_note = label(choices,"",907,644,325,15,DIM)
 	build_brief()
 	build_gallery()
@@ -375,10 +372,6 @@ func select_slot(index: int):
 	kit.slots[kit.role] = index
 	update_inventory()
 
-func select_hook(hook: bool):
-	kit.hooks[kit.role] = hook
-	update_inventory()
-
 func key(action: String) -> String:
 	return game.bindings.describe(game.bindings.layout[action])
 
@@ -389,7 +382,6 @@ func update_inventory():
 		slots[i].text = "   %s     %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1)]
 		if selected: slots[i].text += "    /    Start"
 		highlight(slots[i],selected,accent)
-	for i in 2: highlight(tools[i],kit.hooks[kit.role] == bool(i),accent)
 	host_note.text = "Saved for "+kit.role if kit.save() == OK else "Could not save inventory"
 
 func controls():
@@ -425,7 +417,7 @@ func class_brief(profile: Array):
 		var title: String = profile[i*2+1] if i<2 else "Melee"
 		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),title]
 		abilities[i*2+1].text = profile[i*2+2] if i<2 else "Strike a nearby rival with "+key("ability")+"."
-	if kit.hooks[kit.role]: abilities[5].text += " Hold "+key("aim")+" to reel in."
+	abilities[5].text += " Hold "+key("aim")+" to reel in."
 	abilities[6].text = "Starting slot    /    "+kit.equipment(kit.slots[kit.role])
 	abilities[7].text = MODES[mode][1]
 	if mode == "join": abilities[7].text = "The host selects the mode and arena."
@@ -439,7 +431,7 @@ func trial_brief():
 	abilities[2].text = "Personal best"
 	abilities[3].text = records[course].text
 	abilities[4].text = "%s    /    %s"%[key("slot_3"),kit.equipment(3)]
-	abilities[5].text = "Hold %s to reel in."%key("aim") if kit.hooks[kit.role] else "Fire at a nearby surface to propel yourself away."
+	abilities[5].text = "Hold %s to reel in."%key("aim")
 	abilities[6].text = "Movement only. Class abilities are disabled."
 	abilities[7].text = MODES[mode][1]
 
@@ -462,8 +454,8 @@ func deploy():
 	var profile: Array = PROFILE[kit.role]
 	profile_note.text = profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
-	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or steer in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Slide\n\n%s     Fire      %s     Aim      %s     Reload"%[
-		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("slide"),key("fire"),key("aim"),key("reload")]
+	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or free look in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Walk\n\n%s     Fire      %s     Aim      %s     Reload"%[
+		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("walk"),key("fire"),key("aim"),key("reload")]
 	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
 	if mode == "trial": trial_brief()
 	else: class_brief(profile)
@@ -505,10 +497,10 @@ func _process(_dt):
 func ready_to_play(note: String):
 	update_card()
 	if game.pilot.utility_only or mode == "pursuit":
-		ability_heading.text = "MOVEMENT TOOLS"
+		ability_heading.text = "MOVEMENT TOOL"
 		for line in abilities: line.text = ""
-		abilities[0].text = "Grapple" if game.using_grapple() else "Launcher"
-		abilities[1].text = "Hold %s to reel in."%key("aim") if game.using_grapple() else "Fire at a nearby surface to propel yourself away."
+		abilities[0].text = "Grapple"
+		abilities[1].text = "Hold %s to reel in."%key("aim")
 		if mode == "pursuit":
 			abilities[2].text = "Pursuit"
 			abilities[3].text = MODES.pursuit[1]

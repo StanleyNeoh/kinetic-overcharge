@@ -1,51 +1,55 @@
 extends RefCounted
 
+const MAX_PULSES := 9
 const PULSE_SPEED := 120.0
 const PULSE_TICKS := 180
-const RADIUS := 8.0
+const RADIUS := 13.0
+const DAMAGE_RADIUS := 6.0
+const ROCKET_DAMAGE := 55
+const ROCKET_DELAY := 30
+const MAGAZINE := 4
+const RELOAD_TICKS := 90
 const HOOK_SPEED := 540.0
 const HOOK_TICKS := 28
 
 static func step(p, flags: int, look: Vector3):
 	p.tool_equipped = p.utility_only or bool(flags & p.UTILITY)
-	p.tool_is_hook = p.using_grapple(bool(flags & p.HOOK))
-	# Holstering keeps the line. Equipping a different utility replaces it.
-	if p.tool_equipped and not p.tool_is_hook:
-		p.hook_flying = false
-		p.tethered = false
-	var origin: Vector3 = p.position + Vector3.UP * (0.15 if p.slide else 0.6)
-	if p.tool_reload > 0:
-		p.tool_reload = maxf(0, p.tool_reload - p.DT)
-		if p.tool_reload <= 0.00001:
-			p.tool_ammo = p.TOOL_CAPACITY
-			p.tool_reload = 0.0
 	if p.tool_equipped:
-		if p.tool_is_hook:
-			if flags & p.USE_TOOL:
-				if p.tethered or p.hook_flying:
-					p.tethered = false
-					p.hook_flying = false
-				else:
-					p.hook_flying = true
-					p.hook_position = origin
-					p.hook_velocity = look * HOOK_SPEED
-					p.hook_ticks = HOOK_TICKS
-			if flags & p.RELEASE_TOOL:
+		if flags & p.USE_TOOL:
+			if p.tethered or p.hook_flying:
 				p.tethered = false
 				p.hook_flying = false
-		elif p.tool_reload == 0:
-			if flags & p.REFILL and p.tool_ammo < p.TOOL_CAPACITY:
-				p.tool_reload = 1.5
-			elif flags & p.USE_TOOL and p.tool_ammo > 0 and p.rockets.size() < p.TOOL_CAPACITY:
-				p.rockets.append([origin, look * PULSE_SPEED])
-				p.rocket_ticks.append(PULSE_TICKS)
-				p.tool_ammo -= 1
+			else:
+				p.tool_cue = "Grapple"
+				p.hook_flying = true
+				p.hook_position = p.position + Vector3.UP*.6
+				p.hook_velocity = look*HOOK_SPEED
+				p.hook_ticks = HOOK_TICKS
+		if flags & p.RELEASE_TOOL:
+			p.tethered = false
+			p.hook_flying = false
 	if p.hook_flying:
 		advance_hook(p)
-	advance_pulses(p, bool(flags & p.SLIDE))
+	advance_pulses(p)
 	if not p.tethered:
 		p.anchor_id = 0
 		p.reel_speed = 0.0
+
+# Only the Operator primary weapon can spawn a rocket.
+static func launch(p, origin: Vector3, aim: Vector3) -> bool:
+	if not p.is_operator: return false
+	if p.rockets.size() >= MAX_PULSES:
+		p.rockets.pop_front()
+		p.rocket_ticks.pop_front()
+	p.rockets.append([origin,aim*PULSE_SPEED])
+	p.rocket_ticks.append(PULSE_TICKS)
+	return true
+
+static func damage(blast: Dictionary, target) -> float:
+	if blast.target == target:
+		return ROCKET_DAMAGE
+	var distance: float = blast.at.distance_to(target.position)
+	return roundf(45-30*distance/DAMAGE_RADIUS) if distance <= DAMAGE_RADIUS else 0.
 
 static func advance_hook(p):
 	var origin: Vector3 = p.hook_position
@@ -97,7 +101,10 @@ static func capsule_contact(start: Vector3, end: Vector3, center: Vector3) -> Ve
 		center - half_axis, center + half_axis)
 	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 else Vector3.INF
 
-static func advance_pulses(p, crouched: bool):
+static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
+	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
+
+static func advance_pulses(p):
 	for i in range(p.rockets.size() - 1, -1, -1):
 		var pulse: Array = p.rockets[i]
 		var start: Vector3 = pulse[0]
@@ -105,7 +112,8 @@ static func advance_pulses(p, crouched: bool):
 		var surface: Dictionary = p.ray(start, end)
 		var collided := not surface.is_empty()
 		if collided:
-			end = surface.position
+			end = surface.position+surface.normal*.04
+		var direct = null
 		# Only authority supplies other pilots. Clip to terrain before checking capsules.
 		for target in p.tool_targets:
 			if target == p or target.disabled:
@@ -113,21 +121,23 @@ static func advance_pulses(p, crouched: bool):
 			var contact := capsule_contact(start, end, target.position)
 			if contact.is_finite():
 				end = contact
+				direct = target
 				collided = true
 		p.rocket_ticks[i] -= 1
 		if collided:
-			p.tool_blasts.append(end)
-			p.apply_tool_blast(end, crouched)
+			var critical: bool = direct != null and end.y > direct.position.y+.64
+			p.tool_blasts.append({"at":end,"tail":rocket_tail(start,pulse[1],p.rocket_ticks[i]+1),"target":direct,"critical":critical,"direction":pulse[1].normalized()})
+			p.apply_tool_blast(end)
 		if collided or p.rocket_ticks[i] <= 0:
 			p.rockets.remove_at(i)
 			p.rocket_ticks.remove_at(i)
 		else:
 			pulse[0] = end
 
-static func impulse(offset: Vector3, crouched: bool) -> Vector3:
+static func impulse(offset: Vector3) -> Vector3:
 	var scale := clampf((RADIUS - offset.length()) / (RADIUS - 1.0), 0, 1)
 	var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.UP
-	return direction * scale * (27.1 if crouched else 22.2)
+	return direction * scale * 32.0
 
 const REEL_SPEED := 38.0
 const REEL_ACCEL := 380.0
@@ -142,6 +152,7 @@ static func mobility(body, radial: Vector3) -> float:
 	return lerpf(0.25, 1.0, alignment * alignment)
 
 static func swing(p, reel: bool):
+	if p.frozen: return
 	# Only the host resolves a real second body. Replay extrapolates its last
 	# known motion, including the reaction to our own predicted pull.
 	var target = null
@@ -158,29 +169,29 @@ static func swing(p, reel: bool):
 	var previous: float = p.reel_speed
 	p.reel_speed = 0.0
 	if reel and remaining > 0:
-		var ramp: float = REEL_ACCEL * p.DT
+		var ramp: float = REEL_ACCEL * p.motion_dt
 		# Reserve enough distance to brake over subsequent fixed steps.
-		var steps := ceilf(sqrt(2.0 * remaining / (ramp * p.DT) + 0.25) - 0.5)
-		var safe_speed: float = remaining / (steps * p.DT) + ramp * (steps - 1) * 0.5
+		var steps := ceilf(sqrt(2.0 * remaining / (ramp * p.motion_dt) + 0.25) - 0.5)
+		var safe_speed: float = remaining / (steps * p.motion_dt) + ramp * (steps - 1) * 0.5
 		p.reel_speed = minf(minf(REEL_SPEED, previous + ramp), safe_speed)
-		if remaining <= ramp * p.DT:
-			p.reel_speed = remaining / p.DT
+		if remaining <= ramp * p.motion_dt:
+			p.reel_speed = remaining / p.motion_dt
 			p.rope_length = MIN_LENGTH
 		else:
-			p.rope_length -= p.reel_speed * p.DT
+			p.rope_length -= p.reel_speed * p.motion_dt
 
 	var relative: Vector3 = p.velocity - p.anchor_velocity
-	var next: Vector3 = offset + relative * p.DT
+	var next: Vector3 = offset + relative * p.motion_dt
 	var excess: float = next.length() - p.rope_length
 	var correction := Vector3.ZERO
 	if excess > 0:
 		# Leave only a small fraction of one step of stretch. Cap recovery
 		# from a blocked line so clearing a wall cannot launch either pilot.
 		var outward := maxf(0, relative.dot(radial))
-		var pull := minf(0.94 * excess / p.DT, outward + p.reel_speed + 10.0)
+		var pull := minf(0.94 * excess / p.motion_dt, outward + p.reel_speed + 10.0)
 		# Recover stretch gradually without injecting extra reel speed.
 		var normal := next.normalized()
-		var extended: float = offset.length() - p.rope_length - p.reel_speed * p.DT
+		var extended: float = offset.length() - p.rope_length - p.reel_speed * p.motion_dt
 		if extended < 0.01:
 			pull = minf(pull, maxf(0, relative.dot(normal) + p.reel_speed))
 		# Pull along the current radius through the arc instead of
@@ -201,4 +212,4 @@ static func swing(p, reel: bool):
 		if not target.frozen:
 			target.velocity = p.anchor_velocity
 	elif p.anchor_id:
-		p.anchor += p.anchor_velocity * p.DT
+		p.anchor += p.anchor_velocity * p.motion_dt

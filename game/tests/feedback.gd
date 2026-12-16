@@ -40,6 +40,8 @@ func _initialize():
 		assert(game.team_view.open and root.gui_get_focus_owner() != null)
 		press("Minimal HUD    /    OFF")
 		press("Reduced flashes    /    OFF")
+		press("Damage numbers    /    ON")
+		await process_frame
 		press("Damage numbers    /    OFF")
 		key(KEY_ESCAPE)
 		assert(not game.team_view.open and not game.menu)
@@ -69,18 +71,24 @@ func _initialize():
 		zoom()
 		for i in 4: await process_frame
 		var zoomed: float = game.camera.fov
-		assert(zoomed < 95)
+		assert(zoomed < 95 and game.team_view.scoped)
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		Input.parse_input_event(wheel)
+		Input.flush_buffered_events()
+		assert(game.equipped_slot == 1 and game.team_view.options.scope == 5)
 		zoom()
 		for i in 4: await process_frame
-		assert(game.camera.fov > zoomed)
+		assert(not game.team_view.scoped and game.camera.fov > zoomed)
 		key(KEY_E)
 		await physics_frame
 		await physics_frame
-		assert(game.team_state.me.charges == 2)
+		assert(game.team_state.me.charges == 0 and game.team_state.clouds[0].own)
 		key(KEY_3)
 		key(KEY_E)
 		for i in 4: await physics_frame
-		assert(game.team_state.me.melee_cd > 0 and game.team_state.me.charges == 2)
+		assert(game.team_state.me.melee_cd > 0 and game.team_state.me.charges == 0)
 		assert(game.team_view.melee_cooldown() >= game.team_state.me.melee_cd)
 		key(KEY_1)
 		key(KEY_P)

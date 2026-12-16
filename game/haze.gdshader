@@ -15,5 +15,5 @@ void fragment(){
 	vec3 uvw = dir*.31+vec3(.021,-.052,.012)*TIME;
 	float cloud = textureLod(field,uvw,0.).r*.7+textureLod(field,uvw*2.5,0.).r*.3;
 	ALBEDO = mix(vec3(.12,.13,.21),vec3(.35,.38,.56),smoothstep(.18,.8,cloud));
-	ALPHA = smoothstep(1.7,7.0,distance_m)*amount;
+	ALPHA = smoothstep(.08,.5,distance_m)*amount;
 }

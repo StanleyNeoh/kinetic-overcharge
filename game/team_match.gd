@@ -29,7 +29,7 @@ func clear():
 			p.body.team_mode = false
 			p.body.disabled = false
 			p.body.frozen = false
-			p.body.emp = false
+			p.body.motion_rate = 1.
 			p.body.armored = false
 			p.body.healing_blocked = false
 			p.body.continuous = false
@@ -76,6 +76,7 @@ func join(id: int, body: Pilot, token: String) -> String:
 			p.id = id
 			p.grace = 0
 			body.restore(p.saved)
+			body.is_operator = p.role == "Operator"
 			if p.due:
 				_spawn(p)
 			if phase == "break":
@@ -123,6 +124,7 @@ func _spawn(p: Dictionary):
 	p.spawn_id = p.get("spawn_id",0)+1
 	p.role = p.next
 	combat.spawn(p)
+	body.is_operator = p.role == "Operator"
 	body.team_mode = true
 	body.disabled = false
 	body.safe = not settings.impact
@@ -202,7 +204,7 @@ func _host_action(command: String, data: Dictionary) -> String:
 			p.body.spawn = Pilot.Arena.START + Vector3(3,0,4)*i
 			p.body.disabled = false
 			p.body.frozen = false
-			p.body.emp = false
+			p.body.motion_rate = 1.
 			p.body.armored = false
 			p.body.healing_blocked = false
 			p.body.continuous = false
@@ -248,6 +250,7 @@ func _host_action(command: String, data: Dictionary) -> String:
 
 func _round():
 	combat.clouds.clear()
+	combat.beacons.clear()
 	combat.orbs.clear()
 	result = ""
 	pool = [0,0]
@@ -331,6 +334,7 @@ func after_tick():
 
 func state_for(id: int) -> Dictionary:
 	var state := _counts()
+	state.merge(combat.scan_state(players.get(id,{})))
 	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
 		"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,
 		"players":{},"me":{},"clouds":[],"orbs":[]})
@@ -345,8 +349,10 @@ func state_for(id: int) -> Dictionary:
 			state.me = combat.private_state(p)
 			state.me.spawn_id = p.get("spawn_id",0)
 	for cloud in combat.clouds:
-		state.clouds.append({"position":cloud.position,"team":cloud.team,
+		state.clouds.append({"own":cloud.get("owner",0)==id,"position":cloud.position,"team":cloud.team,
 			"time":cloud.time/60.0,"radius":cloud.radius})
+		if cloud.has("decoy"): state.clouds.back().decoy = cloud.decoy.duplicate()
 	for orb in combat.orbs:
-		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity})
+		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
+		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
 	return state

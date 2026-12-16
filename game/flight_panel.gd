@@ -88,7 +88,7 @@ func setup(owner_view):
 	var roles := row(pilots)
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
-	label(pilots,"Hacker     Stall  /  EMP\nOperator   Overcharge  /  Lock-on\nRogue       Redirect  /  Smoke",15,DIM)
+	label(pilots,"Hacker     Stall  /  Aerial beacon\nOperator   Overcharge  /  Lock-on\nRogue       Smoke  /  Dash slash",15,DIM)
 	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME)
 	var rules := column(columns,"02   /   MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
@@ -106,7 +106,7 @@ func setup(owner_view):
 		values[key] = button(rules,"",change.bind(key,1))
 		host.append(values[key])
 	var settings_box := column(columns,"03   /   COMFORT",288)
-	for key in ["fov","wind","cues"]:
+	for key in ["fov","scope","wind","cues"]:
 		var line := row(settings_box)
 		button(line,"−",adjust.bind(key,-1))
 		var value := Label.new()
@@ -141,6 +141,7 @@ func change(key: String, direction: int):
 func adjust(key: String, direction: int):
 	var opts: Dictionary = view.options
 	if key == "fov": opts[key] = clampi(opts[key]+direction*2,60,110)
+	elif key == "scope": opts[key] = clampi(opts[key]+direction,2,10)
 	elif key in ["wind","cues"]: opts[key] = clampi(opts[key]+direction*10,0,100)
 	else: opts[key] = not opts[key]
 	view.persist()
@@ -199,6 +200,7 @@ func refresh():
 			_: values[key].text = OPTIONS[key] + ("    /    ON" if v else "    /    OFF")
 	var opts: Dictionary = view.options
 	values.fov.text = "Field of view    %d°"%opts.fov
+	values.scope.text = "Sniper zoom    %dx"%opts.scope
 	values.wind.text = "Wind    %d%%"%opts.wind
 	values.cues.text = "Cues    %d%%"%opts.cues
 	for key in COMFORT: values[key].text = COMFORT[key]+("    /    ON" if opts[key] else "    /    OFF")

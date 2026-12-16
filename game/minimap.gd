@@ -1,0 +1,87 @@
+extends Control
+
+const ALLY := Color("51f5ff")
+const FOE := Color("ff795d")
+const SELF := Color("ccff47")
+const INK := Color("0d1729")
+const RANGE := 200.
+var game
+var origin: Vector3
+var heading: float
+var ratio: float
+
+func _init():
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+
+func project(point: Vector3) -> Vector2:
+	var offset := point-origin
+	return size*.5+Vector2(offset.x,offset.z).rotated(heading)*ratio
+
+func pin(point: Vector3) -> Vector2:
+	var delta := project(point)-size*.5
+	var edge := maxf(absf(delta.x),absf(delta.y))
+	return size*.5+delta/maxf(1.,edge/(size.x*.5-9))
+
+func arrow(at: Vector2, angle: float, tint: Color, radius: float):
+	var face := Vector2.UP.rotated(angle)*radius
+	var side := face.orthogonal()*.72
+	var points := PackedVector2Array([at+face,at-face*.8+side,at-face*.36,at-face*.8-side])
+	draw_colored_polygon(points,tint)
+	points.append(points[0])
+	draw_polyline(points,INK,1.5,true)
+
+func _draw():
+	if not game or not visible: return
+	var state: Dictionary = game.team_state
+	var id := multiplayer.get_unique_id()
+	var active: bool = state.get("active",false) and state.players.has(id)
+	origin = game.pilot.position
+	heading = game.camera.global_rotation.y
+	ratio = size.x/(RANGE*2.)
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0a1425ee"))
+	for i in range(1,8):
+		var a := size.x*i/8.
+		draw_line(Vector2(a,0),Vector2(a,size.y),Color("233249"))
+		draw_line(Vector2(0,a),Vector2(size.x,a),Color("233249"))
+	# Project solid arena footprints near the pilot's altitude.
+	var center := size*.5
+	var bounds := Rect2(Vector2.ZERO,size)
+	for box in game.arena.footprints:
+		if box.end.y < origin.y-45 or box.position.y > origin.y+55: continue
+		var at := project(box.get_center())
+		var span := Vector2(box.size.x,box.size.z)*ratio
+		if not bounds.grow(span.length()*.5).has_point(at): continue
+		var across := Vector2.RIGHT.rotated(heading)*span.x*.5
+		var down := Vector2.DOWN.rotated(heading)*span.y*.5
+		draw_colored_polygon([at-across-down,at+across-down,at+across+down,at-across+down],Color("3b4b61") if box.end.y >= origin.y else Color("26364a"))
+	draw_arc(center,size.x*.25,0,TAU,64,Color("9dbcd156"),1.,true)
+	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
+	if active:
+		var team: int = state.players[id].team
+		for b in state.beacons:
+			var tint := ALLY if b.team == team else FOE
+			var point := project(b.position)
+			draw_circle(point,b.radius*ratio,Color(tint,.085))
+			draw_arc(point,b.radius*ratio,0,TAU,80,Color(tint,.82),1.7,true)
+			draw_circle(point,6,INK)
+			draw_arc(point,5,0,TAU,18,tint,2,true)
+		for key in state.players:
+			var p: Dictionary = state.players[key]
+			if key == id or not p.online or not p.alive or not p.has("position"): continue
+			if p.team == team:
+				arrow(pin(p.position),heading-p.yaw,ALLY,7)
+			elif key in state.contacts:
+				var point := pin(p.position)
+				draw_circle(point,6.5,INK)
+				draw_circle(point,4.6,FOE)
+				if absf(p.position.y-origin.y)>12:
+					var up := Vector2.UP*signf(p.position.y-origin.y)
+					draw_line(point+up*6,point+up*10,FOE,2.)
+	else:
+		if game.gate < game.arena.points.size():
+			draw_arc(pin(game.arena.points[game.gate]),6,0,TAU,24,SELF,2.,true)
+		if game.have_other: draw_circle(pin(game.opponent.position),4.,FOE)
+	arrow(center,0.,SELF,10)
+	draw_rect(bounds,Color("7a9bbf"),false,2)
+	draw_string(ThemeDB.fallback_font,Vector2(7,size.y-7),"200 m",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)

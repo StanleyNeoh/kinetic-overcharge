@@ -138,7 +138,7 @@ With no game arguments the desktop build opens at home. Choose [Solo training](P
 
 ## Arena and room rules
 
-Match the revision in `BUILD.txt` on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Changing maps requires a new room. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
+Match the revision in `BUILD.txt` on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Hosts can use **Esc → Return to lobby** to change mode and arena without disconnecting players. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
 
 ## Room codes
 

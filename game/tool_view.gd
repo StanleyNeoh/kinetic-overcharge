@@ -8,6 +8,9 @@ var used := 0
 var box := BoxMesh.new()
 var age := 0.0
 var fx
+var rockets := []
+var visible_rockets := 0
+var view
 
 static func describe(body: Pilot, state: Dictionary):
 	if body.disabled: return
@@ -15,9 +18,11 @@ static func describe(body: Pilot, state: Dictionary):
 	if body.hook_flying: state.anchor = body.hook_position
 	if body.rockets:
 		var pulses := PackedVector3Array()
-		for pair in body.rockets:
+		for i in body.rockets.size():
+			var pair: Array = body.rockets[i]
 			pulses.append(pair[0])
 			pulses.append(pair[1])
+			pulses.append(Pilot.Utility.rocket_tail(pair[0],pair[1],body.rocket_ticks[i]))
 		state.pulses = pulses
 
 func draw_tools(game, dt: float):
@@ -25,13 +30,16 @@ func draw_tools(game, dt: float):
 		fx = game.team_view.fx
 		fx.begin(game.team_view)
 	used = 0
+	visible_rockets = 0
+	view = game.team_view
 	var body: Pilot = game.pilot
 	if not body.disabled:
 		if body.tethered or body.hook_flying:
 			var grip: Vector3 = game.camera.position + game.camera.basis*Vector3(0.29,-0.21,-0.42)
 			cable(grip,body.anchor if body.tethered else body.hook_position)
-		for pair in body.rockets:
-			pulse(pair[0],pair[1])
+		for i in body.rockets.size():
+			var pair: Array = body.rockets[i]
+			pulse(pair[0],pair[1],Pilot.Utility.rocket_tail(pair[0],pair[1],body.rocket_ticks[i]))
 	var me := multiplayer.get_unique_id()
 	if game.connected and age < 0.25:
 		var players: Dictionary = game.team_state.get("players",{})
@@ -42,8 +50,9 @@ func draw_tools(game, dt: float):
 				cable(p.position + Vector3.UP*0.25,p.anchor)
 			if p.has("pulses"):
 				var pulses: PackedVector3Array = p.pulses
-				for i in range(0,pulses.size(),2):
-					pulse(pulses[i]+pulses[i+1]*minf(age,0.06),pulses[i+1])
+				for i in range(0,pulses.size(),3):
+					pulse(pulses[i]+pulses[i+1]*minf(age,0.06),pulses[i+1],pulses[i+2])
+	for i in range(visible_rockets,rockets.size()): rockets[i].hide()
 	age += dt
 	for i in range(used,get_child_count()): get_child(i).hide()
 
@@ -52,11 +61,21 @@ func cable(start: Vector3, end: Vector3):
 	segment(start,end,0.038,CABLE)
 	segment(end,end+Vector3.UP*0.15,0.15,Color.WHITE)
 
-func pulse(at: Vector3, velocity: Vector3):
+func pulse(at: Vector3, velocity: Vector3, tail: Vector3):
 	if fx and fx.camera: fx.exhaust(at,velocity,BURST)
-	var tail := -velocity.normalized()
-	segment(at,at+tail*0.55,0.26,Color("fff5bb"))
-	segment(at+tail*0.55,at+tail*2.1,0.13,BURST)
+	if not fx or not fx.active: return
+	fx.tracer(tail,at,BURST,1.,.085)
+	if visible_rockets == rockets.size():
+		var model = view.missile_model()
+		view.add_child(model)
+		rockets.append(model)
+	var rocket: Node3D = rockets[visible_rockets]
+	visible_rockets += 1
+	rocket.show()
+	rocket.position = at
+	var axis := velocity.normalized()
+	if not axis.is_zero_approx():
+		rocket.look_at(at+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
 
 func segment(a: Vector3, b: Vector3, width: float, tint: Color):
 	var length := a.distance_to(b)

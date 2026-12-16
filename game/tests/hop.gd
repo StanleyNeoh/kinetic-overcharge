@@ -46,7 +46,7 @@ func _initialize():
 	p.reset()
 	p.velocity = Vector3(0, -2, -40)
 	var hops := 0
-	for tick in 120:
+	for tick in 160:
 		var grounded := p.ground
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.JUMP])
 		if grounded and p.velocity.y > 0: hops += 1
@@ -59,16 +59,16 @@ func _initialize():
 	check(p.ground and p.hp == 100, "no fall damage")
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.velocity.y > 0 and is_equal_approx(p.velocity.z, -8), "tap without hold takes off at normal pace")
-	for mode in [[0,8], [Pilot.SPRINT,14]]:
+	for mode in [[0,8], [Pilot.SPRINT,34]]:
 		p.reset()
-		for tick in 240:
+		for tick in 320:
 			p.step([0.0,0.0,Vector2.UP,Pilot.JUMP | mode[0]])
 		check(is_equal_approx(-p.velocity.z, mode[1]), "straight hops limited to pace")
-	for hold in [0,Pilot.JUMP,Pilot.SLIDE]:
+	for hold in [0,Pilot.JUMP]:
 		p.reset()
 		p.velocity = Vector3(0,-2,-40)
 		p.step([0.0,0.0,Vector2.UP,hold | Pilot.BOOST])
 		print("Boost landing flags=",hold," speed=",-p.velocity.z)
-		check(p.ground and is_equal_approx(-p.velocity.z,56.2 if hold == Pilot.JUMP else 14.0 if hold == Pilot.SLIDE else 8.0),"landing grip")
+		check(p.ground and is_equal_approx(-p.velocity.z,64.3 if hold == Pilot.JUMP else 8.0),"landing grip")
 	print("HOP failures=", failures)
 	quit(1 if failures else 0)

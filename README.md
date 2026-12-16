@@ -16,9 +16,9 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-Pick **Choose arena → Overcharge** at home. For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
+Pick **Choose arena → Overcharge** at home. For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Steer with the mouse. Hold **Space** for free look and **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 16 HP each. At 16 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
 
-Press **Backspace** to restart the trial. Choose **Esc → Home** to switch maps. Explore [12 timed routes across ten arenas](PLAY.md#time-trial) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools).
+Press **Backspace** to restart the trial. Choose **Esc → Home** to switch maps. Explore [12 timed routes across ten arenas](PLAY.md#time-trial) with the grappling hook in [slot 3](PLAY.md#movement-tools).
 
 Use [Solo training](PLAY.md#solo-training) to try all three classes against two passive targets, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 

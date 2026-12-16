@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-12"
+const VERSION = "ko-20"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -114,6 +114,13 @@ var panel := preload("res://session_menu.gd").new()
 var hangar
 var inventory := preload("res://inventory.gd").new()
 var host_mode := ""
+const ROOM_MODES := ["pursuit","sandbox","lts","elimination"]
+var in_lobby := false
+var lobby_mode := "sandbox"
+var lobby_map := 0
+var lobby_size := 0
+var lobby_manager := false
+var round_tick := 0
 var active_role := ""
 
 func _ready():
@@ -136,7 +143,7 @@ func _ready():
 	hud.game = self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
-	inventory.restore(bindings.grapple)
+	inventory.restore()
 	equip(inventory.role,false)
 	if ResourceLoader.exists("res://team_view.gd"):
 		team_view = load("res://team_view.gd").new()
@@ -194,14 +201,10 @@ func go_home():
 		hangar.setup(self)
 	hangar.home()
 
-func using_grapple() -> bool:
-	return pilot.using_grapple(bindings.grapple)
-
 func equip(role: String, team: bool):
 	active_role = role
-	bindings.grapple = inventory.hooks[role]
 	equipped_slot = 3 if pilot.utility_only else inventory.slots[role]
-	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL | Pilot.REFILL)
+	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL)
 	if team_view:
 		team_view.aim_latched = false
 		team_view.fire_held = false
@@ -228,9 +231,6 @@ func setup_menu():
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
 	bindings.closed.connect(func():
-		if active_role and inventory.hooks[active_role] != bindings.grapple:
-			inventory.hooks[active_role] = bindings.grapple
-			if inventory.save() != OK: tell("Inventory could not be saved")
 		if hangar and hangar.visible: hangar.home()
 		else: show_menu(true))
 	panel.setup(self)
@@ -251,6 +251,7 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if in_lobby: return
 	if hangar and hangar.visible and not pad_keyboard.visible:
 		if bindings.visible: return
 		if event is InputEventJoypadButton and event.is_action_pressed("ui_accept"):
@@ -270,6 +271,7 @@ func _input(event: InputEvent):
 		return
 
 func _unhandled_input(event: InputEvent):
+	if in_lobby: return
 	if team_view and team_view.open: return
 	if bindings.visible:
 		if event.is_action_pressed("ui_cancel"): bindings.close()
@@ -286,13 +288,11 @@ func _unhandled_input(event: InputEvent):
 	if equipped_slot == 3:
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
-		if event.is_action_pressed("reload"): pending_flight |= Pilot.REFILL
 	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
 		pending_flight |= Pilot.WING
-	if not bindings.using_pad and event.is_action_pressed("wing_lock"):
-		bindings.steering = not bindings.steering
 	if event is InputEventMouseMotion:
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
+		if team_view.scoped: scale_factor /= team_view.options.scope
 		yaw = wrapf(yaw-event.relative.x*scale_factor,-PI,PI)
 		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
@@ -323,9 +323,10 @@ func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
 		pending_flight = 0
 		pending_boosts.clear()
-		return [yaw,pitch,Vector2.ZERO,Pilot.HOOK if using_grapple() else 0]
+		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
+	if team_view.scoped: turn /= team_view.options.scope
 	yaw = wrapf(yaw - turn.x,-PI,PI)
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
@@ -336,12 +337,10 @@ func input_frame() -> Array:
 	var glide := pilot.deployed and not bindings.using_pad
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
 	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
-	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
-	if using_grapple(): flags |= Pilot.HOOK
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
-	if pilot.ground and not bindings.using_pad and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
+	if pilot.ground and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
 		flags |= Pilot.BRAKE
 		move = Vector2(Input.get_axis("left","right"), -Input.get_action_strength("forward")).limit_length()
@@ -480,6 +479,12 @@ func _physics_process(_dt):
 		if failure:
 			return_to_menu(failure)
 			return
+	if in_lobby:
+		if multiplayer.is_server():
+			expire_joins()
+			action_budget.clear()
+		hud.queue_redraw()
+		return
 	var start := pilot.position
 	var cmd := input_frame()
 	var old_hp := pilot.hp
@@ -493,13 +498,10 @@ func _physics_process(_dt):
 		for id in bots:
 			commands[id] = bots[id].think(teams,id)
 		step_roster(cmd,commands)
-		for body in roster.values():
-			for origin in body.tool_blasts: tool_burst(origin)
 		apply_team_state(view_for(1))
 	elif solo:
 		if not menu:
 			pilot.step(cmd)
-			for origin in pilot.tool_blasts: tool_burst(origin)
 	elif multiplayer.is_server() and connected:
 		var begin := Time.get_ticks_usec()
 		host_tick(cmd)
@@ -520,6 +522,9 @@ func _physics_process(_dt):
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
 	if not dedicated:
+		if ((solo and not menu) or connected) and pilot.tool_cue:
+			sounds.ability(pilot.tool_cue,pilot.position,true)
+			team_view.emitter.kick = 1.
 		if ((solo and not menu) or connected) and pilot.boosted:
 			team_view.pulse(pilot.pulse_origin,team_view.boost_color(),true)
 			sounds.play("pulse")
@@ -527,7 +532,7 @@ func _physics_process(_dt):
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if ((solo and not menu) or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
-		camera.position = pilot.position+Vector3.UP*(0.15 if pilot.slide else 0.6)
+		camera.position = pilot.position+Vector3.UP*0.6
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other
 		opponent.rotation.y = remote_yaw
@@ -621,13 +626,6 @@ func host_tick(cmd: Array):
 	for body in roster.values():
 		if body.tethered or body.hook_flying or body.rockets:
 			tools_live = true
-		for origin in body.tool_blasts:
-			if not teams.active:
-				for target in body.tool_targets:
-					target.apply_tool_blast(origin)
-			if not dedicated: tool_burst(origin)
-			for viewer in roster:
-				if viewer != 1 and can_send(viewer): tool_burst.rpc_id(viewer,origin)
 	if not dedicated: apply_team_state(view_for(1))
 	if chase_ticks % (3 if teams.active or tools_live else 12) == 0 or (previous_tools and not tools_live):
 		for id in roster:
@@ -644,6 +642,11 @@ func host_tick(cmd: Array):
 		return
 	# Pursuit has no team pulse sequence. Forward each live event only to the other pilot.
 	for id in roster:
+		if roster[id].tool_cue:
+			for viewer in roster:
+				if viewer == id: continue
+				if viewer == 1: chase_tool(roster[id].position,roster[id].tool_cue)
+				elif can_send(viewer): chase_tool.rpc_id(viewer,roster[id].position,roster[id].tool_cue)
 		if not roster[id].boosted: continue
 		for viewer in roster:
 			if viewer == id: continue
@@ -671,10 +674,9 @@ func host_tick(cmd: Array):
 			remote_wings = other(1).deployed
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
 
-# Burst feedback comes only from the authoritative step, never from prediction replay.
 @rpc("authority","call_remote","unreliable")
-func tool_burst(at: Vector3):
-	if connected or solo: team_view.pulse(at,ToolView.BURST)
+func chase_tool(at: Vector3, kind: String):
+	if connected and not pilot.team_mode: sounds.ability(kind,at,false)
 
 @rpc("authority","call_remote","unreliable")
 func chase_pulse(at: Vector3):
@@ -690,6 +692,8 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	in_lobby = false
+	round_tick = 0
 	practice_mode = ""
 	bots.clear()
 	pending_boosts.clear()
@@ -706,7 +710,7 @@ func offline(reason: String):
 	pilot.team_mode = false
 	pilot.disabled = false
 	pilot.frozen = false
-	pilot.emp = false
+	pilot.motion_rate = 1.
 	pilot.armored = false
 	pilot.continuous = false
 	pilot.healing_blocked = false
@@ -913,6 +917,7 @@ func register(version: String, supplied: String, token := ""):
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe,arena_id,modifier_id)
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
+	if in_lobby: publish_lobby()
 
 @rpc("authority","call_remote","reliable")
 func rejected(reason: String):
@@ -957,12 +962,13 @@ func depart(id: int):
 		touching = false
 		if roster.size(): hunter = roster.keys()[0]
 		tell("Pilot left")
+		if in_lobby: publish_lobby()
 
 @rpc("any_peer","call_remote","unreliable_ordered")
 func submit(tick: int, batch: Array):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if id not in inbox: return
+	if in_lobby or id not in inbox: return
 	var stream: Stream = inbox[id]
 	stream.receive(tick,batch)
 	# Track with the newest validated view, independent of movement playout delay.
@@ -973,7 +979,7 @@ func submit(tick: int, batch: Array):
 
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float):
-	if not connected: return
+	if not connected or in_lobby or tick < round_tick: return
 	prediction.reconcile(pilot,tick,values)
 	have_other = present
 	other_pos = pos
@@ -1013,7 +1019,7 @@ func check_tag(starts: Dictionary):
 
 @rpc("any_peer","call_remote","reliable")
 func request_mode(swap: bool):
-	if not teams.active and dedicated and multiplayer.is_server() and roster.size() and roster.keys()[0]==multiplayer.get_remote_sender_id():
+	if not in_lobby and not teams.active and dedicated and multiplayer.is_server() and roster.size() and roster.keys()[0]==multiplayer.get_remote_sender_id():
 		change_mode(swap)
 
 func change_mode(swap: bool):
@@ -1056,7 +1062,7 @@ func view_for(id: int) -> Dictionary:
 		var body: Pilot = roster[key]
 		if key != id: ToolView.describe(body,state.players[key])
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
-			"ground":body.ground,"wall":body.wall,"slide":body.slide,"axis":body.axis,
+			"ground":body.ground,"wall":body.wall,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),
 			"pitch":asin(clampf(teams.players[key].look.y,-1,1))})
 	return state
@@ -1101,7 +1107,7 @@ func send_team_state(id: int, state: Dictionary):
 # let the next update replace a lost fragment without delaying movement.
 @rpc("authority","call_remote","unreliable")
 func sync_teams(tick: int, length: int, parts: int, index: int, chunk: PackedByteArray):
-	if not connected or tick<=last_team_tick or tick<assembling_tick: return
+	if not connected or in_lobby or tick<=last_team_tick or tick<assembling_tick: return
 	if length<=0 or length>MAX_STATE_BYTES or parts<1 or parts>MAX_PARTS: return
 	if index<0 or index>=parts or chunk.is_empty() or chunk.size()>PART_BYTES: return
 	if index<parts-1 and chunk.size()!=PART_BYTES: return
@@ -1125,8 +1131,96 @@ func sync_teams(tick: int, length: int, parts: int, index: int, chunk: PackedByt
 
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_pilot(tick: int, values: Array):
-	if not connected: return
+	if not connected or in_lobby or tick < round_tick: return
 	prediction.reconcile(pilot,tick,values)
+
+# Keep the peer and authenticated roster alive while gameplay is suspended.
+func room_action(action: String, data: Dictionary) -> String:
+	if action == "lobby":
+		if in_lobby: return ""
+		lobby_mode = teams.settings.mode if teams.phase in ["live","break","sudden","result"] else teams.phase
+		lobby_map = arena_id
+		teams.action(1,"sandbox",{})
+		in_lobby = true
+		publish_lobby()
+		return ""
+	if not in_lobby: return "Return to the lobby first"
+	if action == "select_room":
+		if data.get("mode") not in ROOM_MODES or not data.get("map") is int or data.map < 0 or data.map >= Catalog.NAMES.size():
+			return "Invalid room selection"
+		lobby_mode = data.mode
+		lobby_map = data.map
+		publish_lobby()
+		return ""
+	var reason := ""
+	if lobby_mode in ["lts","elimination"]:
+		reason = teams.action(1,"settings",{"mode":lobby_mode})
+		if not reason: reason = teams.action(1,"start",{})
+	else:
+		reason = teams.action(1,lobby_mode,{})
+	if reason: return reason
+	load_arena(lobby_map)
+	for body in roster.values(): configure_pilot(body)
+	# Keep movement acknowledgments above any packets still in flight.
+	round_tick = chase_ticks + 1024
+	for stream in inbox.values(): round_tick = maxi(round_tick,stream.tick+1024)
+	chase_ticks = round_tick
+	headings.clear()
+	for id in inbox:
+		inbox[id] = Stream.new()
+		inbox[id].tick = round_tick
+		if can_send(id): enter_room.rpc_id(id,lobby_map,round_tick,roster[id].snapshot(),view_for(id))
+	if dedicated: in_lobby = false
+	else: enter_room(lobby_map,round_tick,pilot.snapshot(),view_for(1))
+	return ""
+
+func publish_lobby():
+	for id in roster:
+		if id != 1 and can_send(id):
+			show_lobby.rpc_id(id,lobby_mode,lobby_map,roster.size(),manages(id))
+	if not dedicated: show_lobby(lobby_mode,lobby_map,roster.size(),true)
+
+@rpc("authority","call_remote","reliable")
+func show_lobby(mode: String, map_id: int, total: int, manager: bool):
+	if not connected: return
+	in_lobby = true
+	lobby_mode = mode
+	lobby_map = map_id
+	lobby_size = total
+	lobby_manager = manager
+	notice = 0
+	if hangar: hangar.hide()
+	if bindings.visible: bindings.close()
+	if team_view.open: team_view.toggle()
+	if not panel.visible or not panel.lobby_card.visible: show_menu(true)
+	panel.refresh()
+
+@rpc("authority","call_remote","reliable")
+func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
+	if not connected: return
+	in_lobby = false
+	round_tick = tick
+	last_team_tick = tick
+	assembling_tick = -1
+	fragments.clear()
+	prediction = Stream.new()
+	prediction.tick = tick
+	pending_boosts.clear()
+	pending_flight = 0
+	team_view.clear()
+	team_state = {}
+	load_arena(map_id)
+	reset_course()
+	pilot.restore(snapshot)
+	yaw = 0
+	pitch = -.16
+	count = 0
+	tag = not state.active
+	have_other = false
+	touching = false
+	equip(inventory.role,false)
+	apply_team_state(state)
+	show_menu(false)
 
 func team_action(action: String, data: Dictionary={}):
 	if practice_mode:
@@ -1159,7 +1253,11 @@ func handle_action(id: int, action: String, data: Dictionary, view: Vector2):
 		elif not (value is bool or value is int): return
 	if action=="team" and not data.get("team") is int: return
 	var reason := "Host only"
-	if action not in TeamMatch.HOST_ACTIONS or manages(id):
+	if action in ["lobby","select_room","launch_room"]:
+		if manages(id): reason = room_action(action,data)
+	elif in_lobby:
+		return
+	elif action not in TeamMatch.HOST_ACTIONS or manages(id):
 		teams.aim(id,view.x,view.y)
 		reason = teams.action(id,action,data)
 	if reason:

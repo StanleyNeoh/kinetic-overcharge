@@ -98,9 +98,11 @@ func _initialize():
 	# In class modes the triggers activate abilities. Check Stall, then
 	# exercise movement boosts and reset on the Hub Circuit start ramp.
 	assert(session.practice_mode == "solo")
+	session.team_action("ability2")
+	await physics_frame
 	axis(JOY_AXIS_TRIGGER_RIGHT,1)
 	for i in 40: await physics_frame
-	assert(session.teams.players[2].freeze > 0)
+	assert(session.teams.players[2].slow > 0)
 	axis(JOY_AXIS_TRIGGER_RIGHT,0)
 	tap(JOY_BUTTON_START)
 	activate("Home")

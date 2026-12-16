@@ -27,11 +27,12 @@ func _init():
 	material_override.shader = preload("res://billow.gdshader")
 	material_override.set_shader_parameter("field",field)
 
-func configure(tint: Color, density: float, drift: float, hostile := false):
+func configure(tint: Color, density: float, drift: float, hostile := false, own_smoke := false):
 	material_override.set_shader_parameter("tint",tint)
 	material_override.set_shader_parameter("density",density)
 	material_override.set_shader_parameter("drift",drift)
 	material_override.set_shader_parameter("hostile",hostile)
+	material_override.set_shader_parameter("own_smoke",own_smoke)
 	material_override.render_priority = 10 if hostile else 0
 
 # Origin and half extents of paired banks. Leave the central practice lane clear.

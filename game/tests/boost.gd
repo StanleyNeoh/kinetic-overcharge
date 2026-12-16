@@ -30,8 +30,8 @@ func _initialize():
 	p.spawn.x = 10
 	await physics_frame
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
-		test_impulse(blast, -12.0 if blast == Pilot.REAR else 12.0)
-		test_bonus(blast, -16.2 if blast == Pilot.REAR else 16.2)
+		test_impulse(blast, -18.0 if blast == Pilot.REAR else 18.0)
+		test_bonus(blast, -24.3 if blast == Pilot.REAR else 24.3)
 		test_stack(blast)
 	test_surface()
 	test_launch()
@@ -51,14 +51,16 @@ func _initialize():
 	quit(1 if failures else 0)
 
 func test_launch():
-	var fire := Pilot.UTILITY | Pilot.USE_TOOL
-	for mode in [[Pilot.BOOST | Pilot.FORWARD,4], [Pilot.BOOST | Pilot.REAR,4], [fire,8], [fire | Pilot.SLIDE,12]]:
+	p.is_operator = true
+	var fire := 0
+	for mode in [[Pilot.BOOST | Pilot.FORWARD,9.6], [Pilot.BOOST | Pilot.REAR,9.6], [fire,16.8]]:
 		p.reset()
 		p.position.y = 0.902
 		p.ground = true
 		var start := p.position.y
+		if mode[0] == fire: Pilot.Utility.launch(p,p.position+Vector3.UP*.6,Vector3.DOWN)
 		p.step([0.0, PI/2 if mode[0] & Pilot.REAR else -PI/2, Vector2.ZERO, mode[0]])
-		for tick in 60:
+		for tick in 90:
 			if p.velocity.y <= 0: break
 			p.step([0.0, 0.0, Vector2.ZERO, 0])
 		print("Launch ", mode[0], " rise=", p.position.y-start)
@@ -69,7 +71,7 @@ func test_launch():
 	p.ground = true
 	var deaths := p.deaths
 	p.step([0.0, -1.56, Vector2.ZERO, Pilot.JUMP | Pilot.BOOST | Pilot.FORWARD])
-	check(p.velocity.y > 23 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
+	check(p.velocity.y > 23 and p.hp == 84 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
 	p.step([0.0, 0.0, Vector2.RIGHT, 0])
 	check(p.velocity.x > 0 and p.velocity.y > 22, "air steering after launch")
 	var airborne := p.snapshot()
@@ -78,10 +80,10 @@ func test_launch():
 	for tick in 480:
 		p.step([0.0, 0.0, Vector2.ZERO, 0])
 		if p.ground or p.deaths != deaths: break
-	check(p.ground and p.deaths == deaths and p.hp == 90, "single boost jump returns safely")
+	check(p.ground and p.deaths == deaths and p.hp == 100, "single boost jump returns safely")
 	p.velocity.y = -55
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
-	check(p.deaths == deaths and p.hp == 90, "repeated falls deal no damage")
+	check(p.deaths == deaths and p.hp == 100, "repeated falls deal no damage")
 
 func quarter_turn(speed: float, brake: bool) -> int:
 	p.reset()
@@ -136,7 +138,7 @@ func test_stack(blast: int):
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
 	var initial := p.velocity.z
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
-	check(is_equal_approx(p.velocity.z, 2 * initial) and p.hp == 80, "consecutive presses stack at 10 HP each")
+	check(is_equal_approx(p.velocity.z, 2 * initial) and p.hp == 68, "consecutive presses stack at 16 HP each")
 
 func test_health():
 	var boost := [0.0, 0.0, Vector2.ZERO, Pilot.BOOST]
@@ -144,13 +146,13 @@ func test_health():
 	p.safe = true
 	p.reset()
 	p.step(boost)
-	for tick in 120: p.step(coast)
+	for tick in 22: p.step(coast)
 	p.step(boost)
-	for tick in 179: p.step(coast)
-	check(p.hp == 80, "boost in practice restarts the three second healing delay")
-	for tick in 55: p.step(coast)
+	for tick in 32: p.step(coast)
+	check(p.hp == 68, "boost in practice restarts the 0.55 second healing delay")
+	for tick in 80: p.step(coast)
 	check(p.hp == 100, "health recovers after coasting")
-	for hp in [10, 5]:
+	for hp in [16, 5]:
 		p.hp = hp
 		var deaths := p.deaths
 		p.step(boost)
@@ -201,14 +203,14 @@ func return_flick(retract: bool) -> float:
 
 func test_limits():
 	var gains: Array[float] = []
-	for speed in [168, 175, 179, 399]:
+	for speed in [162, 175, 179, 399]:
 		p.reset()
 		p.velocity = Vector3.FORWARD * speed
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 		gains.append(-p.velocity.z - speed)
 		check(p.velocity.length() <= 400, "absolute speed limit")
-	print("rear boost gains at 168, 175, 179, 399 m/s ", gains)
-	check(is_equal_approx(gains[0], 12) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
+	print("rear boost gains at 162, 175, 179, 399 m/s ", gains)
+	check(is_equal_approx(gains[0], 18) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
 
 func test_cruise():
 	for lock in [0, Pilot.LOCK]:
@@ -272,7 +274,7 @@ func test_glide_energy():
 		print("Slow pull-up boosted=", boosted, " rise=", p.position.y - p.spawn.y, " velocity=", p.velocity)
 		if boosted:
 			check(p.position.y > p.spawn.y + 1 and p.velocity.y > 0, "blast supplies a climb")
-			for tick in 60: p.step([0.0, 0.4, Vector2.UP, Pilot.LOCK])
+			for tick in 150: p.step([0.0, 0.4, Vector2.UP, Pilot.LOCK])
 			check(p.velocity.y < 0, "climb stalls once blast speed runs out")
 		else:
 			check(p.position.y < p.spawn.y and p.velocity.y < 0, "holding forward cannot sustain a stalled climb")

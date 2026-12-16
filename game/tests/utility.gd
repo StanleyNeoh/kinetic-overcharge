@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Pilot = preload("res://pilot.gd")
-const FIRE := Pilot.UTILITY | Pilot.USE_TOOL
-const HOOK := Pilot.UTILITY | Pilot.HOOK
+const FIRE := 1<<24 # Test-only request to spawn an Operator projectile.
+const HOOK := Pilot.UTILITY
 var p := Pilot.new()
 var target := Pilot.new()
 var failures := 0
@@ -13,7 +13,9 @@ func check(ok: bool, title: String):
 		failures += 1
 
 func tick(flags := 0, pitch := 0.0):
-	p.step([0.0, pitch, Vector2.ZERO, flags])
+	if flags & FIRE:
+		Pilot.Utility.launch(p,p.position+Vector3.UP*.6,Vector3.FORWARD.rotated(Vector3.RIGHT,pitch))
+	p.step([0.0, pitch, Vector2.ZERO, flags & ~FIRE])
 
 func slab(pos: Vector3, size: Vector3):
 	var body := StaticBody3D.new()
@@ -32,6 +34,7 @@ func _initialize():
 	slab(Vector3(0, 30, 88), Vector3(40, 20, 0.05))
 	await physics_frame
 	p.spawn = Vector3(0, 30, 100)
+	p.is_operator = true
 	p.tool_id = 1
 	target.tool_id = 2
 	test_pulses()
@@ -46,10 +49,12 @@ func test_pulses():
 	p.position.y = 0.91
 	tick(FIRE, -PI / 2)
 	check(p.hp == 100 and p.velocity.y > 21, "floor impulse")
+	tick(0,0)
+	check(p.tool_cue.is_empty(),"no repeat on idle")
 	p.reset()
 	p.position.y = 0.91
-	tick(FIRE | Pilot.SLIDE | Pilot.BOOST, -PI / 2)
-	check(p.hp == 90 and p.velocity.y > 14 and p.velocity.y < 15, "crouch plus boost")
+	tick(FIRE | Pilot.BOOST, -PI / 2)
+	check(p.hp == 84 and is_equal_approx(p.velocity.y,13.5), "launch plus boost")
 	p.reset()
 	p.position.y = 3.35
 	p.velocity.y = -120
@@ -59,26 +64,21 @@ func test_pulses():
 	p.reset()
 	for i in 5:
 		tick(FIRE)
-	check(p.rockets.size() == 4 and p.tool_ammo == 0, "four travelling pulses")
 	var state := p.snapshot()
-	print("Snapshot bytes=", var_to_bytes(state).size())
-	check(var_to_bytes(state).size() < 950, "bounded network state")
-	tick(Pilot.UTILITY | Pilot.REFILL)
-	check(p.tool_blasts.size() == 1 and p.tool_reload > 0, "swept thin wall")
+	tick(FIRE)
+	check(p.tool_blasts.size() == 1,"swept thin wall")
 	var after := p.snapshot()
-	for i in 90:
-		tick()
-	check(p.tool_ammo == 4 and p.rockets.is_empty(), "reload completes")
 	p.restore(state)
-	tick(Pilot.UTILITY | Pilot.REFILL)
+	tick(FIRE)
 	check(after == p.snapshot(), "independent replay")
+	check(var_to_bytes(p.snapshot()).size() < 950,"bounded network state")
 	p.disabled = true
 	tick()
 	check(p.tool_blasts.is_empty(), "no stale pulse events")
 	p.disabled = false
 	p.reset()
-	p.apply_tool_blast(p.position - Vector3.UP * 4.5)
-	check(is_equal_approx(p.velocity.y,11.1) and p.hp == 100, "distance falloff")
+	p.apply_tool_blast(p.position - Vector3.UP * 7.0)
+	check(is_equal_approx(p.velocity.y,16.0) and p.hp == 100, "distance falloff")
 
 func test_hook():
 	p.reset()
@@ -111,8 +111,8 @@ func test_hook():
 	tick(HOOK | Pilot.USE_TOOL)
 	tick()
 	check(p.tethered, "holstered hook still arrives")
-	tick(Pilot.UTILITY)
-	check(not p.tethered, "replacing the utility clears the line")
+	tick(HOOK | Pilot.USE_TOOL)
+	check(not p.tethered, "click detaches after holstering")
 
 func test_players():
 	p.tool_targets = [target]

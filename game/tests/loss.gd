@@ -26,7 +26,7 @@ func _initialize():
 	var speed := body.velocity
 	for i in 20:
 		host.advance(body)
-	check(body.velocity.y < speed.y - 5 and body.hp == 90, "gravity continues and duplicate or held input never charges twice")
+	check(body.velocity.y < speed.y - 5 and body.hp == 84, "gravity continues and duplicate or held input never charges twice")
 	var expected := Pilot.AIR_STRAFE_ACCEL * Pilot.DT * (Stream.HOLD_TICKS + 1)
 	check(is_equal_approx(speed.x, expected) and is_equal_approx(body.velocity.x, speed.x), "stale strafe expires")
 	check(body.forward_blast, "duplicate invert and held input never replay edges")
@@ -58,10 +58,10 @@ func _initialize():
 	host.receive(2, batch)
 	for i in 4: host.advance(body)
 	client.reconcile(guest, host.tick, body.snapshot())
-	check(body.hp == 90 and guest.hp == 80, "replay only the unacknowledged second boost")
+	check(body.hp == 84 and guest.hp == 68, "replay only the unacknowledged second boost")
 	host.advance(body)
 	client.reconcile(guest, host.tick, body.snapshot())
-	check(body.hp == 80 and guest.hp == 80, "both boosts charged once after reconciliation")
+	check(body.hp == 68 and guest.hp == 68, "both boosts charged once after reconciliation")
 	var clean := trial(body, guest, false)
 	var impaired := trial(body, guest, true)
 	check(clean.is_equal_approx(impaired), "same landing position")
@@ -96,7 +96,7 @@ func trial(body: Pilot, guest: Pilot, impaired: bool) -> Vector3:
 		var before := body.hp
 		var wings := body.deployed
 		host.advance(body)
-		if body.hp == before - 10: boosts += 1
+		if body.hp == before - 16: boosts += 1
 		if body.deployed != wings: toggles += 1
 		if body.velocity.y < -3: fell = true
 		if i % 2 == 0 and (not impaired or i % 100 != 30):

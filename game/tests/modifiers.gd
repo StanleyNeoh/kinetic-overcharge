@@ -9,6 +9,7 @@ func _initialize():
 	session.set_physics_process(false)
 	p = session.pilot
 	await physics_frame
+	session.inventory.role = "Operator"
 	for id in Mode.size():
 		session.modifier_id = id
 		session.offline("")
@@ -22,13 +23,12 @@ func _initialize():
 			p.step([0.0,0.0,Vector2.ZERO,Pilot.WING])
 			check(p.deployed,"forced wings")
 		p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-		check(p.hp == (100 if id == Mode.UNLIMITED_BOOST else 90),"boost cost")
+		check(p.hp == (100 if id == Mode.UNLIMITED_BOOST else 84),"boost cost")
 		if not p.utility_only: continue
-		var hook := id == Mode.GRAPPLE_ONLY
 		session.team_view.select_slot(1)
-		check(session.equipped_slot == 3 and session.using_grapple() == hook,"locked utility")
-		p.step([0.0,0.0,Vector2.ZERO,Pilot.USE_TOOL | (0 if hook else Pilot.HOOK)])
-		check(p.tool_equipped and p.tool_is_hook == hook and p.rockets.is_empty() == hook,"host tool")
+		check(session.equipped_slot == 3,"locked utility")
+		p.step([0.0,0.0,Vector2.ZERO,Pilot.USE_TOOL])
+		check(p.tool_equipped and p.tool_cue == "Grapple" and p.rockets.is_empty(),"host tool")
 		session.start_practice(false)
 		check(session.teams.action(1,"fire",{}) != "","block fire")
 		for body in session.roster.values(): check(body.modifier_id == id,"practice rule")

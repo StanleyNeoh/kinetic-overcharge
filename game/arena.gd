@@ -49,6 +49,7 @@ const CHANNELS = [
 ]
 var materials := {}
 var slabs := {}
+var footprints: Array[AABB] = []
 var gates := []
 
 func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
@@ -73,6 +74,9 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 	model.rotation = angle
 	add_child(model)
 	if solid:
+		var bounds := model.transform*AABB(-size*.5,size)
+		if bounds.size.y >= 1. and maxf(bounds.size.x,bounds.size.z) < 450.:
+			footprints.append(bounds)
 		var block := StaticBody3D.new()
 		var hit := CollisionShape3D.new()
 		var shape := BoxShape3D.new()

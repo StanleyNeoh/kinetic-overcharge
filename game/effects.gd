@@ -1,5 +1,7 @@
 ﻿extends Node
 
+const ABILITY_CUES := ["Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Lightning","Redirect","Smoke","Bolt","Launch","Lock","Stall charge",
+	"Beacon","Stall","Strike","Charge","Grapple"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
 var clips := {}
@@ -17,7 +19,7 @@ func _ready():
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
 	random.seed = 13
-	for key in ["pulse","deploy","gate","impact","wind","glide","landing","alert","armor","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
+	for key in ABILITY_CUES + ["Laser gun","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 3
@@ -33,15 +35,67 @@ func play(key: String):
 	if key == "pulse": clips[key].pitch_scale = random.randf_range(0.94,1.04)
 	clips[key].play()
 
+# Track sustained armor by pilot so repeated snapshots never restart the loop.
+var hums := {}
+
+func armor_mix(state: Dictionary, local_id: int, dt: float):
+	if not clips.has("Armor"): return
+	var roster: Dictionary = state.get("players",{}) if state.get("active",false) else {}
+	for id in roster:
+		var p: Dictionary = roster[id]
+		if not p.online or not p.alive or not p.armor or cue_gain <= 0: continue
+		if not hums.has(id):
+			var voice = AudioStreamPlayer.new() if id == local_id else AudioStreamPlayer3D.new()
+			voice.stream = clips.Armor.stream
+			voice.volume_db = -80
+			if id != local_id:
+				voice.unit_size = 6.
+				voice.max_distance = 42.
+				voice.max_db = -7.
+			add_child(voice)
+			voice.play()
+			hums[id] = voice
+		if id != local_id: hums[id].global_position = p.position
+	for id in hums.keys():
+		var voice = hums[id]
+		var p: Dictionary = roster.get(id,{})
+		var on: bool = p.get("online",false) and p.alive and p.armor > 0 and cue_gain > 0
+		voice.volume_linear = move_toward(voice.volume_linear,cue_gain if on else 0.,dt*4.)
+		if not on and voice.volume_linear < .001:
+			voice.queue_free()
+			hums.erase(id)
+
+func ability(kind: String, at: Vector3, own: bool):
+	if kind == "Armor": return
+	if own and kind not in ["Strike","Stall","Lightning","Rocket"]: play(kind)
+	else: spatial(kind,at)
+
+const FIRE_PITCH := {"Charged":.51,"Autocannon":.73,"Sniper":.58,"Shotgun":.81}
+
+func gunshot(kind: String, at: Vector3, own: bool):
+	if kind in ["Laser gun","Flamethrower"]:
+		ability(kind,at,own)
+		return
+	if not clips.has("fire") or cue_gain <= 0: return
+	var pitch: float = FIRE_PITCH.get(kind,1.) * random.randf_range(.96,1.04)
+	if own:
+		clips.fire.pitch_scale = pitch
+		play("fire")
+	else:
+		spatial("fire",at,pitch)
+
 func remote_pulse(at: Vector3):
-	if not clips.has("pulse") or cue_gain <= 0: return
+	spatial("pulse",at)
+
+func spatial(key: String, at: Vector3, pitch := 1.0):
+	if not clips.has(key) or cue_gain <= 0: return
 	var player := AudioStreamPlayer3D.new()
-	player.stream = clips.pulse.stream
-	player.max_distance = 55
-	player.unit_size = 5
-	player.pitch_scale = random.randf_range(0.91,1.03)
-	player.max_db = linear_to_db(cue_gain*0.6)
-	player.volume_linear = cue_gain*0.6
+	player.stream = clips[key].stream
+	player.max_distance = 220
+	player.unit_size = 24 if key == "pulse" else 18
+	player.pitch_scale = random.randf_range(0.91,1.03) if key == "pulse" else pitch
+	player.max_db = linear_to_db(cue_gain*0.85)
+	player.volume_linear = cue_gain*0.85
 	add_child(player)
 	player.global_position = at
 	player.finished.connect(player.queue_free)
@@ -67,7 +121,9 @@ func synth(key: String) -> AudioStreamWAV:
 	var low := 0.0
 	var rumble := 0.0
 	var pressure := 0.0
-	var samples := 22050 if key=="pulse" else 11025
+	var filtered := 0.
+	var sustained := key in ["Flamethrower","Laser gun"]
+	var samples := 39690 if key=="pulse" else (3969 if sustained else 11025)
 	data.resize(samples*2)
 	for i in samples:
 		var t := float(i)/22050.0
@@ -80,13 +136,16 @@ func synth(key: String) -> AudioStreamWAV:
 				rumble = lerpf(rumble,low,0.047)
 				pressure = lerpf(pressure,rumble,0.008)
 				var crack := (noise*0.91+low*2.6)*exp(-54*t)
-				var boom := sin(TAU*(49*t+3.1*(1-exp(-51*t))))*0.89*exp(-11*t)
+				var boom := sin(TAU*(49*t+3.1*(1-exp(-51*t))))*1.2*exp(-6*t) + sin(TAU*68*t)*0.42*exp(-3.8*t)
 				var roar := (rumble-pressure)*5.2+low*0.67
-				var blast := tanh(crack+boom+roar*exp(-4.7*t))
-				# Two early reflections give the blast a brief spatial tail.
-				for delay in [1741,3017]:
-					if i>=delay: blast += data.decode_s16((i-delay)*2)/110000.0
-				value = blast*0.76*smoothstep(0.0,0.0008,t)*(1-smoothstep(0.82,1.0,t))
+				var blast := tanh(crack+boom+roar*exp(-3.4*t))
+				# Diffuse the tail with staggered feedback taps baked into the sample.
+				for delay in [941,1559,2371,3469,4931]:
+					if i >= delay: blast += data.decode_s16((i-delay)*2)/133000.0
+				value = tanh(blast*1.25)*smoothstep(0.0,0.0008,t)*(1-smoothstep(1.25,1.8,t))
+			"Beacon":
+				var ping := maxf(0.,t-.12)
+				value = .27*(sin(TAU*620*t)*exp(-15*t)+sin(TAU*930*ping)*exp(-14*ping))
 			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*0.4+low+sin(220*t)*0.55)*exp(-18*t)
@@ -94,14 +153,46 @@ func synth(key: String) -> AudioStreamWAV:
 			"glide": value = low*0.2 + sin(TAU*188*t)*0.045*(1+sin(TAU*6*t))
 			"landing": value = (sin(360*t)*0.46+low)*exp(-26*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
-			"armor": value = (sin(TAU*(100*t+500*t*t))+low)*0.38*exp(-6*t)
-			"fire": value = (low+sin(TAU*260*t)*0.28)*exp(-35*t)
-			"HIT": value = (noise+sin(TAU*1100*t))*0.44*exp(-42*t)
-			"CRITICAL": value = (sin(TAU*1220*t)+sin(TAU*1660*t))*0.27*exp(-13*t)
-			"PROTECTED": value = sin(TAU*248*t)*signf(sin(112*t))*0.34*exp(-11*t)
+			"Redirect": value = (low*1.6+sin(TAU*(540*t-495*t*t))*.43)*exp(-7*t)
+			"Smoke": value = (low*1.5+noise*.18+sin(TAU*64*t)*exp(-20*t))*exp(-4*t)
+			"Bolt": value = tanh(low*1.2*pow(cos(92*t),4)+sin(TAU*(1460*t-1340*t*t))*.8)*exp(-9*t)
+			"Launch": value = tanh(low*3+sin(TAU*(80*t+270*t*t))*.6)*exp(-5*t)
+			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)
+			"Stall charge": value = sin(TAU*(460*t+580*t*t))*pow(cos(15*t),4)*.34*exp(-3*t)
+			"Stall": value = (sin(TAU*380*t)+sin(TAU*758*t)+low)*.36*exp(-7*t)
+			"Strike": value = tanh(low*3+sin(TAU*88*t))*exp(-15*t)
+			"Grapple": value = (noise*.32+sin(TAU*(1650*t-1360*t*t))*.48)*exp(-12*t)
+			"Charge": value = sin(TAU*(210*t+360*t*t))*.33*exp(-3*t)
+			"Armor":
+				# Integer cycles across half a second keep the loop seamless.
+				value = .085*sin(TAU*76*t)+.032*sin(TAU*114*t)+.014*sin(TAU*152*t)
+			"Vent": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
+			"Rocket": value = tanh(low*4+sin(TAU*(120*t-90*t*t)))*exp(-7*t)
+			"Lightning": value = tanh((noise*.5+low*1.4)*pow(cos(42*t),6)+sin(TAU*86*t)*.5)*exp(-5*t)
+			"Laser gun":
+				value = (sin(TAU*300*t)+sin(TAU*600*t)*.18)*.135
+			"Flamethrower":
+				rumble = lerpf(rumble,low,.055)
+				value = tanh(rumble*3.1+low*.55)*.34
+			"Slash": value = low*2.2*sin(PI*minf(1.,t*6.))*exp(-9*t)
+			"Heavy slash": value = (low*2.6+sin(TAU*(205*t-310*t*t))*.48)*sin(PI*minf(1.,t*4.))*exp(-6*t)
+			"Parry": value = (sin(TAU*1180*t)+sin(TAU*1790*t)*.42+noise*.45)*.32*exp(-16*t)
+			"Slice": value = (low*2.+noise*.18)*exp(-20*t)
+			"fire": value = tanh((noise*0.28+low*1.7)*exp(-31*t)+sin(TAU*(112*t+2*(1-exp(-80*t))))*0.85*exp(-20*t))
+			"HIT": value = (low*.7+sin(TAU*920*t))*0.24*exp(-42*t)
+			"CRITICAL": value = (sin(TAU*1080*t)+sin(TAU*1440*t))*.19*exp(-13*t)
+			"PROTECTED": value = sin(TAU*248*t)*sin(112*t)*.26*exp(-11*t)
 			"ELIMINATION": value = (sin(TAU*580*t)+sin(TAU*870*t)+sin(TAU*1160*t))*0.18*exp(-5*t)
+		# Crossfade rapid layers across the four-tick firing interval.
+		if sustained:
+			value *= smoothstep(0.,.036,t)*(1.-smoothstep(.067,.135,t))
+		elif key not in ["wind","glide","pulse","Armor"]:
+			value *= smoothstep(0.,.0015,t)*(1.-smoothstep(.84,1.,float(i)/(samples-1)))
+		if key not in ["wind","glide","Armor"]:
+			filtered = lerpf(filtered,value,.4 if sustained else .66)
+			value = filtered
 		data.encode_s16(i*2,int(clampf(value,-1,1)*24000))
-	if key in ["wind","glide"]:
+	if key in ["wind","glide","Armor"]:
 		sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		sound.loop_end = 11025
 	sound.data = data

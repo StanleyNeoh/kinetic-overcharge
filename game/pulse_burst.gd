@@ -1,7 +1,27 @@
 extends MeshInstance3D
-# World-space single draw call. A soft radial texture feathers the smoke,
-# the same texture sampled at its centre gives hard-edged shrapnel and rings.
-static var feather: GradientTexture2D
+# Cache a turbulent fireball. Sparks and rings sample its white centre.
+static var fireball: Texture2D
+
+static func bake_fireball() -> ImageTexture:
+	var noise := FastNoiseLite.new()
+	noise.frequency = .042
+	noise.fractal_octaves = 5
+	var image := Image.create(192,192,false,Image.FORMAT_RGBA8)
+	var heat := Gradient.new()
+	heat.offsets = PackedFloat32Array([0,.24,.46,.64,.81,1])
+	heat.colors = PackedColorArray([Color.WHITE,Color("fff6b3"),Color("ffab32"),
+		Color("fd4818"),Color("57333bba"),Color("251e3100")])
+	for y in 192:
+		for x in 192:
+			var r := Vector2(x-96,y-96).length()/96.0
+			var turbulence := noise.get_noise_2d(x,y)*.42 + noise.get_noise_2d(x*3,y*3)*.12
+			var sample := r*1.24 + turbulence*smoothstep(.04,.4,r)
+			var color := heat.sample(clampf(sample,0,1))
+			color.a *= 1-smoothstep(.82,1,r)
+			image.set_pixel(x,y,color)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
 var batch := ImmediateMesh.new()
 var tint: Color
 var dim: bool
@@ -17,19 +37,14 @@ func _init(color: Color, muted: bool, still: bool):
 	mesh = batch
 	custom_aabb = AABB(-Vector3.ONE*5,Vector3.ONE*10)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not feather:
-		feather = GradientTexture2D.new()
-		feather.fill = GradientTexture2D.FILL_RADIAL
-		feather.fill_from = UV_CENTER
-		feather.fill_to = Vector2(1,0.5)
-		feather.gradient = Gradient.new()
-		feather.gradient.colors = [Color.WHITE,Color(1,1,1,0)]
+	if not fireball:
+		fireball = bake_fireball()
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.albedo_texture = feather
+	paint.albedo_texture = fireball
 	material_override = paint
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -67,13 +82,13 @@ func _process(dt: float):
 	batch.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 10:
 		var center := rays[i]*0.38*wave+Vector3.UP*age*1.4
-		var size := 0.35+age*1.6
-		var smoke := Color("ffad59").lerp(Color("39445c"),smoothstep(0.04,0.29,age))
-		puff(center,basis_view.x*size,basis_view.y*size,Color(smoke,0.58*fade*gain))
+		var size := .42+wave*.85+age*.55
+		var smoke := Color.WHITE.lerp(Color("41455b"),smoothstep(0.14,0.48,age))
+		puff(center,basis_view.x*size,basis_view.y*size,Color(smoke,0.84*fade*gain))
 	if age < 0.32:
 		var heat := 1-age/0.32
-		var glow := 1.65*wave
-		puff(Vector3.ZERO,basis_view.x*glow,basis_view.y*glow,Color(tint,heat*gain))
+		var glow := 2.5*wave
+		puff(Vector3.ZERO,basis_view.x*glow,basis_view.y*glow,Color(Color.WHITE,heat*gain))
 		puff(Vector3.ZERO,basis_view.x*glow*0.64,basis_view.y*glow*0.64,Color("fffbd7",heat*gain))
 		for j in (1 if reduced else 2):
 			var radius := (2.95-j*0.48)*wave

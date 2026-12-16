@@ -9,7 +9,7 @@ func _initialize():
 	host.team_action("sandbox")
 	var guest = session()
 	guest.select_arena(3)
-	guest.modifier_id = 5
+	guest.modifier_id = 4
 	guest.join_room()
 	for i in 180:
 		await physics_frame
@@ -24,13 +24,13 @@ func _initialize():
 	guest.team_action("class",{"role":"Rogue"})
 	for i in 18: await physics_frame
 	guest.pitch = 0.5
-	guest.team_action("ability1")
+	guest.team_action("ability2")
 	for i in 15: await physics_frame
 	if guest.team_state.me.charges != 2 or guest.pilot.velocity.length() < 29 or host.roster[id].velocity.length() < 29:
 		fail("guest redirect")
 		return
 	guest.offline("")
-	if guest.arena_id != 3 or guest.modifier_id != 5 or not guest.pilot.utility_only or guest.using_grapple():
+	if guest.arena_id != 3 or guest.modifier_id != 4 or not guest.pilot.utility_only:
 		fail("restore")
 		return
 	host.offline("")

@@ -20,10 +20,11 @@ func _initialize():
 	for i in 5: p.step(neutral)
 	check(p.ground,"spawn grounded")
 	var grounded := p.snapshot()
-	for mode in [[0,8],[Pilot.SPRINT,14],[Pilot.SLIDE,4]]:
+	for mode in [[0,8],[Pilot.SPRINT,34],[Pilot.WALK,4]]:
 		p.restore(grounded)
+		p.position = Vector3(0,.901,42)
 		for tick in 25: p.step([0.0,0.0,Vector2.UP,mode[0]])
-		check(not p.slide and is_equal_approx(-p.velocity.z,mode[1]), "run, sprint and crouch")
+		check(is_equal_approx(-p.velocity.z,mode[1]), "run, sprint and walk")
 	p.restore(grounded)
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP|Pilot.PRESS])
 	check(not p.ground and p.velocity.y>0,"jump")
@@ -54,9 +55,9 @@ func _initialize():
 	p.deployed = false
 	p.velocity = Vector3.ZERO
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-	check(is_equal_approx(p.velocity.z,-12),"rear boost")
+	check(is_equal_approx(p.velocity.z,-18),"rear boost")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST|Pilot.INVERT])
-	check(is_equal_approx(p.velocity.z,0) and p.hp==80,"immediate forward counterblast")
+	check(is_equal_approx(p.velocity.z,0) and p.hp==68,"immediate forward counterblast")
 	p.reset()
 	check(Pilot.impact(10)==0 and Pilot.impact(25)==1.5 and Pilot.impact(400)==8,"damage curve")
 	p.position = Vector3(0,13.02,105)
@@ -183,29 +184,25 @@ func check_surfaces(p: Pilot):
 			p.step(wings)
 			check(p.deployed and p.velocity.z<-11,"deploy after vault")
 		else:
-			check(p.velocity.y<=8,"blocked vault remains ordinary jump")
+			check(p.velocity.y<=11,"blocked vault remains ordinary jump")
 			for tick in 12:
 				p.step(neutral)
 				check(p.position.y<71.51 and p.position.z> -0.5,"capsule stays under ceiling before lip")
-	var speeds := []
-	for steer in [Vector2.ZERO,Vector2.UP,Vector2.RIGHT]:
-		p.reset()
-		p.position = Vector3(18,70.92,15)
-		p.velocity = Vector3(0,-2,-20)
-		var flags := 0 if steer==Vector2.ZERO else Pilot.SLIDE
-		for tick in 12: p.step([0.0,0.0,steer,flags])
-		speeds.append(p.velocity.length())
-	print("Landing speeds ",speeds)
-	check(speeds[1]>11 and speeds[1]<12 and speeds[0]<1,"slide spends speed on landing")
-	check(speeds[2]<speeds[1]-1 and p.velocity.x>0,"sharp carve spends speed")
-	for direction in [-1,1]:
-		p.reset()
-		p.position = Vector3(40,70.97,0)
-		p.ground = true
-		p.velocity = Vector3(0,-7,15*direction)
-		for tick in 20: p.step([0.0,0.0,Vector2(0.2,direction).normalized(),Pilot.SLIDE])
-		print("Ramp ",p.velocity)
-		check(p.slide and p.velocity.x>0 and (p.velocity.length()-15)*direction>0,"carve uphill and downhill")
+	p.reset()
+	p.position = Vector3(18,70.901,15)
+	p.ground = true
+	var grounded := p.snapshot()
+	for tick in Pilot.STAMINA_MAX:
+		p.position = grounded[0]
+		p.step([0.,0.,Vector2.UP,Pilot.SPRINT])
+	check(p.stamina == 0,"full sprint drains in six seconds")
+	p.step([0.,0.,Vector2.UP,Pilot.SPRINT])
+	check(not p.sprinting,"exhaustion stops sprint")
+	var depleted := p.snapshot()
+	for tick in 245: p.step(neutral)
+	check(p.stamina == Pilot.STAMINA_MAX,"rest refills stamina")
+	p.restore(depleted)
+	check(p.stamina == 0 and p.rest_ticks > 0,"prediction restores stamina")
 	p.reset()
 	p.position = Vector3(18,70.92,20)
 	p.velocity = Vector3(0,-2,-15)
@@ -221,9 +218,9 @@ func check_surfaces(p: Pilot):
 	p.position = Vector3(18,70.92,-24)
 	p.ground = true
 	p.velocity = Vector3(0,-2,-20)
-	for tick in 8: p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
+	for tick in 8: p.step([0.0,0.0,Vector2.UP,Pilot.SPRINT])
 	p.step(wings)
-	check(p.deployed and p.velocity.z<-18,"carry slide into flight off edge")
+	check(p.deployed and p.velocity.z<-18,"carry sprint into flight off edge")
 
 	p.reset()
 	p.position = Vector3(0.1,80,20)

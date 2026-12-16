@@ -6,6 +6,8 @@ const IVORY = Color("deeaff")
 const COLORS = [Color("53f5ff"), Color("ff925f")]
 var role: String
 var team: int
+var sword: Node3D
+var steel: Node3D
 var spine := Node3D.new()
 var legs := []
 var arms := []
@@ -64,6 +66,18 @@ func _init(data: Dictionary):
 			plate(wing,at,Vector3(span,0.07,0.49-j*0.06),IVORY if j != 1 else STEEL).rotation.y = -s*0.45
 			plate(wing,at+Vector3(0,0,0.16),Vector3(span,0.085,0.055),COLORS[team]).rotation.y = -s*0.45
 
+	if slim:
+		sword = Node3D.new()
+		spine.add_child(sword)
+		sword.hide()
+		steel = Node3D.new()
+		sword.add_child(steel)
+		sword.position = Vector3(.42,.02,-.46)
+		plate(steel,Vector3(0,.6,0),Vector3(.069,1.22,.038),IVORY)
+		plate(steel,Vector3(-.03,.6,0),Vector3(.022,1.23,.04),COLORS[team])
+		plate(steel,Vector3.ZERO,Vector3(.24,.036,.14),STEEL)
+		plate(steel,Vector3(0,-.12,0),Vector3(.05,.24,.05),INK)
+
 func joint(root, list: Array, at: Vector3) -> Node3D:
 	var node := Node3D.new()
 	root.add_child(node)
@@ -95,6 +109,34 @@ func plate(root, at: Vector3, dimensions: Vector3, tint: Color, roll := 0.0) -> 
 	panels.append(model)
 	return model
 
+# The trail runs from -axis to +axis. Reach full extension before recovering.
+static func blade_motion(b: Dictionary) -> Dictionary:
+	var phase := 1.-maxf(b.swing,b.dash)
+	var follow: float = b.get("follow",float(phase < 1.))
+	var link: float = b.get("link",0.)
+	var blend := smoothstep(0.,.18,phase)
+	var weight := lerpf(link,1.,blend)*follow
+	var release := lerpf(link,1.,smoothstep(0.,.14,phase))*follow
+	var axis := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut)
+	if link > 0. and blend < 1.:
+		var previous := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut-1)
+		axis = (-previous).slerp(axis,blend)
+	# Torso leads the sword through the cut, then drops the hand on recovery.
+	var settle := smoothstep(.69,1.,phase)
+	var turn := lerpf(-1.06+.40*link,1.06,smoothstep(.15,.65,phase))-.40*settle
+	var angle := lerpf(-1.+.32*link,1.,smoothstep(.20,.70,phase))-.32*settle
+	var orbit := axis*sin(turn)+Vector3.FORWARD*cos(turn)
+	return {"weight":weight,"release":release,"orbit":orbit,"turn":turn*axis,
+		"flip":(1.-blend) if link > 0 else 0.,"drop":4.*weight*(1.-weight) if phase >= .7 or link > 0 else 0.,"across":axis*sin(angle),"forward":cos(angle),
+		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
+
+# Local +Y follows the length of the sword. Roll the sharpened -X edge
+# toward the tangent to the arc, independently of the two wrist anchors.
+const READY_ROLL := -1.18
+static func edge_roll(direction: Vector3, motion: Dictionary) -> float:
+	var local: Vector3 = Quaternion(Vector3.UP,direction).inverse()*motion.tangent
+	return lerp_angle(READY_ROLL,atan2(local.z,-local.x)+PI*motion.flip,motion.weight)
+
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool):
 	if outlines != show_outline:
 		outlines = show_outline
@@ -106,26 +148,59 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool):
 	outline.set_shader_parameter("frozen",frozen)
 	var running: bool = p.wall != Vector3.ZERO
 	var stride_weight := minf(1,p.velocity.length()/8) if (p.ground or running) and not frozen else 0.0
-	if not frozen: stride += dt*14*stride_weight
+	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*stride_weight
 	if not frozen or not p.deployed:
 		spread = move_toward(spread,float(p.deployed),dt*6)
-	spine.position.y = -0.41 if p.slide else sin(stride*2)*0.03*stride_weight
-	spine.rotation.x = 0.48 if p.slide else (-0.77*spread-0.12*stride_weight)
+	spine.position.y = sin(stride*2)*0.03*stride_weight
+	spine.rotation.y = 0.
+	spine.rotation.x = (-0.77*spread-0.12*stride_weight)
 	spine.rotation.z = -0.49*transform.basis.x.dot(p.wall)
 	for i in 2:
 		var s := -1 if i == 0 else 1
 		var swing := sin(stride)*stride_weight*s
-		legs[i].rotation.x = (1.2 if i else 0.8) if p.slide else swing*0.62
+		legs[i].rotation.x = swing*0.62
 		arms[i].rotation = Vector3(0.31-swing*0.39,0,s*(0.87 if frozen else 0.22))
 		wings[i].rotation.z = s*lerpf(-1.49,0.21,spread)
 		if not frozen:
 			wings[i].rotation.x = spread*(asin(clampf(p.axis.y,-1,1))*signf(-p.axis.dot(transform.basis.z))-spine.rotation.x)
+	if role == "Rogue":
+		sword.visible = p.has("blade")
+		if sword.visible:
+			var b: Dictionary = p.blade
+			sword.position = Vector3(-.17 if b.guard else 0.,.02,-.45)
+			sword.rotation = Vector3(-.52 if b.guard else -1.1,0,-1.18 if b.guard else 0.)
+			steel.rotation.y = READY_ROLL
+			var release := 0.
+			if not reduced:
+				sword.rotation.z -= .58*sin(PI*b.parry)
+				var motion := blade_motion(b)
+				var weight: float = motion.weight
+				release = motion.release
+				var direction: Vector3 = motion.across + Vector3.FORWARD*motion.forward
+				var turn := Basis.from_euler(Vector3(.52*motion.turn.y,-.80*motion.turn.x,0))
+				var rest := spine.quaternion
+				spine.quaternion = rest.slerp(rest*turn.get_rotation_quaternion(),weight)
+				var grip: Vector3 = Vector3(.13,.22,0)+motion.orbit*.62
+				sword.position = sword.position.lerp(turn.inverse()*grip,weight)
+				sword.position.y -= motion.drop*.12
+				steel.rotation.y = edge_roll(direction,motion)
+				var cut := turn.get_rotation_quaternion().inverse()*Quaternion(Vector3.UP,direction)
+				sword.quaternion = sword.quaternion.slerp(cut,weight)
+			for i in 2:
+				var hand := Vector3(0,-.2+.14*i,0)
+				var target := sword.transform*hand
+				if i == 0: target = target.lerp(Vector3(-.59,-.04,.07),release)
+				var reach: Vector3 = target-arms[i].position
+				var forearm := Vector3(0,-.37,-.125)
+				arms[i].quaternion = Quaternion(forearm.normalized(),reach.normalized())
+				arms[i].scale = Vector3(1,clampf(reach.length()/forearm.length(),.78,1.85),1)
+		else:
+			for arm in arms: arm.scale = Vector3.ONE
 	flare = maxf(0,flare-dt)
 	var tint: Color = COLORS[team]
 	if p.armor>0:
 		tint = Color("fff459") if p.armor>0.5 else Color("ffa933")
 	elif p.recovery>0: tint = tint.lerp(Color("ff6621"),p.recovery/4.0)
-	elif p.emp>0: tint = STEEL
 	elif p.shield>0: tint = Color.WHITE
 	if flare>0 and not reduced: tint = tint.lerp(Color.WHITE,flare*6)
 	seams.albedo_color = tint

@@ -12,6 +12,14 @@ var online := Label.new()
 const Hangar = preload("res://hangar.gd")
 var heading: Label
 var session: HBoxContainer
+var lobby_note: Label
+var lobby_button: Button
+var lobby_card: PanelContainer
+var lobby_arena := OptionButton.new()
+var lobby_mode := OptionButton.new()
+var preview := TextureRect.new()
+var launch: Button
+var controls: Button
 var resume: Button
 var restart: Button
 var damage: Button
@@ -108,6 +116,8 @@ func setup(main):
 	session.add_child(nav)
 	nav.custom_minimum_size.x = 251
 	nav.add_theme_constant_override("separation",10)
+	lobby_note = text(nav,"",17,ICE)
+	lobby_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	resume = button(nav,"Resume",game.show_menu.bind(false),true)
 	resume.custom_minimum_size.y = 54
 	resume.add_theme_font_override("font",strong)
@@ -116,12 +126,27 @@ func setup(main):
 	damage = button(nav,"",toggle_damage)
 	teams = button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
 	share = button(nav,"",game.copy_room_code)
-	button(nav,"Controls",func(): hide(); game.bindings.open())
+	lobby_button = button(nav,"Return to lobby",game.team_action.bind("lobby"))
+	controls = button(nav,"Controls",func(): hide(); game.bindings.open())
 	var spacer := Control.new()
 	spacer.size_flags_vertical = SIZE_EXPAND_FILL
 	nav.add_child(spacer)
 	button(nav,"Home",game.go_home)
 	button(nav,"Quit",get_tree().quit)
+	var lobby := card(session,"ROOM SETTINGS",WHITE)
+	lobby_card = lobby.get_parent()
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	preview.custom_minimum_size.y = 148
+	lobby.add_child(preview)
+	for mode in game.ROOM_MODES: lobby_mode.add_item(Hangar.MODES[mode][0])
+	for arena in Hangar.Catalog.NAMES: lobby_arena.add_item(arena)
+	for pick in [lobby_mode,lobby_arena]:
+		lobby.add_child(pick)
+		pick.custom_minimum_size.y = 40
+		pick.item_selected.connect(select_room)
+	launch = button(lobby,"Launch game",game.team_action.bind("launch_room"),true)
+	lobby_card.hide()
 	var kit := card(session,"PILOT CLASS",WHITE)
 	class_card = kit.get_parent()
 	var picks := row(kit)
@@ -155,6 +180,9 @@ func setup(main):
 	grow_horizontal = GROW_DIRECTION_BOTH
 	grow_vertical = GROW_DIRECTION_BOTH
 
+func select_room(_index: int):
+	game.team_action("select_room",{"mode":game.ROOM_MODES[lobby_mode.selected],"map":lobby_arena.selected})
+
 func restart_training():
 	if game.trial_index >= 0:
 		game.restart_trial()
@@ -179,7 +207,9 @@ func open():
 	show()
 	refresh()
 	reset_size()
-	resume.grab_focus()
+	if game.in_lobby:
+		if game.lobby_manager: lobby_mode.grab_focus()
+	else: resume.grab_focus()
 
 func cancel():
 	game.show_menu(false)
@@ -209,13 +239,34 @@ func refresh():
 	restart.text = "Restart trial" if trial else ("Rematch" if bots else "Restart training")
 	damage.visible = game.solo and not bots
 	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
-	teams.visible = game.connected
+	lobby_card.visible = game.in_lobby
+	lobby_note.visible = game.in_lobby
+	lobby_button.visible = not game.in_lobby and game.can_manage()
+	resume.visible = not game.in_lobby
+	controls.visible = not game.in_lobby
+	teams.visible = game.connected and not game.in_lobby
 	share.visible = game.can_share_room_code()
 	if share.visible: share.text = "Copy code    /    "+game.room
 	if host and game.rtc and game.rtc.broker and game.rtc.broker.offline and not status.text:
 		status.text = game.rtc.OFFLINE_NOTICE
-	class_card.visible = not trial
+	class_card.visible = not trial and not game.in_lobby
 	trial_card.visible = trial
+	if game.in_lobby:
+		heading.text = "ROOM LOBBY"
+		online.text = "%d %s    /    %s"%[game.lobby_size,"PILOT" if game.lobby_size == 1 else "PILOTS","HOST" if game.lobby_manager else "GUEST"]
+		lobby_note.text = "Choose a mode and arena for everyone in the room." if game.lobby_manager else "The host is choosing the next game."
+		lobby_note.text += "\n\nModifier\n" + Hangar.MODIFIERS[game.modifier_id]
+		lobby_mode.disabled = not game.lobby_manager
+		lobby_arena.disabled = not game.lobby_manager
+		lobby_mode.select(game.ROOM_MODES.find(game.lobby_mode))
+		if preview.get_meta("arena",-1) != game.lobby_map:
+			preview.texture = load("res://previews/%d.jpg"%game.lobby_map)
+			preview.set_meta("arena",game.lobby_map)
+		lobby_arena.select(game.lobby_map)
+		launch.visible = game.lobby_manager
+		if not status.text:
+			status.text = Hangar.MODES[game.lobby_mode][1] if game.lobby_manager else "Waiting for the host to launch the game."
+		return
 	if trial:
 		var i: int = game.trial_index
 		route.text = "%s    /    %s"%[game.trial_names[i],game.trial_difficulties[i]]
@@ -224,18 +275,18 @@ func refresh():
 		status.text = "Assisted runs cannot set a personal best." if game.pilot.safe or game.assisted else Hangar.MODES.trial[1]
 		return
 	var inventory = game.inventory
-	var role: String = inventory.role
+	var mine: Dictionary = state.get("players",{}).get(multiplayer.get_unique_id(),{})
+	var role: String = mine.next if active and mine else inventory.role
 	for key in classes: classes[key].set_pressed_no_signal(key == role)
 	var profile: Array = Hangar.PROFILE[role]
 	class_status.text = "Current    /    " + role
-	var mine: Dictionary = state.get("players",{}).get(multiplayer.get_unique_id(),{})
 	if active and mine:
 		class_status.text = "Current    /    " + mine.role
 		if mine.next != mine.role:
 			class_status.text += "      Next    /    " + mine.next
 	description.text = profile[0]
-	equipment.text = "Starting slot    /    " + inventory.equipment(inventory.slots[role])
-	equipment.text += "\nMovement tool    /    " + inventory.equipment(3)
+	equipment.text = "Starting slot    /    " + inventory.equipment(inventory.slots[role],role)
+	equipment.text += "\nSlot 3    /    Grapple"
 	abilities.text = "Class abilities    /    %s   +   %s"%[profile[1],profile[3]]
 	if game.pilot.utility_only:
 		equipment.text = "Slot 3 locked    /    "+Hangar.MODIFIERS[game.modifier_id]
