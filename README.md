@@ -16,14 +16,10 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## Build on a Linux VPS
 
-After installing the [prerequisites](SETUP.md#linux-automation), run these commands from the repository root on Linux x86-64.
+After installing the [prerequisites](SETUP.md#linux-automation), run this command from the repository root on Linux x86-64.
 
 ```bash
-./scripts/setup-godot.sh
-./scripts/test.sh
-./scripts/build-windows.sh
-./scripts/build-linux.sh
-./scripts/test-server.sh
+./scripts/verify-playtest.sh
 ```
 
 Find the two ZIP archives and SHA-256 checksums in `build/`. To play together, [start the Linux server](SETUP.md#start-the-server) and [download the Windows build](SETUP.md#download-a-build-from-a-vps). The scripts install Godot in `.tools/` inside this checkout.

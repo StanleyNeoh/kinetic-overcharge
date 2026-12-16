@@ -7,7 +7,7 @@ case "$platform" in
     linux) preset=Linux; ext=x86_64; template=linux_release.x86_64 ;;
     *) fail "Unknown platform: $platform" ;;
 esac
-require_commands zip unzip sha256sum
+require_commands zip unzip sha256sum sed
 [[ -s $TEMPLATES/$template ]] || fail "Run scripts/setup-godot.sh to install release templates."
 import_game
 stage=$(mktemp -d "$BUILD/.export-$platform.XXXXXXXX")
@@ -28,12 +28,15 @@ else
 fi
 run_checked "$logs/licenses.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/scripts/licenses.gd" -- "$stage/Godot-Licenses.txt"
 [[ -s $stage/Godot-Licenses.txt ]] || fail "Missing licence notices"
-cp "$ROOT/PLAY.md" "$stage/"
+# Keep the trial sheet usable outside the repository.
+sed 's|.scratch/private-playtest/trial.md|trial.md|g' "$ROOT/PLAY.md" > "$stage/PLAY.md"
+sed -E 's|\[([0-9]+)\]\(issues/[^)]+\)|ticket \1|g;s|../../SETUP.md#host-on-a-linux-vps|PLAY.md#two-pilots|g' \
+    "$ROOT/.scratch/private-playtest/trial.md" > "$stage/trial.md"
 revision=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
 printf 'Kinetic Overcharge • %s x86-64\nGodot %s\nRevision %s\n' "$platform" "$VERSION" "$revision" > "$stage/BUILD.txt"
 (
     cd "$stage"
-    files=("$exe" "$pack" PLAY.md Godot-Licenses.txt BUILD.txt)
+    files=("$exe" "$pack" PLAY.md trial.md Godot-Licenses.txt BUILD.txt)
     zip -q "$archive" "${files[@]}"
     unzip -tq "$archive"
     sha256sum "$archive" > "$archive.sha256"

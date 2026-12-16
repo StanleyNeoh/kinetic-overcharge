@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+source "$(dirname -- "$0")/common.sh"
+cd "$BUILD"
+stage=$(mktemp -d "$BUILD/.check.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+for platform in linux windows; do
+    archive="KineticOvercharge-$platform.zip"
+    sha256sum -c "$archive.sha256"
+    unzip -q "$archive" -d "$stage/$platform"
+    (
+        cd "$stage/$platform"
+        ext=exe
+        if [[ $platform == linux ]]; then ext=x86_64; fi
+        cmp "KineticOvercharge.$ext" "$BUILD/$platform/KineticOvercharge.$ext"
+        cmp KineticOvercharge.pck "$BUILD/$platform/KineticOvercharge.pck"
+        for file in KineticOvercharge.pck BUILD.txt Godot-Licenses.txt PLAY.md trial.md; do
+            [[ -s $file ]] || fail "Missing $file in $archive"
+        done
+        grep -Fq '(trial.md)' PLAY.md || fail "Missing trial link in $archive"
+        grep -Fx "Revision $(git -C "$ROOT" describe --always --dirty)" BUILD.txt
+        grep -Fx "Godot $VERSION" BUILD.txt
+    )
+done
+cmp "$stage/linux/KineticOvercharge.pck" "$stage/windows/KineticOvercharge.pck"
+sha256sum "$stage/linux/KineticOvercharge.pck"
