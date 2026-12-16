@@ -85,4 +85,14 @@ Clear **Tap to zoom** for hold-to-zoom or enable **Wheel up/down uses abilities*
 | Operator | Armor Overcharge protects health and grants three temporary lightning charges | Lock-on tracks a visible opponent |
 | Rogue | Redirect momentum and briefly suppress your outline | Spend remaining charges on stationary Blinding smoke |
 
+## Exploring the arena
+
+The arena spans **1.6 km on each side** with a **1,600 m ceiling**. The eight timed gates stay in the central district. For free flight, follow the coloured lines out past the start runway. Cyan pads with rising arrows launch you upward.
+
+- Fly north or south through the three rising octagons. The larger cyan octagons above them trace two crossing climbs from 650 to 1,350 m.
+- Fly east or west under the bridges, or touch down on their launch decks at 140 and 320 m.
+- Follow the square lanes through the four tower districts. Each corner has a ground launcher and a floating launch platform at 820 or 1,220 m.
+
+Orange rails mark the limits every 400 m up. Turn back when the return countdown appears.
+
 **Reporting a problem** — Send the organiser your build revision, mode, last actions and what each player saw. Remove network addresses, invites, replies, codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.
