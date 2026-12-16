@@ -16,7 +16,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-Hold **W**, jump with **Space**, look slightly up and tap **Shift** to Boost. Tap **V** for wings. Steer with the mouse and tap **C** to switch to free look. Hold **Ctrl** to brake or slide. Each Boost costs 10 HP and can kill you. Earlier saved layouts carry over. Check **Esc > Controls**.
+Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, **right-click** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. Each boost costs 10 HP and can kill you. Check saved bindings in **Esc > Controls**.
 
 ## Start a room
 

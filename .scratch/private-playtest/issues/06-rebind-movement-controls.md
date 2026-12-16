@@ -20,3 +20,5 @@
 
 - Godot 4.8 Linux headless on task06 from 38009e9. `scripts/test-controls.sh` saved J/K/L for jump, boost and wing lock, rejected a duplicate J, cancelled defaults, then relaunched the scene in a new process. J, K, Shift and L produced velocity (-2.09, 0.29, -15.75) and wing axis (-0.49, -0.15, -0.86) after turning. Saving defaults restored Space. `scripts/test.sh --movement-only` passed 23 checks. Native Windows input remains untested.
 - After merging ticket 01, the relaunch test also verified E and C+V accelerate away from the crosshair, Q accelerates towards it, and the selected direction persists.
+
+- 2026-12-16. The [current layout](../../../PLAY.md#first-flight) shares Shift between sprint and airborne wing deployment. Space temporarily reverses the middle-click steering setting. Check migrated custom bindings on the target PC.

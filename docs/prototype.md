@@ -12,17 +12,17 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 
 | Setting | First trial | What to watch |
 | --- | --- | --- |
-| Sprint speed | 9 m/s | Ground shortcuts can intercept flight |
+| Run / sprint / walk or crouch | 8 / 14 / 4 m/s | Ground shortcuts can intercept flight |
 | Gravity | 20 m/s² | Players have time to respond to a fall |
-| Rear and forward blast | 16 and 23.2 m/s added speed along the impulse | Compare speed after redeploying from the same approach |
+| Rear and forward blast | 24 and 34.8 m/s added speed along the impulse | Compare speed after redeploying from the same approach |
 | Terrain bonus | 1.35× within 1 m of a solid surface at the pulse origin | An intentional wall pass beats an open-air boost |
-| Boost cooldown | 1.5 s shared | Basic gliding can sustain altitude with timing |
-| Soft and absolute speed limits | 55 and 85 m/s | Skilled chaining still matters near the soft limit |
+| Boost cost | 10 HP per pulse, no cooldown | Basic gliding can sustain altitude with timing |
+| Soft and absolute speed limits | 80 and 120 m/s | Skilled chaining still matters near the soft limit |
 | Wing deployment and retraction | 0.15 s each | Fast sequences remain controllable |
 | Safe and lethal normal impact speed | 10 and 40 m/s at 100 HP | At 25 m/s, expect 25 damage |
 | Jump and traversal buffers | 0.1 s | One input produces one action |
 
-Use V for boost, B for blast direction and Caps Lock for walk as rebindable keyboard options. Keep the side-button defaults. Start with hold-to-steer, a stable horizon and optional inverted wing-lock controls. Use movement input relative to the view during free glide. Allow air brakes and steering together. Start with limited air strafing and test speed gain separately.
+Use the [current keyboard and mouse layout](../PLAY.md#first-flight). Use movement input relative to the view during free glide. Allow air brakes and steering together. Start with limited air strafing and test speed gain separately.
 
 Calculate deployed alignment as the absolute dot product of unit wing and travel vectors. At negligible speed display full alignment. Preserve the previous turn direction at an exact steering tie, using recent mouse motion if needed. With wing lock released, perpendicular wings remain in unstable equilibrium. Recompute alignment when wings open. Show a hollow arc while retracted. Test both backwards coasting and a return flick.
 

@@ -26,7 +26,7 @@ Airborne motion with the wings retracted. Gravity curves the player’s path whi
 The default steering mode in which the wings settle towards the nearer of two equivalent orientations, parallel or antiparallel to travel. A perpendicular orientation is an unstable equilibrium.
 
 **Wing lock**:
-A held steering mode that turns the **Wing vector** towards the nearer of parallel or antiparallel alignment with the view.
+A steering mode, toggled or held, that turns the **Wing vector** towards the nearer of parallel or antiparallel alignment with the view.
 
 **Air brake**:
 A control available with deployed wings that adds braking force to drag from **Wing alignment** while preserving some steering control.

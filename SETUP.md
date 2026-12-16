@@ -135,7 +135,7 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. See [controls and first flight](PLAY.md).
+You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try a right-click boost and an airborne Shift tap using the [first flight guide](PLAY.md#first-flight).
 
 ## Private Internet invites
 

@@ -22,22 +22,27 @@ A direct connection may fail across some routers. There is no built-in relay. Tr
 
 ## First flight
 
-Hold **W**, jump with **Space**, look slightly up and tap **Shift** to Boost. Tap **V** to open your wings. Steer gently toward the lime gate. Watch the cyan flight-path marker. Tap **C** to look around without steering, then tap again to steer.
+Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, **right-click** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
-**Each Boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack. By default healing starts after three seconds without damage or boosting and restores 25 HP per second.
-
-| Default input | In flight |
+| Default input | Action |
 | --- | --- |
-| Mouse / WASD / hold Caps Lock | Look / move / walk |
+| Mouse / WASD | Look / move. Hold S during a glide to brake |
+| Hold Shift / Caps Lock on the ground | Sprint / walk |
+| Hold Ctrl | Crouch or slide at speed |
 | Space | Jump, hold to repeat, vault low cover or run along a wall. Release and press again to jump off |
-| Shift or Mouse 4 | Boost |
-| B or N / hold Alt | Flip blast direction / reverse temporarily |
-| V or Mouse 5 / C | Toggle wings / switch between steering and free look |
-| Hold Ctrl | Brake in a Glide or Slide on the ground |
+| Tap Shift in the air | Open or close wings. Release sprint first |
+| Middle click | Toggle wing lock to steer with the mouse |
+| Hold Space while gliding | Temporarily reverse the lock setting. With lock on, hold for free look |
+| Right-click | Rear blast pushes you toward the crosshair |
+| Ctrl + right-click | Front blast pushes you away from the crosshair. Look down to launch upward |
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session and controls / teams, rules and comfort |
 
-Older saved layouts carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. Use **Tab → Comfort** for field of view, sound, shake, flashes, horizon, damage numbers and HUD options.
+**Each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. Each one restarts the normal three-second wait before healing at 25 HP per second. A nearby surface within 1 m of the blast adds 35% to its impulse. Only the strongest upward component cushions touchdown. Chaining boosts can still lead to a fatal landing.
+
+On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
+
+Old defaults migrate and custom bindings can carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. Use **Tab → Comfort** for field of view, sound, shake, flashes, horizon, damage numbers and HUD options.
 
 ### Solo course
 
@@ -64,13 +69,13 @@ Change class during a reserved return or between Elimination rounds. The change 
 
 | Team controls | Action |
 | --- | --- |
-| Left / right mouse | Fire / hold to aim |
+| Left mouse / Z | Fire / toggle zoom |
 | 1 / 2 or scroll | Choose or swap slots |
 | R | Reload |
 | Q / E or 3 / 4 | First / second class ability |
-| Middle mouse or L | Spend an Operator lightning charge during Armor Overcharge |
+| F or L | Spend an Operator lightning charge during Armor Overcharge |
 
-Enable **Tap to aim** for toggle aiming or **Wheel up/down uses abilities** in **Esc → Controls** to replace scroll swapping with ability inputs.
+Clear **Tap to zoom** for hold-to-zoom or enable **Wheel up/down uses abilities** in **Esc → Controls** to replace scroll swapping with ability inputs.
 
 | Class | First ability | Second ability |
 | --- | --- | --- |

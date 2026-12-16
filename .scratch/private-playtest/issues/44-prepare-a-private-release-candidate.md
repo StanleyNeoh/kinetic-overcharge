@@ -17,3 +17,5 @@
 ## Comments
 
 - 2026-12-16. Private packaging can proceed under [ADR 0002](../../../docs/adr/0002-private-team-trial.md). The earlier 4a007db pair predates team play. Final archive identifiers, platform checks and residual risks belong in the release record. The 4v4 trial remains open.
+
+- 2026-12-16. Updated the [player guide](../../../PLAY.md), [setup](../../../SETUP.md) and [Windows handoff](../../../WINDOWS_HANDOFF.md) for the current controls and HUD. This documentation review leaves package and live trial checks open.

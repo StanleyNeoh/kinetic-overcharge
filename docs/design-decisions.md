@@ -30,7 +30,7 @@ A typical engagement should allow several movement decisions after the first hit
 
 ### Health and recovery
 
-Start all three classes at 100 HP. After 3 seconds without taking damage, regenerate 25 HP per second up to full health. Any health loss, including minor impact damage, interrupts healing and restarts the full delay. A fully blocked hit causes no health loss. Movement, boosting, gliding and attacking leave recovery uninterrupted.
+Start all three classes at 100 HP. After 3 seconds without taking damage, regenerate 25 HP per second up to full health. Any health loss, including minor impact damage, interrupts healing and restarts the full delay. A fully blocked hit causes no health loss. Boosting costs health and restarts the delay. Movement, gliding and attacking leave recovery uninterrupted.
 
 A player at 1 HP can recover fully in about 7 seconds after the last hit. Preserve movement, vision and aiming at low health. Start without health pickups, permanent health loss or separate shield pools.
 
@@ -50,9 +50,9 @@ Use these rules for the initial boost combat playtest.
 
 - Measure proximity from the pulse origin. Intervening solid geometry blocks damage and knockback. Teammates are immune to both by default.
 - Apply knockback as an impulse added to existing momentum. Displaced players immediately retain steering, wing control, air brakes with deployed wings and any available boost.
-- Boost protection prevents self-damage while preserving propulsion. It also blocks damage and knockback from enemy boosts. Ordinary incoming damage still applies. Protection expires before the shared boost cooldown ends.
+- Boost protection prevents self-damage while preserving propulsion. It also blocks damage and knockback from enemy boosts. Ordinary incoming damage still applies. Protection never waives the propulsion cost.
 - Signal active protection to opponents through the wings or outline. Make the cue visually distinct from Operator invulnerability.
-- Standard boosts use their shared cooldown independently of health, ammunition and class resources.
+- Each boost costs 10 HP. Consecutive pulses stack without a cooldown and can kill the pilot.
 
 Test opponent knockback and brief protection against other players’ boosts as separate experiments. In a close pursuit, compare the same encounter with each effect enabled separately and then together. Watch whether both players retain a chance to reverse the chase.
 
@@ -124,7 +124,7 @@ Signal activation at range with bright emissive armour seams, angular energy eff
 
 Spend one charge to redirect velocity immediately towards the cursor, including through a 180° reversal. Preserve most incoming speed and provide a minimum launch speed for stationary or slow starts. Align deployed wings with the new trajectory. Tune the minimum speed and retention through playtests.
 
-Store up to three charges. Restore one charge every four seconds, sequentially. Start with a 0.2-second minimum interval between manoeuvres. Standard boosts retain their own cooldown and remain available during recharge. The manoeuvre produces no standard boost pulse.
+Store up to three charges. Restore one charge every four seconds, sequentially. Start with a 0.2-second minimum interval between manoeuvres. Standard boosts remain available during recharge. The manoeuvre produces no standard boost pulse.
 
 Each use suppresses the enemy-visible outline for three seconds. Subsequent uses refresh the timer to three seconds without stacking durations. Attacking and ordinary boosting preserve suppression. The Rogue remains visible and leaves a distinctive temporary trail.
 
@@ -175,9 +175,9 @@ Offer free pursuit and an optional tag exercise. Register a catch when the pursu
 
 ### Blast direction
 
-Name the blast for its origin. Rear blast propels the player towards the crosshair. Forward blast propels them away from it with a stronger impulse. Both share a short fixed cooldown. Default to rear blast with a direction toggle. Also offer hold-to-invert and separate bindings. Show the active direction on the HUD.
+Name the blast for its origin. Rear blast propels the player towards the crosshair. Forward blast propels them away from it with a stronger impulse. Right-click defaults to rear blast. Hold Ctrl to use the forward blast instead. Show the active direction on the HUD.
 
-Keep the selected direction across boosts until the player switches it. Start playtesting with a forward blast impulse 45% stronger than a rear blast under identical conditions. The resulting speed depends on existing momentum, alignment, the terrain bonus, wing drag and the soft speed ceiling. Allow these effects to combine.
+Choose the direction per pulse. On Baseline the forward blast adds 45% more impulse than the rear blast. The resulting speed depends on existing momentum, alignment, the terrain bonus, wing drag and the soft speed ceiling. Allow these effects to combine.
 
 Reward expert execution with a substantial advantage in retained speed. A mistimed or misaligned forward blast can cost more speed than a rear blast or send the player into an obstacle. Rear blasts preserve a clear view of the route and allow immediate acceleration towards it.
 
@@ -216,7 +216,7 @@ After a forward blast, open facing along the new trajectory to see the route ahe
 Keep gravity consistent across movement states. Model lift and drag separately and tune them for responsive play. Allow exaggerated lift, momentum retention, air strafing and propulsion when they improve control.
 
 - Retracting the wings in a dive allows greater speed with less control. After deploying, a sweeping pull-up carries most of that speed into horizontal flight. Abrupt pull-ups cost more speed.
-- With default bindings, hold crouch during a glide to apply the air brake. It works even at 100% alignment and leaves the wing vector under normal steering control. The meter continues to show actual alignment. Partial steering remains available. Air braking adds to drag from misalignment. At a given speed, braking at 0% alignment produces maximum deceleration. Retracting the wings disables the air brake. There is no cooldown or usage limit.
+- With default bindings, hold S during a glide to apply the air brake. It works even at 100% alignment and leaves the wing vector under normal steering control. The meter continues to show actual alignment. Partial steering remains available. Air braking adds to drag from misalignment. At a given speed, braking at 0% alignment produces maximum deceleration. Retracting the wings disables the air brake. There is no cooldown or usage limit.
 - At low speed, let lift fade into a gentle glide stall. Preserve control and camera orientation as the player descends and recovers speed.
 
 ### Wing resistance and timing
@@ -229,7 +229,7 @@ Keep the initial impulse identical for the same blast type regardless of wing st
 
 ## Ground movement and surfaces
 
-- Sprint automatically at full movement input. Offer a walk modifier. At ordinary running speeds, grounded players can change direction and brake substantially faster than airborne players.
+- Hold Shift to sprint on the ground. Offer a walk modifier. At ordinary running speeds, grounded players can change direction and brake substantially faster than airborne players.
 - A deliberate slide preserves most horizontal speed on a shallow landing. Ordinary landings apply stronger friction. Continue sliding until crouch is released or momentum runs out. Friction, slope and entry speed determine distance. Allow gradual carving and reduce speed on sharp turns.
 - Steep descents can keep accelerating a slide up to the shared soft speed ceiling.
 - Hold jump to repeat jumps on landing. Retained momentum depends on landing quality and movement technique.
@@ -270,29 +270,7 @@ Include a repeatable traversal course with timed checkpoints alongside the first
 
 ## Controls
 
-Prioritise keyboard and mouse in the first playable. Make every action rebindable and support controller mappings from the outset. Test controller flicks separately. The full layout reserves inputs for combat and match features in later builds.
-
-| Default input | Action |
-| --- | --- |
-| WASD | Move and air strafe |
-| Mouse movement | Look and aim |
-| Space | Jump, bunny hop, vault, wall run and wall jump |
-| Left Shift | Deploy or retract wings |
-| Left Ctrl | Crouch, slide or apply air brakes |
-| Left Alt | Hold wing lock |
-| Mouse 4 | Boost |
-| Mouse 5 | Toggle blast direction |
-| Left / right mouse button | Primary fire / aim |
-| Q / E | First / second class ability |
-| R | Reload |
-| F | Interact |
-| 1 / 2 | Select weapon |
-| Scroll wheel | Switch weapon |
-| Tab | Scoreboard |
-
-Provide keyboard alternatives for both side buttons. See the [prototype controls](prototype.md#movement) for initial bindings.
-
-Holding crouch in the air prepares a slide on landing. With the default shared binding it also applies the air brake while wings are deployed. Allow separate air brake and crouch bindings so a player can prepare a slide without braking.
+Prioritise keyboard and mouse in the first playable. Make every action rebindable and support controller mappings from the outset. Test controller flicks separately. See the [player guide](../PLAY.md#first-flight) for current bindings. Hold crouch through landing to slide at speed. Glide braking has its own input.
 
 Use short, configurable input buffers for jumping, sliding, wing deployment and boosting. Verify that holding jump through a landing repeats the jump without deploying wings and that passing a wall without directional input towards it leaves flight uninterrupted.
 
