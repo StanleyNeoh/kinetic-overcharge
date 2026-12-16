@@ -308,6 +308,11 @@ func _physics_process(_dt):
 	elif connected:
 		var batch := prediction.predict(pilot,cmd)
 		submit.rpc_id(1,prediction.tick,batch)
+		if prediction.tick % 60 == 0:
+			var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+			var server := peer.get_peer(1)
+			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
 	if not dedicated:
 		if old[0]<pilot.cooldown: sounds.play("pulse")
 		if old[0]>0 and pilot.cooldown==0: sounds.play("ready")

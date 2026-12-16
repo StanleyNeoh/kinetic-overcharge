@@ -4,6 +4,14 @@
 
 [Two-player trial record](trial.md) for live Windows and pursuit evidence.
 
+## Integration progress
+
+The checked criteria in 01–06, 08–09, 11–13 and 39 have supporting results under each ticket’s Comments. The desktop builds and Linux loopback checks are automated by `scripts/verify-playtest.sh`.
+
+- **07 and 43** need physical controller and native Windows checks.
+- **10** needs two Windows clients on distinct networks. See the [host and evidence instructions](../../SETUP.md#verify-a-session-across-networks).
+- **14** requires those players to complete the pursuit trial after 10 passes. Class and team work remains blocked under [ADR 0001](../../docs/adr/0001-unarmed-online-pursuit.md).
+
 Start with any unblocked item. Prioritise movement, room reliability and the shared chase. Ticket 14 is the decision point for starting class combat. The dependencies below are direct prerequisites. Check each linked ticket for its acceptance criteria and current status.
 
 

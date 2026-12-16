@@ -19,3 +19,4 @@
 
 - Godot 4.8 Linux headless, build `ebcc233`, `scripts/test.sh --movement-only` passed 34 checks and both repeatable routes. At 34 m/s the perpendicular glide held its heading for eight ticks. Previously it drifted sideways. The locked tie now matches dominant component signs so opposite views produce identical motion.
 - A 45° opening previously started correcting before the first frame. It now points at the cursor and reads 70–75% after motion. Retraction with brake, lock and right strafe produced only gravity and air strafing. The full hollow arc uses two outlines. Its appearance still needs visual inspection.
+- Rendered the free-fall HUD at 1280×720 on Linux using Mesa software rendering at `259768a`. Both white outlines span the arc with a dark gap. The flight-path marker remains separate.
