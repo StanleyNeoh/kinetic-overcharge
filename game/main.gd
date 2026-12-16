@@ -217,6 +217,11 @@ func make_avatar():
 	opponent.visible = false
 
 func setup_menu():
+	# CLI and development sessions still supply direct connection parameters.
+	address.text = "127.0.0.1"
+	for field in [address,code]:
+		field.hide()
+		add_child(field)
 	hud.add_child(panel)
 	hud.add_child(pad_keyboard)
 	pad_keyboard.visibility_changed.connect(hud.queue_redraw)
@@ -250,11 +255,11 @@ func _input(event: InputEvent):
 		if bindings.visible: return
 		if event is InputEventJoypadButton and event.is_action_pressed("ui_accept"):
 			var target := get_viewport().gui_get_focus_owner()
-			if target in [hangar.ip,hangar.code]:
+			if target == hangar.code:
 				get_viewport().set_input_as_handled()
 				pad_keyboard.open(target)
 		return
-	if team_view and not (panel.visible and (solo or panel.invites.visible)) and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	if team_view and not (panel.visible and solo) and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		team_view.toggle()
 		get_viewport().set_input_as_handled()
 		return
@@ -263,12 +268,6 @@ func _input(event: InputEvent):
 			get_viewport().set_input_as_handled()
 			pad_keyboard.finish(false)
 		return
-	if not menu or not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
-		return
-	var target := get_viewport().gui_get_focus_owner()
-	if target in [address,code] and event.is_action_pressed("ui_accept"):
-		get_viewport().set_input_as_handled()
-		pad_keyboard.open(target)
 
 func _unhandled_input(event: InputEvent):
 	if team_view and team_view.open: return
@@ -761,85 +760,13 @@ func stop_rtc():
 		signaling.queue_free()
 		signaling = null
 
+var room_service := "public"
 var rtc_endpoint := ""
 
-func host_internet():
-	if not rtc or not rtc.manual or not rtc.hosting:
-		offline("")
-		rtc = RtcRoom.new()
-		var problem := rtc.open_manual()
-		if problem:
-			return_to_menu(problem)
-			return
-		rtc.guest_left.connect(depart)
-		rtc.progress.connect(tell)
-		room = rtc.code
-		rtc_endpoint = "manual"
-		multiplayer.multiplayer_peer = rtc.peer
-		begin_host()
-	var error := rtc.make_offer()
-	tell(error if error else "Preparing a private invite...")
-
-func join_internet():
-	var text := DisplayServer.clipboard_get()
-	if text.is_empty():
-		tell("Copy an Internet invite first")
-		return
-	var next := RtcRoom.new()
-	var error := next.open_manual(text)
-	if error:
-		next.close()
-		tell(error)
-		return
-	offline("")
-	rtc = next
-	rtc.progress.connect(tell)
-	room = rtc.code
-	rtc_endpoint = "manual"
-	solo = false
-	multiplayer.multiplayer_peer = rtc.peer
-	tell("Preparing your private reply...")
-
-func copy_internet():
-	if not rtc or not rtc.manual or not rtc.exchange_text:
-		tell("No invite or reply ready")
-		return
-	DisplayServer.clipboard_set(rtc.exchange_text)
-	tell("Invite copied. Send privately." if rtc.hosting else "Reply copied. Send to host.")
-
-func accept_internet():
-	if not rtc or not rtc.manual or not rtc.hosting:
-		tell("Create an Internet invite first")
-		return
-	var error := rtc.apply_answer(DisplayServer.clipboard_get())
-	tell(error if error else "Connecting to guest...")
-
-func invite_text() -> String:
-	if not rtc or rtc.manual or not rtc.hosting or rtc.deadline: return ""
-	var endpoint := rtc_endpoint
-	if signaling:
-		for ip in IP.get_local_addresses():
-			if ip.is_valid_ip_address() and not ":" in ip and (ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32))):
-				endpoint = ip
-				break
-	return "KO6|" + rtc.code + "|" + endpoint
-
-func copy_invite():
-	var invite := invite_text()
-	if invite.is_empty():
-		tell("Create a WebRTC room first")
-		return
-	DisplayServer.clipboard_set(invite)
-	tell("LAN invite copied" if signaling else "WebRTC invite copied")
-
-func join_invite():
-	var parts := DisplayServer.clipboard_get().strip_edges().split("|")
-	if parts.size()!=3 or parts[0]!="KO6" or not RegEx.create_from_string("^[A-Z0-9]{6,12}\\z").search(parts[1]) or not RegEx.create_from_string("^(wss?://)?[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9_./-]*)?\\z").search(parts[2]):
-		tell("Copy a valid WebRTC invite first")
-		return
-	address.text = parts[2]
-	code.text = parts[1]
-	start_rtc(false)
+func copy_room_code():
+	if rtc and rtc.hosting and not rtc.deadline:
+		DisplayServer.clipboard_set(room)
+		tell("Room code copied")
 
 func start_rtc(create: bool, signal_url := ""):
 	offline("")
@@ -869,12 +796,14 @@ func start_rtc(create: bool, signal_url := ""):
 		multiplayer.multiplayer_peer = rtc.peer
 		begin_host()
 	show_menu(false)
-	tell("Connecting to WebRTC room...")
+	tell("Creating room..." if create else "Joining room...")
 
 func room_ready():
 	print("WebRTC room ready")
-	message = "WebRTC room   /   " + room
-	notice = INF
+	if hangar and hangar.brief.is_visible_in_tree():
+		hangar.ready_to_play("Share this code with friends.")
+	message = "Room ready"
+	notice = 3
 
 func host():
 	offline("")
@@ -1002,7 +931,6 @@ func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int
 	pilot.reset()
 	connected = true
 	if rtc: rtc.deadline = 0
-	if rtc and rtc.manual: show_menu(false)
 	tell("Connected")
 
 func depart(id: int):

@@ -8,7 +8,6 @@ const SOFT := Color("132236")
 const WHITE := Color("f1f8ff")
 var game
 var status := Label.new()
-var instruction := Label.new()
 var online := Label.new()
 const Hangar = preload("res://hangar.gd")
 var heading: Label
@@ -28,14 +27,6 @@ var class_status: Label
 var description: Label
 var equipment: Label
 var abilities: Label
-var invites: HBoxContainer
-var lan_panel: PanelContainer
-var back: Button
-var create: Button
-var join: Button
-var copy: Button
-var accept: Button
-
 func surface(tint: Color, margin: int, edge := Color.TRANSPARENT) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = tint
@@ -124,7 +115,7 @@ func setup(main):
 	restart = button(nav,"Restart training",restart_training)
 	damage = button(nav,"",toggle_damage)
 	teams = button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
-	share = button(nav,"",share_invite)
+	share = button(nav,"",game.copy_room_code)
 	button(nav,"Controls",func(): hide(); game.bindings.open())
 	var spacer := Control.new()
 	spacer.size_flags_vertical = SIZE_EXPAND_FILL
@@ -157,13 +148,6 @@ func setup(main):
 	route_note = text(course,"",16,WHITE)
 	record = text(course,"",17,ICE)
 	text(course,"Choose Home to switch courses.")
-	invites = row(body)
-	build_invites()
-	back = button(header,"Back",cancel)
-	back.size_flags_horizontal = SIZE_SHRINK_END
-	back.custom_minimum_size.x = 150
-	back.focus_neighbor_bottom = game.address.get_path()
-	game.address.focus_neighbor_top = back.get_path()
 	text(body,"",16,LIME,status)
 	status.clip_text = true
 	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
@@ -191,61 +175,14 @@ func choose(role: String):
 	game.inventory.choose(game,role)
 	refresh()
 
-func share_invite():
-	if game.rtc.manual: open(true)
-	else: game.copy_invite()
-
-func open(network := false):
-	session.visible = not network
-	invites.visible = network
-	back.visible = network
+func open():
 	show()
 	refresh()
 	reset_size()
-	if network: back.grab_focus()
-	else: resume.grab_focus()
+	resume.grab_focus()
 
 func cancel():
-	if session.visible: game.show_menu(false)
-	elif game.solo: game.go_home()
-	else: open()
-
-func build_invites():
-	var lan := card(invites,"LAN   /   Direct",ICE)
-	lan_panel = lan.get_parent()
-	text(lan,"Enter the host address to join over UDP 39125.\nWhen hosting, share your address and optional code.")
-	game.address.text = "127.0.0.1"
-	game.address.placeholder_text = "Host IP, hostname or WebRTC signaling URL"
-	game.code.placeholder_text = "Room code   /   Optional for direct play"
-	game.code.max_length = 32
-	lan.add_child(game.address)
-	lan.add_child(game.code)
-	var direct := row(lan)
-	var connect_button := button(direct,"Join room",game.join_room)
-	button(direct,"Host on this PC",game.host)
-	text(lan,"WebRTC   /   LAN or signaling server",16,ICE)
-	text(lan,"For LAN, leave 127.0.0.1 and create a room.\nOpen Esc to copy the invite. Use 6–12 letters or digits\nfor a custom room code, or leave it blank to create.")
-	var rtc := row(lan)
-	button(rtc,"WebRTC Create",game.start_rtc.bind(true))
-	button(rtc,"WebRTC Join",game.start_rtc.bind(false))
-	var actions := row(lan)
-	button(actions,"Paste LAN invite",game.join_invite)
-	var net := card(invites,"Internet   /   Private invite",LIME)
-	text(net,"Use one invite per friend on a different network.\nExchange the codes in a private chat.")
-	text(net,"Privacy   /   Uses Cloudflare STUN. Invites and replies\ncontain network addresses. Only share these codes\nwith trusted friends.",15,Color("ffcf9c"))
-	text(net,"01    Host sends an invite. Guest pastes it.",16,WHITE)
-	var begin := row(net)
-	create = button(begin,"Create invite",Callable(game,"host_internet"))
-	join = button(begin,"Paste invite",Callable(game,"join_internet"))
-	text(net,"02    Guest sends a reply. Host pastes it.",16,WHITE)
-	var finish := row(net)
-	copy = button(finish,"Copy code",Callable(game,"copy_internet"))
-	accept = button(finish,"Paste reply",Callable(game,"accept_internet"))
-	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	instruction.custom_minimum_size.y = 66
-	text(net,"",15,LIME,instruction)
-	game.code.focus_neighbor_bottom = connect_button.get_path()
-	connect_button.focus_neighbor_top = game.code.get_path()
+	game.show_menu(false)
 
 func _process(_delta):
 	if visible: refresh()
@@ -253,9 +190,6 @@ func _process(_delta):
 func refresh():
 	if not visible: return
 	status.text = game.message if game.notice > 0 else ""
-	if invites.visible:
-		refresh_invites()
-		return
 	var state: Dictionary = game.team_state
 	var active: bool = state.get("active",false)
 	var host: bool = game.connected and multiplayer.is_server()
@@ -276,10 +210,8 @@ func refresh():
 	damage.visible = game.solo and not bots
 	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
 	teams.visible = game.connected
-	share.visible = game.rtc != null and (host or (game.rtc.manual and not game.connected))
-	if share.visible:
-		share.text = "Internet invites" if game.rtc.manual else "Copy LAN invite"
-		share.disabled = not game.rtc.manual and game.rtc.deadline != 0
+	share.visible = host and game.rtc != null and game.rtc_endpoint == game.room_service and not game.rtc.deadline
+	if share.visible: share.text = "Copy code    /    "+game.room
 	class_card.visible = not trial
 	trial_card.visible = trial
 	if trial:
@@ -315,40 +247,3 @@ func refresh():
 			if state.phase == "result": status.text = "Class changes apply on rematch."
 			elif state.phase == "break" or state.settings.mode == "elimination" and state.phase != "sandbox":
 				status.text = "Class changes apply next round."
-
-func refresh_invites():
-	heading.text = "ROOM INVITES"
-	lan_panel.visible = game.solo
-	back.text = "Back to home" if game.solo else "Back to menu"
-	back.focus_neighbor_bottom = game.address.get_path() if game.solo else NodePath()
-	online.text = ""
-	if game.solo and game.host_mode:
-		online.text = "HOST MODE   /   "+Hangar.MODES[game.host_mode][0].to_upper()
-	var enabled: bool = game.has_method("host_internet")
-	var room = game.rtc
-	var manual: bool = enabled and room != null and room.manual
-	var hosting: bool = manual and room.hosting
-	var ready: bool = manual and not room.exchange_text.is_empty()
-	copy.disabled = not ready
-	copy.text = "Copy reply" if manual and not hosting else "Copy invite"
-	accept.disabled = not hosting or not ready
-	create.text = "Replace invite" if hosting and ready else "Create invite"
-	create.visible = game.solo or hosting
-	accept.visible = create.visible
-	join.visible = game.solo
-	create.disabled = not enabled
-	join.disabled = not enabled
-	instruction.text = "Choose Create invite to host. To join, copy your friend’s invite and choose Paste invite."
-	if ready and (hosting or not game.connected):
-		var seconds := maxi(0,ceili((room.expires-Time.get_ticks_msec())/1000.0))
-		online.text = "PRIVATE EXCHANGE    /    %02d:%02d"%[int(seconds/60),seconds%60]
-	if not enabled: instruction.text = "Internet invites are unavailable in this build."
-	elif hosting:
-		if ready: instruction.text = "Copy the invite and send it privately. Copy your friend’s reply and choose Paste reply before time runs out."
-		elif room.pending_id: instruction.text = "Preparing invite…"
-		elif not room.negotiating.is_empty(): instruction.text = "Connecting to your friend…"
-		else: instruction.text = "Create a fresh invite for the next friend."
-	elif manual:
-		if game.connected: instruction.text = "Connected. Resume to fly or open Tab for teams."
-		elif ready: instruction.text = "Copy the reply and send it to the host. Stay here until the host accepts."
-		else: instruction.text = "Preparing reply…"
