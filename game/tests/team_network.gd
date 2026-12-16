@@ -59,7 +59,7 @@ func _initialize():
 	for i in games.size():
 		var game = games[i]
 		origins[game.multiplayer.get_unique_id()] = game.pilot.position
-		game.yaw += (i-3.5)*0.055
+		game.yaw = wrapf(game.yaw + (i-3.5)*0.055,-PI,PI)
 		game.pitch = 0.05+i*0.02
 	Input.action_press("forward")
 	for slot in 2:

@@ -69,11 +69,12 @@ func join(id: int, body: Pilot, token: String) -> String:
 		if token != "" and token == p.token:
 			if p.body != null:
 				return "Slot in use"
+			for other in players.values():
+				if other.cause == p.id: other.cause = id
 			players.erase(p.id)
 			p.body = body
 			p.id = id
 			p.grace = 0
-			body.spawn = p.spawn
 			body.restore(p.saved)
 			if p.due:
 				_spawn(p)
@@ -109,7 +110,6 @@ func leave(id: int):
 	elif p.body != null:
 		p.commands.clear()
 		p.saved = p.body.snapshot()
-		p.spawn = p.body.spawn
 		p.body = null
 		p.grace = 1800
 
