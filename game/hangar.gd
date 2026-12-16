@@ -6,7 +6,9 @@ const DIM := Color("b5c7df")
 const INK := Color("081321")
 const ORANGE := Color("ff7845")
 const MODES := {
-	"solo":["Solo training","Run the gates and chase your best time. Class abilities are offline."],
+	"solo":["Solo training","Try your class abilities on two practice targets. Switch classes at any time."],
+	"bots":["Bot match","Fight alongside a bot in a 2v2 match. Each team shares two respawns."],
+	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
 	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, movement tools only."],
 	"sandbox":["Team sandbox","Practice class abilities with instant access to both teams. Tab opens match settings."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
@@ -32,6 +34,10 @@ var description: Label
 var launch: Button
 var enter: Button
 var modes := {}
+var courses := Control.new()
+var course_buttons := []
+var records := []
+var course := 0
 var classes := {}
 var slots := []
 var tools := []
@@ -41,6 +47,7 @@ var profile_note: Label
 var abilities := []
 var keys: Label
 var briefing_note: Label
+var ability_heading: Label
 var model
 var accent := LIME
 var display_font := FontVariation.new()
@@ -99,24 +106,35 @@ func setup(main):
 	pilot_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label(choices,"KINETIC",94,20,232,34,WHITE).add_theme_font_override("font",display_font)
 	label(choices,"OVERCHARGE",247,20,345,34,LIME).add_theme_font_override("font",display_font)
+	button(choices,"Internet invites   /   WebRTC",716,24,259,39,invites,15)
 	button(choices,"Controls",983,24,135,39,controls)
 	button(choices,"Quit",1126,24,106,39,get_tree().quit)
 	label(choices,"01     /     GAME MODE",48,105,340,15,ORANGE,true)
 	for id in MODES:
 		var n := modes.size()
-		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,143+n*53,324,46,select_mode.bind(id),18)
+		var y := 143+n*42+(9 if n>=3 else 0)
+		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,37,select_mode.bind(id),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		modes[id] = row
-	summary = label(choices,"",48,477,322,17,DIM)
+	summary = label(choices,"",48,507,322,17,DIM)
+	place(choices,courses,48,493,324,139)
+	label(courses,"COURSE",0,0,155,14,ORANGE,true)
+	label(courses,"PERSONAL BEST",168,0,156,14,ORANGE,true).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for i in game.trial_names.size():
+		var pick := button(courses,"",0,26+i*39,324,34,select_course.bind(i),15)
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var record := label(pick,"",214,6,96,15,DIM,true)
+		record.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		records.append(record)
+		course_buttons.append(pick)
 	ip.placeholder_text = "Host IP or hostname"
 	ip.max_length = 253
 	code.placeholder_text = "Optional room code"
 	code.max_length = 32
-	place(choices,ip,48,469,324,40)
-	place(choices,code,48,517,324,40)
-	launch = button(choices,"",48,580,324,58,deploy,21)
+	place(choices,ip,48,508,324,44)
+	place(choices,code,48,562,324,44)
+	launch = button(choices,"",48,643,324,54,deploy,21)
 	highlight(launch,true)
-	button(choices,"Internet invites   /   WebRTC",48,647,324,38,invites,15)
 	label(choices,"02     /     PILOT CLASS",907,105,325,15,ORANGE,true)
 	for role in kit.ROLES:
 		classes[role] = button(choices,role,907+111*classes.size(),143,103,46,select_role.bind(role))
@@ -201,15 +219,33 @@ func home():
 
 func select_mode(id: String):
 	mode = id
-	game.host_mode = "" if mode in ["solo","join"] else mode
+	game.host_mode = "" if mode in ["solo","bots","trial","join"] else mode
 	for entry in modes: highlight(modes[entry],mode == entry)
-	summary.visible = mode != "join"
+	summary.visible = mode not in ["join","trial"]
+	courses.visible = mode == "trial"
+	if courses.visible:
+		select_course(course)
+		course_buttons[course].grab_focus()
 	summary.text = MODES[id][1]
 	ip.visible = mode == "join"
 	code.visible = ip.visible
 	launch.text = "HOST ROOM   >"
 	if mode == "solo": launch.text = "START TRAINING   >"
+	if mode == "bots": launch.text = "START BOT MATCH   >"
+	if mode == "trial": launch.text = "START TRIAL   >"
 	if mode == "join": launch.text = "JOIN ROOM   >"
+
+static func record_text(best: float) -> String:
+	return "%.2f s"%best if best > 0 else "—"
+
+func select_course(index: int):
+	course = index
+	for i in course_buttons.size():
+		var pick: Button = course_buttons[i]
+		pick.text = "   %s    /    %s"%[game.trial_names[i],game.trial_difficulties[i]]
+		highlight(pick,i == course,accent)
+		records[i].text = record_text(game.trial_best(i))
+		records[i].add_theme_color_override("font_color",INK if i == course else WHITE)
 
 func select_role(role: String):
 	kit.role = role
@@ -219,6 +255,7 @@ func select_role(role: String):
 	pilot_name.text = role.to_upper()
 	description.text = PROFILE[role][0]
 	for entry in classes: highlight(classes[entry],role == entry,accent)
+	if courses.visible: select_course(course)
 	update_inventory()
 
 func select_slot(index: int):
@@ -260,13 +297,38 @@ func build_brief():
 	enter = button(brief,"ENTER ARENA   >",48,580,324,58,play,21)
 	highlight(enter,true)
 	button(brief,"Back to home",48,647,324,38,cancel)
-	label(brief,"TEAM ABILITIES",907,110,325,17,ORANGE,true)
+	ability_heading = label(brief,"CLASS ABILITIES",907,110,325,17,ORANGE,true)
 	for i in 3:
 		var y := 157+i*125
 		abilities.append(label(brief,"",907,y,325,17,WHITE,true))
 		abilities.append(label(brief,"",907,y+36,325,16,DIM))
 	abilities.append(label(brief,"",907,557,325,16,WHITE))
 	abilities.append(label(brief,"",907,630,325,16,DIM))
+
+func class_brief(profile: Array):
+	ability_heading.text = "CLASS ABILITIES"
+	keys.text += "\n\n%s     Ability"%key("ability")
+	if mode in ["solo","bots"]: keys.text += "      %s     Classes"%key("menu")
+	else: keys.text += "      Tab     Teams"
+	for i in 3:
+		var title: String = profile[i*2+1] if i<2 else "Melee"
+		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),title]
+		abilities[i*2+1].text = profile[i*2+2] if i<2 else "Strike a nearby rival with "+key("ability")+"."
+	if kit.hooks[kit.role]: abilities[5].text += " Hold "+key("aim")+" to reel in."
+	abilities[6].text = "Starting slot    /    "+kit.equipment(kit.slots[kit.role])
+	abilities[7].text = MODES[mode][1]
+
+func trial_brief():
+	ability_heading.text = "COURSE GUIDE"
+	keys.text += "\n\n%s     Restart trial"%key("reset")
+	abilities[0].text = "%s    /    %s"%[game.trial_names[course],game.trial_difficulties[course]]
+	abilities[1].text = game.trial_descriptions[course]
+	abilities[2].text = "Personal best"
+	abilities[3].text = records[course].text
+	abilities[4].text = "%s    /    %s"%[key("slot_3"),kit.equipment(3)]
+	abilities[5].text = "Hold %s to reel in."%key("aim") if kit.hooks[kit.role] else "Fire at a nearby surface to propel yourself away."
+	abilities[6].text = "Movement only. Class abilities are disabled."
+	abilities[7].text = MODES[mode][1]
 
 func deploy():
 	if mode == "join" and ip.text.strip_edges().is_empty():
@@ -277,24 +339,24 @@ func deploy():
 	var profile: Array = PROFILE[kit.role]
 	profile_note.text = profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
-	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or steer in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Slide\n\n%s     Fire      %s     Aim      %s     Reload\n\n%s     Ability      Tab     Teams"%[
-		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("slide"),key("fire"),key("aim"),key("reload"),key("ability")]
-	for i in 3:
-		var title: String = profile[i*2+1] if i<2 else "Melee"
-		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),title]
-		abilities[i*2].add_theme_color_override("font_color",accent)
-		abilities[i*2+1].text = profile[i*2+2] if i<2 else "Strike a nearby rival with "+key("ability")+"."
-	if kit.hooks[kit.role]: abilities[5].text += " Hold "+key("aim")+" to reel in."
-	abilities[6].text = "Starting slot    /    "+kit.equipment(kit.slots[kit.role])
-	abilities[7].text = MODES[mode][1]
+	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or steer in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Slide\n\n%s     Fire      %s     Aim      %s     Reload"%[
+		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("slide"),key("fire"),key("aim"),key("reload")]
+	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
+	if mode == "trial": trial_brief()
+	else: class_brief(profile)
 	briefing_note.text = "Preparing arena…"
 	enter.disabled = true
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not brief.visible: return
-	if mode == "solo":
+	if mode in ["solo","bots"]:
 		game.offline("")
-		ready_to_play("Ready   /   Fly through the lime gates.")
+		game.start_practice(mode == "bots")
+		ready_to_play("Last team standing wins. You have two minutes." if mode == "bots" else "Impact damage starts off. Press %s to restart."%key("reset"))
+	elif mode == "trial":
+		game.offline("")
+		game.start_trial(course)
+		ready_to_play("Pause with %s and choose Home to change courses."%key("menu"))
 	elif mode == "join":
 		game.address.text = ip.text.strip_edges()
 		game.code.text = code.text

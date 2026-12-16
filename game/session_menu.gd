@@ -18,6 +18,11 @@ var restart: Button
 var damage: Button
 var teams: Button
 var share: Button
+var class_card: PanelContainer
+var trial_card: PanelContainer
+var route: Label
+var route_note: Label
+var record: Label
 var classes := {}
 var class_status: Label
 var description: Label
@@ -127,6 +132,7 @@ func setup(main):
 	button(nav,"Home",game.go_home)
 	button(nav,"Quit",get_tree().quit)
 	var kit := card(session,"PILOT CLASS",WHITE)
+	class_card = kit.get_parent()
 	var picks := row(kit)
 	for role in game.inventory.ROLES:
 		var pick := button(picks,role,choose.bind(role))
@@ -145,6 +151,12 @@ func setup(main):
 	description.custom_minimum_size.y = 51
 	equipment = text(kit,"",16,DIM)
 	abilities = text(kit,"",15,DIM)
+	var course := card(session,"COURSE",WHITE)
+	trial_card = course.get_parent()
+	route = text(course,"",20,LIME)
+	route_note = text(course,"",16,WHITE)
+	record = text(course,"",17,ICE)
+	text(course,"Choose Home to switch courses.")
 	invites = row(body)
 	build_invites()
 	back = button(header,"Back",cancel)
@@ -160,14 +172,19 @@ func setup(main):
 	grow_vertical = GROW_DIRECTION_BOTH
 
 func restart_training():
-	game.pilot.reset()
-	game.reset_course()
-	game.yaw = 0
-	game.pitch = -0.16
+	if game.trial_index >= 0:
+		game.restart_trial()
+	elif game.practice_mode:
+		game.restart_practice()
+	else:
+		game.pilot.reset()
+		game.reset_course()
+		game.yaw = 0
+		game.pitch = -0.16
 	game.show_menu(false)
 
 func toggle_damage():
-	game.pilot.safe = not game.pilot.safe
+	game.toggle_training()
 	refresh()
 
 func choose(role: String):
@@ -243,20 +260,34 @@ func refresh():
 	var active: bool = state.get("active",false)
 	var host: bool = game.connected and multiplayer.is_server()
 	heading.text = "SOLO TRAINING" if game.solo else "PURSUIT"
-	if active:
+	var trial: bool = game.trial_index >= 0
+	var bots: bool = game.practice_mode == "bots"
+	if trial: heading.text = "TIME TRIAL"
+	elif bots: heading.text = "BOT MATCH"
+	elif active and not game.solo:
 		var mode: String = "sandbox" if state.phase == "sandbox" else state.settings.mode
 		heading.text = Hangar.MODES[mode][0].to_upper()
 	online.text = "PAUSED"
 	if not game.solo:
 		online.text = ("HOST" if host else "GUEST") + "    /    MATCH CONTINUES" if game.connected else "CONNECTING"
 	restart.visible = game.solo
-	damage.visible = game.solo
+	restart.text = "Restart trial" if trial else ("Rematch" if bots else "Restart training")
+	damage.visible = game.solo and not bots
 	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
 	teams.visible = game.connected
 	share.visible = game.rtc != null and (host or (game.rtc.manual and not game.connected))
 	if share.visible:
 		share.text = "Internet invites" if game.rtc.manual else "Copy LAN invite"
 		share.disabled = not game.rtc.manual and game.rtc.deadline != 0
+	class_card.visible = not trial
+	trial_card.visible = trial
+	if trial:
+		var i: int = game.trial_index
+		route.text = "%s    /    %s"%[game.trial_names[i],game.trial_difficulties[i]]
+		route_note.text = game.trial_descriptions[i]
+		record.text = "Personal best    /    "+Hangar.record_text(game.best)
+		status.text = "Assisted runs cannot set a personal best." if game.pilot.safe or game.assisted else Hangar.MODES.trial[1]
+		return
 	var inventory = game.inventory
 	var role: String = inventory.role
 	for key in classes: classes[key].set_pressed_no_signal(key == role)
@@ -270,10 +301,12 @@ func refresh():
 	description.text = profile[0]
 	equipment.text = "Starting slot    /    " + inventory.equipment(inventory.slots[role])
 	equipment.text += "\nMovement tool    /    " + inventory.equipment(3)
-	abilities.text = "Team abilities    /    %s   +   %s"%[profile[1],profile[3]]
+	abilities.text = "Class abilities    /    %s   +   %s"%[profile[1],profile[3]]
 	if not status.text:
 		status.text = "Esc    Resume     /     Class abilities are available in team modes."
-		if active:
+		if game.practice_mode == "solo":
+			status.text = "Choose a class to switch immediately. Resume to test your abilities."
+		elif active:
 			status.text = "Class changes take effect immediately in the sandbox." if state.phase == "sandbox" else "Class changes apply on your next spawn."
 			if state.phase == "result": status.text = "Class changes apply on rematch."
 			elif state.phase == "break" or state.settings.mode == "elimination" and state.phase != "sandbox":
