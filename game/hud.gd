@@ -30,7 +30,7 @@ func _draw():
 	var center := size/2
 	if game.menu:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
-		if game.bindings.visible: return
+		if game.bindings.visible or game.pad_keyboard.visible: return
 		draw_rect(Rect2(center-Vector2(222,270),Vector2(444,522)),BG)
 		word(center-Vector2(190,230),"KINETIC   /   SESSION",23,L,true)
 		word(center+Vector2(-190,211),"LAN or hosted server   /   UDP 39125",14,DIM)
