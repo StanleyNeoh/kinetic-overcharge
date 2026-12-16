@@ -95,6 +95,8 @@ func private_state(p: Dictionary) -> Dictionary:
 		"stall_immunity":p.stall_immunity/60.0,"emp_immunity":p.emp_immunity/60.0}
 
 func queue(p: Dictionary, command: String) -> String:
+	if p.body and p.body.utility_only and command not in ["melee","practice"]:
+		return "Utility only"
 	if command == "melee":
 		# Reliable presses can precede the matching slot flag in the movement stream.
 		# Timers decrement before the next step, including the initial buffer tick.
@@ -329,7 +331,7 @@ func _abilities(p: Dictionary):
 				p.redirect = 12
 				p.redirect_seq += 1
 				p.hidden = 180
-				p.body.velocity = p.commands.ability1*maxf(16,0.9*p.body.velocity.length())
+				p.body.velocity = p.commands.ability1*clampf(p.body.velocity.length()+16.0,35.0,p.body.MAX_SPEED)
 				if p.body.deployed:
 					p.body.axis = p.commands.ability1
 		"Operator":

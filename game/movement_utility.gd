@@ -7,8 +7,8 @@ const HOOK_SPEED := 540.0
 const HOOK_TICKS := 28
 
 static func step(p, flags: int, look: Vector3):
-	p.tool_equipped = bool(flags & p.UTILITY)
-	p.tool_is_hook = bool(flags & p.HOOK)
+	p.tool_equipped = p.utility_only or bool(flags & p.UTILITY)
+	p.tool_is_hook = p.using_grapple(bool(flags & p.HOOK))
 	# Holstering keeps the line. Equipping a different utility replaces it.
 	if p.tool_equipped and not p.tool_is_hook:
 		p.hook_flying = false

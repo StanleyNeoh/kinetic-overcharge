@@ -60,7 +60,14 @@ var forward_blast := false
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var arena_id := 0
-var modifier_id := 0
+enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, LAUNCHER_ONLY }
+var modifier_id: int = Modifier.STANDARD
+var gravity: float:
+	get: return GRAVITY * 0.5 if arena_id == 8 or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
+var boost_cost: int:
+	get: return 0 if modifier_id == Modifier.UNLIMITED_BOOST else BOOST_COST
+var utility_only: bool:
+	get: return modifier_id in [Modifier.GRAPPLE_ONLY, Modifier.LAUNCHER_ONLY]
 var channels: Array = Arena.CHANNELS
 var spawn := Arena.START
 var safe := false
@@ -180,8 +187,8 @@ func ray(start: Vector3, end: Vector3) -> Dictionary:
 func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, locked: bool, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
-	if speed <= GRAVITY * DT:
-		velocity.y -= GRAVITY*DT
+	if speed <= gravity * DT:
+		velocity.y -= gravity*DT
 		return
 	var target := look if locked else direction
 	if locked and absf(axis.dot(target)) <= 0.00001:
@@ -198,18 +205,18 @@ func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: flo
 	if aligned <= 0.00001: guide = Vector3.ZERO
 	# As the wing stalls, gravity takes over from both lift and steering.
 	var authority := smoothstep(3,15,speed)
-	var lift := Vector3.UP.slide(direction) * GRAVITY * 0.97 * authority * aligned
+	var lift := Vector3.UP.slide(direction) * gravity * 0.97 * authority * aligned
 	var steer_input := wish
 	if locked:
 		steer_input += (look - flat_forward) * forward_input
 	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
 	# Finite lateral force makes fast turns sweep wider. Braking trades speed for grip.
 	var turn_force := lerpf(44 if brake else 72, 132 if brake else 104, smoothstep(40,80,speed))
-	var acceleration := Vector3.DOWN * GRAVITY + lift + steer.limit_length() * turn_force * authority
+	var acceleration := Vector3.DOWN * gravity + lift + steer.limit_length() * turn_force * authority
 	# Only gravity along the actual path can add speed. Use this tick's travel
 	# direction so pulling up spends energy even while the nose is still turning.
 	var travel := (velocity + acceleration * DT).normalized()
-	velocity = travel * maxf(0, speed - GRAVITY * travel.y * DT)
+	velocity = travel * maxf(0, speed - gravity * travel.y * DT)
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*DT
 
@@ -229,6 +236,9 @@ func pace(flags: int) -> float:
 	if flags & (WALK | SLIDE):
 		return 4.0
 	return SPRINT_SPEED if flags & SPRINT else WALK_SPEED
+
+func using_grapple(preference: bool) -> bool:
+	return modifier_id == Modifier.GRAPPLE_ONLY if utility_only else preference
 
 func step(cmd: Array):
 	motion_pending = false
@@ -258,7 +268,7 @@ func step(cmd: Array):
 	var jumping := bool(flags & JUMP)
 	shift = maxf(0,shift-DT)
 	heal = maxf(0,heal-DT)
-	if hp > 0 and not healing_blocked and (heal <= 0 or continuous) and not flags & BOOST:
+	if hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
 		hp = minf(100,hp+25*DT)
 	if frozen:
 		return
@@ -288,7 +298,7 @@ func step(cmd: Array):
 			velocity += steer.slide(velocity.normalized())*12*DT
 		elif not takeoff:
 			velocity = velocity.move_toward(wish*pace(flags),52*DT)
-		velocity.y -= GRAVITY*DT
+		velocity.y -= gravity*DT
 		if takeoff:
 			velocity.y = 8
 			ground = false
@@ -300,6 +310,9 @@ func step(cmd: Array):
 		wall_time = 0
 		jump_buffer = 0
 	var toggle := wing_buffer>0 and shift<=0 and not ground
+	if modifier_id == Modifier.PERMANENT_WINGS:
+		toggle = not ground and not deployed and not emp
+		wing_buffer = 0
 	if toggle:
 		deployed = not deployed
 		wall = Vector3.ZERO
@@ -319,7 +332,7 @@ func step(cmd: Array):
 			var room := pace(flags) * wish.length() - velocity.dot(direction)
 			var accel := Vector2(move.x * AIR_STRAFE_ACCEL, move.y * 7.0).length()
 			velocity += direction * clampf(room, 0.0, accel * DT)
-			velocity.y -= GRAVITY * DT
+			velocity.y -= gravity * DT
 	if flags & BOOST:
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
@@ -333,8 +346,9 @@ func step(cmd: Array):
 		if near_terrain(pulse_origin):
 			strength *= 1.35
 		velocity += dir*strength
-		hp -= BOOST_COST
-		heal = HEAL_DELAY
+		if boost_cost:
+			hp -= boost_cost
+			heal = HEAL_DELAY
 	Utility.step(self, flags, look)
 	if launch<=0:
 		for p in channels:

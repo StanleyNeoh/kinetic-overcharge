@@ -105,6 +105,7 @@ func clear():
 var fire_held := false
 
 func select_slot(slot: int):
+	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
 	aim_latched = false
 	fire_held = false
@@ -297,11 +298,11 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 func present_emitter(dt: float, info: Dictionary):
 	var pilot = game.pilot
 	if game.equipped_slot == 3:
-		var hook: bool = game.bindings.grapple
+		var hook: bool = game.using_grapple()
 		info = {"slot":3 if hook else 2,"reload":0 if hook else pilot.tool_reload,
 			"strike_time":MELEE_RECOVERY-melee_delay,
 			"ammo":1 if hook else pilot.tool_ammo,"capacity":1 if hook else pilot.TOOL_CAPACITY}
-	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot)
+	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp if pilot.boost_cost else INF,pilot.velocity,game.equipped_slot)
 
 func front_boost() -> bool:
 	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast

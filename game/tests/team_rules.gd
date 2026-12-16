@@ -282,12 +282,20 @@ func loadouts() -> bool:
 
 func effects() -> bool:
 	duel()
+	teams.action(2,"class",{"role":"Rogue"})
+	for speed in [0.0, 390.0]:
+		bodies[2].velocity = Vector3.RIGHT * speed
+		teams.action(2,"ability1",{})
+		teams.before_tick()
+		check(is_equal_approx(bodies[2].velocity.length(),35.0 if speed == 0 else 400.0),"redirect launch and cap")
+		teams.after_tick()
+		tick({},12)
 	teams.action(1,"class",{"role":"Rogue"})
 	bodies[1].velocity = Vector3.BACK*40
 	bodies[1].deployed = true
 	teams.action(1,"ability1",{})
 	tick()
-	check(is_equal_approx(bodies[1].axis.z,-1) and absf(bodies[1].velocity.z+36)<0.1,"redirect 180")
+	check(is_equal_approx(bodies[1].axis.z,-1) and absf(bodies[1].velocity.z+56)<0.1,"redirect 180")
 	check(teams.state_for(1).me.charges == 2,"charge spent")
 	teams.action(1,"ability2",{})
 	tick()

@@ -14,8 +14,12 @@ const Catalog = preload("res://arena_catalog.gd")
 var arena_id := 0
 var modifier_id := 0:
 	set(value):
+		if value < 0 or value >= Pilot.Modifier.size(): return
+		var was_locked := pilot.utility_only
 		modifier_id = value
 		pilot.modifier_id = value
+		if pilot.utility_only: equipped_slot = 3
+		elif was_locked and active_role: equipped_slot = inventory.slots[active_role]
 var local_arena := -1
 var local_modifier := 0
 var camera := Camera3D.new()
@@ -190,10 +194,13 @@ func go_home():
 		hangar.setup(self)
 	hangar.home()
 
+func using_grapple() -> bool:
+	return pilot.using_grapple(bindings.grapple)
+
 func equip(role: String, team: bool):
 	active_role = role
 	bindings.grapple = inventory.hooks[role]
-	equipped_slot = inventory.slots[role]
+	equipped_slot = 3 if pilot.utility_only else inventory.slots[role]
 	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL | Pilot.REFILL)
 	if team_view:
 		team_view.aim_latched = false
@@ -317,7 +324,7 @@ func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
 		pending_flight = 0
 		pending_boosts.clear()
-		return [yaw,pitch,Vector2.ZERO,Pilot.HOOK if bindings.grapple else 0]
+		return [yaw,pitch,Vector2.ZERO,Pilot.HOOK if using_grapple() else 0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
 	yaw = wrapf(yaw - turn.x,-PI,PI)
@@ -331,7 +338,7 @@ func input_frame() -> Array:
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
 	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
 	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
-	if bindings.grapple: flags |= Pilot.HOOK
+	if using_grapple(): flags |= Pilot.HOOK
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
@@ -380,13 +387,10 @@ func configure_pilot(body: Pilot):
 	body.modifier_id = modifier_id
 	body.channels = Arena.CHANNELS if arena_id == 0 else arena.custom.channels
 
-func record_section() -> String:
-	return practice_tuning if modifier_id == 0 else practice_tuning + "_mod_" + str(modifier_id)
-
 func trial_best(index: int) -> float:
 	var records := ConfigFile.new()
 	if records.load(trial_path) != OK: return 0
-	var time = records.get_value(record_section(), trial_names[index], 0.0)
+	var time = records.get_value(practice_tuning, trial_names[index], 0.0)
 	return time if time is float and is_finite(time) and time > 0 else 0.0
 
 func save_trial_best():
@@ -394,7 +398,7 @@ func save_trial_best():
 	if FileAccess.file_exists(trial_path) and records.load(trial_path) != OK:
 		tell("Could not read records")
 		return
-	records.set_value(record_section(), trial_names[trial_index], best)
+	records.set_value(practice_tuning, trial_names[trial_index], best)
 	var tmp := trial_path + ".tmp"
 	if records.save(tmp) != OK or DirAccess.rename_absolute(tmp,trial_path) != OK:
 		tell("Best time could not be saved")
@@ -424,7 +428,7 @@ func reset_course():
 		yaw = atan2(-direction.x,-direction.z)
 		pitch = minf(0,asin(direction.y))
 
-	assisted = false
+	assisted = modifier_id != Pilot.Modifier.STANDARD
 	notice = 0
 	gate = 0
 	running = false
@@ -520,7 +524,7 @@ func _physics_process(_dt):
 		if ((solo and not menu) or connected) and pilot.boosted:
 			team_view.pulse(pilot.pulse_origin,team_view.boost_color(),true)
 			sounds.play("pulse")
-			old_hp -= Pilot.BOOST_COST
+			old_hp -= pilot.boost_cost
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if ((solo and not menu) or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
@@ -976,6 +980,9 @@ func rejected(reason: String):
 
 @rpc("authority","call_remote","reliable")
 func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int):
+	if modifier < 0 or modifier >= Pilot.Modifier.size():
+		offline("Unsupported modifier")
+		return
 	if map_id < 0 or map_id >= Catalog.NAMES.size():
 		offline("Unsupported arena")
 		return

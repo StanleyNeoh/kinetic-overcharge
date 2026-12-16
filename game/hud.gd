@@ -67,15 +67,15 @@ func _draw():
 	if not minimal:
 		base = Vector2(x-293,y-100)
 		draw_rect(Rect2(base,Vector2(267,74)),BG)
-		var fatal: bool = p.hp <= Pilot.BOOST_COST
+		var fatal: bool = p.hp <= p.boost_cost
 		var tint: Color = HOT if fatal else view.boost_color()
 		draw_rect(Rect2(base,Vector2(4,74)),tint)
 		word(base+Vector2(17,27),"FRONT BLAST" if view.front_boost() else key("boost")+"   /   BOOST",16,W,true)
-		word(base+Vector2(169,26),"LETHAL" if fatal else "-%d HP" % Pilot.BOOST_COST,15,tint,true)
+		word(base+Vector2(169,26),"FREE" if not p.boost_cost else ("LETHAL" if fatal else "-%d HP" % p.boost_cost),15,tint,true)
 		word(base+Vector2(17,52),"PUSH BACK" if view.front_boost() else "PUSH FORWARD",13,tint,true)
 		for i in 10:
 			var charge := Rect2(base+Vector2(165+i*8,41),Vector2(6,13))
-			draw_rect(charge,tint if p.hp > i*Pilot.BOOST_COST else Color("40506a"))
+			draw_rect(charge,tint if p.hp > i*p.boost_cost else Color("40506a"))
 		base = Vector2(x/2-110,y-86)
 		draw_rect(Rect2(base,Vector2(220,60)),BG)
 		word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()),30,W,true)
@@ -91,7 +91,7 @@ func _draw():
 		elif p.tethered:
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
 		elif not active and not minimal:
-			caption(Vector2(x-160,y-132),"%s   /   %s     Esc   Controls" % [key("slot_3"),"Grapple" if game.bindings.grapple else "Launcher"],A.ICE,14)
+			caption(Vector2(x-160,y-132),"%s   /   %s     Esc   Controls" % [key("slot_3"),"Grapple" if game.using_grapple() else "Launcher"],A.ICE,14)
 	if p.outside>0: caption(Vector2(x/2,149),"RETURN   /   %.1f"%(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if not minimal and help:
@@ -122,7 +122,7 @@ func tool_info(p):
 	var melee: bool = (game.solo and game.trial_index < 0) or game.team_state.get("active",false)
 	var height := 154 if melee else 126
 	var at := size-Vector2(302,117+height)
-	var hook: bool = game.bindings.grapple
+	var hook: bool = game.using_grapple()
 	var tint := Color("da9eff") if hook else L
 	draw_rect(Rect2(at,Vector2(276,height)),BG)
 	draw_rect(Rect2(at,Vector2(4,height)),tint)
@@ -226,8 +226,8 @@ func course_keys():
 		keys[10] = key("training")
 		labels[10] = "Training (assisted)"
 	if game.equipped_slot == 3:
-		labels[8] = "Hook / reel" if game.bindings.grapple else "Launch"
-		if not game.bindings.grapple: keys[8] = key("fire")
+		labels[8] = "Hook / reel" if game.using_grapple() else "Launch"
+		if not game.using_grapple(): keys[8] = key("fire")
 	for i in keys.size():
 		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
 		word(Vector2(216,y-349+i*19),labels[i],13,W)
@@ -248,7 +248,7 @@ func combat_keys():
 	elif game.practice_mode == "solo":
 		lines[4] = ["Esc" if game.bindings.using_pad else key("reset"),"Reset training"]
 	if game.equipped_slot == 3:
-		if game.bindings.grapple:
+		if game.using_grapple():
 			lines[0][1] = "Hook / reel"
 			lines[2] = [key("ability"),"Melee"]
 		else:
@@ -387,7 +387,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 				if enabled and p.emp <= 0: label = "x %d"%info.lightning
 			word(offset,prefix+"   "+ability,15,W if i == info.slot else DIM)
 			word(offset+Vector2(175,0),label,14,L if label=="READY" else DIM,true)
-		var extra := key("slot_3")+"   /   "+("Grapple" if game.bindings.grapple else "Launcher")+"    Esc   Controls"
+		var extra := key("slot_3")+"   /   "+("Grapple" if game.using_grapple() else "Launcher")+"    Esc   Controls"
 		if p.role=="Rogue": extra = "%d charges    +1 in %.1fs"%[info.charges,info.recharge] if info.charges<3 else "3 charges"
 		word(at+Vector2(14,140),extra,14,A.ICE,true)
 	var alerts := []
