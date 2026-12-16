@@ -17,6 +17,11 @@ var pool := [0,0]
 var wins := [0,0]
 var timer := 0
 var result := ""
+var combat := preload("res://team_combat.gd").new()
+
+func _init():
+	combat.players = players
+	combat.settings = settings
 
 func clear():
 	for p in players.values():
@@ -29,7 +34,9 @@ func clear():
 			p.body.healing_blocked = false
 			p.body.continuous = false
 	players.clear()
+	combat.reset()
 	settings = DEFAULTS.duplicate()
+	combat.settings = settings
 	active = false
 	phase = "pursuit"
 	pool = [0,0]
@@ -84,6 +91,7 @@ func join(id: int, body: Pilot, token: String) -> String:
 		"kills":0,"deaths":0,"look":Vector3.FORWARD,
 	}
 	players[id] = p
+	combat.register(p)
 	if active:
 		_spawn(p)
 	return ""
@@ -109,6 +117,7 @@ func _spawn(p: Dictionary):
 	p.alive = true
 	p.respawn = 0
 	p.role = p.next
+	combat.spawn(p)
 	body.team_mode = true
 	body.disabled = false
 	body.safe = not settings.impact
@@ -146,7 +155,11 @@ func action(id: int, command: String, data: Dictionary) -> String:
 			if phase == "sandbox":
 				_spawn(p)
 		_:
-			return "Unknown action"
+			if phase in ["break","result"] or not p.alive or not p.body:
+				return "Spectating"
+			if phase != "sandbox" and command == "practice":
+				return "Practice only"
+			return combat.queue(p,command)
 	return ""
 
 func _configure(data: Dictionary) -> String:
@@ -164,6 +177,7 @@ func _configure(data: Dictionary) -> String:
 	if next.duration < 10 or next.duration > 3600 or next.respawns < 0 or next.respawns > 20:
 		return "Invalid duration or pool"
 	settings = next
+	combat.settings = settings
 	for p in players.values():
 		if p.body:
 			p.body.safe = not settings.impact
@@ -223,10 +237,13 @@ func _host_action(command: String, data: Dictionary) -> String:
 		p.kills = 0
 		p.deaths = 0
 	wins = [0,0]
+	combat.reset()
 	_round()
 	return ""
 
 func _round():
+	combat.clouds.clear()
+	combat.orbs.clear()
 	result = ""
 	pool = [0,0]
 	timer = 0 if phase == "sandbox" else settings.duration*60
@@ -290,10 +307,13 @@ func before_tick():
 		if timer == 0:
 			phase = "live"
 			_round()
+	if phase != "break":
+		combat.before()
 
 func after_tick():
 	if not active or phase in ["result","break"]:
 		return
+	combat.after()
 	# Allocate the last return by stable slot, independent of reconnect order.
 	var order := players.values()
 	order.sort_custom(func(a,b): return a.slot_id < b.slot_id)
@@ -315,4 +335,9 @@ func state_for(id: int) -> Dictionary:
 			"online":p.body != null,"alive":p.alive,"grace":p.grace/60.0,
 			"respawn":p.respawn/60.0,"kills":p.kills,"deaths":p.deaths,
 		}
+		state.players[p.id].merge(combat.public_state(p))
+		if p.id == id:
+			state.me = combat.private_state(p)
+	for orb in combat.orbs:
+		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind})
 	return state
