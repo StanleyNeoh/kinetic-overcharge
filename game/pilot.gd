@@ -251,7 +251,9 @@ func resolve_motion(wish: Vector3, jumping: bool):
 		if travel.length_squared()<0.000001:
 			break
 	if was_ground and not ground and not jumping and velocity.y<=0 and not deployed:
-		var probe := move_and_collide(Vector3.DOWN*0.22,true)
+		# Follow the downhill ramp even when a boost carries us past the lip in one tick.
+		var snap := 0.22 + (velocity.length()*DT*0.25 if slide else 0.0)
+		var probe := move_and_collide(Vector3.DOWN*snap,true)
 		if probe and probe.get_normal().y>0.65:
 			position += probe.get_travel()
 			floor_axis = probe.get_normal()
