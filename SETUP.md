@@ -1,14 +1,14 @@
 # Kinetic Overcharge setup
 
-Choose the steps that match what you have.
+**Playing a downloaded build?** Extract the whole ZIP into a fresh folder. Follow the [player guide](PLAY.md) or the [Windows handoff](WINDOWS_HANDOFF.md). Share the ZIP and checksum privately. No editor or game account required.
 
 | Starting point | Instructions |
 | --- | --- |
 | Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
 | Linux VPS or development container | [Install Godot, test and package both platforms](#linux-automation) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
-| Two players on the same network | [WebRTC rooms](#webrtc-rooms) or [direct LAN play](#play-on-a-lan) |
-| Two players on different networks | [Host on a Linux VPS](#host-on-a-linux-vps) |
+| Friends on the same network | [WebRTC rooms](#webrtc-rooms) or [direct LAN play](#play-on-a-lan) |
+| Friends on different networks | [Private invites](#private-internet-invites) or [host on a Linux VPS](#host-on-a-linux-vps) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
 
 > [!IMPORTANT]
@@ -137,9 +137,17 @@ chmod +x KineticOvercharge.x86_64
 
 You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. See [controls and first flight](PLAY.md).
 
+## Private Internet invites
+
+Use matching builds. Both players press **Esc** and use **Internet / Private invite**. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. Repeat with a fresh invitation for each guest.
+
+The default Internet exchange contacts Cloudflare STUN at `stun.cloudflare.com:3478`. Invites and replies contain network addresses and temporary credentials. Share only with trusted friends. The exchange needs no signaling account. STUN helps find a direct route. There is no built-in relay and no guarantee of connectivity across networks. For a restricted network, consider a [dedicated host](#host-on-a-linux-vps) or configure your own TURN service below.
+
+**All connection methods** start with up to two pilots by default. Before pilot three joins, the host selects **Tab > Team sandbox**. On a dedicated server, the first guest manages the room. Wait for the full roster before starting the match.
+
 ## WebRTC rooms
 
-Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. Follow [Two pilots](PLAY.md#two-pilots) on a trusted LAN. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
+Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. On a trusted LAN, leave the address at `127.0.0.1`, select **WebRTC Create** and open **Esc > Copy LAN invite**. Guests copy the shared text and select **Paste LAN invite**. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
 
 For a command-line session, run the first command on the host and the second on the guest from the Windows export directory.
 
@@ -160,7 +168,7 @@ godot --headless --script scripts/rtc/signal.gd -- --bind=127.0.0.1 --port=9080
 
 This listens locally. For a trusted LAN, bind to the service machine’s LAN IP and enter its full URL such as `ws://192.168.1.30:9080` on **both** PCs. For remote tests, use a reachable TLS proxy with WebSocket support and a URL such as `wss://signal.example.org`. On the command line, add `--signal=URL` to both commands. Keep the service running throughout the session. Stop it with Ctrl+C afterward.
 
-Signaling pairs the pilots. The creator runs the simulation. No public signaling, STUN or TURN service is bundled. Across networks, STUN can help find a direct route and TURN can relay traffic when that fails. Set `KO_ICE_SERVERS` on both PCs before launching from the same shell. Replace the examples with your provider’s endpoints and temporary credentials.
+Signaling pairs the pilots. The creator runs the simulation. The LAN and separate signaling paths have no ICE servers configured by default. The Internet invite path uses the default STUN service above. Across networks, STUN can help find a direct route and TURN can relay traffic when that fails. To override the defaults, set `KO_ICE_SERVERS` on both PCs before launching from the same shell. Replace the examples with your provider’s endpoints and temporary credentials.
 
 ```powershell
 $env:KO_ICE_SERVERS = '[{"urls":["stun:ice.example.org:3478"]},{"urls":["turn:ice.example.org:3478"],"username":"temporary","credential":"replace-me"}]'
@@ -179,7 +187,7 @@ For direct ENet play without signaling, use UDP 39125.
 
 ## Host on a Linux VPS
 
-Use a Linux x86-64 machine with a reachable address. The VPS runs the simulation without a display. Both players run desktop clients. The server supports two clients.
+Use a Linux x86-64 machine with a reachable address. The VPS runs the simulation without a display. Both players run desktop clients. The server supports two pilots in Pursuit and up to eight in Team sandbox.
 
 > [!IMPORTANT]
 > The dedicated server uses direct ENet connections on **UDP 39125**. It has no managed relay or NAT traversal. Use a trusted private network or restrict inbound UDP 39125 to the players’ addresses in both the VPS provider’s network rules and the operating system firewall. Use a throwaway room code of at most 32 characters. It is visible in process arguments and provides no encrypted authentication.
@@ -205,11 +213,11 @@ chmod +x KineticOvercharge.x86_64
 
 If you exported from source, use the same launch command inside `build/linux/`. When transferring a build to another machine, copy the entire export directory.
 
-Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it and disconnects both players. For a session that survives closing SSH, start the server inside a terminal multiplexer such as tmux.
+Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it and disconnects all players. For a session that survives closing SSH, start the server inside a terminal multiplexer such as tmux.
 
 ### Join from both PCs
 
-Press **Esc**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**.
+Press **Esc**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
 
 To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
 
@@ -275,6 +283,12 @@ godot --headless --path game --export-release Linux ../build/linux/KineticOverch
 
 In PowerShell, create the folders with `New-Item -ItemType Directory -Force build/windows, build/linux`, then run the same Godot commands. Godot resolves these output paths relative to the project inside `game/`. The commands create executable and PCK pairs. They do not create ZIP archives. Keep platform outputs separate because the PCK filenames match.
 
+## Contents and rollback
+
+Arena geometry, flight suits and effects are generated by the game. Keep Godot's `Godot-Licenses.txt`, the matching [WebRTC native 1.2.2 library](game/addons/webrtc_native/README.md) and all `LICENSE.*` files beside each executable. Raw editor exports need the player guide and notices added before sharing.
+
+Keep the previous ZIPs with their checksums. To roll back, stop the host and clients, extract that verified pair into clean folders and restart the entire group on the same revision. Check saved control layouts before playing.
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -284,6 +298,9 @@ In PowerShell, create the folders with `New-Item -ItemType Directory -Force buil
 | Archive checksum fails | Discard the damaged download and retry with the exact version. Keep checksum verification enabled. |
 | No ZIP after cloning | Run the source project or export it. Build archives are local artifacts. |
 | Missing game data | Extract all files from the same archive into one directory. Keep their original names. |
+| Invite rejected | Use the correct LAN or Internet panel. Copy the full message, avoid expired or replaced invites and pair each reply with its own host invitation. |
+| Connection stalls | Retry with a fresh exchange. Check for the WebRTC library and a reachable route. A successful local run cannot prove Internet connectivity. |
+| Room full | Open Team sandbox before adding a third pilot. Check the size and join before starting a match. |
 | Port unavailable | Stop the previous server or local host before starting another on the same machine. |
 | ENet connection failed | Confirm the server is running and UDP 39125 is reachable from the player’s network. Loopback addresses only reach the current machine. |
 | Session ended or code rejected | Check the exact room code, matching builds, available slots and server log. |

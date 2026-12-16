@@ -1,74 +1,81 @@
-# Kinetic Overcharge • Pursuit prototype
+# Kinetic Overcharge • Play with friends
 
-Extract the whole archive, keep the executable and PCK together and launch KineticOvercharge. The game opens on the starting runway. Follow the lime gate. The timer starts when you move more than one metre from spawn. Pass through all eight gates in order. Best time lasts for the session.
+Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Everyone needs the same revision in `BUILD.txt`. No game account or editor required.
+
+You start on the runway. Press **Esc** to connect. For teams, the host must select **Tab → Team sandbox** before a third pilot joins, counting the host. Menus leave online play running.
+
+## Internet • different networks
+
+Open **Esc → Internet / Private invite** on both PCs. Get a private chat ready. By default the game contacts Cloudflare STUN to discover a route. Invites and replies contain network addresses and temporary connection credentials. Share them only with the intended friend.
+
+1. **Host** selects **Create invite**, waits for **Copy invite**, then sends the entire copied text privately.
+2. **Guest** copies that message, selects **Paste invite**, waits for **Copy reply** and sends the reply back. Stay in the menu.
+3. **Host** copies the reply and selects **Paste reply** before the **120-second countdown** ends. Both players can **Resume** when connected.
+4. For each additional friend, use **Create invite** again. Complete one exchange at a time. **Replace invite** invalidates the outstanding invitation.
+
+A direct connection may fail across some routers. There is no built-in relay. Try a fresh exchange, then use a trusted LAN or a reachable dedicated server if necessary. Play across separate networks still needs live verification.
+
+## LAN • same network
+
+- **Direct** — In **Esc → LAN / Direct**, the host enters a temporary room code and selects **Host on this PC**. Guests replace `127.0.0.1` with the host's LAN address, enter the same code and select **Join room**. Uses UDP 39125. The optional code provides no encryption.
+- **WebRTC** — The host leaves `127.0.0.1` and a blank code, chooses **WebRTC Create**, then opens **Esc → Copy LAN invite**. Send the text privately. Guests copy it and select **Paste LAN invite**. If the wrong network adapter was chosen, enter the host's LAN address and room code manually and choose **WebRTC Join**. Signaling uses TCP 9080.
 
 ## First flight
 
-Run with W. Jump with Space, look slightly up and press V to accelerate. Tap Shift to open the wings. Hold Alt while turning to steer, then release Alt to look around freely. Watch the cyan flight-path marker. The curved meter shows wing alignment. A hollow arc means the wings are folded.
+Hold **W**, jump with **Space**, look slightly up and tap **Shift** to Boost. Tap **V** to open your wings. Steer gently toward the lime gate. Watch the cyan flight-path marker. Tap **C** to look around without steering, then tap again to steer.
 
-Tap V repeatedly to stack boosts. Each press costs 10 HP, even in practice. Boosting at 10 HP or less kills you and restarts the course. Go three seconds without boosting or taking damage to start recovering 25 HP per second.
+**Each Boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack. By default healing starts after three seconds without damage or boosting and restores 25 HP per second.
 
-B switches blast direction. A rear blast pushes you towards the crosshair. A forward blast pushes you away from it. Try a quick backwards glance before using the stronger forward blast. Open the wings along your direction of travel to coast. Open across it to brake. Cyan launch pads add altitude.
-
-| Input | Action |
+| Default input | In flight |
 | --- | --- |
-| Mouse and WASD | Look and move |
-| Space | Jump, hold for repeat jumps, vault near low cover |
-| Hold Space towards a wall | Wall run, release and press again to jump off |
-| Shift / hold Alt | Toggle wings / steer wings with view |
-| Hold Ctrl | Slide on the ground or brake while gliding |
-| V or Mouse 4 | Boost |
-| B or Mouse 5 | Reverse blast direction |
-| Hold C | Temporarily invert the selected direction for a boost |
-| Q / E | Rear / forward blast without changing the selection |
-| Caps Lock (hold) | Walk |
-| R / T | Restart course / toggle impact-free solo practice |
-| F / H | Switch field of view / hide or show controls |
-| Esc | Session menu and quit |
-| G / X | Host toggles tag / swaps pursuit roles |
+| Mouse / WASD / hold Caps Lock | Look / move / walk |
+| Space | Jump, hold to repeat, vault low cover or run along a wall. Release and press again to jump off |
+| Shift or Mouse 4 | Boost |
+| B or N / hold Alt | Flip blast direction / reverse temporarily |
+| V or Mouse 5 / C | Toggle wings / switch between steering and free look |
+| Hold Ctrl | Brake in a Glide or Slide on the ground |
+| F9 / H | Toggle field of view / show or hide controls |
+| Esc / Tab | Session and controls / teams, rules and comfort |
 
-Choose Controls in the session menu to change a key or mouse button. Select an action, then press the new input. Esc cancels capture and always opens the session menu in flight. Slide and air brake can share a button or use separate ones. Invert wing lock to steer by default and hold to release. Save applies the layout across launches. Defaults restores the original layout when saved.
+Older saved layouts carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. Use **Tab → Comfort** for field of view, sound, shake, flashes, horizon, damage numbers and HUD options.
 
-A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. After three seconds outside, training returns you to the last cleared gate or the start. Runs using training are marked assisted and cannot set a best time. Disable training and restart for a clean attempt. In normal play, death or a boundary timeout restarts the course.
+### Solo course
 
-## Gamepad
-
-Use the left stick to move and the right stick to look. A jumps, B slides or brakes, RB toggles wings and LB locks wings to your view. RT gives a rear blast and LT gives a forward blast. Press Y to restart. Open Controls → Gamepad to remap inputs or cycle the turn rate and dead zone.
-
-Press Start for the session menu. Navigate with the D-pad, confirm with A and go back with B. Confirm on the server address or room code to open the on-screen keyboard. Clear replaces the existing text with an empty field. Choose Aa to switch letter case, Done to apply or B to discard. Move down to Join room and confirm. You can also type directly into either field with a physical keyboard.
+Pass eight gates in order. **R** restarts. **T** toggles impact-free training with checkpoint recovery after three seconds outside the arena. Assisted runs cannot set a clean best. Turn training off and restart for a timed attempt. In solo and unarmed play, **Q** pushes you toward the crosshair and **E** pushes you away.
 
 ## Two pilots
 
-**WebRTC on a trusted LAN** requires matching builds with the native WebRTC library. No account is needed. Press Esc on both PCs.
+Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](.scratch/private-playtest/trial.md).
 
-1. Host leaves the address at `127.0.0.1` and the code blank, then selects **WebRTC Create**. Share the displayed code and your LAN IP privately.
-2. Guest enters the host’s LAN IP and code, then selects **WebRTC Join**. The host’s signaling service uses TCP 9080.
-3. Host presses G to toggle tag or X to swap roles and reset catches. Come within two metres with a clear path to score, then separate. The menu leaves the chase running.
+For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --server --room=example` from the extracted folder with a fresh private code. Guests use **Join room** with the reachable server address and code. The first guest manages the room. Dedicated play starts in tag. See [WebRTC setup](SETUP.md#webrtc-rooms) for other connection options.
 
-Across networks, both players can enter the same reachable signaling URL in the address field before creating or joining. A code alone cannot locate a host. Some networks also require a relay. See [WebRTC setup](SETUP.md#webrtc-rooms).
+## Team matches • 1v1 to 4v4
 
-**Direct ENet** uses UDP 39125. On a LAN, enter the same temporary code on both machines. Select **Host on this PC** on one and **Join room** with the host’s LAN IP on the other. For separate networks, a reachable dedicated Linux server can run from the extracted folder with a throwaway code.
+1. Host opens **Tab → Team sandbox**. Invite everyone before starting. Each player presses **Tab** to choose **Delta** or **Square** and a class. Duplicates are allowed.
+2. Under **Match rules**, the host clicks the current mode to switch modes, adjusts team size, returns and timer, and checks the switches. Turn off **Auto balance** to keep chosen teams. Try **P** in the sandbox to test hit feedback.
+3. With pilots on both sides, choose **Start match**. Use **Tab → Rematch** after the result. To change the roster, return to **Team sandbox**.
 
-    ./KineticOvercharge.x86_64 --headless -- --server --room=example
+| Mode | Default rules |
+| --- | --- |
+| Last team standing | Five shared returns per pilot. A reserved return takes three seconds. At ten minutes, living pilots plus reserved and unused returns decide the winner. A tie starts sudden death with existing reservations honoured. |
+| Elimination | No returns. The team with more survivors after three minutes wins the round. Replay ties. First to five wins. |
 
-Both players select **Join room** with the server address and matching code. Dedicated sessions start in tag mode. The first guest controls G and X.
+Change class during a reserved return or between Elimination rounds. The change applies at spawn. If disconnected, try rejoining the same host immediately from the same game. The match holds the slot for 30 seconds. Internet guests need a fresh invitation. Closing the host ends the session.
 
-## Scope
+| Team controls | Action |
+| --- | --- |
+| Left / right mouse | Fire / hold to aim |
+| 1 / 2 or scroll | Choose or swap slots |
+| R | Reload |
+| Q / E or 3 / 4 | First / second class ability |
+| Middle mouse or L | Spend an Operator lightning charge during Armor Overcharge |
 
-This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The room code is a session check and does not provide encrypted authentication.
+Enable **Tap to aim** for toggle aiming or **Wheel up/down uses abilities** in **Esc → Controls** to replace scroll swapping with ability inputs.
 
-Built with Godot 4.8. See Godot-Licenses.txt in the release archive.
+| Class | First ability | Second ability |
+| --- | --- | --- |
+| Hacker | Targeted stall freezes a tracked opponent | EMP interrupts nearby enemy wings and class actions |
+| Operator | Armor Overcharge protects health and grants three temporary lightning charges | Lock-on tracks a visible opponent |
+| Rogue | Redirect momentum and briefly suppress your outline | Spend remaining charges on stationary Blinding smoke |
 
-### Compare practice movement
-
-Baseline is the default. Quick raises the rear blast from 16 to 18 m/s before modifiers. From the extracted folder, run `.\KineticOvercharge.exe -- --tuning=quick` in Windows PowerShell or `./KineticOvercharge.x86_64 -- --tuning=quick` on Linux. Launch normally to return to Baseline.
-
-The practice HUD shows the preset and rear blast strength. A room uses its host’s preset until you return to solo training.
-
-### Review a two-pilot chase
-
-Launch the host or dedicated server with `--no-impact` after the Godot argument separator `--` to disable collision damage for both pilots. Restart without the flag for normal impacts. Leaving the arena for three seconds still returns a pilot to spawn. Only solo training restores checkpoints.
-
-In tag, an unobstructed pass within 2 m scores once until separation. Swapping roles or toggling mode clears the tag tally. Both peers log `CHASE` lines with seconds since hosting and pilot numbers in join order. For a swap or mode change the number identifies the newly assigned hunter. Start a new record after a disconnect as pilot numbers can change.
-
-Copy the [trial sheet](.scratch/private-playtest/trial.md) for each run. Match times to the host clock and add the route and each pilot's observation. Mark a disengagement when someone escapes and the chase ends. Mark a reversal only when the defender gains positional advantage and begins pursuing. No automatic event establishes a reversal.
+**Reporting a problem** — Send the organiser your build revision, mode, last actions and what each player saw. Remove network addresses, invites, replies, codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.

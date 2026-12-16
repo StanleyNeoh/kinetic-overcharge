@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-**Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Solo or two players
+**Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Solo, two-pilot Pursuit or private teams up to 4v4
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Host on a VPS](SETUP.md#host-on-a-linux-vps) · [Playtest backlog](.scratch/private-playtest/README.md)
 
@@ -12,7 +12,19 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 - **Have a build?** Extract the ZIP, keep all files together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
 - **Have the source?** Use the bundled Godot 4.8 Standard editor for [Linux](docs/agents/godot-linux.md) or [Windows](docs/agents/godot-windows.md). Open [game/project.godot](game/project.godot) and press **F5**. [Set up development](SETUP.md#run-from-source).
-- **Playing with a friend?** Try [account-free WebRTC rooms](SETUP.md#webrtc-rooms), [direct LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
+- **Sharing with friends?** Send the full ZIP and checksum privately. Everyone should match the revision in `BUILD.txt`. See the [Windows handoff](WINDOWS_HANDOFF.md).
+
+## First flight
+
+Hold **W**, jump with **Space**, look slightly up and tap **Shift** to Boost. Tap **V** for wings. Steer with the mouse and tap **C** to switch to free look. Hold **Ctrl** to brake or slide. Each Boost costs 10 HP and can kill you. Earlier saved layouts carry over. Check **Esc > Controls**.
+
+## Start a room
+
+Press **Esc**. On a [LAN](SETUP.md#play-on-a-lan), select **Host on this PC** and have guests use **Join room**. On different networks, use [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
+
+Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
+
+[Local checks](.scratch/private-playtest/README.md#local-evidence) cover eight-pilot loopback and reconnects. Live Internet play and experienced 4v4 sessions remain unverified.
 
 ## Test and build on Windows
 
@@ -28,18 +40,6 @@ After installing the [prerequisites](SETUP.md#linux-automation), run this comman
 
 Find the two ZIP archives and SHA-256 checksums in `build/`. To play together, [start the Linux server](SETUP.md#start-the-server) and [download the Windows build](SETUP.md#download-a-build-from-a-vps). The scripts install Godot in `.tools/` inside this checkout.
 
-## First flight
-
-Follow the lime gates in order. Hold **W**, jump with **Space**, look slightly upward and press **V** to boost. Tap **Shift** to deploy the wings. Hold **Alt** to steer with the mouse and release it to look around freely. **Ctrl** brakes in flight and slides on landing.
-
-Press **T** in solo practice to disable impact damage while learning the eight-gate course. **R** restarts the run. **Esc** opens the session menu. See [PLAY.md](PLAY.md) for blast direction, wall runs, tag and other controls.
-
-## What works today
-
-Solo time trials, free pursuit and proximity tag share the same greybox arena. Players can chain boosts, glide backwards, ride launch channels and carry momentum through shallow landings. A direct host or dedicated server runs the two-player session.
-
-The next milestone is a sustained chase between two friends on separate networks. Windows loopback checks cover movement and a catch. Play across separate networks still needs validation. Class abilities, combat and team matches are planned for later.
-
 ## Project guide
 
 | Goal | Start here |
@@ -47,6 +47,6 @@ The next milestone is a sustained chase between two friends on separate networks
 | Run tests or export desktop builds | [Developer commands](game/README.md) |
 | Understand movement and class terminology | [Glossary](GLOSSARY.md) |
 | Review design choices and tuning targets | [Design decisions](docs/design-decisions.md) and [prototype plan](docs/prototype.md) |
-| Understand why pursuit comes first | [Decision record](docs/adr/0001-unarmed-online-pursuit.md) |
+| Review playtest sequencing | [Original Pursuit trial](docs/adr/0001-unarmed-online-pursuit.md) and [private team trial](docs/adr/0002-private-team-trial.md) |
 | Pick up remaining work | [Private playtest spec](.scratch/private-playtest/spec.md) and [44 tickets](.scratch/private-playtest/README.md) |
 | See the original visual direction | [Design handoff and concept art](docs/initial-draft/Kinetic_Overcharge_Handoff_v3.md) |
