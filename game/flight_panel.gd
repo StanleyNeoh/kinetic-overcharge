@@ -123,7 +123,7 @@ func setup(owner_view):
 	button(footer,"Back   /   Tab",view.toggle).name = "Back"
 	button(footer,"Unarmed pursuit",game.team_action.bind("pursuit",{}),pursuit)
 	button(footer,"Team sandbox",game.team_action.bind("sandbox",{}),sandbox)
-	button(footer,"Start match",game.team_action.bind("start",{}),start)
+	button(footer,"Start match",start_match,start)
 	start.add_theme_color_override("font_color",LIME)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
 	hide()
@@ -161,10 +161,12 @@ func refresh():
 	hint.text = "Esc → Home for online play." if game.solo else (
 		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Use Tab to return to play.")
 	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
+	if game.practice_mode:
+		hint.text = "Bots paused. Change class for your next spawn." if game.practice_mode == "bots" else "Training paused. Choose a class to try it now."
 	if game.notice>0: hint.text = game.message.left(110)
 	pursuit.disabled = not manage or phase == "pursuit"
 	sandbox.disabled = not manage or phase == "sandbox"
-	start.disabled = not editable
+	start.disabled = not editable and not (game.practice_mode == "bots" and phase == "result")
 	start.text = "Rematch" if phase == "result" else "Start match"
 	var players: Dictionary = state.get("players",{})
 	var mine: Dictionary = players.get(id,{})
@@ -179,7 +181,7 @@ func refresh():
 		roster.text += "   %d    /   %02d     %s\n"%[p.team+1,p.slot_id,p.role]
 		stats.text += "%d  /  %d        %s\n"%[p.kills,p.deaths,status]
 	if mine and mine.next != mine.role: roster.text += "Next   /   "+mine.next
-	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox"
+	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox" or game.practice_mode != ""
 	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("active",false)
 	for b in host: b.disabled = not editable
 	settings = state.get("settings",{})
@@ -200,3 +202,7 @@ func refresh():
 	values.wind.text = "Wind    %d%%"%opts.wind
 	values.cues.text = "Cues    %d%%"%opts.cues
 	for key in COMFORT: values[key].text = COMFORT[key]+("    /    ON" if opts[key] else "    /    OFF")
+
+
+func start_match():
+	game.team_action("rematch" if game.practice_mode else "start")

@@ -126,7 +126,7 @@ func _spawn(p: Dictionary):
 	body.team_mode = true
 	body.disabled = false
 	body.safe = not settings.impact
-	body.spawn = Vector3((p.slot_id-4.5)*3,12.903,96 if p.team == 0 else -96)
+	body.spawn = p.get("practice_spawn",Vector3((p.slot_id-4.5)*3,12.903,96 if p.team == 0 else -96))
 	body.continuous = settings.continuous
 	body.reset()
 	body.forward_blast = false

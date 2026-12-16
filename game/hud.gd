@@ -141,7 +141,7 @@ func tool_info(p):
 		bar(at+Vector2(15,85),244,float(p.tool_ammo)/Pilot.TOOL_CAPACITY,tint)
 	if melee:
 		var cd: float = game.team_view.melee_cooldown()
-		var label := "Practice melee" if game.solo else "Melee"
+		var label := "Practice melee" if not game.team_state.get("active",false) else "Melee"
 		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
 		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
 	word(at+Vector2(15,height-12),"Esc   /   Controls   /   Change tool",13,DIM)
@@ -246,6 +246,8 @@ func match_info(state: Dictionary, view):
 	var mode := "LTS" if state.settings.mode=="lts" else "ELIMINATION"
 	var seconds := ceili(state.timer)
 	var title := "SANDBOX" if state.phase=="sandbox" else "%s    %02d:%02d"%[mode,int(seconds/60),seconds%60]
+	if game.practice_mode == "solo": title = "SOLO TRAINING"
+	if game.practice_mode == "bots": title = "BOTS    /    " + title
 	if state.phase=="sudden": title = "SUDDEN DEATH"
 	caption(Vector2(x,39),title,L,19)
 	caption(Vector2(x,75),"TEAM %d   /   %s    •    Tab   Roster"%[mine.team+1,mine.role.to_upper()],W)
@@ -275,6 +277,7 @@ func match_info(state: Dictionary, view):
 		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
 		if pos.y<114 or pos.y>y-120 or absf(pos.x-x)>x-84: continue
 		var tag := "      %d   /   %s"%( [p.slot_id,p.role] )
+		if game.practice_mode == "solo": tag += "  TARGET"
 		if p.armor>0: tag += "  ARMOR"
 		elif p.freeze>0: tag += "  STALL"
 		elif p.shield>0: tag += "  SHIELD"

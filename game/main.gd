@@ -24,6 +24,8 @@ var message := ""
 var notice := 0.0
 var practice_tuning := "baseline"
 var solo := true
+var practice_mode := ""
+var bots := {}
 var dedicated := false
 var connected := false
 var room := ""
@@ -266,7 +268,9 @@ func _unhandled_input(event: InputEvent):
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
 		yaw = wrapf(yaw-event.relative.x*scale_factor,-PI,PI)
 		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
-	if event.is_action_pressed("training") and solo:
+	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
+		restart_practice()
+	if event.is_action_pressed("training") and solo and practice_mode != "bots":
 		pilot.safe = not pilot.safe
 		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and not pilot.team_mode:
@@ -384,7 +388,17 @@ func _physics_process(_dt):
 	var old_hp := pilot.hp
 	var was_deployed := pilot.deployed
 	var deaths := pilot.deaths
-	if solo:
+	if practice_mode:
+		if menu or team_view.open or teams.phase == "result":
+			return
+		var commands := {}
+		for id in bots:
+			commands[id] = bots[id].think(teams,id)
+		step_roster(cmd,commands)
+		for body in roster.values():
+			for origin in body.tool_blasts: tool_burst(origin)
+		apply_team_state(view_for(1))
+	elif solo:
 		if not menu:
 			pilot.step(cmd)
 			for origin in pilot.tool_blasts: tool_burst(origin)
@@ -424,12 +438,37 @@ func _physics_process(_dt):
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
-func host_tick(cmd: Array):
-	chase_ticks += 1
-	var starts := {}
-	for id in roster: starts[id] = roster[id].position
-	expire_joins()
-	action_budget.clear()
+func start_practice(fight: bool):
+	practice_mode = "bots" if fight else "solo"
+	# Keep the opening encounter in the unobstructed lane south of the ring.
+	var starts := [Vector3(-4,0.903,44), Vector3(-4,0.903,12),
+		Vector3(4,0.903,44), Vector3(4,0.903,12)] if fight else [
+		Vector3(0,0.903,42), Vector3(0,0.903,30), Vector3(6,0.903,26)]
+	var roles := [inventory.role,"Hacker","Operator","Rogue"]
+	for i in starts.size():
+		var id := i+1
+		var body := pilot if id == 1 else Pilot.new()
+		if id != 1:
+			add_child(body)
+			bots[id] = preload("res://practice_bot.gd").new(fight)
+		body.tool_id = id
+		roster[id] = body
+		teams.join(id,body,"")
+		var player: Dictionary = teams.players[id]
+		player.next = roles[i]
+		player.practice_spawn = starts[i]
+		if not fight and id != 1: player.team = 1
+	teams.action(1,"sandbox",{})
+	teams.action(1,"settings",{"size":2,"duration":120,"respawns":1,"impact":fight})
+	if fight: teams.action(1,"start",{})
+	apply_team_state(view_for(1))
+
+func restart_practice():
+	var fight := practice_mode == "bots"
+	offline("")
+	start_practice(fight)
+
+func step_roster(cmd: Array, commands := {}):
 	if not dedicated: teams.aim(1,cmd[0],cmd[1])
 	if teams.active: teams.before_tick()
 	var pilots := roster.values()
@@ -442,6 +481,10 @@ func host_tick(cmd: Array):
 	headings[1] = yaw
 	for id in roster:
 		if id == 1: continue
+		if commands.has(id):
+			roster[id].step(commands[id])
+			headings[id] = commands[id][0]
+			continue
 		var stream: Stream = inbox[id]
 		stream.advance(roster[id])
 	# Resolve shared constraints in stable order, before either endpoint moves.
@@ -454,6 +497,14 @@ func host_tick(cmd: Array):
 			body.anchor = endpoint.position
 			body.anchor_velocity = Vector3.ZERO if endpoint.frozen else endpoint.velocity
 	if teams.active: teams.after_tick()
+
+func host_tick(cmd: Array):
+	chase_ticks += 1
+	var starts := {}
+	for id in roster: starts[id] = roster[id].position
+	expire_joins()
+	action_budget.clear()
+	step_roster(cmd)
 	var previous_tools := tools_live
 	tools_live = false
 	for body in roster.values():
@@ -528,6 +579,10 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	practice_mode = ""
+	bots.clear()
+	pending_boosts.clear()
+	pending_flight = 0
 	equip(inventory.role,false)
 	if team_view: team_view.clear()
 	teams.clear()
@@ -952,7 +1007,7 @@ func apply_team_state(state: Dictionary):
 			equip(inventory.role,false)
 	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
 		yaw = PI if current.team==1 else 0.0
-		pitch = -0.16
+		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
 	if state.active and not current.is_empty():
 		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
 			team_action("class",{"role":inventory.role})
@@ -1004,6 +1059,13 @@ func sync_pilot(tick: int, values: Array):
 	prediction.reconcile(pilot,tick,values)
 
 func team_action(action: String, data: Dictionary={}):
+	if practice_mode:
+		if action == "rematch" and teams.phase == "result":
+			restart_practice()
+		elif action not in TeamMatch.HOST_ACTIONS and action != "team":
+			handle_action(1,action,data,Vector2(yaw,pitch))
+			if action == "class": apply_team_state(view_for(1))
+		return
 	if not connected: return
 	if multiplayer.is_server(): handle_action(1,action,data,Vector2(yaw,pitch))
 	elif can_send(1): request_action.rpc_id(1,action,data,Vector2(yaw,pitch))
