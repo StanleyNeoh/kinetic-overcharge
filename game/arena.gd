@@ -17,7 +17,17 @@ const GATES = [
 	Vector3(22, 10, -29), Vector3(55, 8, -45), Vector3(74, 7, -24),
 	Vector3(74, 9, 23), Vector3(59, 11, 59)
 ]
-const CHANNELS = [Vector3(-38,0,34), Vector3(38,0,-34)]
+const CHANNELS = [
+	Vector3(-38,0,34), Vector3(38,0,-34),
+	Vector3(0,0,192), Vector3(0,0,-192),
+	Vector3(192,0,0), Vector3(-192,0,0),
+	Vector3(460,0,460), Vector3(-460,0,-460),
+	Vector3(-460,0,460), Vector3(460,0,-460),
+	Vector3(340,140,0), Vector3(-340,140,0),
+	Vector3(600,320,0), Vector3(-600,320,0),
+	Vector3(460,820,460), Vector3(-460,820,-460),
+	Vector3(-460,1220,460), Vector3(460,1220,-460)
+]
 var materials := {}
 var slabs := {}
 var gates := []
@@ -145,6 +155,13 @@ func _ready():
 	box(Vector3(0,23,0),Vector3(119,2,7),DARK)
 	for s in [-1,1]:
 		sector(s)
+		outer_district(s)
+	for pad in CHANNELS.slice(2):
+		launch_pad(pad)
+	for i in 3:
+		sky_portal(Vector3(0,650+350*i,600-600*i), 118, ICE)
+		if i != 1:
+			sky_portal(Vector3(0,650+350*i,600*i-600), 118, ICE)
 	course()
 
 func sector(s: int):
@@ -228,9 +245,88 @@ func sector(s: int):
 		box(b+Vector3.UP*32,Vector3(5.1,8,5.1),accent,false)
 	for j in 5:
 		box(Vector3(s*(21+j*7),0.53,s*43),Vector3(3,1.06,1.2),accent)
+
+static func in_channel(at: Vector3, pad: Vector3) -> bool:
+	var delta := at - pad
+	if pad.y == 0 and maxf(absf(pad.x),absf(pad.z)) < 134:
+		return absf(delta.x)<5 and absf(delta.z)<6 and at.y<26
+	return absf(delta.x)<16 and absf(delta.z)<16 and delta.y>=0 and delta.y<48
+
+func launch_pad(pad: Vector3):
+	box(pad+Vector3.UP*0.1,Vector3(32,0.2,32),ICE)
+	if pad.y > 320:
+		box(pad-Vector3.UP*4,Vector3(108,8,52),DARK)
+		for side in [-1,1]:
+			box(pad+Vector3(46*side,0,0),Vector3(16,6,52),WHITE)
 	for side in [-1,1]:
-		box(Vector3(134*side,0.05,66*s),Vector3(1,0.1,134),ORANGE,false)
-	box(Vector3(0,0.05,134*s),Vector3(268,0.1,1),ORANGE,false)
+		var foot := pad+Vector3(19*side,0,19*side)
+		box(foot+Vector3.UP*24,Vector3(6,48,6),DARK)
+		box(foot+Vector3.UP*43,Vector3(6.2,6,6.2),ICE,false)
+		for y in [12,26,40]:
+			box(pad+Vector3(3*side,y,0),Vector3(7.5,1.4,0.6),ICE,false,Vector3(0,0,-side*0.6))
+
+# Clipped corners leave a wide sightline down the centre of each climb.
+func sky_portal(center: Vector3, radius: float, accent: Color):
+	for i in 8:
+		var a := i*PI/4
+		var offset := Vector3(cos(a),sin(a),0)
+		var angle := Vector3(0,0,a)
+		var width := radius*0.12
+		box(center+offset*radius,Vector3(width,radius*0.88,24),WHITE if i%2 else DARK,true,angle)
+		box(center+offset*radius,Vector3(width+2,radius*0.62,27),accent,false,angle)
+
+func outer_district(s: int):
+	var accent := ORANGE if s == 1 else BLUE
+	# North and south climb through three rising portals. East and west have
+	# a low bypass below the launch decks and an upper route over the spires.
+	for i in 3:
+		var center := Vector3(0,92+100*i,(300+160*i)*s)
+		sky_portal(center,70,accent)
+		for side in [-1,1]:
+			# Carry the middle portal over the east-west express lane.
+			var z := center.z
+			if i == 1:
+				z -= 70*s
+				box(Vector3(70*side,center.y,z+35*s),Vector3(12,12,70),DARK)
+			box(Vector3(70*side,center.y/2,z),Vector3(12,center.y,18),DARK)
+	for x in [340,600]:
+		var h := 140 if x == 340 else 320
+		box(Vector3(x*s,h-5,0),Vector3(62,10,246),DARK)
+		for side in [-1,1]:
+			var base := Vector3(x*s,0,106*side)
+			box(base+Vector3.UP*h*0.5,Vector3(56,h,34),WHITE)
+			box(base+Vector3.UP*(h-30),Vector3(59,18,37),accent,false)
+			box(base+Vector3.UP*(h+25),Vector3(20,50,20),accent)
+	# Keep a continuous square express lane at ±460, with gaps between
+	# the towers to cut back diagonally towards the hub.
+	for side in [-1,1]:
+		for tower in [Vector3(214,90,250),Vector3(340,220,340),Vector3(255,148,625),
+				Vector3(610,390,275),Vector3(575,530,575),Vector3(688,285,635)]:
+			var base: Vector3 = Vector3(tower.x*s,0,tower.z*side)
+			var h: float = tower.y
+			box(base+Vector3.UP*h*0.5,Vector3(54,h,54),WHITE)
+			box(base+Vector3.UP*(h-24),Vector3(57,34,57),accent,false)
+			box(base+Vector3.UP*(h+21),Vector3(30,42,30),DARK)
+			box(base+Vector3.UP*(h+42),Vector3(30,3,30),ICE)
+		box(Vector3(600*s,245,426*side),Vector3(30,8,302),DARK)
+		box(Vector3(600*s,249,426*side),Vector3(9,0.15,302),accent,false)
+		for lane in [0,460,-460]:
+			box(Vector3(lane+24*side,0.04,469*s),Vector3(1,0.08,660),accent,false)
+			box(Vector3(469*s,0.04,lane+24*side),Vector3(660,0.08,1),accent,false)
+	# Perimeter banks lead back into free flight. Striped beacons mark
+	# the corners at altitude without closing off the recovery space.
+	for yaw in [0.0,PI/2]:
+		var turn := Basis(Vector3.UP,yaw)
+		var roll := atan(0.5)*s
+		var center := Vector3(768*s,16,0)-Vector3.UP.rotated(Vector3.BACK,roll)
+		box(turn*center,Vector3(Vector2(64,32).length(),2,1472),DARK,true,Vector3(0,yaw,roll))
+		box(turn*Vector3(LIMIT*s,32,0),Vector3(4,2,1600),ORANGE,false)
+		for y in [400,800,1200,CEILING]:
+			box(turn*Vector3(LIMIT*s,y,0),Vector3(2,2,1600),ORANGE,false)
+		var corner: Vector3 = turn*Vector3(LIMIT*s,0,LIMIT*s)
+		box(corner+Vector3.UP*800,Vector3(6,1600,6),ORANGE,false)
+		for y in [400,800,1200,CEILING]:
+			box(corner+Vector3.UP*y,Vector3(16,32,16),ICE,false)
 
 static func below_course(at: Vector3) -> bool:
 	return at.y < -1 and (absf(at.x)>36 or absf(at.z)>6 or at.y < -6)
