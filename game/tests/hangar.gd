@@ -57,6 +57,18 @@ func _initialize():
 	await capture("brief")
 	ui.enter.pressed.emit()
 	assert(not game.menu and not ui.visible)
+	tap(KEY_ESCAPE)
+	await process_frame
+	assert(game.panel.teams.is_visible_in_tree() and not game.panel.restart.is_visible_in_tree())
+	assert(not game.panel.share.is_visible_in_tree())
+	await capture("team-menu")
+	game.panel.classes.Hacker.pressed.emit()
+	for tick in 4: await physics_frame
+	assert(game.team_state.players[1].role == "Hacker")
+	game.panel.classes.Operator.pressed.emit()
+	for tick in 4: await physics_frame
+	assert(game.team_state.players[1].role == "Operator")
+	tap(KEY_ESCAPE)
 	var guest = session()
 	var join = guest.hangar
 	join.modes.join.pressed.emit()
@@ -81,7 +93,22 @@ func _initialize():
 	for tick in 25: await physics_frame
 	assert(game.team_state.phase == "live" and game.team_state.me.slot == 1)
 	assert(guest.team_state.phase == "live" and guest.team_state.me.slot == 1)
+	join.enter.pressed.emit()
+	guest.show_menu(true)
+	assert(guest.panel.teams.visible and not guest.panel.share.visible)
+	guest.panel.classes.Hacker.pressed.emit()
+	var id: int = guest.multiplayer.get_unique_id()
+	for tick in 80:
+		await physics_frame
+		if guest.team_state.players[id].next == "Hacker": break
+	guest.panel.refresh()
+	assert(game.team_state.players[id].next == "Hacker" and guest.team_state.players[id].role == "Rogue")
+	assert("Rogue" in guest.panel.class_status.text and "Hacker" in guest.panel.class_status.text)
+	await capture("queued")
 	guest.go_home()
+	guest.get_parent().queue_free()
+	await process_frame
+	game.camera.current = true
 	game.show_menu(true)
 	game.go_home()
 	assert(game.solo and game.menu and ui.visible)
@@ -98,8 +125,39 @@ func _initialize():
 		if id == "pursuit": assert(game.tag and not game.teams.active)
 		else: assert(game.teams.active and (id == "sandbox" or game.teams.settings.mode == id))
 		ui.cancel()
-	ui.invites()
-	assert(game.panel.visible and game.host_mode == "elimination")
+	ui.modes.solo.pressed.emit()
+	ui.launch.pressed.emit()
+	for tick in 4: await process_frame
+	ui.enter.pressed.emit()
+	game.running = true
+	tap(KEY_ESCAPE)
+	for tick in 4: await physics_frame
+	var panel = game.panel
+	assert(panel.visible and root.gui_get_focus_owner() == panel.resume)
+	assert(game.clock == 0 and not game.address.is_visible_in_tree())
+	assert(not panel.teams.is_visible_in_tree() and not panel.share.is_visible_in_tree())
+	assert(not panel.invites.is_visible_in_tree())
+	await capture("solo-menu")
+	tap(KEY_RIGHT)
+	assert(root.gui_get_focus_owner() == panel.classes.Hacker)
+	tap(KEY_RIGHT)
+	tap(KEY_RIGHT)
+	tap(KEY_ENTER)
+	assert(game.active_role == "Rogue" and game.equipped_slot == 3 and not game.bindings.grapple)
+	assert("Rogue" in panel.class_status.text)
+	panel.damage.pressed.emit()
+	assert(game.pilot.safe)
+	await capture("changed")
+	panel.restart.pressed.emit()
+	assert(not game.menu and not game.running and game.pilot.safe)
 	game.go_home()
+	ui.modes.elimination.pressed.emit()
+	ui.invites()
+	await process_frame
+	await capture("invites")
+	assert(game.panel.visible and game.host_mode == "elimination")
+	assert(game.address.is_visible_in_tree() and not game.panel.session.is_visible_in_tree())
+	tap(KEY_ESCAPE)
+	assert(ui.visible and not game.panel.visible)
 	print("HANGAR OK")
 	quit()

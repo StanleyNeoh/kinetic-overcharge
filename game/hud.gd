@@ -166,7 +166,9 @@ func course_info(minimal: bool):
 		marker(A.GATES[game.gate],L,"%02d"%(game.gate+1))
 	if game.have_other:
 		marker(game.opponent.position,A.ICE,"P2")
-	if game.notice<=0: caption(Vector2(x/2,51),"Esc   Play with friends     /     Tab   Teams & settings",L)
+	if game.notice<=0:
+		var shortcut := "Esc   Menu & class     /     Tab   Settings" if game.solo else "Esc   Menu & class     /     Tab   Teams & settings"
+		caption(Vector2(x/2,51),shortcut,L)
 
 func course_keys():
 	var y := size.y

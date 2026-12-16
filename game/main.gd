@@ -206,8 +206,8 @@ func show_menu(open: bool):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	menu = open
-	panel.visible = open
-	if open: panel.resume.grab_focus()
+	if open: panel.open()
+	else: panel.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func tell(words: String):
@@ -224,7 +224,7 @@ func _input(event: InputEvent):
 				get_viewport().set_input_as_handled()
 				pad_keyboard.open(target)
 		return
-	if team_view and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	if team_view and not (panel.visible and (solo or panel.invites.visible)) and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		team_view.toggle()
 		get_viewport().set_input_as_handled()
 		return
@@ -247,7 +247,8 @@ func _unhandled_input(event: InputEvent):
 		return
 	if ((menu or event is InputEventKey) and event.is_action_pressed("ui_cancel")) or event.is_action_pressed("menu"):
 		if hangar and hangar.visible: hangar.cancel()
-		else: show_menu(not menu)
+		elif panel.visible: panel.cancel()
+		else: show_menu(true)
 		return
 	if menu:
 		return
@@ -413,7 +414,7 @@ func _physics_process(_dt):
 			old_hp -= Pilot.BOOST_COST
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
-		if (solo or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
+		if ((solo and not menu) or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
 		camera.position = pilot.position+Vector3.UP*(0.15 if pilot.slide else 0.6)
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other
