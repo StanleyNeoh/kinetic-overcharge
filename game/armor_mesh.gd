@@ -91,4 +91,3 @@ func boot(at: Vector3):
 	plate(at+Vector3(0,-0.027,0.162),Vector3(0.174,0.107,0.15),paint)
 	plate(at+Vector3(0,0.027,0.078),Vector3(0.158,0.081,0.075),RUBBER)
 	plate(at+Vector3(0,0.055,0.11),Vector3(0.089,0.021,0.018),glow)
-

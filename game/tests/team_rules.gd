@@ -297,7 +297,7 @@ func encounters() -> bool:
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,2)
 	tick({1:Pilot.BOOST})
-	check(bodies[2].hp < 100 and bodies[2].velocity.z > 0,"opponent pulse impulse")
+	check(bodies[2].hp < 100 and bodies[2].velocity.z > 0 and bodies[2].velocity.z <= 9,"opponent pulse impulse")
 	for enabled in [true,false]:
 		teams.action(1,"sandbox",{})
 		teams.action(1,"settings",{"contact":enabled})
@@ -308,6 +308,14 @@ func encounters() -> bool:
 		tick()
 		check((bodies[1].velocity.x < 0) == enabled,"contact toggle")
 		check((bodies[1].hp < 100) == enabled,"contact damage toggle")
+	teams.action(1,"sandbox",{})
+	teams.action(1,"settings",{"contact":true})
+	for id in [1,2]:
+		bodies[id].position = Vector3(-0.6 if id == 1 else 0.6,30,0)
+		bodies[id].velocity = Vector3.RIGHT * (100 if id == 1 else -100)
+		bodies[id].hp = 2
+	tick()
+	check(bodies[1].hp == 1 and bodies[2].hp == 1,"high-speed contact cannot kill")
 	return true
 
 func cover() -> bool:
@@ -339,8 +347,8 @@ func cover() -> bool:
 		tick({1:Pilot.BOOST})
 		tick({},5)
 		var s: Dictionary = teams.state_for(1)
-		check(s.players[2].deaths == 1,"fatal collision")
-		check(s.players[1].kills == int(speed==29),"credit only necessary impulse")
+		check(s.players[2].deaths == 0 and bodies[2].hp > 75,"minor collision after pulse")
+		check(s.players[1].kills == 0,"no collision kills")
 	teams.action(1,"start",{})
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,1)
@@ -351,7 +359,7 @@ func cover() -> bool:
 	bodies.erase(1)
 	enter(3,"1")
 	tick({},5)
-	check(teams.players[3].kills == 1,"rejoin preserves impact credit")
+	check(teams.players[3].kills == 0,"rejoin after nonlethal impact")
 	wall.free()
 	return true
 

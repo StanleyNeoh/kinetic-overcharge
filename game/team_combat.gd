@@ -148,10 +148,6 @@ func after():
 			p.pulse_seq += 1
 			if settings.protection:
 				p.shield = 21
-		if p.body.impact_lethal and p.influence > 0:
-			var contribution: float = -p.impulse.dot(p.body.impact_normal)
-			if contribution > 2 and p.body.hp + Pilot.impact(p.body.impact_speed) > Pilot.impact(p.body.impact_speed-contribution):
-				p.attacker = p.cause
 	for p in live:
 		if p.melee_buffer and p.body.tool_equipped and p.body.hp > 0:
 			_melee(p)
@@ -425,7 +421,7 @@ func _pulse(p: Dictionary):
 		_damage(p,q,12,false,q.shield>0)
 		if not q.shield and settings.knockback:
 			var direction := origin.direction_to(q.start) if distance > 0.001 else Vector3(p.start).direction_to(origin)
-			_push(p,q,direction*(18-2*distance))
+			_push(p,q,direction*(9-distance))
 
 # Resolve each pair on the swept relative path, so a fast crossing cannot
 # tunnel through another body. The vertical spine belongs to the capsule.
@@ -453,8 +449,10 @@ func _contact(a: Dictionary, b: Dictionary):
 			p.body.position = p.body.position.lerp(p.start,fraction)
 	if approach > 20 and settings.impact:
 		var amount := Pilot.impact(approach*0.5)
-		_damage(a,b,amount)
-		_damage(b,a,amount)
+		if b.body.hp > 1:
+			_damage(a,b,minf(amount,b.body.hp-1))
+		if a.body.hp > 1:
+			_damage(b,a,minf(amount,a.body.hp-1))
 
 func _tool_blast(p: Dictionary, origin: Vector3):
 	for q in live:

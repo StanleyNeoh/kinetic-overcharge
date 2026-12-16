@@ -127,7 +127,7 @@ static func advance_pulses(p, crouched: bool):
 static func impulse(offset: Vector3, crouched: bool) -> Vector3:
 	var scale := clampf((RADIUS - offset.length()) / (RADIUS - 1.0), 0, 1)
 	var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.UP
-	return direction * scale * (135.0 if crouched else 90.0)
+	return direction * scale * (27.1 if crouched else 22.2)
 
 const REEL_SPEED := 38.0
 const REEL_ACCEL := 380.0
