@@ -2,36 +2,38 @@
 
 Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Everyone needs the same revision in `BUILD.txt`. No game account or editor required.
 
-You start on the runway. Press **Esc** to connect. For teams, the host must select **Tab → Team sandbox** before a third pilot joins, counting the host. Menus leave online play running.
+On the home screen choose **Solo training**, a pilot class and a starting slot. Pick **Launcher** or **Grapple** for slot 3. The game remembers your inventory for each class. Select **Start training**, check your bindings and equipment on the **Flight brief**, then choose **Enter arena**. Class abilities are available in team modes.
+
+To play together, choose a connection method below. Menus leave online play running.
 
 ## Internet • different networks
 
-Open **Esc → Internet / Private invite** on both PCs. Get a private chat ready. By default the game contacts Cloudflare STUN to discover a route. Invites and replies contain network addresses and temporary connection credentials. Share them only with the intended friend.
+On both PCs select **Internet invites / WebRTC** from home or press **Esc** in the arena. Use **Internet / Private invite**. Get a private chat ready. By default the game contacts Cloudflare STUN to discover a route. Invites and replies contain network addresses and temporary connection credentials. Share them only with the intended friend.
 
 1. **Host** selects **Create invite**, waits for **Copy invite**, then sends the entire copied text privately.
 2. **Guest** copies that message, selects **Paste invite**, waits for **Copy reply** and sends the reply back. Stay in the menu.
 3. **Host** copies the reply and selects **Paste reply** before the **120-second countdown** ends. Both players can **Resume** when connected.
-4. For each additional friend, use **Create invite** again. Complete one exchange at a time. **Replace invite** invalidates the outstanding invitation.
+4. Before a third pilot joins, the host selects **Tab → Team sandbox**. For each additional friend, use **Create invite** again. Complete one exchange at a time. **Replace invite** invalidates the outstanding invitation.
 
 A direct connection may fail across some routers. There is no built-in relay. Try a fresh exchange, then use a trusted LAN or a reachable dedicated server if necessary. Play across separate networks still needs live verification.
 
 ## LAN • same network
 
-- **Direct** — In **Esc → LAN / Direct**, the host enters a temporary room code and selects **Host on this PC**. Guests replace `127.0.0.1` with the host's LAN address, enter the same code and select **Join room**. Uses UDP 39125. The optional code provides no encryption.
-- **WebRTC** — The host leaves `127.0.0.1` and a blank code, chooses **WebRTC Create**, then opens **Esc → Copy LAN invite**. Send the text privately. Guests copy it and select **Paste LAN invite**. If the wrong network adapter was chosen, enter the host's LAN address and room code manually and choose **WebRTC Join**. Signaling uses TCP 9080.
+- **Direct** — From home choose **Pursuit** for two pilots or a team mode for up to eight. Select **Host room** and share your LAN address privately. Guests choose **Join room**, enter that address and select **Join room**. Both sides select **Enter arena** when ready. This uses UDP 39125. For an optional room code, host through **Esc → LAN / Direct → Host on this PC** in the arena. Guests enter the same code. The code provides no encryption.
+- **WebRTC** — From **Internet invites / WebRTC**, the host leaves `127.0.0.1` and a blank code, chooses **WebRTC Create**, then opens **Esc → Copy LAN invite**. Send the text privately. Guests copy it and select **Paste LAN invite**. If the wrong network adapter was chosen, enter the host's LAN address and room code manually and choose **WebRTC Join**. Signaling uses TCP 9080.
 
 ## First flight
 
 Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
-Hold **W** with wings aligned to reach **96 m/s**. For a steep climb, hold **W + Space** and look up. Release **W** to coast, and hold **S** to slow down for tight turns. At high speed, start steering early and sweep the view through the turn. A standard boost adds 36 m/s toward the crosshair. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
+**W** steers during a glide without adding thrust. Dive to pick up speed, then pull up gently to carry it through a climb. For extra speed, aim along your flight path and press **Q**. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
-With wings folded, hold **Space** through each landing to bunny hop and carry speed. You can also tap just before touchdown. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds. Release Space before landing to stop hopping or hold **Ctrl** instead to slide.
+With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (14 m/s). Landing with **Ctrl** alone keeps 60% of your speed up to 14 m/s. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
 
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
-| Hold Shift / Caps Lock on the ground | Sprint / walk |
+| Hold Shift / Caps Lock on the ground | Sprint / slow walk |
 | Hold Ctrl | Crouch or slide at speed |
 | Space | Jump, hold to bunny hop, vault low cover or run along a wall. Release and press again to jump off |
 | Tap Shift in the air | Open or close wings. Release sprint first |
@@ -45,7 +47,7 @@ With wings folded, hold **Space** through each landing to bunny hop and carry sp
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session and controls / teams, rules and comfort |
 
-**Each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. Each one restarts the normal three-second wait before healing at 25 HP per second. A nearby surface within 1 m of the blast adds 35% to its impulse. Only the strongest upward component cushions touchdown. Chaining boosts can still lead to a fatal landing.
+**Each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. Each one restarts the normal three-second wait before healing at 25 HP per second. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
@@ -53,9 +55,9 @@ Old defaults migrate and custom bindings can carry over. Check **Esc → Control
 
 ### Movement tools
 
-Press **3** in any mode. The launcher is equipped by default. To change tools, open **Esc → Controls**, select **Slot 3 / Grapple instead of launcher** and **Save**. Clear the checkbox to switch back.
+Press **3** in any mode. Pick a tool under **Inventory** at home. To change tools in the arena, open **Esc → Controls**, select **Slot 3 / Grapple instead of launcher** and **Save**. Clear the checkbox to switch back.
 
-- **Rocket jump** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. Hold **Ctrl** at impact for 50% more impulse. Press **R** to refill the four-shot launcher. Reload takes 1.5 seconds.
+- **Rocket jump** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. Hold **Ctrl** at impact for a stronger push. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 8 m standing or 12 m crouched. A single **Q** aimed straight up from the ground gives about 4 m on Baseline. Press **R** to refill the four-shot launcher. Reload takes 1.5 seconds.
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
@@ -73,7 +75,7 @@ For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --serv
 
 ## Team matches • 1v1 to 4v4
 
-1. Host opens **Tab → Team sandbox**. Invite everyone before starting. Each player presses **Tab** to choose **Delta** or **Square** and a class. Duplicates are allowed.
+1. Host **Team sandbox**, **Last team standing** or **Elimination** from home, or switch to **Tab → Team sandbox** in a hosted session. Invite everyone before starting. Each player presses **Tab** to choose **Delta** or **Square** and a class. Duplicates are allowed.
 2. Under **Match rules**, the host clicks the current mode to switch modes, adjusts team size, returns and timer, and checks the switches. Turn off **Auto balance** to keep chosen teams. Try **P** in the sandbox to test hit feedback.
 3. With pilots on both sides, choose **Start match**. Use **Tab → Rematch** after the result. To change the roster, return to **Team sandbox**.
 

@@ -152,7 +152,7 @@ Design around 4v4 and support smaller private games down to 1v1. Allow duplicate
 
 Last Team Standing is the primary mode because shared respawns encourage experimentation and repeated engagements. Elimination is the higher-stakes alternative.
 
-In Last Team Standing, start with five shared respawns per team member, excluding initial spawns. Reserve one immediately on death if available, including after fatal impacts and boundary eliminations. Respawn after three seconds. Surviving players and reserved respawns remain in play when the pool runs out.
+In Last Team Standing, start with five shared respawns per team member, excluding initial spawns. Reserve one immediately on death if available, including after boundary eliminations. Respawn after three seconds. Surviving players and reserved respawns remain in play when the pool runs out.
 
 At ten minutes compare effective lives. A tie triggers sudden death with no further respawns until one team is eliminated. In Elimination, play three-minute rounds to five round wins.
 
@@ -167,7 +167,7 @@ Offer free pursuit and an optional tag exercise. Register a catch when the pursu
 ## Flight and propulsion
 
 - At higher speed, widen the turning circle. Efficient gliding has low drag. Sharp manoeuvres, climbing and impacts cost speed. Looking backwards during auto-alignment with no movement input preserves glide efficiency and direction.
-- Hold forward with aligned wings to cruise. Extra drag limits sustained speed above the soft limit. See [movement tuning](prototype.md#movement) for both limits.
+- Forward input steers the glide. Trade altitude for speed or boost to accelerate. Extra drag limits sustained speed above the soft limit. See [movement tuning](prototype.md#movement) for both limits.
 - Aim along the flight path for the greatest speed gain. A sideways impulse adds lateral speed and an opposing impulse brakes first.
 - Boost from a standstill or in open air. A nearby solid surface at the pulse origin adds a terrain bonus.
 
@@ -224,22 +224,18 @@ Keep the initial impulse identical regardless of wing state. Compare retained sp
 ## Ground movement and surfaces
 
 - Hold Shift to sprint on the ground. Offer a walk modifier. At ordinary running speeds, grounded players can change direction and brake substantially faster than airborne players.
-- A deliberate slide preserves most horizontal speed on a shallow landing. Ordinary landings apply stronger friction. Continue sliding until crouch is released or momentum runs out. Friction, slope and entry speed determine distance. Allow gradual carving and reduce speed on sharp turns.
+- Landing into a slide retains 60% of tangential speed up to sprint pace. Ordinary landings cap speed at the selected ground pace. Continue sliding until crouch is released or momentum runs out. Friction, slope and entry speed determine distance. Allow gradual carving and reduce speed on sharp turns.
 - Steep descents can keep accelerating a slide up to the shared soft speed ceiling.
-- Hold jump to repeat jumps on landing. Retained momentum depends on landing quality and movement technique.
+- Hold jump to repeat jumps on landing. Only a held jump carries full tangential speed across touchdown.
 - Jumping towards a low, clearable obstacle automatically triggers a vault. Preserve entry momentum and keep the player in control.
-- A shallow landing or glancing wall contact is safe when the speed into the surface stays within the safe threshold. Preserve momentum along the surface and remove the component into it. Ground friction applies after contact.
+- Remove velocity into the surface on contact. Preserve tangential speed on a glancing wall pass.
 - Hold jump and move towards a suitable wall to initiate a wall run. Release jump to detach. Press jump again within a short grace period to wall jump. Passing close to a pillar alone must leave the player free to continue flying. Entry speed determines how long the run can last as gravity pulls the player down. Use no fixed timer.
 - Prototype wall jumps that redirect momentum away from the wall with less propulsion than a boost.
 - Allow immediate wing deployment after jumping, sliding off an edge, vaulting or leaving a wall run. Carry velocity into flight.
 
 ### Impact damage
 
-This supersedes the initial handoff’s no-fall-damage assumption. Hard landings and direct impacts with walls can injure players. A sufficiently fast head-on collision can kill a player at full health immediately. Speed along the surface remains useful for surfing.
-
-Use the incoming speed perpendicular to the surface immediately before contact. Motion parallel to the surface contributes no damage. Apply the same quadratic damage curve to falls and other terrain impacts.
-
-Subtract the safe speed before squaring so small overruns cause little damage. Use `damage = k × max(0, v_perp − v_safe)²`. Here `v_safe` is the highest safe impact speed and `k` sets the damage scale. Doubling the excess speed quadruples damage. Test at the threshold, just above it and at the intended lethal speed.
+Landings cause no fall damage. For walls, steep surfaces and ceilings use the highest incoming speed perpendicular to a surface in the tick. Motion parallel to it contributes no damage. Apply the [nonlethal impact limits](prototype.md#movement). A subsequent boost still costs health.
 
 Test a fast shallow landing, a glancing wall pass, a hard vertical landing and a high-speed head-on wall impact. Hold approach speed constant while varying the angle. Check both health loss and retained speed. Tune the thresholds through playtests. At the same impact velocity, standing, crouching and sliding take equal damage. Sliding changes speed retention after contact.
 
@@ -252,7 +248,6 @@ Teammates pass through each other. Prototype physical contact between opponents 
 ### Impact interactions in matches
 
 - Prototype collision damage between opponents at high relative speeds. Teammates cannot damage each other through direct contact.
-- Credit an opponent who causes a fatal terrain impact when responsibility can be established. Test a forced collision and an unrelated crash during pursuit.
 - After the Hacker’s targeted stall ends, impact damage still applies. Give the released player an opportunity to recover before a collision.
 - The Operator takes no impact damage while Armor Overcharge grants invulnerability. Test impacts just before and after expiry.
 

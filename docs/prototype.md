@@ -12,16 +12,16 @@ Use metres and seconds. Store tuning values together so a playtest can change on
 
 | Setting | First trial | What to watch |
 | --- | --- | --- |
-| Run / sprint / walk or crouch | 8 / 14 / 4 m/s | Ground shortcuts can intercept flight |
-| Gravity | 20 m/s² | Players have time to respond to a fall |
-| Forward glide | 58 m/s² thrust up to 96 m/s | Hold W while aligned. Coasting or braking cuts thrust |
+| Walk / sprint / slow walk or crouch | 8 / 14 / 4 m/s | Ground shortcuts can intercept flight |
+| Gravity | 30 m/s² | Players have time to respond to a fall |
+| Forward glide | No engine thrust | W steers. Dive or boost to accelerate |
 | Launch channel | 60 m/s upward minimum | Retain lateral momentum |
-| Boost towards the crosshair | 36 m/s on Baseline, 40.5 m/s on Quick | Compare speed after redeploying from the same approach |
+| Boost towards the crosshair | 12 m/s on Baseline, 13.5 m/s on Quick | Compare speed after redeploying from the same approach |
 | Terrain bonus | 1.35× within 1 m of a solid surface at the pulse origin | An intentional wall pass beats an open-air boost |
 | Boost cost | 10 HP per pulse, no cooldown | Pulses stack and are fatal at 10 HP or less |
 | Soft and absolute speed limits | 180 and 400 m/s | Extra drag above the soft limit gradually reduces speed |
 | Wing deployment and retraction | 0.15 s each | Fast sequences remain controllable |
-| Safe and lethal normal impact speed | 10 and 40 m/s at 100 HP | At 25 m/s, expect 25 damage |
+| Wall and ceiling damage | 0.1 HP per m/s of normal speed above 10 m/s, capped at 8 HP | Leave at least 1 HP. Landings cost nothing |
 | Jump and traversal buffers | 0.1 s | One input produces one action |
 
 The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** resets the solo course. With wings folded, hold **Space** through landing to bunny hop. With wings open, hold **S** to brake while steering.
@@ -30,7 +30,7 @@ The [arena](../PLAY.md#exploring-the-arena) is a 1.6 km cube. **Backspace** rese
 
 Select **3** for a [movement tool](../PLAY.md#movement-tools). Compare the following with the same approach speed.
 
-- **Launcher** — Left-click to fire. Hold **Ctrl** to crouch at impact and raise the maximum rocket jump impulse from 90 to 135 m/s. The impulse falls off with distance.
+- **Launcher** — Left-click to fire. Hold **Ctrl** to crouch at impact and raise the maximum rocket jump impulse from 22.2 to 27.1 m/s. The impulse falls off with distance.
 - **Grapple** — Enable **Slot 3 / Grapple instead of launcher** in **Esc → Controls** and save. Hold left-click to fire a 540 m/s hook with 252 m range. Terrain anchors stay fixed. Hold right-click with the grapple equipped to reel at up to 38 m/s. The line stretches slightly and draws both pilots together. Compare folded wings with open wings aligned with the line, then turn perpendicular for maximum resistance. Release left-click while equipped to detach. Switching slots first keeps the tether.
 - **Melee** — Press **E** with either tool selected. Try it while reeling and boosting. A clear strike within 2.5 m eliminates an unprotected opponent in teams. Allow 0.6 seconds between strikes. Solo play shows the swing for practice and Pursuit remains unarmed.
 
@@ -42,7 +42,7 @@ Calculate deployed alignment as the absolute dot product of unit wing and travel
 2. Connect two players as soon as basic movement works. Exercise corrections during a boost, wing deployment and shallow collision before expanding the arena.
 3. Follow the [greybox build order](design-decisions.md#greybox-build-order). Time crossings between opposite edges from rest on equivalent routes. Compare several clean runs in both directions against the 8–12 second goal. Record the route and final speed.
 4. Run free pursuit before tag. For tag, start with a 2 m unobstructed catch radius. Count one catch per entry and require separation before another. Log role swaps, resets and catches separately from observed reversals.
-5. Repeat with terrain damage enabled and disabled. Test respawning after a fatal dive. Start with a three-second boundary warning. In training, return out-of-bounds players to the last checkpoint.
+5. Repeat with terrain damage enabled and disabled. Check that a vertical dive costs no health and a head-on wall hit leaves at least 1 HP. Start with a three-second boundary warning. In training, return out-of-bounds players to the last checkpoint.
 
 ## Online play
 

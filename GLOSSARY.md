@@ -7,7 +7,7 @@ Armoured infantry use momentum and terrain to chase opponents and reverse the ad
 ### Movement and pursuit
 
 **Glide**:
-Wing-assisted flight in which a player trades altitude for speed or speed for altitude. Holding forward with aligned wings supplies thrust up to cruising speed.
+Wing-assisted flight in which a player trades altitude for speed or speed for altitude. Forward input steers without adding thrust.
 _Avoid_: Hover
 
 **Wing vector**:
@@ -75,7 +75,7 @@ A proximity tag during an optional **Pursuit** exercise. A catch can occur witho
 _Avoid_: Kill
 
 **Slide**:
-A grounded manoeuvre that preserves horizontal momentum, including speed carried into a shallow landing.
+A crouched manoeuvre that lets a moving pilot carve along the ground. Entering a slide on touchdown retains part of the speed up to sprint pace.
 
 **Bunny hopping**:
 A sequence of jumps that carries momentum across successive landings. Hold jump with wings folded to repeat on landing.
@@ -90,7 +90,7 @@ A jump that redirects momentum away from a wall with less propulsion than a **Bo
 A momentum-preserving traversal over a low obstacle during a jump.
 
 **Impact damage**:
-Health lost in a hard collision. Fall damage is **Impact damage** from landing.
+Nonlethal health loss from hitting a wall, steep surface or ceiling. Landings cause no fall damage.
 
 **Surfing**:
 Movement along a surface that carries speed through a glancing impact.

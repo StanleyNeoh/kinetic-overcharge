@@ -85,7 +85,7 @@ Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP conta
 
 On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
-For native Windows verification, launch the extracted executable on Windows, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
+For native Windows verification, launch the extracted executable on Windows, select **Solo training > Start training > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
 ### Optional rendered preview
 
@@ -135,15 +135,15 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
+With no game arguments the desktop build opens at home. Pick **Solo training**, choose your class, starting slot and movement tool, then select **Start training**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
 
 ## Private Internet invites
 
-Use matching builds. Both players press **Esc** and use **Internet / Private invite**. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. Repeat with a fresh invitation for each guest.
+Use matching builds. Both players select **Internet invites / WebRTC** at home or press **Esc** in the arena and use **Internet / Private invite**. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. Repeat with a fresh invitation for each guest.
 
 The default Internet exchange contacts Cloudflare STUN at `stun.cloudflare.com:3478`. Invites and replies contain network addresses and temporary credentials. Share only with trusted friends. The exchange needs no signaling account. STUN helps find a direct route. There is no built-in relay and no guarantee of connectivity across networks. For a restricted network, consider a [dedicated host](#host-on-a-linux-vps) or configure your own TURN service below.
 
-**All connection methods** start with up to two pilots by default. Before pilot three joins, the host selects **Tab > Team sandbox**. On a dedicated server, the first guest manages the room. Wait for the full roster before starting the match.
+Direct hosts can choose a team mode at home. For a two-pilot room, before pilot three joins the host selects **Tab > Team sandbox**. On a dedicated server, the first guest manages the room. Wait for the full roster before starting the match.
 
 ## WebRTC rooms
 
@@ -180,10 +180,10 @@ Two-network WebRTC play remains unverified. For local Windows checks from the ch
 
 For direct ENet play without signaling, use UDP 39125.
 
-1. Launch the same version on both computers. Press **Esc** on each.
-2. On the host, enter a temporary room code and select **Host on this PC**.
-3. On the guest, replace `127.0.0.1` with the host’s LAN address, enter the same code and select **Join room**.
-4. Look for **Connected** on the guest. The host presses **G** to toggle tag and **X** to swap roles. The online menu leaves the session running.
+1. Launch the same version on both computers. Choose **Pursuit** for two pilots or a team mode for a larger group.
+2. Select **Host room**. For an optional room code, host from the arena instead via **Esc > LAN / Direct > Host on this PC** after entering a temporary code.
+3. On the guest, select **Join room** at home. Enter the host’s LAN address and any matching code and select **Join room**.
+4. Look for **Connected** on the guest. Select **Enter arena** on the flight brief. In Pursuit, the host presses **G** to toggle tag and **X** to swap roles. The online menu leaves the session running.
 
 ## Host on a Linux VPS
 
@@ -217,7 +217,7 @@ Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it 
 
 ### Join from both PCs
 
-Open **Esc > LAN / Direct**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
+Choose **Join room** at home or open **Esc > LAN / Direct**, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
 
 To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
 

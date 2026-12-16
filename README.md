@@ -16,13 +16,13 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. Hold **W** with wings aligned to cruise at 96 m/s. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Check saved bindings in **Esc > Controls**.
+Choose **Solo training**, set your class and inventory, then select **Start training → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Check saved bindings in **Esc > Controls**.
 
 Press **Backspace** to restart the solo course. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools). In teams, press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 
-Press **Esc**. On a [LAN](SETUP.md#play-on-a-lan), select **Host on this PC** and have guests use **Join room**. On different networks, use [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
+On a [LAN](SETUP.md#play-on-a-lan), choose a multiplayer mode at home, select **Host room** and have guests use **Join room**. On different networks, use [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
 
 Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
 
