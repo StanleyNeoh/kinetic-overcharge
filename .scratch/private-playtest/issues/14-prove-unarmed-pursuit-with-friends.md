@@ -1,0 +1,18 @@
+# 14: Prove unarmed pursuit with friends
+
+**What to build:** As a playtester, I want to test an extended unarmed pursuit on separate networks, so that we know shared movement is fun before abilities change it.
+
+**Blocked by:** 05 Recover from boundaries and course failures, 08 Make network movement resilient to loss, 09 Recover a private room after disconnects, 10 Join a private session across networks, 11 Distinguish catches from reversals, 13 Calibrate traversal routes
+
+**Status:** ready-for-agent
+
+**Parent:** [Private playtest spec](../spec.md) · Story 14
+
+## Acceptance criteria
+
+- [ ] Two friends complete the course, use air and ground routes and play free pursuit followed by tag with identical kits. Compare damage on and off.
+- [ ] Record a 15-minute chase with at least two genuine reversals by each pilot. Record separately whether each would choose another 15 minutes.
+- [ ] Resolve reproducible traps and persistent disagreement. If the session falls short, retain findings, change one variable and rerun before advancing.
+- [ ] If a run fails, preserve it as evidence and keep this ticket open until the test passes.
+
+## Comments

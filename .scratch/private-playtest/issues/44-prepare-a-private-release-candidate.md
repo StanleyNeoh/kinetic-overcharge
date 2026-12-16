@@ -1,0 +1,17 @@
+# 44: Prepare a private release candidate
+
+**What to build:** As a host, I want to share a tested build with friends, so that I can reproduce failures without exposing room secrets.
+
+**Blocked by:** 42 Validate an experienced 4v4 session, 43 Produce reproducible desktop playtest packages
+
+**Status:** ready-for-agent
+
+**Parent:** [Private playtest spec](../spec.md) · Story 44
+
+## Acceptance criteria
+
+- [ ] Run final packages on Windows and the Linux server, verify version rejection and reconnect, and collect redacted diagnostic and crash information.
+- [ ] Check original or licensed asset provenance and update controls, host instructions, known limitations and rollback steps.
+- [ ] Attach build identifiers, checksums, test results and unresolved risks to the private release record. Keep distribution under owner control.
+
+## Comments
