@@ -81,8 +81,23 @@ try {
     Expect-Frame $guest left | Out-Null
     $replacement = Open-Client '{"type":"host","code":"ABC123"}'
     Expect-Frame $replacement ready | Out-Null
-    $second = Open-Client '{"type":"host","code":"SECOND"}'
+    $second = Open-Client '{"type":"host","code":"SECOND","capacity":8}'
     Expect-Frame $second ready | Out-Null
+    $ids = @{}
+    for ($i = 0; $i -lt 8; $i++) {
+        $member = Open-Client '{"type":"join","code":"SECOND"}'
+        $id = (Expect-Frame $member paired).id
+        if (!$id -or $ids.ContainsKey($id) -or (Expect-Frame $second paired).id -ne $id) { throw 'Invalid assignment' }
+        $ids[$id] = $member
+    }
+    $extra = Open-Client '{"type":"join","code":"SECOND"}'
+    Expect-Frame $extra error | Out-Null
+    foreach ($id in $ids.Keys) {
+        Send-Frame $second ('{"type":"offer","sdp":"private-' + $id + '","id":' + $id + '}')
+        if ((Expect-Frame $ids[$id] offer).sdp -ne "private-$id") { throw 'Crossed offers' }
+        Send-Frame $ids[$id] '{"type":"answer","id":1,"sdp":"private-answer"}'
+        if ((Expect-Frame $second answer).id -ne $id) { throw 'Spoofed answer' }
+    }
 }
 finally {
     foreach ($socket in $clients) { $socket.Dispose() }
