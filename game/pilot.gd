@@ -98,6 +98,9 @@ func ray(start: Vector3, end: Vector3) -> Dictionary:
 func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
+	if speed == 0:
+		velocity.y -= 20*DT
+		return
 	var target := look if locked else direction
 	if axis.dot(target)<0:
 		target = -target
@@ -114,6 +117,15 @@ func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool):
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*DT
 
+func near_terrain(origin: Vector3) -> bool:
+	var pulse := SphereShape3D.new()
+	pulse.radius = 1.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = pulse
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.collision_mask = 1
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
 func step(cmd: Array):
 	var flags: int = cmd[3]
 	if flags & RESET:
@@ -127,6 +139,8 @@ func step(cmd: Array):
 	var brake := bool(flags & BRAKE)
 	var jumping := bool(flags & JUMP)
 	cooldown = maxf(0,cooldown-DT)
+	if is_zero_approx(cooldown):
+		cooldown = 0
 	shift = maxf(0,shift-DT)
 	heal = maxf(0,heal-DT)
 	if heal <= 0:
@@ -184,10 +198,8 @@ func step(cmd: Array):
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
 		var strength := 23.2 if forward else float(TUNING[tuning].rear_blast)
-		if ray(position,position-dir*1.5):
+		if near_terrain(position - dir * 0.5):
 			strength *= 1.35
-		if deployed:
-			strength *= 0.83
 		velocity += dir*strength
 		cooldown = 1.5
 		boost_buffer = 0
