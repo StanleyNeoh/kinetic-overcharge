@@ -11,7 +11,11 @@ var missing := 0
 var delay := 3
 
 func receive(last: int, batch: Array):
-	if batch.is_empty() or batch.size() > HISTORY or last <= tick or last > tick + WINDOW + missing: return
+	if batch.is_empty() or batch.size() > HISTORY or last <= tick: return
+	# Silence can coincide with a host hitch. Allow up to two extra seconds
+	# of drift while the queue is empty, without simulating any extra steps.
+	var drift := mini(missing, 120) if queued.is_empty() else 0
+	if last > tick + WINDOW + missing + drift: return
 	for cmd in batch:
 		if not cmd is Array or cmd.size()!=4 or not cmd[0] is float or not cmd[1] is float or not cmd[2] is Vector2 or not cmd[3] is int: return
 		if not is_finite(cmd[0]) or not is_finite(cmd[1]) or not cmd[2].is_finite(): return

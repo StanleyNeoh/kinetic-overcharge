@@ -38,6 +38,12 @@ func _initialize():
 	for i in 10: host.advance(body)
 	check(not body.forward_blast and body.velocity.x == 0, "reject amplified input")
 	check(host.tick == 0, "implausible sequence cannot start stream")
+	host.receive(1, [[0.0,0.0,Vector2.ZERO,0]])
+	for i in 4: host.advance(body)
+	for i in 60:
+		host.receive(26+i, [[0.0,0.0,Vector2.RIGHT,0]])
+		host.advance(body)
+	check(body.velocity.x > 1, "resume after host hitch with guest 25 ticks ahead")
 	var guest := Pilot.new()
 	session.add_child(guest)
 	var clean := trial(body, guest, false)

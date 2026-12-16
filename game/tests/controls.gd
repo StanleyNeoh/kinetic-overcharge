@@ -29,6 +29,7 @@ func _initialize():
 		session.show_menu(true)
 		press("Controls")
 		bind_key("Jump", KEY_J)
+		bind_key("Menu", KEY_M)
 		bind_key("Boost", KEY_K)
 		bind_key("Wing Lock", KEY_L)
 		bind_key("Wing Lock", KEY_J)
@@ -40,6 +41,9 @@ func _initialize():
 		press("Defaults")
 		press("Cancel")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_J)
+		session.show_menu(false)
+		key(KEY_ESCAPE)
+		assert(session.menu)
 		print("CONTROLS saved")
 	else:
 		var pilot = session.pilot

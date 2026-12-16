@@ -177,7 +177,7 @@ func _unhandled_input(event: InputEvent):
 	if bindings.visible:
 		if event.is_action_pressed("ui_cancel"): bindings.close()
 		return
-	if (menu and event.is_action_pressed("ui_cancel")) or event.is_action_pressed("menu"):
+	if ((menu or event is InputEventKey) and event.is_action_pressed("ui_cancel")) or event.is_action_pressed("menu"):
 		show_menu(not menu)
 		return
 	if menu:
@@ -325,7 +325,8 @@ func _physics_process(_dt):
 
 func return_to_menu(reason: String):
 	offline(reason)
-	bindings.hide()
+	if pad_keyboard.visible: pad_keyboard.finish(false)
+	if bindings.visible: bindings.close()
 	show_menu(true)
 
 func offline(reason: String):
@@ -487,7 +488,7 @@ func other(id: int):
 const CATCH_RADIUS := 2.0
 
 func check_tag(starts: Dictionary):
-	if not tag or roster.size()!=2: return
+	if roster.size()!=2: return
 	var a: Pilot = roster[hunter]
 	var b: Pilot = other(hunter)
 	var start_a: Vector3 = starts[hunter]
@@ -495,6 +496,7 @@ func check_tag(starts: Dictionary):
 	var offset := start_a - start_b
 	var travel := (a.position - b.position) - offset
 	if offset.length() > CATCH_RADIUS: touching = false
+	if not tag: return
 	var t := 0.0
 	if travel.length_squared() > 0:
 		t = clampf(-offset.dot(travel)/travel.length_squared(), 0, 1)

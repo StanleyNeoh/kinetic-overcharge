@@ -47,17 +47,42 @@ var pad_draft: Dictionary
 var turn_rate: int
 var zone: int
 
+func conflict(bindings: Dictionary, action: String, code: int) -> String:
+	for other in bindings:
+		if other == action or bindings[other] != code: continue
+		if action in ["slide","air_brake"] and other in ["slide","air_brake"]: continue
+		if action != "menu" and other != "menu" and action.begins_with("ui_") != other.begins_with("ui_"): continue
+		return other
+	return ""
+
+func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> Dictionary:
+	var loaded := {}
+	for action in standard:
+		var code = config.get_value(device, action, standard[action])
+		if not code is int: return standard.duplicate()
+		if device == "pad":
+			if not ((-6 <= code and code <= 6 and code != 0) or (100 <= code and code < 100 + JOY_BUTTON_MAX)):
+				return standard.duplicate()
+		elif code <= 0:
+			if code not in [-1,-2,-3,-8,-9]: return standard.duplicate()
+		elif code >= KEY_UNKNOWN or OS.get_keycode_string(code).is_empty():
+			return standard.duplicate()
+		if not conflict(loaded, action, code).is_empty(): return standard.duplicate()
+		loaded[action] = code
+	return loaded
+
 func _ready():
 	hide()
 	var config := ConfigFile.new()
 	if config.load(FILE) == OK:
-		for action in PAD:
-			pad[action] = config.get_value("pad", action, PAD[action])
-		sensitivity = config.get_value("options","turn",360)
-		dead_zone = config.get_value("options","zone",20) / 100.0
-		for action in DEFAULTS:
-			layout[action] = config.get_value("keys", action, DEFAULTS[action])
-		inverted = config.get_value("options", "inverted", false)
+		pad = load_bindings(config, "pad", PAD)
+		layout = load_bindings(config, "keys", DEFAULTS)
+		var rate = config.get_value("options","turn",360)
+		var percent = config.get_value("options","zone",20)
+		var invert = config.get_value("options","inverted",false)
+		if rate is int and rate in range(90,721,90): sensitivity = rate
+		if percent is int and percent in range(5,51,5): dead_zone = percent / 100.0
+		if invert is bool: inverted = invert
 	apply_layout()
 	Input.joy_connection_changed.connect(connection_changed)
 	var box := VBoxContainer.new()
@@ -200,9 +225,8 @@ func _input(event: InputEvent):
 	listening = ""
 	refresh()
 	if code == KEY_ESCAPE or code == 0: return
-	for other in draft:
-		if other == action or draft[other] != code: continue
-		if action in ["slide","air_brake"] and other in ["slide","air_brake"]: continue
+	var other := conflict(draft, action, code)
+	if not other.is_empty():
 		hint.text = describe(code) + " already controls " + other.capitalize()
 		return
 	draft[action] = code
@@ -288,10 +312,8 @@ func capture_pad(event: InputEvent):
 	var action := listening
 	listening = ""
 	refresh()
-	for other in pad_draft:
-		if other == action or pad_draft[other] != code: continue
-		if action in ["slide","air_brake"] and other in ["slide","air_brake"]: continue
-		if action != "menu" and other != "menu" and action.begins_with("ui_") != other.begins_with("ui_"): continue
+	var other := conflict(pad_draft, action, code)
+	if not other.is_empty():
 		hint.text = describe_pad(code) + " already controls " + other.capitalize()
 		return
 	pad_draft[action] = code

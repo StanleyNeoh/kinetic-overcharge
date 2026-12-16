@@ -69,6 +69,20 @@ func _initialize():
 		b.position.z = 5
 		for i in 5: await physics_frame
 		success = success and session.count == 3
+		session.change_mode(false)
+		await physics_frame
+		session.change_mode(false)
+		await physics_frame
+		success = success and session.count == 0
+		session.change_mode(false)
+		b.position.x = 4
+		await physics_frame
+		b.position.x = 0.9
+		await physics_frame
+		session.change_mode(false)
+		await physics_frame
+		print("Catch after free pursuit ", session.count)
+		success = success and session.count == 1
 		session.change_mode(true)
 		for i in 5: await physics_frame
 		success = success and session.count == 0
@@ -86,7 +100,7 @@ func _initialize():
 	if not "--dedicated-test" in OS.get_cmdline_user_args():
 		print("After swap ",session.tag," ",session.count," ",session.pilot.safe)
 		success = success and session.tag and session.count == 0 and session.hunter != 1 and session.pilot.safe
-		success = success and session.events == ["catch","reset","catch","catch","swap","death","free","tag"]
+		success = success and session.events == ["catch","reset","catch","catch","free","tag","free","tag","catch","swap","death","free","tag"]
 	else:
 		success = success and not session.pilot.safe
 	if "--dedicated-test" in OS.get_cmdline_user_args():

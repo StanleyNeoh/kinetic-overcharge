@@ -29,9 +29,17 @@ func axis(code: JoyAxis, value: float):
 
 func _initialize():
 	await physics_frame
+	var corrupt := ConfigFile.new()
+	corrupt.set_value("pad", "forward", 7)
+	corrupt.set_value("pad", "jump", 999)
+	corrupt.set_value("options", "turn", -90)
+	corrupt.set_value("options", "zone", 105)
+	corrupt.set_value("keys", "jump", KEY_W)
+	corrupt.save("user://controls.cfg")
 	var session = preload("res://main.tscn").instantiate()
 	root.add_child(session)
 	for i in 10: await physics_frame
+	assert(InputMap.action_get_events("jump")[0].keycode == KEY_SPACE)
 	tap(JOY_BUTTON_START)
 	assert(session.menu)
 	assert(root.gui_get_focus_owner().text == "Resume")
@@ -143,5 +151,18 @@ func _initialize():
 	axis(JOY_AXIS_RIGHT_X,1)
 	for i in 12: await physics_frame
 	assert(absf(session.yaw + PI/2) < 0.01)
+	tap(JOY_BUTTON_B)
+	assert(not session.menu)
+	tap(JOY_BUTTON_START)
+	await process_frame
+	tap(JOY_BUTTON_DPAD_DOWN)
+	tap(JOY_BUTTON_A)
+	assert(root.gui_get_focus_owner().text == "Clear")
+	session.return_to_menu("Host disconnected")
+	tap(JOY_BUTTON_B)
+	assert(not session.menu)
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_DPAD_DOWN)
+	assert(root.gui_get_focus_owner() is LineEdit)
 	print("GAMEPAD remapped jump and turn ", session.yaw)
 	quit()
