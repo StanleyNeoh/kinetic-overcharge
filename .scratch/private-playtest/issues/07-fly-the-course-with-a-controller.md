@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Rebind movement controls
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 **Parent:** [Private playtest spec](../spec.md) · Story 7
 

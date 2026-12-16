@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Recover from boundaries and course failures, 08 Make network movement resilient to loss, 09 Recover a private room after disconnects, 10 Join a private session across networks, 11 Distinguish catches from reversals, 13 Calibrate traversal routes
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 **Parent:** [Private playtest spec](../spec.md) · Story 14
 
@@ -16,3 +16,5 @@
 - [ ] If a run fails, preserve it as evidence and keep this ticket open until the test passes.
 
 ## Comments
+
+- Pending [the Windows network check](10-join-a-private-session-across-networks.md). Use the [trial record](../trial.md) for each attempt. The scripted lap and loopback role swaps provide no evidence of a genuine reversal. No human pursuit decision has been recorded.

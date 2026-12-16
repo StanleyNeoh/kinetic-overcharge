@@ -175,11 +175,11 @@ Before renting, check the rate and billing increment. Estimate cost as billable 
    $log = Join-Path $env:TEMP ("ko-" + [guid]::NewGuid() + ".log")
    (Get-FileHash .\KineticOvercharge.pck -Algorithm SHA256).Hash
    Start-Process .\KineticOvercharge.exe -ArgumentList "--log-file `"$log`"" -Wait
-   Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^(Connected|Host disconnected|CHASE [0-9]+\.[0-9]{2}s P[12] (catch|swap|tag|free|death|reset))$' }
+   Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^(Connected|Host disconnected|LINK tick=[0-9]+ rtt_ms=[0-9]+ corrections=[0-9]+|CHASE [0-9]+\.[0-9]{2}s P[12] (catch|swap|tag|free|death|reset))$' }
    ```
 
 2. Have A join first, then B. Take turns moving while the other reports the direction. A presses **X** once. Verify CHASE and EVADE exchange sides. B exits. Wait for the server to report `Pilot left`, then B relaunches and rejoins. Repeat movement and swap. Record failures and elapsed reconnect time. Identify players by join order per attempt since slot numbers can change.
-3. Save only reviewed, filtered lines in the [trial record](.scratch/private-playtest/trial.md). Compare swap timestamps on both PCs with the server console. Treat missing lines as missing evidence. Keep raw logs private and delete them after review.
+3. Save only reviewed, filtered lines in the [trial record](.scratch/private-playtest/trial.md). Compare swap timestamps on both PCs with the server console. Each guest logs a LINK sample every 60 simulated ticks. Record the round-trip estimate in milliseconds and cumulative position corrections larger than 1 cm since joining. Treat missing lines as missing evidence. Keep raw logs private and delete them after review.
 4. Stop the server with **Ctrl+C**, remove both firewall exceptions and any container port mapping, and release rented instances, disks and reserved addresses. Check billing for remaining resources and record the UTC end time.
 
 ## Run from source
