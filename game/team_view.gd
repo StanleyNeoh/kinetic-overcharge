@@ -1,0 +1,242 @@
+﻿extends Node
+
+const Suit = preload("res://flight_suit.gd")
+const PREFS = "user://comfort.cfg"
+const DEFAULTS = {"fov":78,"steady":true,"level":true,"dim":false,"numbers":false,
+	"minimal":false,"wind":50,"cues":80,"reduced":false}
+var options := DEFAULTS.duplicate()
+var game
+var sheet := preload("res://flight_panel.gd").new()
+var open := false
+var suits := {}
+var clouds := []
+var orbs := []
+var haze := MeshInstance3D.new()
+var marker := 0.0
+var injury := 0.0
+var impulse := 0.0
+var last := {}
+var last_ground := false
+var drop := 0.0
+var shot_delay := 0.0
+var active := false
+var timed := Node3D.new()
+
+func setup(main):
+	game = main
+	game.hud.add_child(sheet)
+	sheet.setup(self)
+	add_child(timed)
+	haze.mesh = QuadMesh.new()
+	haze.mesh.size = Vector2(2,2)
+	haze.material_override = ShaderMaterial.new()
+	haze.material_override.shader = preload("res://haze.gdshader")
+	haze.material_override.render_priority = 120
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haze.extra_cull_margin = 100
+	haze.hide()
+	game.camera.add_child(haze)
+	var cfg := ConfigFile.new()
+	if cfg.load(PREFS) == OK:
+		for key in DEFAULTS:
+			var value = cfg.get_value("comfort",key,DEFAULTS[key])
+			if typeof(value) == typeof(DEFAULTS[key]): options[key] = value
+		options.fov = clampi(options.fov,60,110)
+		options.wind = clampi(options.wind,0,100)
+		options.cues = clampi(options.cues,0,100)
+	apply()
+
+func apply():
+	game.camera.fov = options.fov
+	game.sounds.wind_gain = options.wind/100.0
+	game.sounds.cue_gain = options.cues/100.0
+
+func persist():
+	apply()
+	var cfg := ConfigFile.new()
+	for key in options: cfg.set_value("comfort",key,options[key])
+	if cfg.save(PREFS) != OK: game.tell("Comfort settings could not be saved")
+
+func toggle_fov():
+	options.fov = 95 if options.fov == 78 else 78
+	persist()
+
+func toggle():
+	if game.bindings.visible or game.pad_keyboard.visible: return
+	open = not open
+	game.show_menu(false)
+	if open:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		sheet.show_sheet()
+	else:
+		sheet.hide()
+	game.hud.queue_redraw()
+
+func clear():
+	if open: toggle()
+	for model in suits.values(): model.queue_free()
+	for node in clouds + orbs + timed.get_children(): node.queue_free()
+	suits.clear()
+	orbs.clear()
+	clouds.clear()
+	haze.hide()
+	last.clear()
+	marker = 0
+	injury = 0
+	active = false
+
+func _input(event: InputEvent):
+	if game == null: return
+	if open:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			toggle()
+		return
+	if game.menu or not active or not event.is_pressed() or event.is_echo(): return
+	var action := ""
+	if event.is_action_pressed("rear_blast"): action = "ability1"
+	elif event.is_action_pressed("forward_blast"): action = "ability2"
+	elif event.is_action_pressed("reset"): action = "reload"
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN: action = "swap"
+			MOUSE_BUTTON_LEFT: action = "fire"
+	elif event is InputEventKey:
+		match event.physical_keycode:
+			KEY_1,KEY_2:
+				if game.team_state.me.get("slot",0) != event.physical_keycode-KEY_1:
+					action = "swap"
+			KEY_3: action = "ability1"
+			KEY_4: action = "ability2"
+			KEY_L: action = "lightning"
+			KEY_P: action = "practice"
+	if action != "":
+		get_viewport().set_input_as_handled()
+		game.team_action(action)
+		if action=="fire": shot_delay = 0.1
+
+func _process(dt: float):
+	if game == null or game.dedicated: return
+	if open: sheet.refresh()
+	var state: Dictionary = game.team_state
+	var pilot = game.pilot
+	var speed: float = pilot.velocity.length()
+	var paused: bool = game.menu or open
+	game.sounds.flight(0 if paused else speed,pilot.deployed)
+	if pilot.ground and not last_ground and drop > 3.0:
+		game.sounds.play("landing")
+		impulse = 0.12
+	last_ground = pilot.ground
+	drop = -pilot.velocity.y
+	impulse = maxf(0,impulse-dt)
+	game.camera.v_offset = 0 if options.steady else 0.18*impulse*sin(impulse*41)
+	game.camera.rotation.z = 0 if options.level else pilot.wall.dot(game.camera.basis.x)*0.055
+	if active and not state.get("active",false):
+		var keep_open := open
+		clear()
+		if keep_open: toggle()
+	active = state.get("active",false)
+	var aiming: bool = active and not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
+	if not active: return
+	var id := multiplayer.get_unique_id()
+	if not id in state.players: return
+	var mine: Dictionary = state.players[id]
+	var info: Dictionary = state.me
+	if info.is_empty(): return
+	shot_delay -= dt
+	if not paused and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
+		game.team_action("fire")
+		shot_delay = 0.1
+	marker = maxf(0,marker-dt)
+	injury = maxf(0,injury-dt)
+	if not last.is_empty():
+		if info.hit_seq > last.hit_seq:
+			game.sounds.play(info.hit)
+			marker = 0.46
+		if info.incoming_seq > last.incoming_seq:
+			game.sounds.play("PROTECTED" if info.received=="PROTECTED" else "impact")
+			injury = 0.85
+		if info.warning and last.warning != info.warning: game.sounds.play("alert")
+		if info.ammo < last.ammo and last.slot == info.slot: game.sounds.play("fire")
+		if mine.armor > last.armor: game.sounds.play("armor")
+		if mine.pulse_seq > last.pulse_seq: impulse = 0.12
+	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,
+		"ammo":info.ammo,"slot":info.slot,"armor":mine.armor,"pulse_seq":mine.pulse_seq}
+	for key in suits.keys():
+		if key not in state.players or not state.players[key].online:
+			suits[key].queue_free()
+			suits.erase(key)
+	for key in state.players:
+		var p = state.players[key]
+		if key==id or not p.online: continue
+		if key in suits and (suits[key].role!=p.role or suits[key].team!=p.team):
+			suits[key].queue_free()
+			suits.erase(key)
+		if not key in suits:
+			var model := Suit.new(p)
+			add_child(model)
+			suits[key] = model
+		var suit: Suit = suits[key]
+		suit.visible = p.alive
+		suit.pose(p,dt,not options.reduced and key not in info.obscured,options.dim)
+		if p.pulse_seq > suit.pulse_seq:
+			suit.pulse_seq = p.pulse_seq
+			suit.flare = 0.15
+			pulse(p.position,Suit.COLORS[p.team])
+		if p.redirect_seq > suit.redirect_seq:
+			suit.redirect_seq = p.redirect_seq
+			trail(p.position,p.velocity)
+	volumes(clouds,state.clouds,mine.team,true)
+	volumes(orbs,state.orbs,mine.team,false)
+	haze.visible = info.blind>0
+	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(info.blind,0,1))
+
+func sphere(radius: float, tint: Color) -> MeshInstance3D:
+	var ball := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius*2
+	ball.mesh = mesh
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = tint
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ball.material_override = paint
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ball
+
+func volumes(models: Array, state: Array, team: int, cloud: bool):
+	while models.size()>state.size(): models.pop_back().queue_free()
+	for i in state.size():
+		var item = state[i]
+		if i>=models.size():
+			var ball := sphere(1,Color.WHITE)
+			add_child(ball)
+			models.append(ball)
+		var model = models[i]
+		model.position = item.position
+		var color: Color = Suit.COLORS[item.team]
+		if cloud:
+			model.scale = Vector3.ONE*item.radius
+			color = Color("b3ccff30") if item.team==team else Color("414263fc")
+		else: model.scale = Vector3.ONE*0.19
+		model.material_override.albedo_color = color
+
+func pulse(at: Vector3, color: Color):
+	var ball := sphere(0.32,Color(color,0.09 if options.dim else 0.29))
+	timed.add_child(ball)
+	ball.position = at
+	var animation := ball.create_tween()
+	animation.tween_property(ball,"scale",Vector3.ONE*7,0.2)
+	animation.tween_callback(ball.queue_free)
+
+func trail(at: Vector3, velocity: Vector3):
+	if velocity.is_zero_approx(): return
+	for i in 6:
+		var mote := sphere(0.12,Color("c699ff"))
+		timed.add_child(mote)
+		mote.position = at-velocity.normalized()*i*0.52
+		var tween := mote.create_tween()
+		tween.tween_property(mote,"scale",Vector3.ONE*0.02,0.42-i*0.05)
+		tween.tween_callback(mote.queue_free)
