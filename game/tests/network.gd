@@ -86,7 +86,7 @@ func _initialize():
 		session.change_mode(true)
 		for i in 5: await physics_frame
 		success = success and session.count == 0
-		a.position = Vector3(420,90,0)
+		a.position = Vector3(820,90,0)
 		a.outside = 3
 		await physics_frame
 		success = success and a.position == a.spawn
