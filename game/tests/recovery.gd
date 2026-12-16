@@ -39,6 +39,14 @@ func _initialize():
 	var silent_peer := ENetMultiplayerPeer.new()
 	silent_peer.create_client("127.0.0.1",host.PORT)
 	stalled.multiplayer.multiplayer_peer = silent_peer
+	for i in 10: await physics_frame
+	if not host.dedicated:
+		host.change_mode(false)
+		for i in 10: await physics_frame
+		if not stalled.events.is_empty():
+			print("Unregistered peer received private chase events")
+			quit(1)
+			return
 	await create_timer(3.5).timeout
 	if stalled.message != "Join timed out":
 		print("Abandoned handshake did not time out")
