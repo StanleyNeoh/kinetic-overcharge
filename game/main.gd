@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-05"
+const VERSION = "ko-06"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -110,9 +110,9 @@ func _ready():
 	dedicated = "--server" in OS.get_cmdline_user_args()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()
-	if "--rtc" in args and not dedicated:
-		if "--host" in args or "--join="+address.text in args:
-			start_rtc("--host" in args,signal_url)
+	if "--rtc" in args:
+		if dedicated or "--host" in args or "--join="+address.text in args:
+			start_rtc(dedicated or "--host" in args,signal_url)
 	elif dedicated or "--host" in args:
 		host()
 	elif "--join="+address.text in OS.get_cmdline_user_args():
@@ -150,16 +150,26 @@ func setup_menu():
 	button("Host on this PC",host)
 	button("Solo training",func(): offline("Solo training"); show_menu(false))
 	button("Controls",func(): panel.hide(); bindings.open())
-	button("WebRTC Create",start_rtc.bind(true))
-	button("WebRTC Join",start_rtc.bind(false))
+	var rtc_actions := HBoxContainer.new()
+	panel.add_child(rtc_actions)
+	for entry in [["WebRTC Create",start_rtc.bind(true)],["WebRTC Join",start_rtc.bind(false)]]:
+		menu_button(rtc_actions,entry[0],entry[1])
+	var invites := HBoxContainer.new()
+	panel.add_child(invites)
+	menu_button(invites,"Copy Invite",copy_invite)
+	menu_button(invites,"Join Clipboard",join_invite)
 	button("Quit",get_tree().quit)
 
 func button(title: String, action: Callable):
+	menu_button(panel,title,action)
+
+func menu_button(parent: Container, title: String, action: Callable):
 	var b := Button.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.text = title
 	b.custom_minimum_size.y = 32
 	b.pressed.connect(action)
-	panel.add_child(b)
+	parent.add_child(b)
 
 func show_menu(open: bool):
 	menu = open
@@ -292,7 +302,7 @@ func _physics_process(_dt):
 	var deaths := pilot.deaths
 	if solo:
 		if not menu: pilot.step(cmd)
-	elif multiplayer.is_server():
+	elif multiplayer.is_server() and connected:
 		chase_ticks += 1
 		var starts := {}
 		for id in roster: starts[id] = roster[id].position
@@ -399,6 +409,35 @@ func stop_rtc():
 		signaling.queue_free()
 		signaling = null
 
+var rtc_endpoint := ""
+
+func invite_text() -> String:
+	if not rtc or not rtc.hosting or rtc.deadline: return ""
+	var endpoint := rtc_endpoint
+	if signaling:
+		for ip in IP.get_local_addresses():
+			if ip.is_valid_ip_address() and not ":" in ip and (ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32))):
+				endpoint = ip
+				break
+	return "KO6|" + rtc.code + "|" + endpoint
+
+func copy_invite():
+	var invite := invite_text()
+	if invite.is_empty():
+		tell("Create a WebRTC room first")
+		return
+	DisplayServer.clipboard_set(invite)
+	tell("LAN invite copied" if signaling else "WebRTC invite copied")
+
+func join_invite():
+	var parts := DisplayServer.clipboard_get().strip_edges().split("|")
+	if parts.size()!=3 or parts[0]!="KO6" or not RegEx.create_from_string("^[A-Z0-9]{6,12}\\z").search(parts[1]) or not RegEx.create_from_string("^(wss?://)?[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9_./-]*)?\\z").search(parts[2]):
+		tell("Copy a valid WebRTC invite first")
+		return
+	address.text = parts[2]
+	code.text = parts[1]
+	start_rtc(false)
+
 func start_rtc(create: bool, signal_url := ""):
 	offline("")
 	var target := address.text.strip_edges()
@@ -410,18 +449,22 @@ func start_rtc(create: bool, signal_url := ""):
 		if signaling.start("0.0.0.0",9080) != OK:
 			return_to_menu("Signaling port 9080 unavailable")
 			return
+	rtc_endpoint = target
 	rtc = RtcRoom.new()
+	rtc.capacity = 8 if dedicated else 7
 	var failure := rtc.open(create,target,code.text)
 	if failure:
 		return_to_menu(failure)
 		return
 	rtc.waiting.connect(room_ready)
-	rtc.guest_left.connect(depart.bind(2))
+	rtc.guest_left.connect(depart)
+	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
 	room = rtc.code
 	code.text = room
-	multiplayer.multiplayer_peer = rtc.peer
 	solo = false
-	if create: begin_host()
+	if create:
+		multiplayer.multiplayer_peer = rtc.peer
+		begin_host()
 	show_menu(false)
 	tell("Connecting to WebRTC room...")
 
@@ -461,7 +504,8 @@ func expire_joins():
 			reject_join(id,"Join timed out")
 		else:
 			pending.erase(id)
-			multiplayer.multiplayer_peer.disconnect_peer(id,true)
+			if rtc: rtc.drop(id)
+			else: multiplayer.multiplayer_peer.disconnect_peer(id,true)
 
 func reject_join(id: int, reason: String):
 	# Give reliable delivery time before dropping an unresponsive peer.
@@ -528,6 +572,7 @@ func welcome(at: Vector3, tuning: String, safe: bool):
 	tell("Connected")
 
 func depart(id: int):
+	if rtc and rtc.hosting and rtc.connections.has(id): rtc.drop.call_deferred(id)
 	pending.erase(id)
 	if id in roster:
 		roster[id].queue_free()
