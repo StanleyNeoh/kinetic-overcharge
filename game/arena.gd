@@ -169,7 +169,7 @@ func _ready():
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 235
 	sun.light_color = Color(palette[3])
-	sun.light_energy = 0.52
+	sun.light_energy = 0.36 if arena_id == 7 else 0.52
 	add_child(sun)
 
 	if arena_id != 0:
