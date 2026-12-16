@@ -191,8 +191,9 @@ func _unhandled_input(event: InputEvent):
 	if bindings.toggle_steering and not bindings.using_pad and event.is_action_pressed("wing_lock"):
 		bindings.steering = not bindings.steering
 	if event is InputEventMouseMotion:
-		yaw = wrapf(yaw-event.relative.x*0.002*(0.7 if pilot.frozen else 1.0),-PI,PI)
-		pitch = clampf(pitch-event.relative.y*0.002*(0.7 if pilot.frozen else 1.0),-1.56,1.56)
+		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
+		yaw = wrapf(yaw-event.relative.x*scale_factor,-PI,PI)
+		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if event.is_action_pressed("training") and solo:
 		pilot.safe = not pilot.safe
 		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")

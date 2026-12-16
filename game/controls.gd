@@ -53,6 +53,11 @@ var steer_option := CheckBox.new()
 func keyboard_defaults() -> Dictionary:
 	return DEFAULTS.merged(EXTRA)
 
+var mouse_speed := 100
+var invert_mouse := false
+var speed_draft := 100
+var speed_option := Button.new()
+var invert_option := CheckBox.new()
 var wheel_abilities := false
 var toggle_aim := false
 var wheel_option := CheckBox.new()
@@ -99,12 +104,28 @@ func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> 
 		loaded[action] = code
 	return loaded
 
+func option(config: ConfigFile, name_: String, fallback := false) -> bool:
+	var value = config.get_value("options", name_, fallback)
+	return value if value is bool else fallback
+
+const SessionMenu := preload("res://session_menu.gd")
+
+func surface(color: Color, padding: int, border := Color.TRANSPARENT) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_content_margin_all(padding)
+	style.border_color = border
+	style.set_border_width_all(2)
+	return style
+
 func _ready():
 	hide()
 	var config := ConfigFile.new()
 	if config.load(FILE) == OK:
 		pad = load_bindings(config, "pad", PAD)
 		layout = load_bindings(config, "keys", DEFAULTS)
+		# Old profiles may already use team keys or Mouse 5 for flight.
+		# Keep their assignments and move only the new actions to free keys.
 		for action in EXTRA:
 			var code = config.get_value("keys", action, EXTRA[action])
 			if not code is int or not valid_binding(code) or layout.values().has(code):
@@ -113,9 +134,12 @@ func _ready():
 					if not layout.values().has(code): break
 					code = fallback
 			layout[action] = code
-		toggle_steering = config.get_value("options", "toggle_steering", not config.has_section("keys")) == true
-		wheel_abilities = config.get_value("options", "wheel_abilities", false) == true
-		toggle_aim = config.get_value("options", "toggle_aim", false) == true
+		toggle_steering = option(config, "toggle_steering", not config.has_section("keys"))
+		var speed = config.get_value("options","mouse_speed",100)
+		if speed is int and speed in range(25,301,25): mouse_speed = speed
+		invert_mouse = config.get_value("options","invert_mouse",false) == true
+		wheel_abilities = option(config, "wheel_abilities")
+		toggle_aim = option(config, "toggle_aim")
 		var rate = config.get_value("options","turn",360)
 		var percent = config.get_value("options","zone",20)
 		var invert = config.get_value("options","inverted",false)
@@ -124,11 +148,33 @@ func _ready():
 		if invert is bool: inverted = invert
 	apply_layout()
 	Input.joy_connection_changed.connect(connection_changed)
+	add_theme_stylebox_override("panel",surface(SessionMenu.INK,20))
+	theme = Theme.new()
+	theme.default_font_size = 16
+	theme.set_stylebox("normal","Button",surface(Color("2b425e"),5))
+	theme.set_stylebox("hover","Button",surface(Color("425e7c"),5))
+	theme.set_stylebox("pressed","Button",surface(Color("24364d"),5))
+	theme.set_stylebox("focus","Button",surface(Color.TRANSPARENT,5,SessionMenu.ICE))
+	theme.set_color("font_color","Label",SessionMenu.LIME)
+	hint.add_theme_color_override("font_color",SessionMenu.ICE)
 	var box := VBoxContainer.new()
 	add_child(box)
 	switcher.text = "Gamepad"
 	switcher.pressed.connect(toggle_pad)
-	box.add_child(switcher)
+	var header := HBoxContainer.new()
+	box.add_child(header)
+	var title := Label.new()
+	title.text = "CONTROLS    /    KEYBOARD AND MOUSE"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var change := Label.new()
+	change.text = "Switch to   "
+	change.add_theme_color_override("font_color",SessionMenu.DIM)
+	header.add_child(change)
+	switcher.custom_minimum_size.x = 210
+	header.add_child(switcher)
+	grid.visibility_changed.connect(func():
+		title.text = "CONTROLS    /    " + ("KEYBOARD AND MOUSE" if grid.visible else "GAMEPAD"))
 	box.add_child(pad_grid)
 	pad_grid.hide()
 	pad_grid.columns = 4
@@ -142,6 +188,7 @@ func _ready():
 	pad_grid.add_child(zone_button)
 	turn.pressed.connect(cycle_turn)
 	zone_button.pressed.connect(cycle_zone)
+	grid.add_theme_constant_override("h_separation",10)
 	grid.columns = 6
 	box.add_child(grid)
 	for action in layout:
@@ -159,6 +206,12 @@ func _ready():
 	choices.add_child(wheel_option)
 	aim_option.text = "Tap to aim"
 	choices.add_child(aim_option)
+	choices.add_child(speed_option)
+	speed_option.pressed.connect(func():
+		speed_draft = 25 if speed_draft >= 300 else speed_draft + 25
+		refresh())
+	invert_option.text = "Invert mouse Y"
+	choices.add_child(invert_option)
 	grid.visibility_changed.connect(func(): choices.visible = grid.visible)
 	lock_option.text = "Hold for free look instead of steering (hold mode / gamepad)"
 	box.add_child(lock_option)
@@ -169,6 +222,8 @@ func _ready():
 	add_button(row, "Defaults", defaults)
 	add_button(row, "Cancel", close)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func add_button(parent: Control, title: String, callback: Callable):
 	var button := Button.new()
@@ -230,6 +285,8 @@ func open():
 	pad_grid.hide()
 	switcher.text = "Gamepad"
 	draft = layout.duplicate()
+	speed_draft = mouse_speed
+	invert_option.button_pressed = invert_mouse
 	aim_option.button_pressed = toggle_aim
 	wheel_option.button_pressed = wheel_abilities
 	steer_option.button_pressed = toggle_steering
@@ -246,6 +303,7 @@ func refresh():
 		zone_button.text = "Dead zone %d%%" % zone
 		hint.text = "Select an action and press a button or move a stick."
 		return
+	speed_option.text = "Mouse speed %d%%" % speed_draft
 	for action in draft:
 		labels[action].text = describe(draft[action])
 	hint.text = "Select an action, then press a key or mouse button. Esc cancels."
@@ -303,6 +361,8 @@ func defaults():
 	turn_rate = 360
 	zone = 20
 	draft = keyboard_defaults()
+	speed_draft = 100
+	invert_option.button_pressed = false
 	aim_option.button_pressed = false
 	wheel_option.button_pressed = false
 	steer_option.button_pressed = true
@@ -313,6 +373,8 @@ func save():
 	var config := ConfigFile.new()
 	for action in draft:
 		config.set_value("keys", action, draft[action])
+	config.set_value("options", "mouse_speed", speed_draft)
+	config.set_value("options", "invert_mouse", invert_option.button_pressed)
 	config.set_value("options", "toggle_aim", aim_option.button_pressed)
 	config.set_value("options", "wheel_abilities", wheel_option.button_pressed)
 	config.set_value("options", "toggle_steering", steer_option.button_pressed)
@@ -324,6 +386,8 @@ func save():
 	if config.save(FILE) != OK:
 		hint.text = "Could not save controls"
 		return
+	mouse_speed = speed_draft
+	invert_mouse = invert_option.button_pressed
 	toggle_aim = aim_option.button_pressed
 	wheel_abilities = wheel_option.button_pressed
 	toggle_steering = steer_option.button_pressed
@@ -343,7 +407,7 @@ func close():
 
 func help_keys() -> Array:
 	var rows := []
-	for group in ["forward left back right", "jump walk", "wings wings_alt wing_lock", "slide air_brake",
+	for group in ["forward left back right", "jump walk", "wings wings_alt", "wing_lock", "slide air_brake",
 			"boost boost_alt", "invert invert_alt", "hold_invert", "rear_blast forward_blast",
 			"reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()

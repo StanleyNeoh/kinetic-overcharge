@@ -35,7 +35,7 @@ func _initialize():
 		press("Damage numbers    /    OFF")
 		key(KEY_ESCAPE)
 		assert(not game.team_view.open and not game.menu)
-		key(KEY_F)
+		key(KEY_F9)
 		assert(game.camera.fov == 95)
 		print("FEEDBACK configured")
 	else:
