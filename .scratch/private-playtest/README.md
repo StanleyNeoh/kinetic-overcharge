@@ -6,17 +6,17 @@
 
 ## Integration progress
 
-**13 closed, 25 implemented pending acceptance, 4 trials pending, 1 on hold and 1 in packaging.** The [earlier desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) from `4a007db` predate team play.
+**13 closed, 25 implemented pending acceptance, 4 trials pending, 1 on hold and 1 packaged pending acceptance.** The [earlier desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) from `4a007db` predate team play.
 
 [ADR 0002](../../docs/adr/0002-private-team-trial.md) changes implementation order for this build. The dependency columns still describe acceptance. **Implemented** means the feature is present and the ticket lists the remaining checks. Only **Closed** records full acceptance. Status retains the [triage label](../../docs/agents/triage-labels.md).
 
 - **07** is on hold pending physical controller testing.
 - **10** and **14** need Windows players on separate networks and the [Pursuit record](trial.md).
-- **31** needs delayed gameplay comparisons. **42** needs an experienced group for complete 4v4 matches. **44** can prepare packages while these results remain open.
+- **31** needs delayed gameplay comparisons. **42** needs an experienced group for complete 4v4 matches. **44** has a [private build record](release.md) for `ddc986b`. Final acceptance depends on the open trials.
 
 ## Local evidence
 
-The [team rules suite](../../game/tests/team_rules.gd) passed 79 checks and the [base suite](../../game/tests/run.gd) passed 69. The [feedback test](../../game/tests/feedback.gd) used two launches. Ticket comments distinguish code inspection and local results from remaining scenarios.
+On `ddc986b`, the [team rules suite](../../game/tests/team_rules.gd) passed 83 checks and the [base suite](../../game/tests/run.gd) passed 72. See [package and loopback results](release.md#local-results). The [feedback test](../../game/tests/feedback.gd) used two launches. Ticket comments distinguish code inspection and local results from remaining scenarios.
 
 The [network exercise](../../game/tests/team_network.gd) on intermediate revision `47723dd` used eight pilots in one SceneTree on loopback. ENet and WebRTC reached live play and restored a guest in both modes with a playing host and with a dedicated server. The playing host occupies one of the eight slots. One SCTP teardown warning was observed during local WebRTC testing.
 
@@ -101,4 +101,4 @@ These samples exclude transport overhead. They measure host work and serialized 
 | Implemented | [41. Adjust comfort and feedback](issues/41-adjust-comfort-and-feedback.md) | 07, 19 | Reduce visual load and tune feedback. |
 | Trial pending | [42. Validate an experienced 4v4 session](issues/42-validate-an-experienced-4v4-session.md) | 31, 36, 37, 38, 39, 40, 41 | Complete both modes with friends. |
 | Closed | [43. Produce reproducible desktop playtest packages](issues/43-produce-reproducible-desktop-playtest-packages.md) | None | Export and verify a matching build pair. |
-| Packaging | [44. Prepare a private release candidate](issues/44-prepare-a-private-release-candidate.md) | 42, 43 | Share a tested build with friends. |
+| Packaged, acceptance pending | [44. Prepare a private release candidate](issues/44-prepare-a-private-release-candidate.md) | 42, 43 | Share a tested build with friends. |
