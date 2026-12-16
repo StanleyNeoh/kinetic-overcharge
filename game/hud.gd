@@ -33,7 +33,7 @@ func _draw():
 		if game.bindings.visible or game.pad_keyboard.visible: return
 		draw_rect(Rect2(center-Vector2(222,270),Vector2(444,522)),BG)
 		word(center-Vector2(190,230),"KINETIC   /   SESSION",23,L,true)
-		word(center+Vector2(-190,211),"LAN or hosted server   /   UDP 39125",14,DIM)
+		word(center+Vector2(-190,211),"UDP 39125   /   WebRTC LAN   /   Leave code blank to create",14,DIM)
 		if game.notice>0: word(center+Vector2(-190,234),game.message,14,L)
 		return
 	draw_rect(Rect2(26,25,280,62),BG)
