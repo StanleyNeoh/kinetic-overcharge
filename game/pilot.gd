@@ -46,6 +46,8 @@ var spawn := Arena.START
 var safe := false
 var online := false
 var step_event := ""
+var pulse_origin := Vector3.ZERO
+var boosted := false
 var team_mode := false
 var disabled := false
 var frozen := false
@@ -142,7 +144,16 @@ func boundary_expired() -> bool:
 
 func step(cmd: Array):
 	step_event = ""
+	boosted = false
+	if disabled:
+		return
 	var flags: int = cmd[3]
+	if team_mode:
+		flags &= ~RESET
+	if emp:
+		deployed = false
+		wing_buffer = 0
+		flags &= ~(WING | BRAKE)
 	if flags & RESET:
 		step_event = "reset"
 		forward_blast = false
@@ -156,8 +167,10 @@ func step(cmd: Array):
 	var jumping := bool(flags & JUMP)
 	shift = maxf(0,shift-DT)
 	heal = maxf(0,heal-DT)
-	if heal <= 0 and not flags & BOOST:
+	if not healing_blocked and (heal <= 0 or continuous) and not flags & BOOST:
 		hp = minf(100,hp+25*DT)
+	if frozen:
+		return
 	if flags & PRESS:
 		jump_buffer = 0.1
 	if flags & WING:
@@ -210,7 +223,9 @@ func step(cmd: Array):
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
 		var strength := 23.2 if forward else float(TUNING[tuning].rear_blast)
-		if near_terrain(position - dir * 0.5):
+		boosted = true
+		pulse_origin = position - dir * 0.5
+		if near_terrain(pulse_origin):
 			strength *= 1.35
 		velocity += dir*strength
 		hp -= BOOST_COST
@@ -233,7 +248,10 @@ func step(cmd: Array):
 	if hp<=0 or ((online or not safe) and boundary_expired()):
 		deaths += 1
 		step_event = "death"
-		reset()
+		if team_mode:
+			hp = 0
+		else:
+			reset()
 
 func resolve_motion(wish: Vector3, jumping: bool):
 	var travel := velocity*DT
@@ -266,7 +284,7 @@ func resolve_motion(wish: Vector3, jumping: bool):
 			floor_axis = probe.get_normal()
 			ground = true
 			velocity = velocity.slide(floor_axis)
-	if worst>10 and not safe:
+	if worst>10 and not safe and not armored:
 		hp -= impact(worst)
 		heal = HEAL_DELAY
 
