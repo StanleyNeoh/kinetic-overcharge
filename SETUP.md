@@ -85,7 +85,7 @@ Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP conta
 
 On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
-For native Windows verification, launch the extracted executable on Windows, select **Time trial > Hub Circuit > Start trial > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
+For native Windows verification, launch the extracted executable on Windows, select **Choose arena > Overcharge**, then **Time trial > Hub Circuit > Start trial > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
 ### Optional rendered preview
 
@@ -135,7 +135,11 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-With no game arguments the desktop build opens at home. Choose [Solo training](PLAY.md#solo-training) for class practice or [Bot match](PLAY.md#bot-match) for offline 2v2. For a runway start, choose **Time trial > Hub Circuit > Start trial**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
+With no game arguments the desktop build opens at home. Choose [Solo training](PLAY.md#solo-training) for class practice or [Bot match](PLAY.md#bot-match) for offline 2v2. For a runway start, select **Choose arena > Overcharge**, then **Time trial > Hub Circuit > Start trial**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
+
+## Arena and room rules
+
+Use the same `ko-12` build on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Changing maps requires a new room. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
 
 ## Private Internet invites
 
@@ -210,6 +214,8 @@ cd build/server
 chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64 --headless -- --server --room=practice42
 ```
+
+To choose a map on a dedicated server, append `--arena=orbit` or `--arena=neon-district` to the executable command after `--`. The [arena names](PLAY.md#time-trial) are case-insensitive. Use a hyphen for the space in Neon District. The default is Overcharge. The launcher script only accepts a room code, so use the executable directly for other maps.
 
 If you exported from source, use the same launch command inside `build/linux/`. When transferring a build to another machine, copy the entire export directory.
 

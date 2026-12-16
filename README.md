@@ -16,15 +16,15 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
+Pick **Choose arena → Overcharge** at home. For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer with the mouse. Release it to look around and hold **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 10 HP each. At 10 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
 
-Press **Backspace** to restart the trial. Choose **Esc → Home** to try the other two courses. Explore the [1.6 km cube](PLAY.md#exploring-the-arena) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools).
+Press **Backspace** to restart the trial. Choose **Esc → Home** to switch maps. Explore [12 timed routes across ten arenas](PLAY.md#time-trial) with the launcher or optional grapple in [slot 3](PLAY.md#movement-tools).
 
 Use [Solo training](PLAY.md#solo-training) to try all three classes against two passive targets, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 
-On a [LAN](SETUP.md#play-on-a-lan), choose a multiplayer mode at home, select **Host room** and have guests use **Join room**. On different networks, open **Internet invites / WebRTC** from home for [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
+Use matching builds with protocol `ko-12`. The host chooses the arena and a [room modifier](PLAY.md#private-room-modifiers). On a [LAN](SETUP.md#play-on-a-lan), choose a multiplayer mode at home, select **Host room** and have guests use **Join room**. On different networks, open **Internet invites / WebRTC** from home for [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
 
 Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
 
