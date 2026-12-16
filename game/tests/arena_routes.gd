@@ -44,7 +44,7 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 	p.velocity = Vector3(24*side,0,0)
 	p.ground = true
 	for tick in 300:
-		var flags := Pilot.JUMP if air else Pilot.BRAKE
+		var flags := Pilot.JUMP if air else Pilot.SLIDE
 		if tick == 0: flags |= Pilot.BOOST
 		if air and tick == 25: flags |= Pilot.WING
 		var aim := Vector3(side, 0, 0)
@@ -90,5 +90,5 @@ func circuits(p: Pilot):
 		p.position = Vector3(131*s,8,0)
 		p.velocity = Vector3(0,-16,25)
 		for tick in 30:
-			p.step([0.0,0.0,Vector2.ZERO,Pilot.BRAKE])
+			p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
 		check(p.velocity.x*s < -2 and p.velocity.z>20, "bank redirects slide")
