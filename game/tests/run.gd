@@ -50,10 +50,8 @@ func _initialize():
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
 	check(is_equal_approx(p.velocity.z,-16),"rear boost")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST|Pilot.INVERT])
-	check(is_equal_approx(p.velocity.z,-16),"cooldown")
-	p.cooldown = 0
-	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-	check(is_equal_approx(p.velocity.z,7.2),"forward blast")
+	check(is_equal_approx(p.velocity.z,7.2) and p.hp==80,"immediate forward counterblast")
+	p.reset()
 	check(Pilot.impact(10)==0 and Pilot.impact(25)==25 and Pilot.impact(40)==100,"damage curve")
 	p.position = Vector3(0,13.02,105)
 	p.velocity = Vector3(30,-25,0)

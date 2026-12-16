@@ -6,6 +6,8 @@ Extract the whole archive, keep the executable and PCK together and launch Kinet
 
 Run with W. Jump with Space, look slightly up and press V to accelerate. Tap Shift to open the wings. Hold Alt while turning to steer, then release Alt to look around freely. Watch the cyan flight-path marker. The curved meter shows wing alignment. A hollow arc means the wings are folded.
 
+Tap V repeatedly to stack boosts. Each press costs 10 HP, even in practice. Boosting at 10 HP or less kills you and restarts the course. Go three seconds without boosting or taking damage to start recovering 25 HP per second.
+
 B switches blast direction. A rear blast pushes you towards the crosshair. A forward blast pushes you away from it. Try a quick backwards glance before using the stronger forward blast. Open the wings along your direction of travel to coast. Open across it to brake. Cyan launch pads add altitude.
 
 | Input | Action |
@@ -20,7 +22,7 @@ B switches blast direction. A rear blast pushes you towards the crosshair. A for
 | Hold C | Temporarily invert the selected direction for a boost |
 | Q / E | Rear / forward blast without changing the selection |
 | Caps Lock (hold) | Walk |
-| R / T | Restart course / toggle damage-free solo practice |
+| R / T | Restart course / toggle impact-free solo practice |
 | F / H | Switch field of view / hide or show controls |
 | Esc | Session menu and quit |
 | G / X | Host toggles tag / swaps pursuit roles |

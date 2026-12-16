@@ -24,10 +24,9 @@ func _initialize():
 	for i in 8:
 		host.advance(body)
 	var speed := body.velocity
-	var cooldown := body.cooldown
 	for i in 20:
 		host.advance(body)
-	check(body.velocity.y < speed.y - 5 and body.cooldown < cooldown - 0.3, "gravity and cooldown during silence")
+	check(body.velocity.y < speed.y - 5 and body.hp == 90, "gravity continues and duplicate or held input never charges twice")
 	check(speed.x > 0 and body.velocity.x < 1, "stale strafe expires")
 	check(body.forward_blast, "duplicate invert and held input never replay edges")
 	host = Stream.new()
@@ -46,6 +45,22 @@ func _initialize():
 	check(body.velocity.x > 1, "resume after host hitch with guest 25 ticks ahead")
 	var guest := Pilot.new()
 	session.add_child(guest)
+	# Losing the first packet still delivers both presses via command history.
+	var client := Stream.new()
+	host = Stream.new()
+	body.reset()
+	body.position.y = 50
+	guest.restore(body.snapshot())
+	client.predict(guest, pulse[0])
+	var batch := client.predict(guest, pulse[0])
+	host.receive(2, batch)
+	host.receive(2, batch)
+	for i in 4: host.advance(body)
+	client.reconcile(guest, host.tick, body.snapshot())
+	check(body.hp == 90 and guest.hp == 80, "replay only the unacknowledged second boost")
+	host.advance(body)
+	client.reconcile(guest, host.tick, body.snapshot())
+	check(body.hp == 80 and guest.hp == 80, "both boosts charged once after reconciliation")
 	var clean := trial(body, guest, false)
 	var impaired := trial(body, guest, true)
 	check(clean.is_equal_approx(impaired), "same landing position")
@@ -76,10 +91,10 @@ func trial(body: Pilot, guest: Pilot, impaired: bool) -> Vector3:
 		while commands and commands[0][0] <= i:
 			var packet: Array = commands.pop_front()
 			host.receive(packet[1], packet[2])
-		var before := body.cooldown
+		var before := body.hp
 		var wings := body.deployed
 		host.advance(body)
-		if body.cooldown > before: boosts += 1
+		if body.hp == before - 10: boosts += 1
 		if body.deployed != wings: toggles += 1
 		if body.velocity.y < -3: fell = true
 		if i % 2 == 0 and (not impaired or i % 100 != 30):

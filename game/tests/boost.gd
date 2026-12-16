@@ -25,8 +25,9 @@ func _initialize():
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
 		test_impulse(blast, -16.0 if blast == Pilot.REAR else 23.2)
 		test_bonus(blast, -21.6 if blast == Pilot.REAR else 31.32)
-		test_cooldown(blast)
+		test_stack(blast)
 	check(return_flick(true) > return_flick(false), "retract and return retains more momentum")
+	test_health()
 	test_limits()
 	var basic := flight(false)
 	var expert := flight(true)
@@ -52,16 +53,32 @@ func test_bonus(blast: int, boosted: float):
 		var expected := boosted if distance < 1 else boosted / 1.35
 		check(is_equal_approx(impulse, expected), "pulse %s m actual=%s" % [distance, impulse])
 
-func test_cooldown(blast: int):
+func test_stack(blast: int):
 	p.reset()
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
 	var initial := p.velocity.z
-	var opposite := Pilot.FORWARD if blast == Pilot.REAR else Pilot.REAR
-	for tick in range(1, 91):
-		p.step([0.0, 0.0, Vector2.ZERO, (Pilot.BOOST | opposite) if tick == 89 else 0])
-		if tick == 89:
-			check(is_equal_approx(p.velocity.z, initial), "shared cooldown blocks opposite blast")
-	check(is_equal_approx(p.velocity.z, 7.2), "buffered opposite blast adds momentum on tick 90")
+	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
+	check(is_equal_approx(p.velocity.z, 2 * initial) and p.hp == 80, "consecutive presses stack at 10 HP each")
+
+func test_health():
+	var boost := [0.0, 0.0, Vector2.ZERO, Pilot.BOOST]
+	var coast := [0.0, 0.0, Vector2.ZERO, 0]
+	p.safe = true
+	p.reset()
+	p.step(boost)
+	for tick in 120: p.step(coast)
+	p.step(boost)
+	for tick in 179: p.step(coast)
+	check(p.hp == 80, "boost in practice restarts the three second healing delay")
+	for tick in 55: p.step(coast)
+	check(p.hp == 100, "health recovers after coasting")
+	for hp in [10, 5]:
+		p.hp = hp
+		var deaths := p.deaths
+		p.step(boost)
+		check(p.deaths == deaths + 1 and p.step_event == "death", "fatal boost at %d HP" % hp)
+		check(p.hp == 100 and p.position == p.spawn and p.velocity.is_zero_approx(), "normal respawn")
+	p.safe = false
 
 func flight(expert: bool) -> float:
 	p.reset()

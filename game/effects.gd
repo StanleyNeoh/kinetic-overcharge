@@ -5,7 +5,7 @@ var random := RandomNumberGenerator.new()
 
 func _ready():
 	random.seed = 13
-	for key in ["pulse","deploy","gate","impact","ready"]:
+	for key in ["pulse","deploy","gate","impact"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 3
@@ -32,7 +32,6 @@ func synth(key: String) -> AudioStreamWAV:
 			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*0.4+low+sin(220*t)*0.55)*exp(-18*t)
-			"ready": value = sin(TAU*1240*t)*0.09*exp(-50*t)
 		data.resize(data.size()+2)
 		data.encode_s16(i*2,int(clampf(value,-1,1)*24000))
 	sound.data = data

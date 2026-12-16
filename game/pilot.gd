@@ -13,6 +13,8 @@ const WING := 2
 const LOCK := 4
 const BRAKE := 8
 const BOOST := 16
+const BOOST_COST := 10
+const HEAL_DELAY := 3.0
 const INVERT := 32
 const WALK := 64
 const RESET := 128
@@ -22,25 +24,22 @@ const REAR := 1024
 const FORWARD := 2048
 const HELD_MASK := JUMP | LOCK | BRAKE | WALK | SLIDE
 const INPUT_MASK := 4095
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","cooldown","hp","heal","ground","wall","wall_time","last_wall","boost_buffer","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","blast_override"]
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
-var cooldown := 0.0
 var hp := 100.0
 var heal := 0.0
 var ground := false
 var wall := Vector3.ZERO
 var wall_time := 0.0
 var last_wall := Vector3.ZERO
-var boost_buffer := 0.0
 var jump_buffer := 0.0
 var launch := 0.0
 var outside := 0.0
 var deaths := 0
 var slide := false
 var forward_blast := false
-var blast_override := 0
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var spawn := Arena.START
@@ -77,12 +76,10 @@ func reset():
 	wall = Vector3.ZERO
 	wall_time = 0
 	outside = 0
-	cooldown = 0
 	deployed = false
 	ground = false
 	shift = 0
 	launch = 0
-	boost_buffer = 0
 	jump_buffer = 0
 	wing_buffer = 0
 	slide = false
@@ -150,18 +147,12 @@ func step(cmd: Array):
 	var wish := basis_view*Vector3(move.x,0,move.y)
 	var brake := bool(flags & BRAKE)
 	var jumping := bool(flags & JUMP)
-	cooldown = maxf(0,cooldown-DT)
-	if is_zero_approx(cooldown):
-		cooldown = 0
 	shift = maxf(0,shift-DT)
 	heal = maxf(0,heal-DT)
-	if heal <= 0:
+	if heal <= 0 and not flags & BOOST:
 		hp = minf(100,hp+25*DT)
 	if flags & PRESS:
 		jump_buffer = 0.1
-	if flags & BOOST:
-		boost_buffer = 0.1
-		blast_override = flags & (REAR | FORWARD)
 	if flags & WING:
 		wing_buffer = 0.1
 	if flags & INVERT:
@@ -207,15 +198,16 @@ func step(cmd: Array):
 			velocity.y -= 5*DT
 		else:
 			velocity += (wish*7+Vector3.DOWN*20)*DT
-	if boost_buffer>0 and cooldown<=0:
+	if flags & BOOST:
+		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
 		var strength := 23.2 if forward else float(TUNING[tuning].rear_blast)
 		if near_terrain(position - dir * 0.5):
 			strength *= 1.35
 		velocity += dir*strength
-		cooldown = 1.5
-		boost_buffer = 0
+		hp -= BOOST_COST
+		heal = HEAL_DELAY
 	if launch<=0:
 		for p in Arena.CHANNELS:
 			if absf(position.x-p.x)<5 and absf(position.z-p.z)<6 and position.y<26:
@@ -225,7 +217,7 @@ func step(cmd: Array):
 		velocity = velocity.limit_length(85)
 		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-55)*DT*1.7)
 	resolve_motion(wish,jumping)
-	for timer in ["wall_time","boost_buffer","jump_buffer","wing_buffer","launch"]:
+	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
 	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or Arena.below_course(position):
 		outside += DT
@@ -269,7 +261,7 @@ func resolve_motion(wish: Vector3, jumping: bool):
 			velocity = velocity.slide(floor_axis)
 	if worst>10 and not safe:
 		hp -= impact(worst)
-		heal = 3
+		heal = HEAL_DELAY
 
 func try_vault(wish: Vector3):
 	if wish.length()<0.5 or velocity.dot(wish)<=0:

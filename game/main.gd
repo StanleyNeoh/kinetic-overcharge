@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-04"
+const VERSION = "ko-05"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -270,7 +270,9 @@ func course_tick(start: Vector3):
 func _physics_process(_dt):
 	var start := pilot.position
 	var cmd := input_frame()
-	var old := [pilot.cooldown,pilot.hp,pilot.deployed,pilot.deaths]
+	var old_hp := pilot.hp
+	var was_deployed := pilot.deployed
+	var deaths := pilot.deaths
 	if solo:
 		if not menu: pilot.step(cmd)
 	elif multiplayer.is_server():
@@ -314,10 +316,11 @@ func _physics_process(_dt):
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
 	if not dedicated:
-		if old[0]<pilot.cooldown: sounds.play("pulse")
-		if old[0]>0 and pilot.cooldown==0: sounds.play("ready")
-		if old[1]>pilot.hp or old[3]!=pilot.deaths: sounds.play("impact")
-		if old[2]!=pilot.deployed: sounds.play("deploy")
+		if (solo or multiplayer.is_server() or connected) and cmd[3] & Pilot.BOOST and not cmd[3] & Pilot.RESET:
+			sounds.play("pulse")
+			old_hp -= Pilot.BOOST_COST
+		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
+		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if (solo or connected) and not cmd[3] & Pilot.RESET: course_tick(start)
 		camera.position = pilot.position+Vector3.UP*(0.15 if pilot.slide else 0.6)
 		camera.rotation = Vector3(pitch,yaw,0)
@@ -358,7 +361,6 @@ func offline(reason: String):
 	pilot.spawn = Arena.START
 	pilot.safe = false
 	pilot.forward_blast = false
-	pilot.blast_override = 0
 	pilot.reset()
 	reset_course()
 	if reason: tell(reason)

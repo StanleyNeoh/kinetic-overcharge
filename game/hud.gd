@@ -1,5 +1,6 @@
 extends Control
 
+const Pilot = preload("res://pilot.gd")
 const A = preload("res://arena.gd")
 const L = A.LIME
 const W = Color.WHITE
@@ -57,12 +58,13 @@ func _draw():
 	word(base+Vector2(17,32),"%03d"%ceili(p.hp),25,W,true)
 	word(base+Vector2(82,29),"HP   /   "+("IMPACT OFF" if p.safe else "IMPACT ON"),13,DIM)
 	bar(base+Vector2(17,47),231,p.hp/100,L if p.hp>30 else A.ORANGE)
-	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/3,A.ICE)
+	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/Pilot.HEAL_DELAY,A.ICE)
 	base = Vector2(x-293,y-100)
 	draw_rect(Rect2(base,Vector2(267,74)),BG)
 	word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast != Input.is_action_pressed("hold_invert") else "REAR BLAST",16,W,true)
-	word(base+Vector2(183,30),"READY" if p.cooldown<=0 else "%.2f"%p.cooldown,14,L,true)
-	bar(base+Vector2(17,47),231,1-p.cooldown/1.5,L)
+	var fatal: bool = p.hp <= Pilot.BOOST_COST
+	word(base+Vector2(17,55),"%d HP PER BOOST" % Pilot.BOOST_COST,14,L,true)
+	if fatal: word(base+Vector2(180,55),"LETHAL",14,A.ORANGE,true)
 	base = Vector2(x/2-110,y-86)
 	draw_rect(Rect2(base,Vector2(220,60)),BG)
 	word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()),30,W,true)

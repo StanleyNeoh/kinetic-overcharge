@@ -36,7 +36,7 @@ A low-speed loss of lift during a **Glide** that causes a gradual descent.
 _Avoid_: Targeted stall (the Hacker ability)
 
 **Boost**:
-A short propulsion pulse that adds momentum to a player's existing motion.
+A short propulsion pulse that adds momentum to a player's existing motion. Each press costs 10 HP and restarts the three-second healing delay. Pulses stack without a cooldown and can kill the player.
 _Avoid_: Jet thrust
 
 **Rear blast**:
@@ -46,7 +46,7 @@ A **Boost** originating behind the player that adds momentum towards the crossha
 A **Boost** originating in front of the player that adds momentum away from the crosshair.
 
 **Boost protection**:
-A short window after a **Boost** that prevents self-damage and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
+A short window after a **Boost** that prevents self-damage (excluding the 10 HP propulsion cost) and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
 
 **Terrain bonus**:
 Additional propulsion from a **Rear blast** or **Forward blast** whose origin is near a solid surface.
