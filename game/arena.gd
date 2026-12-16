@@ -149,7 +149,7 @@ func mark_gate(index: int):
 		gates[i].material_override.albedo_color = LIME if i == index else (ICE if i == index+1 else DARK)
 
 func _ready():
-	var palette: Array = Catalog.SKY[arena_id]
+	var palette: Array = Catalog.SKY[Catalog.climate(arena_id)]
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -232,7 +232,7 @@ func sector(s: int):
 		for j in 8:
 			box(Vector3(side*3,12.04,s*(89+3*j)),Vector3(1.65,0.02,0.32),WHITE,false,Vector3(0,side*s*0.45,0))
 	box(Vector3(0,5.55,70*s),Vector3(30,1,38.3),WHITE,true,Vector3(-s*atan(1.0/3.0),0,0))
-	# Sector marker, tunnel, and wall-running surface
+	# Sector marker, tunnel, and side wall
 	# One mast at 01, twin masts at 02.
 	for mast in ([0] if s==1 else [-3,3]):
 		box(Vector3(-24*s+mast,45,72*s),Vector3(2,10,2),DARK)

@@ -1,0 +1,5 @@
+Use Create lobby for local and shared modes, class picks, bots, capture the flag and timed courses. Add graphics and controls settings.Support team tables, spectators, per-bot options, text and voice routing, team sightings, personal outlines, aim-directed decoys, movement and balance tuning, single-press Stall and distinct class silhouettes.
+Add fading surface impacts, explosion scorch marks and a wide shotgun pattern at two shots per second. Start with the primary weapon, remove equipment preferences and pair Beacon with Autocannon, Stall with laser, Lock-on with rockets and Overcharge with shotgun. Remove wall running and wall jumping to keep gliding and free look independent of wall contact. Ground decoys must jump and glide.
+
+Only grant Hacker mini-crits after more than five continuous seconds inside an individual enemy beacon. Warn the scanned pilot before and during vulnerability.
+Beacon lifetime is 15 seconds. The automatic shotgun holds 30 shells and fires five per second. Center the home portraits vertically.

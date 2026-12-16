@@ -16,15 +16,15 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-Pick **Choose arena → Overcharge** at home. For a runway start, choose **Time trial → Hub Circuit → Start trial → Enter arena**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Steer with the mouse. Hold **Space** for free look and **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 16 HP each. At 16 HP or less, the next pulse kills you. Press **Esc** to check **Controls**. Offline play pauses while online play continues.
+For a runway start, choose **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Steer with the mouse. Hold **Space** for free look and **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 16 HP each. At 16 HP or less, the next pulse kills you. Press **Esc** to check **Settings > Controls**. Offline play pauses while online play continues.
 
-Press **Backspace** to restart the trial. Choose **Esc → Home** to switch maps. Explore [12 timed routes across ten arenas](PLAY.md#time-trial) with the grappling hook in [slot 3](PLAY.md#movement-tools).
+Press **Backspace** to restart. Choose **Esc > Return to lobby** to switch maps. Explore [14 timed routes](PLAY.md#time-trial) solo or with friends.
 
 Use [Solo training](PLAY.md#solo-training) to try all three classes against two passive targets, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 
-Use matching builds and an Internet connection. The host chooses the mode, arena and [modifier](PLAY.md#private-room-modifiers), selects **Host room**, then uses **Copy code** on the flight brief or under **Esc**. Share the code privately. Guests choose **Join room**, type or paste the eight characters and press **Enter**. Everyone selects **Enter arena**. No Steam or Epic account required. See [room setup and privacy](SETUP.md#room-codes).
+Choose **Create lobby** to set the mode, arena and [modifier](PLAY.md#private-room-modifiers). Add bots to either team or use **Invite friends** and share the code privately. Guests choose **Join lobby** and start as spectators. Pick a team and class, then have the host choose **Launch game**. Hold **V** for team voice, press **Y** for team text or **Enter** for match chat. See [room setup and privacy](SETUP.md#room-codes).
 
 Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
 

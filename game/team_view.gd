@@ -2,13 +2,14 @@
 
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
-const DEFAULTS = {"scope":4,"fov":78,"steady":true,"level":true,"dim":false,"numbers":true,
+const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
 	"minimal":false,"wind":50,"cues":80,"reduced":false}
 var options := DEFAULTS.duplicate()
 var game
 var sheet := preload("res://flight_panel.gd").new()
 var open := false
 var suits := {}
+var flags := []
 var clouds := []
 var beacons := []
 var orbs := []
@@ -105,7 +106,8 @@ func toggle():
 	game.hud.queue_redraw()
 
 func clear():
-	stall_button = ""
+	for flag in flags: flag.queue_free()
+	flags.clear()
 	popups.clear()
 	last_damage = 0
 	critical_marker = 0
@@ -136,8 +138,6 @@ func clear():
 	active = false
 
 var fire_held := false
-var stall_button := ""
-var stall_repeat := 0.
 
 func launcher() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Rocket launcher"
@@ -146,7 +146,6 @@ func katana() -> bool:
 	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon","") == "Katana"
 
 func cancel_charge():
-	stall_button = ""
 	if guarding:
 		guarding = false
 		game.team_action("unguard")
@@ -181,9 +180,11 @@ func overcharged() -> bool:
 	return active and game.team_state.get("me",{}).get("weapon","") == "Flamethrower"
 
 func _input(event: InputEvent):
-	if stall_button and event.is_action_released(stall_button): stall_button = ""
 	if event.is_action_released("fire"): fire_held = false
-	if game == null: return
+	if game == null or game.chat.editing: return
+	if game.spectating and not game.menu and not open:
+		if event.is_action_pressed("fire"): cycle = true
+		return
 	if guarding and event.is_action_released("aim"):
 		guarding = false
 		game.team_action("unguard")
@@ -257,9 +258,6 @@ func _input(event: InputEvent):
 	elif event.is_action_pressed("forward_blast"): action = "ability2"
 	elif event.is_action_pressed("practice"): action = "practice"
 	if action != "":
-		if action in ["ability","ability1"] and game.active_role == "Hacker" and (action == "ability1" or game.equipped_slot == 1):
-			stall_button = "ability" if action == "ability" else "rear_blast"
-			stall_repeat = .14
 		if action in ["fire","reload"]: charging = false
 		get_viewport().set_input_as_handled()
 		game.team_action(action)
@@ -271,18 +269,58 @@ func _process(dt: float):
 		var key: int = game.arena_id*2 + int(options.dim or options.reduced)
 		if climate != key:
 			climate = key
-			Billow.atmosphere(banks,game.arena_id,options.dim or options.reduced)
+			Billow.atmosphere(banks,game.Catalog.climate(game.arena_id),options.dim or options.reduced)
 			haze.material_override.set_shader_parameter("field",Billow.field)
 	refresh(dt)
 	game.sounds.armor_mix(game.team_state,multiplayer.get_unique_id(),dt)
 	fx.finish(dt)
+
+func present_flags(state: Dictionary):
+	var capture: bool = state.get("active",false) and state.phase != "sandbox" and state.settings.mode == "ctf"
+	for flag in flags: flag.visible = capture
+	if not capture: return
+	for team in 2:
+		if flags.size() <= team:
+			var flag := Node3D.new()
+			add_child(flag)
+			flags.append(flag)
+			var material := StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.albedo_color = Suit.COLORS[team]
+			for pole in [true,false]:
+				var part := MeshInstance3D.new()
+				var mesh := BoxMesh.new()
+				mesh.size = Vector3(.09,3.8,.09) if pole else Vector3(1.65,1.05,.09)
+				part.position = Vector3(0,1,0) if pole else Vector3(.82,2.37,0)
+				part.mesh = mesh
+				part.material_override = material
+				flag.add_child(part)
+		var holder: int = state.carriers[team]
+		flags[team].position = state.players.get(holder,{}).get("position",game.TeamMatch.BASES[team])
+		flags[team].rotation.y = game.yaw
+		flags[team].visible = holder != multiplayer.get_unique_id()
+
+func present_observed_pilots(state: Dictionary, dt: float):
+	for key in suits.keys():
+		if key not in state.players or not state.players[key].online:
+			suits[key].queue_free()
+			suits.erase(key)
+	for key in state.players:
+		if key == multiplayer.get_unique_id(): continue
+		var p: Dictionary = state.players[key]
+		if not p.online: continue
+		if key not in suits:
+			suits[key] = Suit.new(p)
+			add_child(suits[key])
+		suits[key].visible = p.alive and p.slot_id != follow_slot and game.camera.position.distance_to(p.position) > 1.5
+		suits[key].pose(p,dt,false,options.dim)
 
 func refresh(dt: float):
 	if open: sheet.refresh()
 	var state: Dictionary = game.team_state
 	var pilot = game.pilot
 	var speed: float = pilot.velocity.length()*pilot.motion_rate
-	var paused: bool = game.menu or open
+	var paused: bool = game.menu or open or game.chat.editing
 	var roster: Dictionary = state.get("players",{})
 	legs.visible = not paused and not follow_slot and (
 		not state.get("active",false) or roster.get(multiplayer.get_unique_id(),{}).get("alive",false))
@@ -299,12 +337,20 @@ func refresh(dt: float):
 	thrust = maxf(0,thrust-dt*4)
 	impulse = maxf(0,impulse-dt)
 	game.camera.v_offset = 0 if options.steady or options.reduced else 0.18*impulse*sin(impulse*41)
-	game.camera.rotation.z = 0 if options.level else pilot.wall.dot(game.camera.basis.x)*0.055
 	if active and not state.get("active",false):
 		var keep_open := open
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
+	present_flags(state)
+	if game.in_lobby: return
+	if game.spectating:
+		legs.hide()
+		emitter.hide()
+		observe(roster,{"alive":false,"team":-1})
+		present_observed_pilots(state,dt)
+		return
+	if state.has("race"): present_observed_pilots(state,dt)
 	var utility: bool = game.equipped_slot == 3
 	if paused or utility or follow_slot:
 		cancel_charge()
@@ -332,21 +378,13 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if stall_button:
-		if not mine.alive or mine.role != "Hacker" or not Input.is_action_pressed(stall_button) or state.phase in ["result","break"]:
-			stall_button = ""
-		else:
-			stall_repeat -= dt
-			if stall_repeat <= 0:
-				game.team_action("ability1")
-				stall_repeat = .14
 	if not mine.alive or info.weapon not in ["Autocannon","Katana"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not scoped and not paused and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
 	shot_delay -= dt
-	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and (info.cooldown<=0 or info.weapon in ["Laser gun","Flamethrower"]) and info.reload<=0 and info.ammo>0:
+	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.weapon != "Shotgun" and (info.cooldown<=0 or info.weapon in ["Laser gun","Flamethrower"]) and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.04
 	marker = maxf(0,marker-dt)
@@ -382,7 +420,9 @@ func refresh(dt: float):
 		if key in info.smoked:
 			suit.hide()
 		var occluded: bool = suit.visible and not game.pilot.ray(game.camera.position,p.position).is_empty()
-		suit.pose(p,dt,occluded and not options.reduced and key not in info.obscured,options.dim)
+		var opacity: float = 1.0 if p.team == mine.team else state.outlines.get(key,0.0)
+		suit.outline.set_shader_parameter("opacity",opacity)
+		suit.pose(p,dt,occluded and opacity > 0 and not options.reduced and key not in info.obscured and not info.blind,options.dim)
 		if p.armor > 0 and suit.visible and not occluded and key not in info.obscured:
 			fx.armor_field(suit.position,p.armor)
 		if p.pulse_seq > suit.pulse_seq:
@@ -451,8 +491,8 @@ func present_decoys(smoke: Array, dt: float):
 		var key: Vector3 = cloud.position
 		var axis: Vector3 = d.velocity.normalized()
 		var data := {"role":"Rogue","team":cloud.team,"position":d.position,"velocity":d.velocity,
-			"axis":axis,"yaw":atan2(-axis.x,-axis.z),"deployed":d.flying,"ground":not d.flying,
-			"pulse_seq":0,"redirect_seq":0,"wall":Vector3.ZERO,"freeze":0,"armor":0,"shield":0,"recovery":0}
+			"axis":axis,"yaw":atan2(-axis.x,-axis.z),"deployed":d.flying,"ground":not d.flying and not d.get("jumping",false),
+			"pulse_seq":0,"redirect_seq":0,"freeze":0,"armor":0,"shield":0,"recovery":0}
 		if key not in decoys:
 			decoys[key] = Suit.new(data)
 			add_child(decoys[key])
@@ -583,7 +623,7 @@ func observe(players: Dictionary, mine: Dictionary):
 		return
 	var available := {}
 	for p in players.values():
-		if p.team == mine.team and p.online and p.alive:
+		if (game.spectating or p.team == mine.team) and p.online and p.alive:
 			available[p.slot_id] = p
 	if available.is_empty():
 		if follow_slot: restore_camera()

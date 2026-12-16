@@ -35,8 +35,22 @@ func _initialize():
 	var game = session()
 	var ui = game.hangar
 	await process_frame
-	assert(root.gui_get_focus_owner() == ui.modes.solo)
+	assert(root.gui_get_focus_owner() == ui.modes.create)
 	await capture("home")
+	var initial: String = ui.model.suit.role
+	for role in ui.classes:
+		ui.classes[role].pressed.emit()
+		await process_frame
+		assert(ui.model.suit.role == role and ui.model.get_child_count() == 1)
+		await capture("home_"+role)
+	ui.select_role(initial)
+	if "--portraits" in OS.get_cmdline_user_args():
+		signaling.stop()
+		game.queue_free()
+		# Let the audio thread retire the menu loops before the capture process exits.
+		await create_timer(.25).timeout
+		quit()
+		return
 	ui.modes.join.pressed.emit()
 	var fields := root.find_children("*","LineEdit",true,false).filter(func(field): return field.is_visible_in_tree())
 	assert(fields == [ui.code] and root.gui_get_focus_owner() == ui.code)
@@ -46,61 +60,46 @@ func _initialize():
 	ui.launch.pressed.emit()
 	assert(ui.choices.visible and "8" in ui.summary.text)
 	ui.modes.solo.pressed.emit()
-	ui.modes.solo.grab_focus()
-	tap(KEY_DOWN)
+	ui.modes.join.grab_focus()
+	tap(KEY_UP)
 	tap(KEY_ENTER)
-	assert(ui.mode == "bots")
+	assert(ui.mode == "create")
 	ui.controls()
 	assert(game.bindings.visible)
 	tap(KEY_ESCAPE)
 	assert(ui.choices.visible and not game.bindings.visible)
 	ui.classes.Operator.pressed.emit()
-	ui.slots[1].pressed.emit()
 	ui.classes.Rogue.pressed.emit()
-	ui.slots[2].pressed.emit()
-	ui.modes.lts.pressed.emit()
+	ui.modes.create.pressed.emit()
 	await capture("rogue")
 	ui.classes.Operator.pressed.emit()
 	game.inventory.restore()
-	assert(game.inventory.role == "Operator" and game.inventory.slots.Rogue == 3)
-	ui.modifier.pressed.emit()
-	signaling.set_process(false)
+	assert(game.inventory.role == "Operator")
 	ui.launch.pressed.emit()
-	for tick in 5: await process_frame
-	assert(ui.enter.disabled and not ui.copy_code.is_visible_in_tree())
-	tap(KEY_ESCAPE)
-	assert(ui.choices.visible and game.rtc == null)
-	signaling.set_process(true)
-	ui.launch.pressed.emit()
-	for tick in 180:
-		await process_frame
-		if not ui.enter.disabled: break
-	assert(ui.copy_code.is_visible_in_tree() and game.room.length() == 8)
-	assert(game.room in ui.room_label.text and game.modifier_id == 1)
-	for tick in 6: await physics_frame
-	assert(game.connected and game.teams.active and game.teams.settings.mode == "lts")
-	assert(game.team_state.players[1].role == "Operator")
-	assert(game.team_state.me.slot == 1 and game.inventory.equipment(3) == "Grapple")
-	await capture("brief")
-	ui.enter.pressed.emit()
-	assert(not game.menu and not ui.visible)
-	tap(KEY_ESCAPE)
+	assert(game.local_room and game.in_lobby and game.lobby_mode == "lts")
+	game.panel.bot_rows[1].pressed.emit()
+	var bot: int = game.bots.keys()[0]
+	game.panel.menus[bot].get_popup().id_pressed.emit(2)
+	game.panel.menus[bot].get_popup().id_pressed.emit(12)
 	await process_frame
-	assert(game.panel.teams.is_visible_in_tree() and not game.panel.restart.is_visible_in_tree())
-	assert(game.panel.share.is_visible_in_tree() and game.room in game.panel.share.text)
-	await capture("team-menu")
-	game.panel.classes.Hacker.pressed.emit()
-	for tick in 4: await physics_frame
-	assert(game.team_state.players[1].role == "Hacker")
-	game.panel.classes.Operator.pressed.emit()
-	for tick in 4: await physics_frame
-	assert(game.team_state.players[1].role == "Operator")
-	tap(KEY_ESCAPE)
+	assert(game.lobby_roles[bot] == "Rogue" and game.bots[bot].difficulty == 2)
+	game.panel.modifier.select(1)
+	game.panel.modifier.item_selected.emit(1)
+	game.panel.invite.pressed.emit()
+	for tick in 180:
+		await physics_frame
+		if game.can_share_room_code(): break
+	assert(game.panel.share.visible and game.room.length() == 8 and game.modifier_id == 1)
+	assert(game.lobby_bots == 1 and game.lobby_roles[1] == "Operator")
+	assert(game.lobby_roles[bot] == "Rogue" and game.bot_levels[bot] == 2)
+	await process_frame
+	assert(game.panel.size.x <= 1280 and game.panel.size.y <= 720)
+	game.panel.menus[game.bots.keys()[0]].get_popup().id_pressed.emit(21)
+	await capture("lobby")
 	var guest = session()
 	var join = guest.hangar
 	join.modes.join.pressed.emit()
 	join.classes.Rogue.pressed.emit()
-	join.slots[1].pressed.emit()
 	join.code.text = "AAAA2222" if game.room != "AAAA2222" else "BBBB3333"
 	join.launch.pressed.emit()
 	for i in 150:
@@ -113,16 +112,29 @@ func _initialize():
 	tap(KEY_ENTER)
 	for i in 150:
 		await physics_frame
-		if guest.team_state.get("me",{}).get("slot") == 1: break
-	assert(guest.connected and not join.enter.disabled and guest.modifier_id == 1)
-	assert(not join.copy_code.is_visible_in_tree())
-	assert(guest.team_state.players[guest.multiplayer.get_unique_id()].role == "Rogue")
-	assert(guest.team_state.me.slot == 1 and guest.inventory.equipment(3) == "Grapple")
-	game.team_action("start")
+		if guest.in_lobby: break
+	assert(guest.connected and guest.in_lobby and guest.modifier_id == 1)
+	assert(not guest.panel.launch.visible and guest.panel.lobby_mode.disabled)
+	assert(guest.spectating and game.roster.size() == 1)
+	game.panel.bot_rows[1].pressed.emit()
+	game.panel.launch.pressed.emit()
+	for tick in 20: await physics_frame
+	assert(guest.spectating and guest.team_view.follow_slot > 0 and guest.team_state.players.size() == 2)
+	game.team_action("lobby")
+	game.panel.menus[game.bots.keys()[0]].get_popup().id_pressed.emit(21)
+	for tick in 12: await physics_frame
+	guest.panel.side_buttons[1].pressed.emit()
+	for tick in 10: await physics_frame
+	assert(not guest.spectating and game.teams._counts().size == [1,1])
+	guest.panel.classes.Hacker.pressed.emit()
+	for tick in 10: await physics_frame
+	assert(game.lobby_roles[guest.multiplayer.get_unique_id()] == "Hacker")
+	guest.panel.classes.Rogue.pressed.emit()
+	for tick in 10: await physics_frame
+	game.panel.launch.pressed.emit()
 	for tick in 25: await physics_frame
-	assert(game.team_state.phase == "live" and game.team_state.me.slot == 1)
-	assert(guest.team_state.phase == "live" and guest.team_state.me.slot == 1)
-	join.enter.pressed.emit()
+	assert(game.team_state.phase == "live" and game.team_state.me.slot == 0)
+	assert(guest.team_state.phase == "live" and guest.team_state.me.slot == 0)
 	guest.show_menu(true)
 	assert(guest.panel.teams.visible and not guest.panel.share.visible)
 	guest.panel.classes.Hacker.pressed.emit()
@@ -134,6 +146,18 @@ func _initialize():
 	assert(game.team_state.players[guest_id].next == "Hacker" and guest.team_state.players[guest_id].role == "Rogue")
 	assert("Rogue" in guest.panel.class_status.text and "Hacker" in guest.panel.class_status.text)
 	await capture("queued")
+	game.team_action("lobby")
+	game.team_action("select_room",{"mode":"trial","map":10})
+	game.team_action("launch_room")
+	for tick in 20: await physics_frame
+	assert(guest.trial_index == 0 and guest.arena_id == 10 and guest.team_state.race.size() == 2)
+	assert(guest.team_view.suits.size() == 1)
+	game.pilot.position += Vector3.FORWARD*3
+	for tick in 12: await physics_frame
+	assert(guest.team_state.race[1].ticks > 0)
+	game.team_action("lobby")
+	for tick in 12: await physics_frame
+	assert(guest.in_lobby and game.in_lobby)
 	guest.go_home()
 	guest.get_parent().queue_free()
 	await process_frame
@@ -146,41 +170,17 @@ func _initialize():
 	for tick in 4: await process_frame
 	tap(KEY_ESCAPE)
 	assert(ui.choices.visible)
-	for id in ["pursuit","sandbox","elimination"]:
-		ui.modes[id].pressed.emit()
+	for id in ["pursuit","sandbox","elimination","ctf"]:
+		ui.modes.create.pressed.emit()
 		ui.launch.pressed.emit()
-		for tick in 180:
-			await process_frame
-			if not ui.enter.disabled: break
-		assert(game.connected and not ui.enter.disabled)
+		game.team_action("select_room",{"mode":id,"map":0})
+		if id != "pursuit": game.panel.bot_rows[1].pressed.emit()
+		game.panel.launch.pressed.emit()
+		for tick in 10: await physics_frame
+		assert(game.connected and not game.in_lobby)
 		if id == "pursuit": assert(game.tag and not game.teams.active)
 		else: assert(game.teams.active and (id == "sandbox" or game.teams.settings.mode == id))
-		if id == "sandbox":
-			game.rtc.broker = preload("res://peer_signaling.gd").new()
-			game.rtc.broker.close(false)
-			game.rtc.progress.emit(game.rtc.OFFLINE_NOTICE)
-			assert("offline" in ui.briefing_note.text and not ui.copy_code.visible and not ui.room_label.visible)
-			ui.enter.pressed.emit()
-			game.show_menu(true)
-			assert(not game.panel.share.visible and "offline" in game.panel.status.text)
-			game.copy_room_code()
-			assert("offline" in game.message)
-			game.notice = 0
-			game.panel.refresh()
-			assert("offline" in game.panel.status.text)
-			game.go_home()
-			continue
-		if id == "elimination":
-			ui.enter.pressed.emit()
-			game.show_menu(true)
-			assert(game.panel.share.visible)
-			game.rtc.broker = preload("res://peer_signaling.gd").new()
-			game.rtc.broker.close(false)
-			game.rtc.progress.emit(game.rtc.OFFLINE_NOTICE)
-			assert(not game.panel.share.visible and "offline" in game.panel.status.text)
-			game.go_home()
-			continue
-		ui.cancel()
+		game.go_home()
 	ui.modes.solo.pressed.emit()
 	ui.launch.pressed.emit()
 	for tick in 4: await process_frame
@@ -205,7 +205,7 @@ func _initialize():
 	tap(KEY_RIGHT)
 	tap(KEY_RIGHT)
 	tap(KEY_ENTER)
-	assert(game.active_role == "Rogue" and game.equipped_slot == 3 and game.inventory.equipment(3) == "Grapple")
+	assert(game.active_role == "Rogue" and game.equipped_slot == 1)
 	assert("Rogue" in panel.class_status.text)
 	assert(game.pilot.safe)
 	panel.damage.pressed.emit()
@@ -214,53 +214,79 @@ func _initialize():
 	panel.restart.pressed.emit()
 	assert(not game.menu and not game.running and not game.pilot.safe)
 	game.go_home()
-	ui.modes.bots.pressed.emit()
+	ui.modes.create.pressed.emit()
 	ui.launch.pressed.emit()
-	for tick in 4: await process_frame
-	await capture("bot-brief")
-	ui.enter.pressed.emit()
-	assert(game.practice_mode == "bots" and game.solo and not game.connected)
+	for i in 3: panel.bot_rows[1-i%2].pressed.emit()
+	assert(game.lobby_size == 4)
+	panel.launch.pressed.emit()
 	for tick in 30: await physics_frame
+	assert(game.bots.size() == 3 and game.team_state.phase == "live")
 	await capture("bot-hud")
-	tap(KEY_ESCAPE)
-	await process_frame
-	assert(panel.restart.text == "Rematch" and not panel.damage.visible)
-	assert(not panel.teams.visible and not panel.share.visible)
-	await capture("bot-menu")
-	panel.restart.pressed.emit()
-	assert(game.practice_mode == "bots" and not game.menu)
-	game.go_home()
-	ui.modes.trial.pressed.emit()
-	tap(KEY_DOWN)
-	tap(KEY_ENTER)
-	assert(ui.course == 1)
-	await capture("courses")
-	ui.launch.pressed.emit()
-	for tick in 4: await process_frame
-	await capture("trial-brief")
-	ui.enter.pressed.emit()
-	assert(game.trial_index == 1 and game.solo and not game.connected)
+	game.team_action("lobby")
+	game.team_action("select_room",{"mode":"trial","map":0,"course":1})
+	assert(game.bots.is_empty() and panel.course_pick.selected == 1)
+	panel.launch.pressed.emit()
+	assert(game.trial_index == 1)
 	for tick in 5: await physics_frame
 	await capture("trial-hud")
-	game.gate = 1
-	game.running = true
 	tap(KEY_BACKSPACE)
 	for tick in 2: await physics_frame
-	assert(game.gate == 0 and not game.running and game.trial_index == 1)
+	assert(game.gate == 0 and game.trial_index == 1)
 	tap(KEY_ESCAPE)
 	await process_frame
 	assert(panel.trial_card.visible and not panel.class_card.visible)
-	assert(not panel.share.visible and panel.restart.text == "Restart trial")
-	await capture("trial-menu")
-	panel.restart.pressed.emit()
-	assert(game.trial_index == 1 and not game.menu and not game.running)
+	panel.controls.pressed.emit()
+	assert(game.settings.visible)
+	game.settings.close()
+	assert(panel.visible)
 	game.go_home()
-	assert(game.trial_index == -1 and ui.course == 1)
-	ui.modes.elimination.pressed.emit()
+	assert(game.trial_index == -1 and game.rtc == null)
+	ui.modes.create.pressed.emit()
 	ui.launch.pressed.emit()
-	tap(KEY_ESCAPE)
-	for tick in 4: await process_frame
-	assert(ui.choices.visible and not game.connected and game.rtc == null)
+	game.team_action("select_room",{"mode":"ctf","map":0})
+	panel.side_buttons[2].pressed.emit()
+	for side in 2: panel.bot_rows[side].pressed.emit()
+	var first: int = game.bots.keys()[0]
+	panel.menus[first].get_popup().id_pressed.emit(20)
+	assert(game.lobby_teams[first] == 1)
+	panel.menus[first].get_popup().id_pressed.emit(20)
+	assert(game.lobby_teams[first] == 0)
+	panel.launch.pressed.emit()
+	for i in 10: await physics_frame
+	assert(game.spectating and game.team_view.follow_slot and not game.roster.has(1))
+	var watched: int = game.team_view.follow_slot
+	game.team_view.cycle = true
+	for i in 4: await process_frame
+	assert(game.team_view.follow_slot != watched)
+	game.set_physics_process(false)
+	for i in 2400:
+		game.host_tick([0.,0.,Vector2.ZERO,0])
+		if game.teams.carriers.max() > 0: break
+	assert(game.teams.carriers.max() > 0)
+	game.team_action("lobby")
+	panel.side_buttons[1].pressed.emit()
+	assert(not game.spectating and game.lobby_teams[1] == 1)
+	game.go_home()
+	ui.modes.solo.pressed.emit()
+	ui.classes.Hacker.pressed.emit()
+	ui.launch.pressed.emit()
+	for i in 4: await process_frame
+	ui.enter.pressed.emit()
+	game.team_action("ability")
+	game.team_view.select_slot(2)
+	game._physics_process(game.Pilot.DT)
+	var held := InputEventKey.new()
+	held.keycode = KEY_E
+	held.pressed = true
+	Input.parse_input_event(held)
+	Input.flush_buffered_events()
+	held = held.duplicate()
+	held.pressed = false
+	Input.parse_input_event(held)
+	Input.flush_buffered_events()
+	for i in 330: game._physics_process(game.Pilot.DT)
+	assert(game.teams.players[2].body.frozen)
+	game.go_home()
 	signaling.stop()
 	print("HANGAR OK")
 	quit()

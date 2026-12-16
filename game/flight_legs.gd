@@ -38,7 +38,7 @@ func present(dt: float, pilot, eye: Vector3, yaw: float):
 	var local: Vector3 = Basis(Vector3.UP,rotation.y).inverse()*pilot.velocity
 	local.y = 0
 	var blend := 1-exp(-18*dt)
-	var running: bool = (pilot.ground or pilot.wall!=Vector3.ZERO)
+	var running: bool = pilot.ground
 	stride = stride.lerp((local/9).limit_length() if running else Vector3.ZERO,blend)
 	airborne = lerpf(airborne,float(not running),blend)
 	tuck = lerpf(tuck,float(pilot.deployed),blend)

@@ -46,12 +46,12 @@ func _initialize():
 	p.reset()
 	p.velocity = Vector3(0, -2, -40)
 	var hops := 0
-	for tick in 160:
+	for tick in 250:
 		var grounded := p.ground
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.JUMP])
 		if grounded and p.velocity.y > 0: hops += 1
 	check(hops == 4 and is_equal_approx(p.velocity.z, -40), "hold chains four full speed hops")
-	for tick in 40: p.step([0.0, 0.0, Vector2.ZERO, 0])
+	for tick in 76: p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.ground and p.velocity.z > -40, "release lands and slows")
 	p.reset()
 	p.velocity = Vector3(0, -20, -40)
@@ -59,7 +59,7 @@ func _initialize():
 	check(p.ground and p.hp == 100, "no fall damage")
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.velocity.y > 0 and is_equal_approx(p.velocity.z, -8), "tap without hold takes off at normal pace")
-	for mode in [[0,8], [Pilot.SPRINT,34]]:
+	for mode in [[0,8], [Pilot.SPRINT,26]]:
 		p.reset()
 		for tick in 320:
 			p.step([0.0,0.0,Vector2.UP,Pilot.JUMP | mode[0]])

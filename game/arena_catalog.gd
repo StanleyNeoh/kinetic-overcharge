@@ -5,7 +5,14 @@ enum { OVERCHARGE, VERTIGO, FREEFALL, VELOCITY, RIFT, REACTOR,
 
 const NAMES = ["Overcharge", "Vertigo", "Freefall", "Velocity", "Rift", "Reactor",
 	"Undertow", "Avalanche", "Orbit", "Neon District"]
-const LIMITS = [800,800,800,450,800,380,650,800,800,640]
+const TRACKS = ["Sunset Slalom","Polar Express"]
+static func climate(id: int) -> int:
+	return id if id < NAMES.size() else (VERTIGO if id == 10 else AVALANCHE)
+
+static func title(id: int) -> String:
+	return NAMES[id] if id < NAMES.size() else TRACKS[id-NAMES.size()]
+
+const LIMITS = [800,800,800,450,800,380,650,800,800,640,800,800]
 const DESCRIPTIONS = [
 	"Explore the hub, underpass and high decks.",
 	"Climb the towers above a peach sunrise.",
@@ -36,6 +43,7 @@ const SKY = [
 ]
 
 static func builder(id: int) -> Script:
+	if id >= NAMES.size(): return preload("res://maps/tracks.gd")
 	return load("res://maps/wild.gd" if id in [FREEFALL,RIFT,REACTOR,AVALANCHE] else "res://maps/urban.gd")
 
 static func parse(value: String) -> int:

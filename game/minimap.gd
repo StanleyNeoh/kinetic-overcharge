@@ -59,6 +59,12 @@ func _draw():
 	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
 	if active:
 		var team: int = state.players[id].team
+		if state.settings.mode == "ctf" and state.phase != "sandbox":
+			for i in 2:
+				var base := pin(game.TeamMatch.BASES[i])
+				var tint := ALLY if team == i else FOE
+				draw_rect(Rect2(base-Vector2.ONE*7,Vector2.ONE*14),tint,false,2)
+				if not state.carriers[i]: draw_circle(base,3,tint)
 		for b in state.beacons:
 			var tint := ALLY if b.team == team else FOE
 			var point := project(b.position)
@@ -71,13 +77,17 @@ func _draw():
 			if key == id or not p.online or not p.alive or not p.has("position"): continue
 			if p.team == team:
 				arrow(pin(p.position),heading-p.yaw,ALLY,7)
-			elif key in state.contacts:
-				var point := pin(p.position)
-				draw_circle(point,6.5,INK)
-				draw_circle(point,4.6,FOE)
-				if absf(p.position.y-origin.y)>12:
-					var up := Vector2.UP*signf(p.position.y-origin.y)
-					draw_line(point+up*6,point+up*10,FOE,2.)
+			elif key in state.contacts or key in state.sightings:
+				var sight: Dictionary = state.sightings.get(key,{})
+				var scanned: bool = key in state.contacts
+				var at: Vector3 = p.position if scanned else sight.position
+				var alpha: float = 1.0 if scanned else sight.alpha
+				var point := pin(at)
+				draw_circle(point,6.5,Color(INK,alpha))
+				draw_circle(point,4.6,Color(FOE,alpha))
+				if absf(at.y-origin.y)>12:
+					var up := Vector2.UP*signf(at.y-origin.y)
+					draw_line(point+up*6,point+up*10,Color(FOE,alpha),2.)
 	else:
 		if game.gate < game.arena.points.size():
 			draw_arc(pin(game.arena.points[game.gate]),6,0,TAU,24,SELF,2.,true)

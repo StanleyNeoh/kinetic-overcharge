@@ -140,7 +140,8 @@ func cross_arena(p: Pilot, side: int, chain: bool):
 	var deaths := p.deaths
 	for tick in 720:
 		var flags := Pilot.SPRINT
-		if tick % 91 == 0 and (chain or tick < 364): flags |= Pilot.BOOST
+		# Pulse earlier to keep the four-boost route under five seconds at 26 m/s.
+		if tick % 80 == 0 and (chain or tick < 320): flags |= Pilot.BOOST
 		p.step([0.0 if side == 1 else PI, 0.0, Vector2.UP, flags])
 		if p.position.z*side <= -133:
 			var on_target := tick+1 >= 270 and tick+1 <= 300

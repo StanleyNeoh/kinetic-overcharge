@@ -46,7 +46,7 @@ func _initialize():
 	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
 	assert(root.gui_get_focus_owner().text == "Restart training")
-	activate("Home")
+	activate("Quit to Home")
 	activate(session.hangar.modes.join.text)
 	await process_frame
 	assert(root.gui_get_focus_owner() is LineEdit)
@@ -69,7 +69,7 @@ func _initialize():
 	tap(JOY_BUTTON_B)
 	assert(root.gui_get_focus_owner().text == "Ko7")
 	tap(JOY_BUTTON_DPAD_DOWN)
-	assert(root.gui_get_focus_owner().text == "JOIN ROOM   >")
+	assert(root.gui_get_focus_owner().text == "JOIN LOBBY   >")
 	print("GAMEPAD join fields")
 	tap(JOY_BUTTON_DPAD_UP)
 	var field: LineEdit = root.gui_get_focus_owner()
@@ -98,22 +98,18 @@ func _initialize():
 	# In class modes the triggers activate abilities. Check Stall, then
 	# exercise movement boosts and reset on the Hub Circuit start ramp.
 	assert(session.practice_mode == "solo")
-	session.team_action("ability2")
+	session.team_action("ability1")
 	await physics_frame
-	axis(JOY_AXIS_TRIGGER_RIGHT,1)
+	axis(JOY_AXIS_TRIGGER_LEFT,1)
 	for i in 40: await physics_frame
 	assert(session.teams.players[2].slow > 0)
-	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	axis(JOY_AXIS_TRIGGER_LEFT,0)
 	tap(JOY_BUTTON_START)
-	activate("Home")
-	tap(JOY_BUTTON_DPAD_DOWN)
-	tap(JOY_BUTTON_DPAD_DOWN)
-	tap(JOY_BUTTON_A)
-	tap(JOY_BUTTON_DPAD_DOWN)
-	tap(JOY_BUTTON_A)
-	activate("START TRIAL   >")
-	for i in 4: await process_frame
-	activate("ENTER ARENA   >")
+	activate("Quit to Home")
+	activate(session.hangar.modes.create.text)
+	activate("CREATE LOBBY   >")
+	session.team_action("select_room",{"mode":"trial","map":0,"course":1})
+	activate("Launch game")
 	for i in 3: await physics_frame
 	assert(session.trial_index == 1)
 	print("GAMEPAD menu")
@@ -142,11 +138,8 @@ func _initialize():
 	print("GAMEPAD flight ",session.pilot.velocity, " yaw ",session.yaw)
 	tap(JOY_BUTTON_START)
 	await process_frame
-	for i in 3:
-		tap(JOY_BUTTON_DPAD_DOWN)
-		await process_frame
-	assert(root.gui_get_focus_owner().text == "Controls")
-	tap(JOY_BUTTON_A)
+	activate("Settings")
+	activate("Controls")
 	assert(root.gui_get_focus_owner().text == "Gamepad")
 	tap(JOY_BUTTON_A)
 	await process_frame
@@ -155,6 +148,7 @@ func _initialize():
 	activate("Turn 360°/s")
 	activate("Dead zone 20%")
 	activate("Save")
+	activate("Done")
 	assert(root.gui_get_focus_owner().text == "Resume")
 	tap(JOY_BUTTON_A)
 	await physics_frame
@@ -171,7 +165,7 @@ func _initialize():
 	assert(not session.menu)
 	tap(JOY_BUTTON_START)
 	await process_frame
-	activate("Home")
+	activate("Quit to Home")
 	activate(session.hangar.modes.join.text)
 	await process_frame
 	tap(JOY_BUTTON_A)

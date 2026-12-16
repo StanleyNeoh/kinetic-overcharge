@@ -27,7 +27,7 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 
 const SUIT = preload("res://flight_suit.gd")
 const HOT = Color("ffa579")
-const ABILITIES = {"Hacker":["Stall","Beacon"],"Operator":["Overcharge","Lock-on"],"Rogue":["Smoke decoy","Dash slash"]}
+const ABILITIES = {"Hacker":["Beacon","Stall"],"Operator":["Lock-on","Overcharge"],"Rogue":["Smoke decoy","Dash slash"]}
 
 func caption(at: Vector2, text: String, color := W, px := 15):
 	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
@@ -37,7 +37,7 @@ func caption(at: Vector2, text: String, color := W, px := 15):
 func _draw():
 	if not game: return
 	var view = game.team_view
-	radar.visible = not game.menu and not view.open and not view.follow_slot
+	radar.visible = not game.menu and not view.open and not view.follow_slot and not game.spectating
 	radar.position = Vector2(26,106)
 	radar.size = Vector2.ONE*clampf(size.y-405.,125.,205.)
 	radar.game = game
@@ -50,6 +50,16 @@ func _draw():
 		return
 	if game.menu:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
+		return
+	if game.spectating:
+		var state: Dictionary = game.team_state
+		var label := "SPECTATING    /    #%02d    /    Fire to cycle"%view.follow_slot if view.follow_slot else "SPECTATING    /    Waiting for pilots"
+		caption(Vector2(x/2,y-56),label,L,17)
+		if state.get("result",""): caption(Vector2(x/2,55),state.result,L,22)
+		elif state.get("active",false):
+			var score: Array = state.effective if state.settings.mode == "lts" else state.wins
+			caption(Vector2(x/2,55),"TEAM 1    %d    /    %d    TEAM 2"%score,W,18)
+		elif state.has("race"): standings(x)
 		return
 	var minimal: bool = view.options.minimal
 	# Peripheral streaks sell a rear pulse even when its origin is behind the camera.
@@ -90,7 +100,6 @@ func _draw():
 		word(base+Vector2(63,39),"m/s",15,DIM)
 		var state := "GLIDE" if p.deployed else "FREE FALL"
 		if p.ground: state = "SPRINT" if p.sprinting else "GROUND"
-		elif p.wall!=Vector3.ZERO: state = "WALL RUN"
 		word(base+Vector2(114,25),state,14,L,true)
 		if p.ground or p.stamina < Pilot.STAMINA_MAX:
 			word(base+Vector2(114,45),"STAMINA",11,DIM,true)
@@ -107,7 +116,7 @@ func _draw():
 	if p.outside>0: caption(Vector2(x/2,149),"RETURN   /   %.1f"%(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if view.scoped: return
-	if not minimal and help:
+	if not minimal and help and not game.chat.editing and not game.chat.history.visible and not game.chat.indicator.visible:
 		if active: combat_keys()
 		else: course_keys()
 	var spread: float = 0 if view.options.reduced else view.thrust*11
@@ -175,8 +184,8 @@ func tool_info(p):
 			cd = 0.
 		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
 		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
-	var footer := "Esc   /   Controls"
-	if game.trial_index >= 0: footer = "Esc   /   Controls   /   Restart trial"
+	var footer := "Esc   /   Settings"
+	if game.trial_index >= 0: footer = "Esc   /   Settings   /   Restart trial"
 	word(at+Vector2(15,height-12),footer,13,DIM)
 
 func course_info(minimal: bool):
@@ -188,7 +197,7 @@ func course_info(minimal: bool):
 	if minimal: return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
-	word(Vector2(46,50),"KINETIC   /   "+A.Catalog.NAMES[game.arena_id].to_upper(),17,W,true)
+	word(Vector2(46,50),"KINETIC   /   "+A.Catalog.title(game.arena_id).to_upper(),17,W,true)
 	var mode := "SOLO    /    " + str(p.tuning).to_upper() if game.solo else "FREE PURSUIT"
 	if game.tag:
 		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS 2 m   %02d"%game.count
@@ -206,6 +215,21 @@ func course_info(minimal: bool):
 		var shortcut := "Esc   Menu & class     /     Tab   Settings" if game.solo else "Esc   Menu & class     /     Tab   Teams & settings"
 		caption(Vector2(x/2,51),shortcut,L)
 
+func standings(x: float):
+	var runs: Dictionary = game.team_state.get("race",{})
+	if runs.size() > 1:
+		var order := runs.keys()
+		order.sort_custom(func(a,b): return (runs[a].best if runs[a].best else INF) < (runs[b].best if runs[b].best else INF))
+		draw_rect(Rect2(x-265,95,239,30+order.size()*23),BG)
+		word(Vector2(x-250,115),"PILOT          GATES          BEST",13,DIM,true)
+		for i in order.size():
+			var id = order[i]
+			var run: Dictionary = runs[id]
+			var me: bool = id == multiplayer.get_unique_id()
+			var who := "YOU" if me else "#%02d"%game.team_state.players[id].slot_id
+			var time := "%.2f s"%(run.best/60.0) if run.best else "--"
+			word(Vector2(x-250,138+23*i),"%s             %02d               %s"%[who,run.gate,time],14,L if me else W,true)
+
 func trial_info():
 	var x := size.x
 	var points: Array = game.arena.points
@@ -221,6 +245,7 @@ func trial_info():
 	word(Vector2(x-248,50),"BEST",13,DIM)
 	word(Vector2(x-248,72),"%.2f"%game.best if game.best else "--.--",16,L,true)
 	word(Vector2(x-158,66),"%06.2f"%game.clock,26,W,true)
+	standings(x)
 	var bindings = game.bindings
 	var retry: String = bindings.describe_pad(bindings.pad.reset) if bindings.using_pad else key("reset")
 	if complete:
@@ -254,8 +279,8 @@ func course_keys():
 	if game.trial_index >= 0:
 		keys[8] = key("reset")
 		labels[8] = "Retry trial"
-		keys[9] = key("training")
-		labels[9] = "Training (assisted)"
+		keys[9] = key("match_chat") if game.chat.in_game() else key("training")
+		labels[9] = "Match chat" if game.chat.in_game() else "Training (assisted)"
 	if game.equipped_slot == 3:
 		labels[7] = "Hook / reel"
 	for i in keys.size():
@@ -273,7 +298,9 @@ func combat_keys():
 		[key("slot_1")+" / "+key("slot_2")+" / "+key("slot_3"),"Slots / wheel"],
 		[key("reload")+" / "+key("ability"),"Reload / Melee" if game.equipped_slot == 3 else "Reload / Ability"],
 		[key("boost"),"Forward boost"],[key("practice"),"Practice hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
-	if game.practice_mode == "bots":
+	if game.chat.in_game():
+		lines[4] = [key("push_to_talk")+" / "+key("team_chat")+" / "+key("match_chat"),"Voice / Team / All"]
+	elif game.practice_mode == "bots":
 		lines[4] = ["Esc","Pause match"]
 	elif game.practice_mode == "solo":
 		lines[4] = ["Esc" if game.bindings.using_pad else key("reset"),"Reset training"]
@@ -357,7 +384,7 @@ func match_info(state: Dictionary, view):
 	if info.is_empty(): return
 	var x := size.x/2
 	var y := size.y
-	var mode := "LTS" if state.settings.mode=="lts" else "ELIMINATION"
+	var mode: String = {"lts":"LTS","elimination":"ELIMINATION","ctf":"CAPTURE THE FLAG"}[state.settings.mode]
 	var seconds := ceili(state.timer)
 	var title := "SANDBOX" if state.phase=="sandbox" else "%s    %02d:%02d"%[mode,int(seconds/60),seconds%60]
 	if game.practice_mode == "solo": title = "SOLO TRAINING"
@@ -375,6 +402,11 @@ func match_info(state: Dictionary, view):
 		if state.phase=="sandbox":
 			score += "%d alive"%state.living[team]
 			detail = "Practice   /   Unlimited returns"
+		elif state.settings.mode == "ctf":
+			score += "%d / 3 captures"%state.wins[team]
+			detail = "Flag at base" if not state.carriers[team] else "Flag stolen"
+			if state.carriers[team] == multiplayer.get_unique_id():
+				detail = "Carrying flag   /   Return to base"
 		elif mode=="LTS": score += "%d effective lives"%state.effective[team]
 		else:
 			score += "%d rounds won"%state.wins[team]
@@ -388,7 +420,7 @@ func match_info(state: Dictionary, view):
 		var suit = view.suits[other]
 		if not suit.visible: continue
 		var p = state.players[other]
-		if view.options.reduced and game.pilot.ray(game.camera.position,suit.position): continue
+		if (p.team != mine.team or view.options.reduced) and game.pilot.ray(game.camera.position,suit.position): continue
 		if game.camera.is_position_behind(suit.position): continue
 		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
 		if pos.y<114 or pos.y>y-120 or absf(pos.x-x)>x-84: continue
@@ -416,7 +448,7 @@ func match_info(state: Dictionary, view):
 						draw_polyline(points,A.INK,5,true)
 						draw_polyline(points,L,2.5,true)
 				pos.y = center.y-radius
-				caption(pos-Vector2(0,17),("" if missile else "HOLD ")+key("ability")+"   /   "+skill+" READY",L,14)
+				caption(pos-Vector2(0,17),key("ability")+"   /   "+skill+" READY",L,14)
 				pos.y -= 30
 		var tag := "      %d   /   %s"%( [p.slot_id,p.role] )
 		if game.practice_mode == "solo": tag += "  TARGET"
@@ -487,7 +519,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			status = key("aim")+"   DETONATE"
 			if info.reload>0: status += "   /   RELOAD %.1fs"%info.reload
 		elif info.reload>0: status = "RELOAD   %.1fs"%info.reload
-		elif info.weapon in ["Laser gun","Flamethrower"]: status = "HOLD TO FIRE"
+		elif info.weapon in ["Laser gun","Flamethrower","Shotgun"]: status = "HOLD TO FIRE"
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
@@ -504,12 +536,12 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if not enabled: label = "OFF"
 			elif p.role=="Rogue" and info.charges==0: label = "EMPTY"
 			elif p.freeze>0 and p.role=="Rogue" and i==1: label = "HELD"
-			elif cd<=0 and i == info.slot and ((p.role == "Hacker" and i == 0) or (p.role == "Operator" and i == 1)):
+			elif cd<=0 and i == info.slot and ((p.role == "Hacker" and i == 1) or (p.role == "Operator" and i == 0)):
 				label = "TRACK" if p.casting=="Stall" else "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
 			var offset := at+Vector2(14,83+i*25)
 			var prefix := key("ability") if i == info.slot else key("slot_%d"%(i+1))
 			var ability: String = ABILITIES[p.role][i]
-			if p.role == "Hacker" and i == 1: ability += "  %d/3"%info.beacon_slots
+			if p.role == "Hacker" and i == 0: ability += "  %d/3"%info.beacon_slots
 			if p.armor > 0:
 				prefix = key("ability") if i == 0 else key("aim")
 				ability = "End armor" if i == 0 else "Lightning"
@@ -529,7 +561,9 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
 		if info.charge == 1: caption(size*.5+Vector2(0,-51),"RELEASE",L,13)
 	var alerts := []
-	if game.team_state.get("scanned",false): alerts.append("BEACON DETECTED YOU")
+	if game.team_state.get("scanned",false):
+		var remaining: float = game.team_state.mini_crit_in
+		alerts.append("BEACON   /   MINI-CRITS IN %ds"%ceili(remaining) if remaining > 0 else "BEACON   /   MINI-CRITS ACTIVE")
 	if info.warning in ["Lock","Missile"]:
 		caption(Vector2(size.x*.5,size.y*.37),"MISSILE INBOUND" if info.warning == "Missile" else "MISSILE LOCK",Color("ff6248"),23)
 	elif info.warning: alerts.append(info.warning.to_upper())

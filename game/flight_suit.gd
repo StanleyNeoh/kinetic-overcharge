@@ -1,5 +1,7 @@
 ﻿extends Node3D
 # All moving parts are visual children. The authoritative capsule never changes.
+const CLOTH = Color("514986")
+const HEM = Color("8178bd")
 const STEEL = Color("445471")
 const INK = Color("131b2c")
 const IVORY = Color("deeaff")
@@ -35,25 +37,53 @@ func _init(data: Dictionary):
 	add_child(spine)
 	var heavy := role == "Operator"
 	var slim := role == "Rogue"
-	var width := 0.65 if heavy else (0.43 if slim else 0.52)
-	plate(spine, Vector3(0,0.1,0), Vector3(width,0.6,0.36), INK)
-	plate(spine, Vector3(0,0.28,0), Vector3(width+0.04,0.31,0.44), IVORY)
-	plate(spine, Vector3(0,0.59,0), Vector3(0.39,0.41,0.39), STEEL if heavy else INK)
-	plate(spine, Vector3(0,0.62,-0.08), Vector3(0.4,0.08 if slim else 0.12,0.32), COLORS[team])
-	plate(spine, Vector3(0,0.75,0), Vector3(0.42,0.15,0.44), IVORY)
+	var hoodie := role == "Hacker"
+	var width := 0.78 if heavy else (0.43 if slim else 0.52)
+	if hoodie:
+		_hoodie()
+	else:
+		plate(spine, Vector3(0,0.1,0), Vector3(width,0.6,0.36), INK)
+		plate(spine, Vector3(0,0.28,0), Vector3(width+0.04,0.31,0.44), IVORY)
+		plate(spine, Vector3(0,0.59,0), Vector3(0.39,0.41,0.39), STEEL if heavy else INK)
+		plate(spine, Vector3(0,0.62,-0.08), Vector3(0.4,0.08 if slim else 0.12,0.32), COLORS[team])
+		plate(spine, Vector3(0,0.75,0), Vector3(0.42,0.15,0.44), IVORY)
+	if heavy:
+		plate(spine,Vector3(0,.42,0),Vector3(.67,.17,.58),STEEL)
+		plate(spine,Vector3(0,.26,0),Vector3(.8,.3,.58),STEEL)
+		for i in 3:
+			plate(spine,Vector3(0,.09-.105*i,-.04),Vector3(.65-.045*i,.13,.48),STEEL if i != 1 else INK)
 	plate(spine,Vector3(0,0.29,0.24),Vector3(0.37,0.45,0.18),STEEL)
 	for s in [-1,1]:
-		if role == "Hacker":
-			plate(spine,Vector3(0.21*s,0.76,0.09),Vector3(0.05,0.41,0.075),COLORS[team],-0.29*s)
+		if heavy:
+			plate(spine,Vector3(s*.18,.28,-.21),Vector3(.37,.24,.27),IVORY,s*.25)
+			plate(spine,Vector3(s*.15,.29,-.34),Vector3(.06,.18,.04),COLORS[team],s*.32)
+			plate(spine,Vector3(s*.26,.23,.22),Vector3(.21,.49,.23),IVORY)
 		if slim:
 			plate(spine,Vector3(0.16*s,0.72,0.22),Vector3(0.12,0.14,0.5),IVORY).rotation.x = -0.48
-		plate(spine,Vector3(s*0.105,0.3,-0.205),Vector3(0.065,0.19,0.06),COLORS[team],s*0.78 if team == 0 else 0)
+		if slim: plate(spine,Vector3(s*0.105,0.3,-0.205),Vector3(0.065,0.19,0.06),COLORS[team],s*0.78 if team == 0 else 0)
 		var arm := joint(spine,arms,Vector3(s*width*0.57,0.31,0))
-		plate(arm,Vector3(0,-0.16,0),Vector3(0.18,0.42,0.22),INK)
-		plate(arm,Vector3.ZERO,Vector3.ONE*(0.38 if heavy else 0.23),STEEL,s*0.22)
-		plate(arm,Vector3(0,0.04,0),Vector3(0.39 if heavy else 0.24,0.055,0.26),COLORS[team],s*0.22)
-		plate(arm,Vector3(0,-0.37,-0.125),Vector3(0.18,0.2,0.36),IVORY).rotation.x = -0.25
-		var leg := joint(spine,legs,Vector3(0.145*s,-0.105,0))
+		if heavy:
+			plate(arm,Vector3(0,-.16,0),Vector3(.32,.48,.35),INK)
+			plate(arm,Vector3.ZERO,Vector3(.49,.38,.55),STEEL,s*.22)
+			plate(arm,Vector3(0,.11,0),Vector3(.51,.18,.59),IVORY,s*.22)
+			plate(arm,Vector3(0,-.03,0),Vector3(.5,.05,.57),COLORS[team],s*.22)
+			plate(arm,Vector3(0,-.38,-.13),Vector3(.31,.32,.44),STEEL).rotation.x = -.25
+			plate(arm,Vector3(0,-.4,-.26),Vector3(.29,.24,.23),IVORY).rotation.x = -.25
+		elif hoodie:
+			plate(arm,Vector3(0,-.12,0),Vector3(.3,.49,.32),CLOTH,s*.11)
+			plate(arm,Vector3(0,-.35,-.08),Vector3(.25,.23,.35),CLOTH).rotation.x = -.34
+			plate(arm,Vector3(0,-.43,-.16),Vector3(.21,.095,.23),HEM)
+			plate(arm,Vector3(0,-.5,-.19),Vector3(.17,.14,.19),INK)
+			plate(arm,Vector3(0,-.12,0),Vector3(.31,.05,.34),COLORS[team],s*.11)
+		else:
+			plate(arm,Vector3(0,-0.16,0),Vector3(0.18,0.42,0.22),INK)
+			plate(arm,Vector3.ZERO,Vector3.ONE*0.23,STEEL,s*0.22)
+			plate(arm,Vector3(0,0.04,0),Vector3(0.24,0.055,0.26),COLORS[team],s*0.22)
+			plate(arm,Vector3(0,-0.37,-0.125),Vector3(0.18,0.2,0.36),IVORY).rotation.x = -0.25
+		var leg := joint(spine,legs,Vector3((.18 if heavy else .145)*s,-.105,0))
+		if heavy:
+			leg.scale = Vector3(1.35,1.06,1.3)
+			plate(leg,Vector3(0,-.34,-.12),Vector3(.24,.19,.21),STEEL)
 		plate(leg,Vector3(0,-0.185,0),Vector3(0.24,0.38,0.27),STEEL)
 		plate(leg,Vector3(0,-0.49,0),Vector3(0.215,0.41,0.25),INK)
 		plate(leg,Vector3(0,-0.45,-0.06),Vector3(0.22,0.32,0.23),IVORY)
@@ -77,6 +107,44 @@ func _init(data: Dictionary):
 		plate(steel,Vector3(-.03,.6,0),Vector3(.022,1.23,.04),COLORS[team])
 		plate(steel,Vector3.ZERO,Vector3(.24,.036,.14),STEEL)
 		plate(steel,Vector3(0,-.12,0),Vector3(.05,.24,.05),INK)
+
+func _hoodie():
+	var torso := plate(spine,Vector3(0,.085,0),Vector3(.67,.64,.52),CLOTH)
+	plate(spine,Vector3(0,-.22,0),Vector3(.56,.09,.44),HEM)
+	plate(spine,Vector3(0,-.07,-.205),Vector3(.46,.18,.13),HEM).rotation.z = PI
+	plate(spine,Vector3(0,.39,0),Vector3(.68,.18,.59),CLOTH)
+	plate(spine,Vector3(0,.61,-.08),Vector3(.365,.36,.38),Color("090e1e"))
+	for side in [-1,1]:
+		plate(spine,Vector3(side*.08,.62,-.256),Vector3(.105,.045,.05),COLORS[team],side*.14)
+		plate(spine,Vector3(side*.107,.24,-.257),Vector3(.019,.28,.019),IVORY,side*.12)
+		plate(spine,Vector3(side*.124,.1,-.257),Vector3(.031,.055,.031),COLORS[team])
+	# Loft a peaked hood from the back through the brow and into the face opening.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	var previous := PackedVector3Array()
+	for section in [Vector3(.09,.09,.29),Vector3(.24,.24,.2),Vector3(.3,.3,-.07),Vector3(.26,.28,-.31),Vector3(.205,.215,-.3),Vector3(.17,.19,-.13)]:
+		var ring := PackedVector3Array()
+		for i in 12:
+			var a := TAU*i/12.
+			var y := cos(a)
+			ring.append(Vector3(sin(a)*section.x*(1.-.18*y),.63+y*section.y,section.z-.06*y))
+		if previous.is_empty():
+			for i in 12:
+				for v in [Vector3(0,.63,.29),ring[i],ring[(i+1)%12]]:
+					surface.add_vertex(v)
+		else:
+			for i in 12:
+				var j := (i+1)%12
+				for v in [previous[i],ring[i],ring[j],previous[i],ring[j],previous[j]]:
+					surface.add_vertex(v)
+		previous = ring
+	surface.generate_normals()
+	var hood := MeshInstance3D.new()
+	hood.mesh = surface.commit()
+	hood.material_override = torso.material_override
+	spine.add_child(hood)
+	panels.append(hood)
 
 func joint(root, list: Array, at: Vector3) -> Node3D:
 	var node := Node3D.new()
@@ -102,8 +170,9 @@ func plate(root, at: Vector3, dimensions: Vector3, tint: Color, roll := 0.0) -> 
 	else:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = tint
-		paint.metallic = 0.36
-		paint.roughness = 0.38
+		var fabric := tint == CLOTH or tint == HEM
+		paint.metallic = 0.0 if fabric else 0.36
+		paint.roughness = 0.95 if fabric else 0.38
 		model.material_override = paint
 	root.add_child(model)
 	panels.append(model)
@@ -141,20 +210,18 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool):
 	if outlines != show_outline:
 		outlines = show_outline
 		for panel in panels: panel.material_overlay = outline if outlines else null
-	if position.distance_to(p.position)>5: position = p.position
+	if p.freeze > 0 or position.distance_to(p.position)>5: position = p.position
 	position = position.lerp(p.position,1-exp(-32*dt))
 	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
 	var frozen: bool = p.freeze>0
 	outline.set_shader_parameter("frozen",frozen)
-	var running: bool = p.wall != Vector3.ZERO
-	var stride_weight := minf(1,p.velocity.length()/8) if (p.ground or running) and not frozen else 0.0
+	var stride_weight := minf(1,p.velocity.length()/8) if p.ground and not frozen else 0.0
 	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*stride_weight
 	if not frozen or not p.deployed:
 		spread = move_toward(spread,float(p.deployed),dt*6)
 	spine.position.y = sin(stride*2)*0.03*stride_weight
 	spine.rotation.y = 0.
 	spine.rotation.x = (-0.77*spread-0.12*stride_weight)
-	spine.rotation.z = -0.49*transform.basis.x.dot(p.wall)
 	for i in 2:
 		var s := -1 if i == 0 else 1
 		var swing := sin(stride)*stride_weight*s

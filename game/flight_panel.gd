@@ -3,9 +3,9 @@
 const ICE = Color("52f8ff")
 const LIME = Color("ccff47")
 const DIM = Color("b6c9e0")
-const MODES = {"lts":"Last team standing","elimination":"Elimination"}
+const MODES = {"lts":"Last team standing","elimination":"Elimination","ctf":"Capture the flag"}
 const OPTIONS = {"friendly":"Friendly fire","impact":"Impact damage","abilities":"Class abilities","balance":"Auto balance","contact":"Contact","knockback":"Pulse push","protection":"Pulse shield","continuous":"Continuous healing"}
-const COMFORT = {"steady":"Reduced shake","level":"Level horizon","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","reduced":"Less intel"}
+const COMFORT = {"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","reduced":"Less intel"}
 var view
 var game
 var title := Label.new()
@@ -88,7 +88,7 @@ func setup(owner_view):
 	var roles := row(pilots)
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
-	label(pilots,"Hacker     Stall  /  Aerial beacon\nOperator   Overcharge  /  Lock-on\nRogue       Smoke  /  Dash slash",15,DIM)
+	label(pilots,"Hacker     Aerial beacon  /  Stall\nOperator   Lock-on  /  Overcharge\nRogue       Smoke  /  Dash slash",15,DIM)
 	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME)
 	var rules := column(columns,"02   /   MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
@@ -131,7 +131,7 @@ func setup(owner_view):
 func change(key: String, direction: int):
 	var value = settings[key]
 	match key:
-		"mode": value = "lts" if value == "elimination" else "elimination"
+		"mode": value = MODES.keys()[(MODES.keys().find(value)+1)%MODES.size()]
 		"size": value = clampi(value+direction,1,4)
 		"respawns": value = clampi(value+direction,0,20)
 		"duration": value = clampi(value+30*direction,10,3600)
@@ -165,8 +165,8 @@ func refresh():
 	if game.practice_mode:
 		hint.text = "Bots paused. Change class for your next spawn." if game.practice_mode == "bots" else "Training paused. Choose a class to try it now."
 	if game.notice>0: hint.text = game.message.left(110)
-	pursuit.disabled = not manage or phase == "pursuit"
-	sandbox.disabled = not manage or phase == "sandbox"
+	pursuit.disabled = not manage or phase in ["pursuit","trial"] or game.lobby_bots > 0 or game.spectating
+	sandbox.disabled = not manage or phase in ["sandbox","trial"] or game.spectating
 	start.disabled = not editable and not (game.practice_mode == "bots" and phase == "result")
 	start.text = "Rematch" if phase == "result" else "Start match"
 	var players: Dictionary = state.get("players",{})
@@ -195,7 +195,7 @@ func refresh():
 		match key:
 			"mode": values[key].text = MODES[v]
 			"size": values[key].text = "%d  vs  %d"%[v,v]
-			"respawns": values[key].text = "%d returns per pilot"%v if settings.mode=="lts" else "No respawns"
+			"respawns": values[key].text = "%d returns per pilot"%v if settings.mode=="lts" else ("Unlimited returns" if settings.mode=="ctf" else "No respawns")
 			"duration": values[key].text = "Timer    %02d:%02d"%[int(v/60),int(v)%60]
 			_: values[key].text = OPTIONS[key] + ("    /    ON" if v else "    /    OFF")
 	var opts: Dictionary = view.options

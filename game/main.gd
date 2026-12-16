@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-20"
+const VERSION = "ko-22"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -19,7 +19,7 @@ var modifier_id := 0:
 		modifier_id = value
 		pilot.modifier_id = value
 		if pilot.utility_only: equipped_slot = 3
-		elif was_locked and active_role: equipped_slot = inventory.slots[active_role]
+		elif was_locked and active_role: equipped_slot = 1
 var local_arena := -1
 var local_modifier := 0
 var camera := Camera3D.new()
@@ -109,12 +109,24 @@ var assembling_count := 0
 var fragments := {}
 var host_usec := 0
 var host_samples := 0
+var chat := preload("res://communications.gd").new()
+var settings := preload("res://settings.gd").new()
 var panel := preload("res://session_menu.gd").new()
 
 var hangar
 var inventory := preload("res://inventory.gd").new()
-var host_mode := ""
-const ROOM_MODES := ["pursuit","sandbox","lts","elimination"]
+const ROOM_MODES := ["pursuit","sandbox","lts","elimination","ctf","trial"]
+const BOT_MODES := ["sandbox","lts","elimination","ctf"]
+var lobby_course := 0
+var bot_levels := {}
+var lobby_bots: int:
+	get: return bot_levels.size()
+var lobby_roles := {}
+var lobby_teams := {}
+var spectators := {}
+var spectating := false
+var race := {}
+var local_room := false
 var in_lobby := false
 var lobby_mode := "sandbox"
 var lobby_map := 0
@@ -139,18 +151,19 @@ func _ready():
 	add_child(opponent)
 	add_child(tool_view)
 	make_avatar()
+	hud.name = "HUD"
 	add_child(hud)
 	hud.game = self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
 	inventory.restore()
-	equip(inventory.role,false)
+	equip(inventory.role)
 	if ResourceLoader.exists("res://team_view.gd"):
 		team_view = load("res://team_view.gd").new()
 		add_child(team_view)
 		team_view.setup(self)
 	multiplayer.connected_to_server.connect(func():
-		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key()))
+		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key(),inventory.role))
 	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
 	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
 	multiplayer.peer_connected.connect(func(id):
@@ -201,14 +214,13 @@ func go_home():
 		hangar.setup(self)
 	hangar.home()
 
-func equip(role: String, team: bool):
+func equip(role: String):
 	active_role = role
-	equipped_slot = 3 if pilot.utility_only else inventory.slots[role]
+	equipped_slot = 3 if pilot.utility_only else 1
 	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL)
 	if team_view:
 		team_view.aim_latched = false
 		team_view.fire_held = false
-	if team and equipped_slot == 2: team_action("slot_2")
 
 func make_avatar():
 	for side in [-1,1]:
@@ -231,9 +243,15 @@ func setup_menu():
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
 	bindings.closed.connect(func():
-		if hangar and hangar.visible: hangar.home()
+		if settings.editing: settings.open()
+		elif hangar and hangar.visible: hangar.home()
 		else: show_menu(true))
 	panel.setup(self)
+	hud.add_child(settings)
+	settings.setup(self)
+	chat.name = "Communications"
+	hud.add_child(chat)
+	chat.setup(self)
 
 func show_menu(open: bool):
 	if hangar and hangar.visible:
@@ -251,6 +269,8 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if chat.handle(event): return
+	if settings.visible: return
 	if in_lobby: return
 	if hangar and hangar.visible and not pad_keyboard.visible:
 		if bindings.visible: return
@@ -271,6 +291,10 @@ func _input(event: InputEvent):
 		return
 
 func _unhandled_input(event: InputEvent):
+	if chat.editing: return
+	if settings.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"): settings.close()
+		return
 	if in_lobby: return
 	if team_view and team_view.open: return
 	if bindings.visible:
@@ -281,7 +305,7 @@ func _unhandled_input(event: InputEvent):
 		elif panel.visible: panel.cancel()
 		else: show_menu(true)
 		return
-	if menu:
+	if menu or spectating:
 		return
 	if event.is_action_pressed("boost"):
 		pending_boosts.append(Pilot.REAR)
@@ -297,9 +321,9 @@ func _unhandled_input(event: InputEvent):
 		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
 		restart_practice()
-	if event.is_action_pressed("training") and solo and practice_mode != "bots":
+	if event.is_action_pressed("training") and (solo or local_room) and practice_mode != "bots":
 		toggle_training()
-	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and not pilot.team_mode:
+	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and trial_index < 0 and not pilot.team_mode:
 		var swap := event.is_action_pressed("swap")
 		if multiplayer.is_server(): change_mode(swap)
 		elif can_send(1): request_mode.rpc_id(1,swap)
@@ -320,7 +344,7 @@ const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
 func input_frame() -> Array:
-	if menu or (team_view and team_view.open):
+	if chat.editing or spectating or menu or (team_view and team_view.open):
 		pending_flight = 0
 		pending_boosts.clear()
 		return [yaw,pitch,Vector2.ZERO,0]
@@ -337,6 +361,8 @@ func input_frame() -> Array:
 	var glide := pilot.deployed and not bindings.using_pad
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
 	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
+	if equipped_slot == 2 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") == "Shotgun":
+		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
@@ -436,7 +462,7 @@ func reset_course():
 func course_tick(start: Vector3):
 	var points: Array = arena.points
 	if trial_index >= 0 and gate == points.size(): return
-	if solo and pilot.safe and pilot.boundary_expired():
+	if (solo or local_room) and pilot.safe and pilot.boundary_expired():
 		assisted = true
 		pilot.reset()
 		if gate > 0: pilot.position = points[gate-1]
@@ -480,6 +506,7 @@ func _physics_process(_dt):
 			return_to_menu(failure)
 			return
 	if in_lobby:
+		notice -= Pilot.DT
 		if multiplayer.is_server():
 			expire_joins()
 			action_budget.clear()
@@ -490,7 +517,12 @@ func _physics_process(_dt):
 	var old_hp := pilot.hp
 	var was_deployed := pilot.deployed
 	var deaths := pilot.deaths
-	if practice_mode:
+	if local_room and (menu or team_view.open):
+		hud.queue_redraw()
+		return
+	if local_room and trial_index >= 0:
+		pilot.step(cmd)
+	elif practice_mode:
 		if menu or team_view.open or teams.phase == "result":
 			hud.queue_redraw()
 			return
@@ -513,7 +545,7 @@ func _physics_process(_dt):
 			host_usec = 0
 			host_samples = 0
 			team_bytes = 0
-	elif connected:
+	elif connected and not spectating:
 		var batch := prediction.predict(pilot,cmd)
 		if can_send(1): submit.rpc_id(1,prediction.tick,batch)
 		if prediction.tick % 60 == 0 and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
@@ -529,9 +561,9 @@ func _physics_process(_dt):
 			team_view.pulse(pilot.pulse_origin,team_view.boost_color(),true)
 			sounds.play("pulse")
 			old_hp -= pilot.boost_cost
-		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
+		if pilot.took_damage(old_hp) or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
-		if ((solo and not menu) or connected) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
+		if ((solo and not menu) or connected) and not (connected and not local_room and trial_index >= 0) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
 		camera.position = pilot.position+Vector3.UP*0.6
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other
@@ -542,7 +574,7 @@ func _physics_process(_dt):
 		hud.queue_redraw()
 
 func toggle_training():
-	if not solo or practice_mode == "bots": return
+	if not (solo or (local_room and trial_index >= 0)) or practice_mode == "bots": return
 	if practice_mode == "solo":
 		teams.action(1,"settings",{"impact":pilot.safe})
 		apply_team_state(view_for(1))
@@ -585,15 +617,24 @@ func restart_practice():
 	if not fight and impact: toggle_training()
 
 func step_roster(cmd: Array, commands := {}):
-	if not dedicated: teams.aim(1,cmd[0],cmd[1])
-	if teams.active: teams.before_tick()
+	if 1 in roster: teams.aim(1,cmd[0],cmd[1])
+	if teams.active and teams.phase != "trial":
+		# The initial press is reliable. Sustain the cadence on the host's physics clock.
+		for id in roster:
+			if id not in teams.players or commands.has(id): continue
+			var p: Dictionary = teams.players[id]
+			if p.role != "Operator" or p.slot != 1 or p.armor or p.reload or p.cooldown > 1: continue
+			var flags: int = cmd[3] if id == 1 else inbox[id].held[3]
+			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
+				teams.action(id,"fire",{})
+		teams.before_tick()
 	var pilots := roster.values()
 	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
 	for body in pilots:
 		body.defer_motion = true
-		body.tool_targets = pilots.duplicate()
+		body.tool_targets = [] if teams.phase == "trial" else pilots.duplicate()
 		body.tool_targets.erase(body)
-	if not dedicated: pilot.step(cmd)
+	if 1 in roster: pilot.step(cmd)
 	headings[1] = yaw
 	for id in roster:
 		if id == 1: continue
@@ -612,7 +653,22 @@ func step_roster(cmd: Array, commands := {}):
 			var endpoint: Pilot = roster[body.anchor_id]
 			body.anchor = endpoint.position
 			body.anchor_velocity = Vector3.ZERO if endpoint.frozen else endpoint.velocity
-	if teams.active: teams.after_tick()
+	if teams.active and teams.phase != "trial": teams.after_tick()
+
+func race_tick(starts: Dictionary):
+	for id in roster:
+		var body: Pilot = roster[id]
+		var run: Dictionary = race[id]
+		if body.step_event in ["reset","death"]:
+			run.gate = 0
+			run.ticks = 0
+			continue
+		if run.gate >= arena.points.size(): continue
+		if run.ticks or body.position.distance_to(body.spawn) > 0.1: run.ticks += 1
+		if arena.crossed_gate(run.gate,starts[id],body.position):
+			run.gate += 1
+			if run.gate == arena.points.size() and (not run.best or run.ticks < run.best):
+				run.best = run.ticks
 
 func host_tick(cmd: Array):
 	chase_ticks += 1
@@ -620,13 +676,19 @@ func host_tick(cmd: Array):
 	for id in roster: starts[id] = roster[id].position
 	expire_joins()
 	action_budget.clear()
-	step_roster(cmd)
+	var commands := {}
+	for id in bots: commands[id] = bots[id].think(teams,id)
+	step_roster(cmd,commands)
+	if teams.phase == "trial": race_tick(starts)
 	var previous_tools := tools_live
 	tools_live = false
 	for body in roster.values():
 		if body.tethered or body.hook_flying or body.rockets:
 			tools_live = true
 	if not dedicated: apply_team_state(view_for(1))
+	if chase_ticks % 3 == 0:
+		for id in spectators:
+			if id != 1 and can_send(id): send_team_state(id,view_for(id))
 	if chase_ticks % (3 if teams.active or tools_live else 12) == 0 or (previous_tools and not tools_live):
 		for id in roster:
 			if id==1 or not can_send(id): continue
@@ -667,7 +729,7 @@ func host_tick(cmd: Array):
 			var remote = other(id)
 			if not can_send(id): continue
 			sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
-	if not dedicated:
+	if not dedicated and not spectating:
 		have_other = roster.size()==2
 		if have_other:
 			other_pos = other(1).position
@@ -692,6 +754,17 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	chat.reset()
+	local_room = false
+	race.clear()
+	lobby_course = 0
+	lobby_roles.clear()
+	lobby_teams.clear()
+	spectating = false
+	for seat in spectators.values():
+		if seat.body != pilot: seat.body.queue_free()
+	spectators.clear()
+	bot_levels.clear()
 	in_lobby = false
 	round_tick = 0
 	practice_mode = ""
@@ -700,7 +773,7 @@ func offline(reason: String):
 	pending_flight = 0
 	if trial_index >= 0: best = 0
 	trial_index = -1
-	equip(inventory.role,false)
+	equip(inventory.role)
 	if team_view: team_view.clear()
 	teams.clear()
 	team_state.clear()
@@ -753,7 +826,7 @@ func _exit_tree():
 	stop_rtc()
 
 func can_send(id: int) -> bool:
-	return not rtc or rtc.channels_open(id)
+	return not bots.has(id) and (not rtc or rtc.channels_open(id))
 
 func stop_rtc():
 	if rtc:
@@ -845,10 +918,6 @@ func begin_host():
 		teams.players[1].next = inventory.role
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
-	if host_mode == "pursuit": tag = true
-	elif host_mode in ["sandbox","lts","elimination"]:
-		team_action("sandbox")
-		if host_mode != "sandbox": team_action("settings",{"mode":host_mode})
 
 func expire_joins():
 	var now := Time.get_ticks_msec()
@@ -880,7 +949,7 @@ func join_room():
 	tell("Connecting...")
 
 @rpc("any_peer","call_remote","reliable")
-func register(version: String, supplied: String, token := ""):
+func register(version: String, supplied: String, token := "", role := "Hacker"):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
 	if pending.get(id,0)<=0 or not can_send(id): return
@@ -892,6 +961,9 @@ func register(version: String, supplied: String, token := ""):
 		return
 	if token.length()!=64 or not token.is_valid_hex_number():
 		reject_join(id,"Invalid pilot identity")
+		return
+	if teams.phase == "trial":
+		reject_join(id,"Time trial in progress")
 		return
 	if not teams.active and roster.size()>=2:
 		reject_join(id,"Room full")
@@ -905,15 +977,18 @@ func register(version: String, supplied: String, token := ""):
 	if roster.size() and roster.values()[0].spawn==Arena.START:
 		body.spawn = Arena.START+Vector3(3,0,4)
 	add_child(body)
-	var error := teams.join(id,body,token)
-	if error:
-		body.queue_free()
-		reject_join(id,error)
-		return
-	roster[id] = body
+	if in_lobby:
+		spectators[id] = {"body":body,"token":token,"role":role if role in TeamMatch.ROLES else "Hacker"}
+	else:
+		var error := teams.join(id,body,token)
+		if error:
+			body.queue_free()
+			reject_join(id,error)
+			return
+		roster[id] = body
 	body.tool_id = id
 	inbox[id] = Stream.new()
-	if not hunter in roster: hunter = id
+	if id in roster and not hunter in roster: hunter = id
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe,arena_id,modifier_id)
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
@@ -928,7 +1003,7 @@ func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int
 	if modifier < 0 or modifier >= Pilot.Modifier.size():
 		offline("Unsupported modifier")
 		return
-	if map_id < 0 or map_id >= Catalog.NAMES.size():
+	if map_id < 0 or map_id >= Catalog.NAMES.size()+Catalog.TRACKS.size():
 		offline("Unsupported arena")
 		return
 	if tuning not in Pilot.TUNING:
@@ -952,7 +1027,13 @@ func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int
 func depart(id: int):
 	if rtc and rtc.hosting and rtc.connections.has(id): rtc.drop.call_deferred(id)
 	pending.erase(id)
+	if id in spectators:
+		spectators[id].body.queue_free()
+		spectators.erase(id)
+		inbox.erase(id)
+		if in_lobby: publish_lobby()
 	if id in roster:
+		race.erase(id)
 		teams.leave(id)
 		roster[id].queue_free()
 		roster.erase(id)
@@ -968,7 +1049,7 @@ func depart(id: int):
 func submit(tick: int, batch: Array):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if in_lobby or id not in inbox: return
+	if in_lobby or id not in inbox or id in spectators: return
 	var stream: Stream = inbox[id]
 	stream.receive(tick,batch)
 	# Track with the newest validated view, independent of movement playout delay.
@@ -1049,7 +1130,7 @@ func rejoin_key() -> String:
 	return token
 
 func manages(id: int) -> bool:
-	return id==1 or (dedicated and not roster.is_empty() and roster.keys()[0]==id)
+	return id==1 or (dedicated and not inbox.is_empty() and inbox.keys()[0]==id)
 
 func can_manage() -> bool:
 	return connected and (multiplayer.is_server() or team_state.get("manager",false))
@@ -1057,18 +1138,37 @@ func can_manage() -> bool:
 func view_for(id: int) -> Dictionary:
 	var state := teams.state_for(id)
 	state.manager = manages(id)
+	state.spectating = id in spectators
+	if teams.phase == "trial":
+		state.active = false
+		state.race = race.duplicate(true)
+		state.course = lobby_course
 	for key in roster:
 		if not state.players.has(key): continue
 		var body: Pilot = roster[key]
 		if key != id: ToolView.describe(body,state.players[key])
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
-			"ground":body.ground,"wall":body.wall,"axis":body.axis,
+			"ground":body.ground,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),
 			"pitch":asin(clampf(teams.players[key].look.y,-1,1))})
 	return state
 
 func apply_team_state(state: Dictionary):
 	var id := multiplayer.get_unique_id()
+	spectating = state.get("spectating",false)
+	if spectating:
+		team_state = state
+		return
+	if state.has("race"):
+		var run: Dictionary = state.race[id]
+		if gate < run.gate: sounds.play("gate")
+		if gate != run.gate: arena.mark_gate(run.gate)
+		gate = run.gate
+		clock = run.ticks * Pilot.DT
+		running = run.ticks > 0 and gate < arena.points.size()
+		if not assisted and run.best and (not best or run.best*Pilot.DT < best):
+			best = run.best*Pilot.DT
+			save_trial_best()
 	var old: Dictionary = team_state.get("players",{}).get(id,{})
 	var current: Dictionary = state.players.get(id,{})
 	if team_state.get("active",false) != state.active:
@@ -1080,7 +1180,7 @@ func apply_team_state(state: Dictionary):
 			count = 0
 			touching = false
 		else:
-			equip(inventory.role,false)
+			equip(inventory.role)
 	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
@@ -1088,7 +1188,7 @@ func apply_team_state(state: Dictionary):
 		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
 			team_action("class",{"role":inventory.role})
 		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
-			equip(current.role,true)
+			equip(current.role)
 	team_state = state
 	tool_view.age = 0.0
 
@@ -1135,25 +1235,162 @@ func sync_pilot(tick: int, values: Array):
 	prediction.reconcile(pilot,tick,values)
 
 # Keep the peer and authenticated roster alive while gameplay is suspended.
+func create_lobby():
+	offline("")
+	local_room = true
+	local_arena = arena_id
+	local_modifier = modifier_id
+	begin_host()
+	team_action("lobby")
+	team_action("select_room",{"mode":"lts","map":arena_id})
+
+func invite():
+	if not local_room or not in_lobby: return
+	var mode := lobby_mode
+	var map := lobby_map
+	var course := lobby_course
+	var saved_bots := []
+	for id in bots:
+		saved_bots.append([teams.players[id].team,teams.players[id].next,bots[id].difficulty])
+	var side: int = lobby_teams[1]
+	var rule := modifier_id
+	code.text = ""
+	start_rtc(true,room_service)
+	if not connected: return
+	modifier_id = rule
+	team_action("lobby")
+	lobby_mode = mode
+	lobby_map = map
+	lobby_course = course
+	choose_side(1,side)
+	for bot in saved_bots: add_bot(bot[0],bot[1],bot[2])
+	publish_lobby()
+
+func choose_side(id: int, side: int) -> String:
+	if side not in [-1,0,1]: return "Invalid team"
+	if side >= 0 and lobby_mode not in BOT_MODES and id in spectators:
+		side = int(teams._counts().size[0] > teams._counts().size[1])
+	if side == -1:
+		if id in spectators: return ""
+		var p: Dictionary = teams.players[id]
+		spectators[id] = {"body":p.body,"token":p.token,"role":p.next}
+		teams.leave(id)
+		roster.erase(id)
+		headings.erase(id)
+		return ""
+	if id in spectators:
+		if teams._counts().size[side] >= teams.settings.size: return "Team full"
+		var seat: Dictionary = spectators[id]
+		var reason := teams.join(id,seat.body,seat.token)
+		if reason: return reason
+		roster[id] = seat.body
+		teams.action(id,"class",{"role":seat.role})
+		spectators.erase(id)
+	return teams.action(id,"team",{"team":side})
+
+func remove_bot(id: int):
+	teams.leave(id)
+	roster[id].queue_free()
+	roster.erase(id)
+	headings.erase(id)
+	bots.erase(id)
+
+func edit_bot(data: Dictionary) -> String:
+	var id = data.get("id")
+	if not id is int or not bots.has(id): return "Unknown bot"
+	if data.get("remove") == true:
+		remove_bot(id)
+	elif data.has("difficulty"):
+		var level = data.difficulty
+		if not level is int or level < 0 or level >= bots[id].LEVELS.size(): return "Invalid difficulty"
+		bots[id].difficulty = level
+	elif data.has("role"):
+		return teams.action(id,"class",data)
+	elif data.get("team") is int:
+		return teams.action(id,"team",data)
+	else: return "Unknown bot setting"
+	return ""
+
+func add_bot(side: int, role := "", difficulty := 1) -> String:
+	if side not in [0,1]: return "Invalid team"
+	if lobby_mode not in BOT_MODES: return "Bots are available in team modes"
+	if teams._counts().size[side] >= teams.settings.size: return "Team full"
+	var id := 2147483648
+	while bots.has(id): id += 1
+	var body := Pilot.new()
+	configure_pilot(body)
+	body.online = true
+	body.tool_id = id
+	add_child(body)
+	var reason := teams.join(id,body,"")
+	if reason:
+		body.queue_free()
+		return reason
+	roster[id] = body
+	teams.action(id,"team",{"team":side})
+	bots[id] = preload("res://practice_bot.gd").new(true)
+	bots[id].difficulty = difficulty
+	teams.action(id,"class",{"role":role if role else TeamMatch.ROLES[(bots.size()-1)%3]})
+	return ""
+
 func room_action(action: String, data: Dictionary) -> String:
 	if action == "lobby":
+		if local_arena < 0:
+			local_arena = arena_id
+			local_modifier = modifier_id
 		if in_lobby: return ""
 		lobby_mode = teams.settings.mode if teams.phase in ["live","break","sudden","result"] else teams.phase
 		lobby_map = arena_id
+		lobby_course = maxi(0,trial_index)
+		trial_index = -1
+		race.clear()
 		teams.action(1,"sandbox",{})
-		in_lobby = true
+		if dedicated: in_lobby = true
 		publish_lobby()
 		return ""
 	if not in_lobby: return "Return to the lobby first"
+	if action in ["add_bot","edit_bot"]:
+		var side = data.get("team",-1)
+		if not side is int or side not in [-1,0,1]: return "Invalid team"
+		var error := add_bot(side) if action == "add_bot" else edit_bot(data)
+		if not error: publish_lobby()
+		return error
 	if action == "select_room":
-		if data.get("mode") not in ROOM_MODES or not data.get("map") is int or data.map < 0 or data.map >= Catalog.NAMES.size():
+		if data.get("mode") not in ROOM_MODES or not data.get("map") is int or data.map < 0 or data.map >= Catalog.NAMES.size() + (Catalog.TRACKS.size() if data.mode == "trial" else 0):
 			return "Invalid room selection"
+		var index = data.get("course",0)
+		if not index is int or index < 0 or index >= (3 if data.mode == "trial" and data.map == 0 else 1):
+			return "Invalid room selection"
+		var rule = data.get("modifier",modifier_id)
+		if not rule is int or rule < 0 or rule >= Pilot.Modifier.size(): return "Invalid modifier"
+		modifier_id = rule
+		lobby_course = index
+		if data.mode not in BOT_MODES:
+			for id in bots.keys(): remove_bot(id)
 		lobby_mode = data.mode
 		lobby_map = data.map
 		publish_lobby()
 		return ""
+	if roster.is_empty(): return "Join a team or add bots to launch"
+	if hunter not in roster: hunter = roster.keys()[0]
+	# Preserve explicit lobby assignments, including uneven teams.
+	teams.action(1,"settings",{"balance":false})
 	var reason := ""
-	if lobby_mode in ["lts","elimination"]:
+	if lobby_mode == "trial":
+		load_arena(lobby_map)
+		trial_index = lobby_course
+		reset_course()
+		teams.phase = "trial"
+		for id in roster:
+			var body: Pilot = roster[id]
+			body.team_mode = false
+			body.safe = false
+			body.continuous = false
+			body.spawn = arena.start_point
+			body.online = not local_room
+			body.reset()
+			race[id] = {"gate":0,"ticks":0,"best":0}
+	elif lobby_mode in ["lts","elimination","ctf"]:
 		reason = teams.action(1,"settings",{"mode":lobby_mode})
 		if not reason: reason = teams.action(1,"start",{})
 	else:
@@ -1169,31 +1406,55 @@ func room_action(action: String, data: Dictionary) -> String:
 	for id in inbox:
 		inbox[id] = Stream.new()
 		inbox[id].tick = round_tick
-		if can_send(id): enter_room.rpc_id(id,lobby_map,round_tick,roster[id].snapshot(),view_for(id))
+		if can_send(id): enter_room.rpc_id(id,lobby_map,round_tick,[] if id in spectators else roster[id].snapshot(),view_for(id))
 	if dedicated: in_lobby = false
 	else: enter_room(lobby_map,round_tick,pilot.snapshot(),view_for(1))
 	return ""
 
 func publish_lobby():
+	var roles := {}
+	var sides := {}
 	for id in roster:
-		if id != 1 and can_send(id):
-			show_lobby.rpc_id(id,lobby_mode,lobby_map,roster.size(),manages(id))
-	if not dedicated: show_lobby(lobby_mode,lobby_map,roster.size(),true)
+		roles[id] = teams.players[id].next
+		sides[id] = teams.players[id].team
+	for id in spectators:
+		roles[id] = spectators[id].role
+		sides[id] = -1
+	var levels := {}
+	for id in bots: levels[id] = bots[id].difficulty
+	var config := {"mode":lobby_mode,"map":lobby_map,"course":lobby_course,"modifier":modifier_id,
+		"levels":levels,"roles":roles,"teams":sides}
+	for id in inbox:
+		if can_send(id): show_lobby.rpc_id(id,config,manages(id))
+	if not dedicated: show_lobby(config,true)
 
 @rpc("authority","call_remote","reliable")
-func show_lobby(mode: String, map_id: int, total: int, manager: bool):
+func show_lobby(config: Dictionary, manager: bool):
 	if not connected: return
+	if not in_lobby:
+		chat.reset()
+		team_view.clear()
 	in_lobby = true
-	lobby_mode = mode
-	lobby_map = map_id
-	lobby_size = total
+	lobby_mode = config.mode
+	lobby_map = config.map
+	lobby_size = config.roles.size()
+	lobby_course = config.course
+	bot_levels = config.levels
+	lobby_roles = config.roles
+	lobby_teams = config.teams
+	modifier_id = config.modifier
+	spectating = lobby_teams.get(multiplayer.get_unique_id(),-1) == -1
+	trial_index = -1
 	lobby_manager = manager
 	notice = 0
 	if hangar: hangar.hide()
+	settings.editing = false
+	settings.hide()
 	if bindings.visible: bindings.close()
 	if team_view.open: team_view.toggle()
 	if not panel.visible or not panel.lobby_card.visible: show_menu(true)
 	panel.refresh()
+	panel.refresh_roster()
 
 @rpc("authority","call_remote","reliable")
 func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
@@ -1210,15 +1471,17 @@ func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
 	team_view.clear()
 	team_state = {}
 	load_arena(map_id)
-	reset_course()
-	pilot.restore(snapshot)
+	trial_index = state.get("course",-1)
 	yaw = 0
 	pitch = -.16
+	if trial_index >= 0: best = trial_best(trial_index)
+	reset_course()
+	if not state.spectating: pilot.restore(snapshot)
 	count = 0
-	tag = not state.active
+	tag = not state.active and trial_index < 0
 	have_other = false
 	touching = false
-	equip(inventory.role,false)
+	equip(inventory.role)
 	apply_team_state(state)
 	show_menu(false)
 
@@ -1238,7 +1501,7 @@ func team_action(action: String, data: Dictionary={}):
 func request_action(action: String, data: Dictionary, view: Vector2):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if not roster.has(id) or action_budget.get(id,0)>=8: return
+	if (not roster.has(id) and not spectators.has(id)) or action_budget.get(id,0)>=8: return
 	action_budget[id] = action_budget.get(id,0)+1
 	handle_action(id,action,data,view)
 
@@ -1253,9 +1516,19 @@ func handle_action(id: int, action: String, data: Dictionary, view: Vector2):
 		elif not (value is bool or value is int): return
 	if action=="team" and not data.get("team") is int: return
 	var reason := "Host only"
-	if action in ["lobby","select_room","launch_room"]:
+	if action in ["lobby","select_room","launch_room","add_bot","edit_bot"]:
 		if manages(id): reason = room_action(action,data)
 	elif in_lobby:
+		if action == "team":
+			reason = choose_side(id,data.team)
+		elif action == "class" and data.get("role") in TeamMatch.ROLES:
+			if id in spectators:
+				spectators[id].role = data.role
+				reason = ""
+			else: reason = teams.action(id,action,data)
+		else: return
+		if not reason: publish_lobby()
+	elif id in spectators or teams.phase == "trial" or (bots.size() and action == "pursuit"):
 		return
 	elif action not in TeamMatch.HOST_ACTIONS or manages(id):
 		teams.aim(id,view.x,view.y)

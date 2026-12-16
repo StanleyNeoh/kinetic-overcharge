@@ -115,7 +115,8 @@ func fly_lap():
 		if p.ground: flags |= Pilot.JUMP
 		elif not p.deployed: flags |= Pilot.WING
 		if tick > 0 and p.velocity.length() < 12: flags |= Pilot.BOOST
-		p.step([atan2(-aim.x,-aim.z),asin(aim.y),Vector2.ZERO,flags])
+		# Pitch down on takeoff to stay under the first ring with the higher jump.
+		p.step([atan2(-aim.x,-aim.z),-0.6 if tick==1 else asin(aim.y),Vector2.ZERO,flags])
 		session.course_tick(start)
 		if session.gate == Arena.GATES.size() or p.deaths: break
 	print("Continuous lap gates=",session.gate," seconds=",session.clock," deaths=",p.deaths)

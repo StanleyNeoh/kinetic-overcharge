@@ -8,9 +8,10 @@ func _initialize():
 	session.trial_path = "user://world_test_%d.cfg" % OS.get_process_id()
 	p = session.pilot
 	var names: Array = session.trial_names.duplicate()
-	for id in range(1,Arena.Catalog.NAMES.size()):
+	for id in range(1,Arena.Catalog.NAMES.size()+Arena.Catalog.TRACKS.size()):
 		var old = session.arena
-		session.select_arena(id)
+		if id < Arena.Catalog.NAMES.size(): session.select_arena(id)
+		else: session.load_arena(id)
 		await physics_frame
 		check(not is_instance_valid(old),"previous arena removed")
 		check(session.trial_names.size() == 1 and not session.trial_names[0] in names,"unique time trial")

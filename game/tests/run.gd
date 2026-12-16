@@ -20,7 +20,7 @@ func _initialize():
 	for i in 5: p.step(neutral)
 	check(p.ground,"spawn grounded")
 	var grounded := p.snapshot()
-	for mode in [[0,8],[Pilot.SPRINT,34],[Pilot.WALK,4]]:
+	for mode in [[0,8],[Pilot.SPRINT,26],[Pilot.WALK,4]]:
 		p.restore(grounded)
 		p.position = Vector3(0,.901,42)
 		for tick in 25: p.step([0.0,0.0,Vector2.UP,mode[0]])
@@ -28,6 +28,15 @@ func _initialize():
 	p.restore(grounded)
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP|Pilot.PRESS])
 	check(not p.ground and p.velocity.y>0,"jump")
+	var takeoff := p.snapshot()
+	var apex := p.position.y
+	for tick in 60:
+		p.step(neutral)
+		apex = maxf(apex,p.position.y)
+	var height := apex - Arena.START.y
+	print("Jump height ",height," m")
+	check(height > 5.1 and height < 5.6,"standing jump height")
+	p.restore(takeoff)
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.WING])
 	check(p.deployed,"wing input")
 	p.position = Vector3(0,60,0)
@@ -62,7 +71,7 @@ func _initialize():
 	check(Pilot.impact(10)==0 and Pilot.impact(25)==1.5 and Pilot.impact(400)==8,"damage curve")
 	p.position = Vector3(0,13.02,105)
 	p.velocity = Vector3(30,-25,0)
-	p.resolve_motion(Vector3.ZERO,Pilot.JUMP)
+	p.resolve_motion(Pilot.JUMP)
 	check(p.hp==100 and p.velocity.x>29,"tangential speed")
 	p.reset()
 	p.position = Arena.CHANNELS[0]+Vector3.UP*2
@@ -156,20 +165,6 @@ func check_surfaces(p: Pilot):
 	surface(Vector3(20,70.5,-1),Vector3(14,1,1))
 	surface(Vector3(23,72.6,0),Vector3(4,0.4,6))
 	await physics_frame
-	var run := [0.0,0.0,Vector2.RIGHT,Pilot.JUMP]
-	var durations := []
-	for speed in [8,16]:
-		p.reset()
-		p.position = Vector3(0.1,80,20)
-		p.velocity = Vector3(2,0,-speed)
-		p.step(run)
-		var ticks := 0
-		while p.wall!=Vector3.ZERO and ticks<150:
-			ticks += 1
-			p.step(run)
-		durations.append(ticks)
-	print("Wall run ticks ",durations)
-	check(durations[0]>0 and durations[0]<durations[1] and durations[1]<150,"wall run depends on entry speed")
 	var neutral := [0.0,0.0,Vector2.ZERO,0]
 	var wings := [0.0,0.0,Vector2.ZERO,Pilot.WING]
 	var jump := [0.0,0.0,Vector2.UP,Pilot.JUMP|Pilot.PRESS]
@@ -184,7 +179,7 @@ func check_surfaces(p: Pilot):
 			p.step(wings)
 			check(p.deployed and p.velocity.z<-11,"deploy after vault")
 		else:
-			check(p.velocity.y<=11,"blocked vault remains ordinary jump")
+			check(p.velocity.y<=Pilot.JUMP_SPEED,"blocked vault remains ordinary jump")
 			for tick in 12:
 				p.step(neutral)
 				check(p.position.y<71.51 and p.position.z> -0.5,"capsule stays under ceiling before lip")
@@ -204,10 +199,10 @@ func check_surfaces(p: Pilot):
 	p.restore(depleted)
 	check(p.stamina == 0 and p.rest_ticks > 0,"prediction restores stamina")
 	p.reset()
-	p.position = Vector3(18,70.92,20)
+	p.position = Vector3(18,70.92,24)
 	p.velocity = Vector3(0,-2,-15)
 	var hops := 0
-	for tick in 55:
+	for tick in 82:
 		p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP])
 		if p.ground: hops += 1
 	check(hops==2 and p.velocity.z<-14,"held jump chains landings")
@@ -227,22 +222,18 @@ func check_surfaces(p: Pilot):
 	p.velocity = Vector3(2,0,-16)
 	var approach := p.snapshot()
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP])
-	check(p.wall==Vector3.ZERO and p.velocity.z<-15 and p.hp==100,"held jump glances safely without wall run")
+	check(p.velocity.z<-15 and p.hp==100,"held jump glances safely along wall")
 	var contact := p.position
 	for tick in 10: p.step([0.0,0.0,Vector2.LEFT,0])
 	check(p.position.x<contact.x and p.position.z<contact.z-2,"escape glancing contact")
-	for delay in [0,3,10]:
-		p.restore(approach)
-		p.step(run)
-		check(p.wall!=Vector3.ZERO,"deliberate wall run")
-		p.step(neutral)
-		check(p.wall==Vector3.ZERO,"release detaches")
-		if delay:
-			for tick in delay: p.step(neutral)
-			p.step(jump)
-			if delay==3:
-				check(p.velocity.x<-8 and p.velocity.y>7,"wall jump during grace")
-			else:
-				check(absf(p.velocity.x)<1 and p.velocity.y<0,"expired grace")
-		p.step(wings)
-		check(p.deployed and p.velocity.z<-15,"deploy after wall exit")
+	p.restore(approach)
+	for i in 12: p.step([0.,0.,Vector2.RIGHT,Pilot.JUMP])
+	check(p.velocity.y < -4 and p.position.y < 79.7 and p.velocity.z < -15,"holding jump against a wall leaves gravity active")
+	p.step(neutral)
+	p.step(jump)
+	check(p.velocity.y < 0 and absf(p.velocity.x) < 1,"pressing jump beside a wall cannot launch the pilot")
+	p.step([0.,0.,Vector2.ZERO,Pilot.JUMP|Pilot.WING])
+	check(p.deployed and p.velocity.z < -15,"wings open beside a wall with jump held")
+	var heading := p.axis
+	for i in 6: p.step([1.,.4,Vector2.ZERO,Pilot.JUMP])
+	check(p.deployed and p.axis.dot(heading) > .98,"free look beside a wall keeps flight heading")

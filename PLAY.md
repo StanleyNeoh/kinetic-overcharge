@@ -2,33 +2,33 @@
 
 Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Use matching revisions from `BUILD.txt` on all peers. No editor, Steam or Epic account required.
 
-On the home screen pick a mode, class and starting slot. Slot 3 is always the grappling hook. The game saves inventory separately for each class. Check your controls and equipment on the **Flight brief**, then choose **Enter arena**.
+Choose **Create lobby**, **Join lobby** or **Solo training** at Home. Choose your default class.
 
 ## Choose an arena
 
-At home, select **Choose arena** on the preview and pick one of ten maps. The game remembers your choice for Solo training, Bot match, Time trial and rooms you host. In **Time trial** the course list changes with the map. Overcharge has three courses and each other arena has one.
+Choose **Create lobby** to play locally or invite friends. Choose a mode, map and modifier in Room settings. Time trial offers three courses on Overcharge, one on each of the other nine arenas and two dedicated tracks.
 
-In **Join room**, the host chooses the map. Your own choice returns when you leave. Press **Esc** to check the current arena and modifier. The host can select **Esc → Return to lobby** to end the current match and keep everyone connected. Choose a mode and arena, then select **Launch game**. The room code and modifier stay the same. Pursuit supports two pilots. Competitive modes require pilots on both teams.
+In **Join lobby**, the host chooses the map. Your own choice returns when you leave. Press **Esc** to check the current arena and modifier. The host can select **Esc → Return to lobby** to end the current match and keep everyone connected. Choose a mode and arena, then select **Launch game**. The room code and modifier stay the same. Pursuit supports two pilots. Competitive modes require pilots on both teams.
 
 ## Offline play
 
-All three modes run locally. **Esc** pauses play. Choose **Home** to change modes or set up a room.
+A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves the session. Only **Quit** at Home closes the game.
 
 ### Solo training
 
-Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** in slot 1 for Armor Overcharge, then press it again to spend a lightning charge. See the [class abilities](#class-abilities) below.
+Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the shotgun for Armor Overcharge, then right-click to throw a lightning grenade. See the [class abilities](#class-abilities) below.
 
 Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
 
 ### Bot match
 
-Choose **Bot match → Start bot match** to fight alongside one bot against two others. The bots fight in the central lane using their primary weapons and first abilities. Each team shares two respawns. Eliminate the opposing team or lead on living pilots plus reserved and unused respawns after two minutes. If the score is tied when time expires, sudden death begins with no new respawns.
+Choose **Create lobby** and a team mode. Team 1 is on the left and Team 2 on the right. Select **+ Add bot** under either team. For 2v2, add one ally and two opponents. Open the three-dot menu on a bot to change its class, difficulty or team, or remove it. Easy, Normal and Hard affect reaction time, aim and tracking.
 
-Change class in **Esc → Pilot class** for your next spawn. Choose **Esc → Rematch** for a fresh match.
+Choose **Launch game** when both sides have pilots. Select **Spectate** to watch a match, including a bots-only game. Press Fire to cycle between living pilots.
 
 ### Time trial
 
-Choose **Time trial**, select a course, then choose **Start trial**. Move to start the clock and pass the lime gates in order. Your movement tool works throughout the run. Class abilities are disabled.
+Choose **Create lobby**, select **Time trial**, pick an arena and course, then choose **Launch game**. Move to start your clock and cross the lime gates in order. Each pilot can retry independently. The leaderboard shows progress and best times for this session. Class abilities are disabled.
 
 | Arena | Course | Difficulty | Gates | Route |
 | --- | --- | --- | ---: | --- |
@@ -44,18 +44,20 @@ Choose **Time trial**, select a course, then choose **Start trial**. Move to sta
 | Avalanche | Avalanche | Easy | 9 | Follow the flags down the snowy valley. |
 | Orbit | Slingshot | Medium | 8 | Thread the transfer rings at half gravity. |
 | Neon District | Night Shift | Hard | 8 | Cut between the illuminated towers. |
+| Sunset Slalom | Sunset Slalom | Medium | 7 | Carve between amber pylons. |
+| Polar Express | Polar Express | Easy | 7 | Dive through the ice tunnel. |
 
-Press **Backspace** or choose **Esc → Restart trial** to retry. **T** turns off impact damage and enables checkpoint recovery after three seconds outside the arena. Assisted runs cannot set records. Turn impact damage back on and restart for a clean attempt. Personal bests persist locally for each course and movement preset. Choose **Esc → Home → Time trial** to compare records or change courses.
+Press **Backspace** to retry. Local runs also support **Esc > Restart trial** and **T** for assisted checkpoint recovery. Assisted runs and modifiers cannot set records. Personal bests persist locally for each course and movement preset. The host can choose **Esc > Return to lobby** to change courses.
 
 ## In the arena
 
-Press **Esc** to open **Controls**. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. Check the saved starting slot for that class. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
+Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
-**Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Home** leaves the session and ends it for everyone if you host.
+**Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Quit to Home** leaves the session and ends it for everyone if you host.
 
 ## Private room modifiers
 
-At home, choose **Pursuit**, **Team sandbox**, **Last team standing** or **Elimination**. Select **Modifier** repeatedly to cycle through the rules before hosting. Pick one rule for everyone. Offline modes use Standard.
+Select **Modifier** in the lobby before launch. The host chooses one rule for everyone.
 
 | Modifier | How it plays |
 | --- | --- |
@@ -71,10 +73,14 @@ Both tool restrictions disable weapon fire and class abilities. Melee remains av
 
 Use the same steps on any network. Everyone needs Internet access for room setup.
 
-1. **Host** — Choose Pursuit for two pilots or a team mode for up to eight. Pick an arena and modifier. Select **Host room** and wait for the eight-character code on the flight brief.
+1. Choose **Create lobby**, then **Invite friends**. Wait for the eight-character code.
 2. **Host** — Select **Copy code** and send the same code privately to each friend. You can copy it again in the arena with **Esc → Copy code**.
-3. **Guests** — Choose **Join room** at home. Type or paste the eight-character code and press **Enter**. Wait for **Connected**.
-4. **Everyone** — Choose **Enter arena** on the flight brief. The host keeps the room open by staying in the session.
+3. Guests choose **Join lobby**, enter the code and press **Enter**. New lobby arrivals start as spectators. Choose a team or **Play** for a non-team mode.
+4. Pick a class. The host chooses **Launch game**. The host keeps the room open by staying in the session.
+
+### Chat during play
+
+Hold **V** to talk to your team. Release it to stop transmitting. Voice uses the default microphone and requires system microphone permission. Press **Y** for team text or **Enter** for match text. Type a message and press **Enter** to send or **Esc** to cancel. Match chat includes spectators. Voice and team text are available only to players on the same team in team modes. The host relays communications. Change the keys in **Settings > Controls**.
 
 **Keep the code private.** Anyone with it can try to join. Hide it in screenshots and streams. Room setup uses PeerJS Cloud for signaling and Cloudflare STUN to find a direct connection. The game can also try Metered Open Relay. These services and other players may see network addresses.
 
@@ -86,13 +92,13 @@ Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sp
 
 **W** steers during a glide without adding thrust. Dive to gain speed, then pull up gently. Climbing spends that speed. Aim up and press **Q** for an initial climb. Keep pointing up and you’ll stall as lift and steering fade. Let the glide tip into a descent, then steer down to rebuild speed before pulling up. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
-With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (34 m/s). A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
+With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (26 m/s). A normal jump rises about 5.3 m. A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
 
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
 | Hold Shift / Caps Lock on the ground | Sprint / slow walk |
-| Space | Jump, hold to bunny hop, vault low cover or run along a wall. Release and press again to jump off |
+| Space | Jump, hold to bunny hop or vault low cover |
 | Tap Shift in the air | Open or close wings. Release sprint first |
 | Hold Space while gliding | Free look. Release to restore wing lock |
 | Q | Boost toward the crosshair with any slot equipped |
@@ -107,13 +113,13 @@ Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 16 HP and
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
-Old defaults migrate and custom bindings can carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Less intel** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and **Cues** for sounds such as boosts and hits.
+Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Less intel** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and **Cues** for sounds such as boosts and hits.
 
 ### Movement tools
 
 Press **3** in any mode to equip the grappling hook. Every class uses it.
 
-- **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds four rockets and fires every half second. The fourth shot starts a 1.5-second reload. Press **R** to reload early. Nearby pilots are pushed by the blast. Your own rockets push you without hurting you.
+- **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds six rockets and fires every half second. The sixth shot starts a 1.5-second reload. Press **R** to reload early. Nearby pilots are pushed by the blast. Your own rockets push you without hurting you.
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
@@ -125,16 +131,17 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 
 ## Team matches • 1v1 to 4v4
 
-1. Host **Team sandbox**, **Last team standing** or **Elimination** from home, or switch to **Tab → Team sandbox** in a hosted session. Wait for everyone to join before starting. Each player presses **Tab** to choose **Delta** or **Square** and uses **Esc → Pilot class** to pick a class. Duplicates are allowed.
-2. Under **Match rules**, the host clicks the current mode to switch modes, adjusts team size, returns and timer, and checks the switches. Turn off **Auto balance** to keep chosen teams. Try **P** in the sandbox to test hit feedback.
-3. With pilots on both sides, choose **Start match**. Use **Tab → Rematch** after the result. To change the roster, return to **Team sandbox**.
+1. In the lobby, choose **Team sandbox**, **Last team standing**, **Capture the flag** or **Elimination**. Choose a team and class. Duplicate classes are allowed.
+2. Select **Launch game**. Lobby team assignments stay fixed. For custom rules, launch Team sandbox and open **Tab** to edit the timer, returns and team options.
+3. Use **Tab > Rematch** after the result or **Esc > Return to lobby** to change the roster.
 
 | Mode | Default rules |
 | --- | --- |
 | Last team standing | Five shared returns per pilot. A reserved return takes three seconds. At ten minutes, living pilots plus reserved and unused returns decide the winner. A tie starts sudden death with existing reservations honoured. |
+| Capture the flag | Take the opposing flag and bring it to your base with your flag home. A downed or disconnected carrier returns the flag. Unlimited respawns. First to three captures or the leader at timeout wins. |
 | Elimination | No returns. The team with more survivors after three minutes wins the round. Replay ties. First to five wins. |
 
-In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join room** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
+In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join lobby** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 
 ## Weapon damage
 
@@ -156,33 +163,33 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 2 | No bonus |
 | Dash slash | 2 | No bonus |
 
-Tap **left-click** to fire the Autocannon, or hold for 0.65 seconds and release for a charged shot. A fully charged shot deals 95 body damage and doubles the blast radius from 3.5 m to 7 m. Shotgun damage drops beyond about 8 m. The Autocannon holds four rounds, hits for 55 and splashes nearby pilots within 3.5 m. Operator rockets travel at 120 m/s, hit for 55 and splash within 6 m. Left-click to launch and right-click to detonate your newest airborne rocket, even during reload. Airbursts deal splash damage and apply knockback. Hold fire to sustain the laser. The Rogue sniper deals 95 on a body hit and 285 on a headshot. Stay scoped for 1.5 seconds until **Full power** appears, then fire to deal 100 body damage. Shooting or leaving the scope resets the charge.
+Tap **left-click** to fire the Autocannon, or hold for 0.65 seconds and release for a charged shot. A fully charged shot deals 95 body damage and doubles the blast radius from 3.5 m to 7 m. Hold fire with the Operator shotgun for five shots per second from a 30-shell magazine. Each shell fires nine pellets in a wide cone. Each pellet can hit a different target and loses damage beyond about 8 m. The Autocannon holds four rounds, hits for 55 and splashes nearby pilots within 3.5 m. Operator rockets travel at 120 m/s, hit for 50 and splash within 6 m. Left-click to launch and right-click to detonate your newest airborne rocket, even during reload. Airbursts deal splash damage and apply knockback. Hold fire to sustain the laser. The Rogue sniper deals 95 on a body hit and 285 on a headshot. Stay scoped for 1.5 seconds until **Full power** appears, then fire to deal 100 body damage. Shooting or leaving the scope resets the charge.
 
 Empty magazines reload automatically. Press **R** for an early reload. Switch slots to cancel, or fire during a partial reload to spend a remaining round.
 
 ## Class abilities
 
-In Solo training, Bot match or online teams, choose **1** or **2**, then press **E** to use that weapon's ability. Green **E** brackets appear over a valid Stall or missile target. Keep aiming through the lock. During Armor Overcharge, hold left-click for a 12 m flame cone and right-click to throw a lightning grenade in either weapon slot. Press **E** to end armor. You start with two and recover one per second up to two. They deal 95 damage within 6 m, falling to 45 at 21 m. Right-click toggles zoom by default. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc → Controls** for hold-to-zoom.
+In Solo training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green **E** brackets appear over a valid Stall or missile target. Keep aiming through the lock. During Armor Overcharge, hold left-click for a 12 m flame cone and right-click to throw a lightning grenade in either weapon slot. Press **E** to end armor. You start with two and recover one per second up to two. They deal 95 damage within 6 m, falling to 45 at 21 m. Right-click toggles zoom by default. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
-| Hacker | Track a scanned opponent to slow and freeze them | Deploy an aerial beacon above you |
-| Operator | Toggle armor with **E**. It reduces damage by 70%, drains 10 HP per second and gives free boosts. Turn it off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together | Hold aim for half a second to launch a lethal homing missile. Ready again after seven seconds. |
+| Hacker | Deploy an aerial beacon above you | Track a scanned opponent to slow and freeze them |
+| Operator | Hold aim for half a second to launch a lethal homing missile. Ready again after seven seconds. | Toggle armor with **E**. It reduces damage by 70%, drains 10 HP per second and gives free boosts. Turn it off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
 | Rogue | Sniper deploys smoke and a moving decoy | Katana dashes through enemies |
 
-**Hacker** can keep three aerial beacons active. Equip the laser gun and press **E** to place one overhead. Each scans a 150 m sphere for 30 seconds. Each charge returns after 15 seconds. If three beacons are active, the next placement replaces the oldest. Both teams see the range. A warning tells opponents when they are scanned.
+**Hacker** can keep three aerial beacons active. Equip the Autocannon and press **E** to place one overhead. Each scans a 75 m radius for 15 seconds. Each charge returns when its beacon expires. Both teams see the range. A warning tells opponents when they are scanned.
 
-For **Stall**, switch to the Autocannon, aim at an opponent inside any friendly scan and hold **E** or tap repeatedly. Each press gives 0.2 seconds of tracking. Once locked, you can drift about 15 degrees off target. Keep the opponent in sight for five seconds to freeze them in place. Maintain tracking to hold the freeze.
+For **Stall**, switch to the laser gun, aim at an opponent inside any friendly scan and tap **E** once. You can release the key immediately. Once locked, you can drift about 15 degrees off target. Keep the opponent in sight for five seconds to freeze them in place. Maintain tracking to hold the freeze.
 
-Breaking sight with cover or smoke, leaving the scan or outlasting the pulse starts recovery. A half-stalled pilot recovers in 2.5 seconds and a frozen pilot in five. Momentum returns gradually. You can still look around and fire. Armor Overcharge clears Stall immediately.
+Looking away, cover, smoke or leaving the scan breaks the lock and starts recovery. Aim at the opponent and press **E** again to restart tracking. A half-stalled pilot recovers in 2.5 seconds and a frozen pilot in five. Momentum returns gradually. You can still look around and fire. Armor Overcharge clears Stall immediately.
 
-The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies spotted by allied beacons. Hackers also see arrows pointing to spotted enemies. Scans work through walls and smoke but do not grant a weapon lock.
+The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading outline through cover. Allied beacons independently reveal live positions through walls and smoke. Hackers also get arrows to scanned enemies.
 
-Enemies inside **your own** beacon range take double damage from you as Hacker. A laser hit deals 28 damage and an Autocannon body hit deals 110. Overlapping scans never stack. Headshots still deal triple damage.
+After an enemy stays inside **one of your beacons** for more than five uninterrupted seconds, your body hits against them become mini-crits. Their HUD counts down and warns when mini-crits are active. Leaving that beacon resets its timer. Overlapping beacons count independently. A laser hit deals 28 damage and an Autocannon body hit deals 110. Overlapping scans never stack. Headshots still deal triple damage.
 
 **Rogue** shares three charges between both skills. One charge returns every three seconds.
 
-- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. It blocks sight and lock-on for everyone else. At three charges it lasts 11 seconds and covers a 20 m radius. A decoy runs or flies away in a random direction for up to four seconds.
+- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. It blocks sight and lock-on for everyone else. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
 - **Katana + E** spends one charge. Dash toward your crosshair, dealing 80 damage once to each enemy you pass during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s. Your outline disappears for four seconds. Enemies can still see you directly.
 - **Katana left-click** cuts for 60 damage within 4.2 m. Hold for 0.5 seconds and release to deal 115 within 6.5 m and launch a 90 m energy wave along the cut. It deals 65 damage to each additional enemy it passes and stops at walls. Consecutive cuts alternate direction across four angles. Tap up to 0.1 seconds before recovery ends to queue the next cut.
 - **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser, sniper and shotgun shots. Explosives, flames, melee and attacks from behind still hit.

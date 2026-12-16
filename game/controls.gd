@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
 	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
 	"slot_1": KEY_1, "slot_2": KEY_2, "slot_3": KEY_3,
-	"practice": KEY_P,
+	"practice": KEY_P, "push_to_talk": KEY_V, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
 }
 const TITLES := {
 	"wings":"Sprint / tap wings", "free_look":"Hold free look", "jump":"Jump / free look",

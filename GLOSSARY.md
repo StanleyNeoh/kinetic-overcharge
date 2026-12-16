@@ -75,16 +75,10 @@ A proximity tag during an optional **Pursuit** exercise. A catch can occur witho
 _Avoid_: Kill
 
 **Sprint**
-A stamina-powered ground run at 34 m/s. A full bar lasts six seconds.
+A stamina-powered ground run at 26 m/s. A full bar lasts six seconds.
 
 **Bunny hopping**:
 A sequence of jumps that carries momentum across successive landings. Hold jump with wings folded to repeat on landing.
-
-**Wall run**:
-A deliberate run along a wall sustained by entry speed as gravity pulls the player down.
-
-**Wall jump**:
-A jump that redirects momentum away from a wall with less propulsion than a **Boost**.
 
 **Vault**:
 A momentum-preserving traversal over a low obstacle during a jump.
@@ -94,7 +88,6 @@ Nonlethal health loss from hitting a wall, steep surface or ceiling. Landings ca
 
 **Surfing**:
 Movement along a surface that carries speed through a glancing impact.
-_Avoid_: Wall running
 
 ### Classes
 
@@ -106,7 +99,7 @@ A **Hacker** ability that slows a visible opponent within allied beacon coverage
 _Avoid_: Glide stall
 
 **Aerial beacon**:
-A stationary sensor that shares enemy positions with the team for 30 seconds within 150 m. Each charge returns after 15 seconds. A **Hacker** can place three at once and deals double damage to enemies in their own coverage. Headshots retain their triple multiplier.
+A stationary sensor that shares enemy positions with the team for 15 seconds within 75 m. Each charge returns after 15 seconds. A **Hacker** can place three at once and deals double body damage to enemies who stay within one of their beacons for more than five consecutive seconds. Headshots retain their triple multiplier.
 
 **Operator**:
 A class that trades health for damage resistance and close-range weapons.
@@ -125,7 +118,7 @@ A temporary loss of the enemy-visible outline while the player remains visible i
 _Avoid_: Invisibility
 
 **Smoke decoy**:
-A stationary cloud the **Rogue** creates by spending all remaining charges. A moving double runs or flies away in a random direction. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.
+A stationary cloud the **Rogue** creates by spending all remaining charges. The double sprints along the Rogue's heading, jumps and glides. An airborne double flies immediately along the Rogue's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.
 
 ### Arena
 

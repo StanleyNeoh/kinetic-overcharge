@@ -15,6 +15,8 @@ const VIOLET := Color("b38aff")
 const TINT = {"Charged":Color("71ffe1"),"Autocannon":AMBER,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Laser gun":Color("44ffdc"),"Flamethrower":Color("ff7c26"),"Shotgun":Color("ff7543"),
 	"Sniper":VIOLET,"Lightning":Color("9c94ff"),"Missile":AMBER,
 	"Stall":VIOLET,"Strike":Color.WHITE}
+const MARK_LIMIT := 128
+var marks := []
 var events := []
 var seen := {}
 var used := 0
@@ -57,6 +59,7 @@ func _ready():
 
 func reset():
 	seen.clear()
+	marks.clear()
 	events.clear()
 	if active: multimesh.visible_instance_count = 0
 
@@ -81,6 +84,10 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		gunshot.emit("Charged" if charged else p.shot[Shot.KIND],p.shot[Shot.ORIGIN],own)
 		if not obscured:
 			var kind: String = p.shot[Shot.KIND]
+			if is_inside_tree() and kind in ["Shotgun","Sniper","Laser gun","Autocannon"]:
+				if p.shot[Shot.HIT]: _bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
+				if p.shot.size() > Shot.PELLETS:
+					for end in p.shot[Shot.PELLETS]: _bullet_mark(p.shot[Shot.ORIGIN],end)
 			var size := 2.1 if kind in ["Autocannon","Sniper","Shotgun"] else 1.3
 			add_event(p.shot[Shot.END],Color("71ffe1") if charged else TINT.get(kind,ICE),2.5 if charged else size,p.shot,own)
 	for burst in p.get("bursts",[]):
@@ -102,12 +109,74 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 			continue
 		if kind in preload("res://team_combat.gd").BLAST_RADIUS:
 			explosion.emit(burst[Burst.POSITION],kind)
+			if is_inside_tree(): _scorch(at,kind)
 		if not obscured or kind in ["Lightning","Missile","Rocket"]:
 			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Autocannon" else 3.)
 			if kind in ["Slash","Heavy slash"]: events.back().blade = true
 			if kind == "Lightning": events.back().storm = true
 			if not obscured and burst.size() > Burst.TRAIL: events.back().trail = burst[Burst.TRAIL]
 	seen[id] = prev
+
+func _surface(start: Vector3, end: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
+
+func _bullet_mark(origin: Vector3, end: Vector3):
+	var dir := origin.direction_to(end)
+	if dir.is_zero_approx(): return
+	var hit := _surface(end-dir*.08,end+dir*.025)
+	if hit: _mark(hit,.095,false)
+
+func _scorch(at: Vector3, kind: String):
+	var radius := clampf(preload("res://team_combat.gd").BLAST_RADIUS[kind]*.24,.8,2.2)
+	var nearest := {}
+	var distance := radius*.8
+	for dir in [Vector3.DOWN,Vector3.UP,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		var hit := _surface(at,at+dir*distance)
+		if hit:
+			nearest = hit
+			distance = at.distance_to(hit.position)
+			if distance < .05: break
+	if nearest: _mark(nearest,radius-distance,true)
+
+func _mark(hit: Dictionary, radius: float, burn: bool):
+	var n: Vector3 = hit.normal
+	if n.is_zero_approx(): return
+	var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized()
+	var y := n.cross(x)
+	if burn:
+		# Keep the scorch on narrow ledges by shrinking it to the supporting face.
+		for dir in [x,-x,y,-y]:
+			for attempt in 3:
+				var edge: Vector3 = hit.position + dir*radius*.85
+				var support := _surface(edge+n*.05,edge-n*.05)
+				if support and support.normal.dot(n) > .96: break
+				radius *= .65
+				if radius < .12: return
+		var roll := fmod(hit.position.length()*3.7,TAU)
+		x = x.rotated(n,roll)
+		y = n.cross(x)
+	if marks.size() >= MARK_LIMIT: marks.pop_front()
+	marks.append({"at":hit.position+n*.009,"x":x*radius,"y":y*radius,"burn":burn,"life":24. if burn else 14.})
+
+func _draw_marks(dt: float):
+	for i in range(marks.size()-1,-1,-1):
+		var m: Dictionary = marks[i]
+		m.life -= dt
+		if m.life <= 0:
+			marks.remove_at(i)
+			continue
+		if used >= CAP or camera.global_position.distance_squared_to(m.at) > (14400. if m.burn else 1600.): continue
+		var fade := smoothstep(0.,3.,m.life)
+		quad(m.at,m.x,m.y,Color("211612") if m.burn else Color("b49b80"),fade)
+		quad(m.at,m.x*.66,m.y*.66,Color("08090c"),fade)
+		if m.burn and not reduced:
+			for j in 9:
+				var angle := j*2.4
+				var dir: Vector3 = m.x*cos(angle)+m.y*sin(angle)
+				var across: Vector3 = m.y*cos(angle)-m.x*sin(angle)
+				var length := .32+.16*sin(j*4.8)
+				quad(m.at+dir*.36,dir*length,across*(.13+.08*cos(j*3.)),Color("170e09"),fade*.58)
+				quad(m.at+dir*(.34+length*.6),dir*.19,across*.028,Color("130e0b"),fade*.54)
 
 func quad(at: Vector3, x: Vector3, y: Vector3, tint: Color, alpha: float):
 	if used >= CAP: return
@@ -204,6 +273,9 @@ func discharge(e: Dictionary):
 		tracer(far,e.at,e.tint,tail,width)
 	else:
 		tracer(muzzle,e.at,e.tint,tail,width)
+	if kind == "Shotgun" and shot.size() > Shot.PELLETS and age < .16:
+		for end in shot[Shot.PELLETS]:
+			tracer(muzzle,end,e.tint,.52*(1.-age/.16),.021)
 	if shot[Shot.KIND] == "Laser gun":
 		var beam := 1.-smoothstep(.07,.15,age)
 		streak(muzzle,e.at,.13,e.tint,.38*beam)
@@ -307,5 +379,6 @@ func finish(dt: float):
 			elif not e.has("blade") and (not e.shot or e.shot[Shot.HIT]): impact(e)
 		e.age += dt
 		if e.age >= (1.5 if e.has("storm") else .55): events.remove_at(i)
+	if camera: _draw_marks(dt)
 	if used or multimesh.visible_instance_count:
 		multimesh.visible_instance_count = used

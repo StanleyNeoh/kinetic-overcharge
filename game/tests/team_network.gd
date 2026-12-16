@@ -10,7 +10,6 @@ func session():
 	set_multiplayer(SceneMultiplayer.new(),branch.get_path())
 	var game = preload("res://main.tscn").instantiate()
 	branch.add_child(game)
-	for role in game.inventory.slots: game.inventory.slots[role] = 1
 	game.code.text = room
 	return game
 
@@ -84,7 +83,9 @@ func _initialize():
 			for game in games: game.team_action("swap")
 			for i in 70: await physics_frame
 		for game in games: game.team_action("fire")
-		for i in 24: await physics_frame
+		for i in 60:
+			await physics_frame
+			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon == "Katana" or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
 			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon!="Katana"):
@@ -102,7 +103,7 @@ func _initialize():
 	print("TEAM_PLAY moving=8 loadouts=6")
 	var hacker = games[3]
 	var hacker_id = hacker.multiplayer.get_unique_id()
-	# The spawn decks are 192 m apart. Place an opponent inside the 150 m sphere.
+	# The spawn decks are 192 m apart. Place an opponent inside the 75 m sphere.
 	var contact_id: int = 0
 	for key in host.teams.players:
 		if host.teams.players[key].team != host.teams.players[hacker_id].team:
@@ -111,6 +112,7 @@ func _initialize():
 	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,35,0)
 	host.roster[contact_id].velocity = Vector3.ZERO
 	# Avoid collapsing distinct presses into one host tick on a busy loopback.
+	hacker.team_view.select_slot(1)
 	for count in range(1,4):
 		hacker.team_action("ability")
 		for j in 45:
@@ -123,18 +125,24 @@ func _initialize():
 	for game in games:
 		var state: Dictionary = game.team_state
 		var own_team: bool = state.players[game.multiplayer.get_unique_id()].team == state.players[hacker_id].team
+		if game.multiplayer.get_unique_id() == contact_id and (not state.scanned or state.get("mini_crit_in",0.) <= 0):
+			printerr("Missing mini-crit countdown on scanned client")
+			quit(1)
+			return
 		if state.beacons.size() != 3 or state.beacons[0].own != (game == hacker) or (contact_id in state.contacts) != own_team or (not own_team and not state.contacts.is_empty()):
 			printerr("Beacon visibility failed ",state.beacons.size()," ",state.contacts)
 			quit(1)
 			return
 	print("TEAM_BEACONS three per Hacker synchronized on eight clients")
-	hacker.team_view.select_slot(1)
-	for i in 36:
+	hacker.team_view.select_slot(2)
+	# Allow the last client to receive the threshold snapshot while aim is held.
+	for i in 60:
 		var aim: Vector3 = host.roster[hacker_id].position.direction_to(host.roster[contact_id].position)
 		hacker.yaw = atan2(-aim.x,-aim.z)
 		hacker.pitch = asin(aim.y)
-		if i%8 == 0: hacker.team_action("ability1")
+		if i == 8: hacker.team_action("ability")
 		await physics_frame
+		if i >= 35 and games.all(func(g): return g.team_state.players[contact_id].tracked and g.team_state.players[contact_id].slow >= .05): break
 	for game in games:
 		var target: Dictionary = game.team_state.players[contact_id]
 		if not target.tracked or target.slow < .05 or target.freeze:
@@ -248,10 +256,11 @@ func smoke_sync(remote, id: int) -> bool:
 				if received[i].size(): synced = false
 			elif not state.clouds[0].has("decoy") or received[i] != [[state.clouds[0].position,games[i]==remote]]:
 				synced = false
-		if tick >= 30 and received.all(func(cues): return cues.size() > 0): break
+		if tick >= 30 and games.all(func(g): return g.team_state.clouds and g.team_state.clouds[0].get("decoy",{}).get("flying",false)): break
 	for fx in listeners: fx.free()
 	synced = synced and received.all(func(cues): return cues.size()==1)
-	print("TEAM_SMOKE audio and cloud synced=",synced," listeners=",received.size())
+	synced = synced and games.all(func(g): return g.team_state.clouds and g.team_state.clouds[0].get("decoy",{}).get("flying",false))
+	print("TEAM_SMOKE audio, cloud and decoy flight synced=",synced," listeners=",received.size())
 	if not synced: print("Smoke receipts ",received," cloud counts ",games.map(func(g): return g.team_state.clouds.size()))
 	return synced
 

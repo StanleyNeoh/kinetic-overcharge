@@ -329,8 +329,7 @@ static func _reactor(a, course: Dictionary):
 		if i%2:
 			_vent(a,offset*289)
 			_rock(a,offset*30+Vector3.UP*807,4,4,1550,STEEL)
-	# Four service bays between the cardinal exits make short wall runs
-	# and open into the outer vent lane.
+	# Four service bays between the cardinal exits open into the outer vent lane.
 	for i in 4:
 		var yaw := (i*2+1)*PI/4
 		var radial := Vector3.BACK.rotated(Vector3.UP,yaw)

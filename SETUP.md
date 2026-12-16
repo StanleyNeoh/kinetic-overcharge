@@ -84,7 +84,7 @@ Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP conta
 
 On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
-For native Windows verification, launch the extracted executable on Windows, select **Choose arena > Overcharge**, then **Time trial > Hub Circuit > Start trial > Enter arena**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
+For native Windows verification, launch the extracted executable on Windows, select **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
 ### Optional rendered preview
 
@@ -134,20 +134,20 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-With no game arguments the desktop build opens at home. Choose [Solo training](PLAY.md#solo-training) for class practice or [Bot match](PLAY.md#bot-match) for offline 2v2. For a runway start, select **Choose arena > Overcharge**, then **Time trial > Hub Circuit > Start trial**. Review the flight brief and select **Enter arena**. You should see the starting runway, a lime gate and a timer. The timer starts when you move. Check **Esc > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
+With no game arguments the desktop build opens at home. Choose [Solo training](PLAY.md#solo-training) for class practice or [Bot match](PLAY.md#bot-match) for offline 2v2. For a runway start, select **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**. You should see the starting runway, a lime gate and a timer. The timer starts when you move. Check **Esc > Settings > Controls** before takeoff. Older layouts migrate to the new defaults while preserving custom bindings where possible. **Defaults > Save** replaces your layout. Try **Q** to boost and tap **Shift** in the air to deploy wings using the [first flight guide](PLAY.md#first-flight).
 
 ## Arena and room rules
 
-Match the revision in `BUILD.txt` on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Hosts can use **Esc → Return to lobby** to change mode and arena without disconnecting players. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
+Match the revision in `BUILD.txt` on all peers. Set the mode, arena and modifier in the lobby. Hosts can use **Esc > Return to lobby** to change them without disconnecting players. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
 
 ## Room codes
 
 Use the [same room-code flow](PLAY.md#play-with-friends) on any network. Everyone needs Internet access. Steam and Epic accounts are unnecessary.
 
-1. The host picks a multiplayer mode at home and selects **Host room**. Choose a team mode for more than two pilots.
-2. On the flight brief the host selects **Copy code** and shares it privately with the group. **Esc > Copy code** also works after entry.
-3. Guests select **Join room**, type or paste the eight-character code and press **Enter**. Wait for **Connected**.
-4. Host and guests select **Enter arena**. Returning home as host ends the room. A new room has a new code.
+1. The host chooses **Create lobby > Invite friends**.
+2. Use **Copy code** in the lobby and share the code privately.
+3. Guests select **Join lobby**, enter the code and press **Enter**. Select a team, play or spectate.
+4. The host selects **Launch game**. Returning home as host ends the room. A new room has a new code.
 
 Treat the code as private. Keep it out of logs, screenshots and public chat. The host runs the simulation. PeerJS Cloud handles signaling, Cloudflare STUN helps find a direct WebRTC path and the game can try Metered Open Relay TURN if needed. These providers and peers may see network addresses. Public service availability and network policies can prevent a connection.
 

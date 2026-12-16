@@ -108,7 +108,7 @@ func test_surface():
 		p.position.x = 0.5
 		p.hp = hp
 		p.velocity = Vector3.LEFT * 300
-		p.resolve_motion(Vector3.ZERO, 0)
+		p.resolve_motion(0)
 		check(p.hp == (92 if hp == 100 else 1 if hp else 0), "wall impact bounded at %d HP" % hp)
 	p.reset()
 	p.position.x = 0.41

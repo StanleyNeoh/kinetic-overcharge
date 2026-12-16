@@ -1,0 +1,249 @@
+extends VBoxContainer
+
+# 20 ms of mono PCM per datagram. Host derives the sender and team.
+const RATE := 16000
+const FRAMES := RATE / 50
+const LIMIT := 180
+var game
+var history := Label.new()
+var indicator := Label.new()
+var field := LineEdit.new()
+var lines := PackedStringArray()
+var editing := false
+var team_only := false
+var expires := 0
+var voice_until := {}
+var cooldown := {}
+var voice_budget := {}
+var streams := {}
+var mic := AudioStreamPlayer.new()
+var capture := AudioEffectCapture.new()
+var capture_bus := ""
+var transmitting := false
+var held := false
+
+func setup(main):
+	game = main
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_preset(PRESET_BOTTOM_LEFT)
+	offset_left = 26
+	offset_right = 462
+	offset_top = -396
+	offset_bottom = -116
+	alignment = BoxContainer.ALIGNMENT_END
+	for label in [history,indicator]:
+		add_child(label)
+		label.add_theme_stylebox_override("normal",game.panel.surface(Color("081322e8"),7))
+		label.add_theme_font_size_override("font_size",14)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.hide()
+	indicator.add_theme_color_override("font_color",game.panel.ICE)
+	add_child(field)
+	field.max_length = LIMIT
+	field.hide()
+	field.text_submitted.connect(func(words):
+		send_text(words,team_only)
+		close())
+	add_child(mic)
+	hide()
+
+func in_game() -> bool:
+	return game.connected and not game.in_lobby and not game.local_room and not game.dedicated
+
+func has_team() -> bool:
+	return game.team_state.get("active",false) and not game.spectating
+
+func open(team: bool):
+	if team and not has_team():
+		game.tell("Join a team to use team chat")
+		return
+	stop_mic()
+	game.team_view.cancel_charge()
+	game.team_view.fire_held = false
+	team_only = team
+	editing = true
+	show()
+	field.placeholder_text = "Team message" if team else "Match message"
+	field.show()
+	field.grab_focus()
+	field.edit()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func close():
+	editing = false
+	field.clear()
+	field.hide()
+	if not game.menu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func handle(event: InputEvent) -> bool:
+	if event.is_action_released("push_to_talk"): held = false
+	if editing:
+		if event.is_action_pressed("ui_cancel"):
+			close()
+			get_viewport().set_input_as_handled()
+		return true
+	if not in_game() or game.menu or game.team_view.open: return false
+	if event.is_action_pressed("push_to_talk") and has_team(): held = true
+	if event.is_action_pressed("team_chat") or event.is_action_pressed("match_chat"):
+		get_viewport().set_input_as_handled()
+		open(event.is_action_pressed("team_chat"))
+		return true
+	return false
+
+func reset():
+	if editing: close()
+	history.hide()
+	indicator.hide()
+	stop_mic()
+	for player in streams.values(): player.queue_free()
+	streams.clear()
+	voice_budget.clear()
+	cooldown.clear()
+	voice_until.clear()
+	lines.clear()
+	history.text = ""
+	hide()
+
+func send_text(words: String, team: bool):
+	if not in_game(): return
+	if multiplayer.is_server(): relay_text(1,words,team)
+	elif game.can_send(1): submit_text.rpc_id(1,words,team)
+
+@rpc("any_peer","call_remote","reliable")
+func submit_text(words: String, team: bool):
+	if multiplayer.is_server(): relay_text(multiplayer.get_remote_sender_id(),words,team)
+
+func recipients(sender: int, team: bool) -> Array:
+	var result := []
+	if game.in_lobby or not game.connected: return result
+	if sender != 1 and not game.inbox.has(sender): return result
+	if team and (not game.teams.active or game.teams.phase == "trial" or not game.roster.has(sender)): return result
+	var peers: Array = game.inbox.keys()
+	if not game.dedicated: peers.append(1)
+	for id in peers:
+		if team and (not game.roster.has(id) or game.teams.players[id].team != game.teams.players[sender].team): continue
+		if id == 1 or game.can_send(id): result.append(id)
+	return result
+
+func relay_text(sender: int, words: String, team: bool):
+	var now := Time.get_ticks_msec()
+	if words.length() > LIMIT or now < cooldown.get(sender,0): return
+	words = words.strip_edges().replace("\n"," ").replace("\r"," ").replace("\t"," ")
+	if words.is_empty(): return
+	cooldown[sender] = now + 400
+	var author := "Spectator"
+	if game.roster.has(sender): author = "Pilot %02d"%game.teams.players[sender].slot_id
+	for id in recipients(sender,team):
+		if id == 1: receive_text(author,words,team)
+		else: receive_text.rpc_id(id,author,words,team)
+
+@rpc("authority","call_remote","reliable")
+func receive_text(author: String, words: String, team: bool):
+	if not in_game(): return
+	lines.append("[%s] %s   %s"%["Team" if team else "Match",author,words])
+	if lines.size() > 5: lines.remove_at(0)
+	history.text = "\n".join(lines)
+	history.max_lines_visible = 10
+	history.lines_skipped = maxi(0,history.get_line_count()-10)
+	expires = Time.get_ticks_msec()+8500
+
+func setup_capture():
+	if capture_bus.is_empty():
+		capture_bus = "VoiceCapture_%d"%get_instance_id()
+		var index := AudioServer.bus_count
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(index,capture_bus)
+		AudioServer.set_bus_mute(index,true)
+		AudioServer.add_bus_effect(index,capture)
+		mic.bus = capture_bus
+		mic.stream = AudioStreamMicrophone.new()
+
+func start_mic():
+	setup_capture()
+	capture.clear_buffer()
+	mic.play()
+	transmitting = true
+
+func stop_mic():
+	held = false
+	if not transmitting: return
+	mic.stop()
+	capture.clear_buffer()
+	transmitting = false
+
+func _exit_tree():
+	stop_mic()
+	if capture_bus:
+		var index := AudioServer.get_bus_index(capture_bus)
+		if index > 0: AudioServer.remove_bus(index)
+
+static func encode(samples: PackedVector2Array) -> PackedByteArray:
+	var raw := PackedByteArray()
+	raw.resize(FRAMES*2)
+	for i in FRAMES:
+		var sample := samples[i*samples.size()/FRAMES]
+		raw.encode_s16(i*2,roundi(clampf((sample.x+sample.y)*0.5,-1,1)*32767))
+	return raw
+
+func transmit():
+	if not transmitting: start_mic()
+	var count := roundi(AudioServer.get_mix_rate()/50.0)
+	while capture.get_frames_available() >= count:
+		var raw := encode(capture.get_buffer(count))
+		if multiplayer.is_server(): relay_voice(1,raw)
+		elif game.can_send(1): submit_voice.rpc_id(1,raw)
+
+@rpc("any_peer","call_remote","unreliable")
+func submit_voice(raw: PackedByteArray):
+	if multiplayer.is_server(): relay_voice(multiplayer.get_remote_sender_id(),raw)
+
+func relay_voice(sender: int, raw: PackedByteArray):
+	if raw.size() != FRAMES*2 or not game.roster.has(sender): return
+	var now := Time.get_ticks_msec()
+	var next: int = maxi(now-120,voice_budget.get(sender,0))
+	if next > now: return
+	voice_budget[sender] = next+20
+	var slot: int = game.teams.players[sender].slot_id
+	for id in recipients(sender,true):
+		if id == sender: continue
+		if id == 1: receive_voice(slot,raw)
+		else: receive_voice.rpc_id(id,slot,raw)
+
+@rpc("authority","call_remote","unreliable")
+func receive_voice(slot: int, raw: PackedByteArray):
+	if not in_game() or not has_team() or raw.size() != FRAMES*2: return
+	if not streams.has(slot):
+		var player := AudioStreamPlayer.new()
+		var generator := AudioStreamGenerator.new()
+		generator.mix_rate = RATE
+		generator.buffer_length = .16
+		player.stream = generator
+		add_child(player)
+		streams[slot] = player
+	var output: AudioStreamPlayer = streams[slot]
+	if not output.playing: output.play()
+	var playback := output.get_stream_playback() as AudioStreamGeneratorPlayback
+	if not playback or not playback.can_push_buffer(FRAMES): return
+	var samples := PackedVector2Array()
+	samples.resize(FRAMES)
+	for i in FRAMES: samples[i] = Vector2.ONE*(raw.decode_s16(i*2)/32768.0)
+	playback.push_buffer(samples)
+	voice_until[slot] = Time.get_ticks_msec()+320
+
+func _process(_dt):
+	visible = in_game() and not game.menu and not game.team_view.open
+	if held and visible and not editing and has_team() and get_window().has_focus() and Input.is_action_pressed("push_to_talk"):
+		transmit()
+	else: stop_mic()
+	var now := Time.get_ticks_msec()
+	var speakers := PackedStringArray()
+	if transmitting: speakers.append("You")
+	for slot in voice_until.keys():
+		if now < voice_until[slot]: speakers.append("Pilot %02d"%slot)
+		else:
+			streams[slot].stop()
+			voice_until.erase(slot)
+	indicator.visible = editing or not speakers.is_empty()
+	indicator.text = "TEAM VOICE    "+", ".join(speakers)
+	if editing: indicator.text = ("TEAM" if team_only else "MATCH")+"     Enter to send    /    Esc to cancel"
+	history.visible = not lines.is_empty() and (editing or now < expires)

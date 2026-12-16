@@ -21,9 +21,6 @@ func _initialize():
 	game.set_physics_process(false)
 	await physics_frame
 	game.inventory.role = "Hacker"
-	game.inventory.slots.Hacker = 1
-	game.inventory.slots.Operator = 2
-	game.inventory.slots.Rogue = 1
 	game.offline("")
 	game.start_practice(false)
 	advance(10)
@@ -35,7 +32,8 @@ func _initialize():
 	game.team_action("fire")
 	advance(25)
 	check(target.body.hp == 45,"primary hits starting target")
-	game.team_action("ability2")
+	game.team_action("ability")
+	game.team_view.select_slot(2)
 	advance(1)
 	game.team_action("ability")
 	advance(10)
@@ -45,7 +43,7 @@ func _initialize():
 	game.team_action("ability")
 	game.team_action("fire")
 	advance(25)
-	check(2 in game.team_state.contacts and target.body.hp == 17,"beacon and secondary hit")
+	check(2 in game.team_state.contacts and target.body.hp == 31,"laser hits for normal damage during beacon grace")
 	for i in 5:
 		game.team_action("fire")
 		advance(6)
@@ -54,11 +52,11 @@ func _initialize():
 	check(target.alive and target.body.hp == 100 and game.pilot.hp == 100,"passive respawn")
 	game.team_action("class",{"role":"Operator"})
 	advance(13)
-	check(game.team_state.me.slot == 1 and game.equipped_slot == 2,"saved secondary")
+	check(game.team_state.me.slot == 0 and game.equipped_slot == 1,"primary on class change")
 	game.team_action("ability")
 	advance(31)
 	check(game.teams.combat.orbs.size() == 1,"missile lock")
-	game.team_view.select_slot(1)
+	game.team_view.select_slot(2)
 	game.team_action("ability")
 	advance(1)
 	game.team_action("lightning")
@@ -73,6 +71,7 @@ func _initialize():
 	await process_frame
 	var cloud: Dictionary = game.team_state.clouds[0]
 	check(not cloud.decoy.flying and cloud.position.distance_to(cloud.decoy.position)>1.,"ground decoy runs away")
+	check(cloud.decoy.velocity.normalized().is_equal_approx(Vector3.FORWARD.rotated(Vector3.UP,game.yaw)),"ground decoy runs along heading")
 	check(game.team_view.decoys.size() == 1,"decoy suit rendered")
 	advance(235)
 	await process_frame
@@ -85,6 +84,19 @@ func _initialize():
 	game.team_action("ability")
 	advance(1)
 	check(game.teams.players[1].hidden > 0,"dash slash")
+	game.team_action("class",{"role":"Operator"})
+	game.team_view.select_slot(2)
+	advance(15)
+	game.team_view.fire_held = true
+	Input.action_press("fire")
+	advance(60)
+	check(game.team_state.me.ammo == 25,"five automatic shots in one second")
+	advance(289)
+	check(game.team_state.me.ammo == 0 and game.team_state.me.reload > 0,"30 shells trigger automatic reload")
+	Input.action_release("fire")
+	game.team_view.fire_held = false
+	advance(90)
+	check(game.team_state.me.ammo == 30,"release stops fire after reload")
 	game.toggle_training()
 	game.restart_practice()
 	check(not game.pilot.safe and game.teams.settings.impact,"restart preserves training impact preference")

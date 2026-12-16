@@ -10,7 +10,8 @@ var tuning := "baseline"
 const DT := 1.0/60
 const GRAVITY := 30.0
 const WALK_SPEED := 8.0
-const SPRINT_SPEED := 34.0
+const SPRINT_SPEED := 26.0
+const JUMP_SPEED := 18.0
 const STAMINA_MAX := 360
 const AIR_STRAFE_ACCEL := 32.0
 const JUMP := 1
@@ -29,6 +30,7 @@ const INVERT := 32
 const WALK := 64
 const RESET := 128
 const PRESS := 256
+const AUTO_FIRE := 512
 const REAR := 1024
 const FORWARD := 2048
 const SPRINT := 4096
@@ -37,9 +39,9 @@ const UTILITY := 8192
 const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
-const HELD_MASK := UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
+const HELD_MASK := AUTO_FIRE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
 const INPUT_MASK := 524287
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks"]
 var axis := Vector3.FORWARD
@@ -48,9 +50,6 @@ var shift := 0.0
 var hp := 100.0
 var heal := 0.0
 var ground := false
-var wall := Vector3.ZERO
-var wall_time := 0.0
-var last_wall := Vector3.ZERO
 var jump_buffer := 0.0
 var launch := 0.0
 var outside := 0.0
@@ -103,7 +102,6 @@ var anchor_mobility := 0.0
 # Host prepares all movement before solving shared lines and sweeping capsules.
 var defer_motion := false
 var motion_pending := false
-var motion_wish := Vector3.ZERO
 var motion_flags := 0
 var rockets := []
 var rocket_ticks := []
@@ -162,8 +160,6 @@ func reset():
 	velocity = Vector3.ZERO
 	hp = 100
 	heal = 0
-	wall = Vector3.ZERO
-	wall_time = 0
 	outside = 0
 	deployed = false
 	ground = false
@@ -238,6 +234,12 @@ func pace(flags: int) -> float:
 		return 4.0
 	return SPRINT_SPEED if sprinting or (flags & SPRINT and stamina and not ground) else WALK_SPEED
 
+func hp_after_armor_drain(before: float) -> float:
+	return maxf(1.,before-ARMOR_DRAIN*DT) if armored and before > 1. else before
+
+func took_damage(before: float) -> bool:
+	return hp < hp_after_armor_drain(before)
+
 func step(cmd: Array):
 	motion_pending = false
 	tool_cue = ""
@@ -263,7 +265,7 @@ func step(cmd: Array):
 	shift = maxf(0,shift-motion_dt)
 	heal = maxf(0,heal-DT)
 	if armored and hp > 1:
-		hp = maxf(1.,hp-ARMOR_DRAIN*DT)
+		hp = hp_after_armor_drain(hp)
 	elif hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
 		hp = minf(100,hp+25*DT)
 	if frozen:
@@ -283,12 +285,7 @@ func step(cmd: Array):
 		rest_ticks -= 1
 	else:
 		stamina = mini(STAMINA_MAX,stamina+2)
-	if wall != Vector3.ZERO and not jumping:
-		last_wall = wall
-		wall_time = 0.12
-		wall = Vector3.ZERO
 	if ground:
-		wall_time = 0
 		if not takeoff:
 			var tangent := wish.slide(floor_axis).normalized()*wish.length()
 			var target := tangent*pace(flags)
@@ -297,32 +294,22 @@ func step(cmd: Array):
 			velocity = velocity.move_toward(target,(108 if sprinting else 76)*motion_dt)
 		velocity.y -= gravity*motion_dt
 		if takeoff:
-			velocity.y = 11
+			velocity.y = JUMP_SPEED
 			ground = false
 			jump_buffer = 0
 			try_vault(wish)
-	elif wall_time>0 and jump_buffer>0:
-		velocity += last_wall*9
-		velocity.y = 11
-		wall_time = 0
-		jump_buffer = 0
 	var toggle := wing_buffer>0 and shift<=0 and not ground
 	if modifier_id == Modifier.PERMANENT_WINGS:
 		toggle = not ground and not deployed
 		wing_buffer = 0
 	if toggle:
 		deployed = not deployed
-		wall = Vector3.ZERO
 		axis = look
 		wing_buffer = 0
 		shift = 0.15
 	if not ground:
 		if deployed:
 			fly(look,wish,-basis_view.z,maxf(0,-move.y),bool(flags & LOCK),brake,toggle)
-		elif wall != Vector3.ZERO:
-			velocity = velocity.move_toward(Vector3.UP*velocity.y,6*motion_dt)
-			velocity -= wall*1.5*motion_rate
-			velocity.y -= 5*motion_dt
 		else:
 			# Only cap speed along the input. Turning opens more room to accelerate.
 			var direction := wish.normalized()
@@ -353,7 +340,6 @@ func step(cmd: Array):
 				velocity.y = maxf(velocity.y,60)
 				launch = 1.8
 	motion_pending = true
-	motion_wish = wish
 	motion_flags = flags
 	if not defer_motion:
 		solve_tether()
@@ -371,8 +357,8 @@ func finish_motion():
 	if velocity.length()>SOFT_LIMIT:
 		velocity = velocity.limit_length(MAX_SPEED)
 		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*motion_dt*1.7)
-	resolve_motion(motion_wish, motion_flags)
-	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
+	resolve_motion(motion_flags)
+	for timer in ["jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
 	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == Arena.Catalog.OVERCHARGE else position.y < -1):
 		outside += DT
@@ -386,13 +372,12 @@ func finish_motion():
 		else:
 			reset()
 
-func resolve_motion(wish: Vector3, flags: int):
+func resolve_motion(flags: int):
 	var jumping := bool(flags & JUMP)
 	var travel := velocity*motion_dt
 	var was_ground := ground
 	var was_flat := floor_axis.y > .9999
 	ground = false
-	wall = Vector3.ZERO
 	var worst := 0.0
 	for i in 4:
 		var hit := move_and_collide(travel)
@@ -405,8 +390,6 @@ func resolve_motion(wish: Vector3, flags: int):
 			ground = true
 			floor_axis = n
 			deployed = false
-		elif absf(n.y)<0.15 and jumping and wish.dot(n)<-0.2 and absf(velocity.dot(Vector3.UP.cross(n).normalized()))>5 and not deployed:
-			wall = n
 		velocity = velocity.slide(n)
 		travel = hit.get_remainder().slide(n)
 		if travel.length_squared()<0.000001:

@@ -15,6 +15,11 @@ var phase := "pursuit"
 var players := {}
 var pool := [0,0]
 var wins := [0,0]
+const BASES := [Vector3(0,12.903,96),Vector3(0,12.903,-96)]
+const MEMORY_TICKS := 120
+var sightings := {}
+var sight_tick := 0
+var carriers := [0,0]
 var timer := 0
 var result := ""
 var combat := preload("res://team_combat.gd").new()
@@ -24,6 +29,7 @@ func _init():
 	combat.settings = settings
 
 func clear():
+	sightings.clear()
 	for p in players.values():
 		if is_instance_valid(p.body):
 			p.body.team_mode = false
@@ -103,10 +109,14 @@ func join(id: int, body: Pilot, token: String) -> String:
 	return ""
 
 func leave(id: int):
+	sightings.erase(id)
+	for seen in sightings.values(): seen.erase(id)
+	for team in 2:
+		if carriers[team] == id: carriers[team] = 0
 	if not id in players:
 		return
 	var p: Dictionary = players[id]
-	if phase in ["pursuit","sandbox","result"]:
+	if phase in ["pursuit","sandbox","result","trial"]:
 		players.erase(id)
 	elif p.body != null:
 		p.commands.clear()
@@ -173,7 +183,7 @@ func _configure(data: Dictionary) -> String:
 		if not settings.has(key) or typeof(data[key]) != typeof(settings[key]):
 			return "Invalid setting"
 		next[key] = data[key]
-	if next.mode not in ["lts","elimination"]:
+	if next.mode not in ["lts","elimination","ctf"]:
 		return "Invalid mode"
 	if next.mode != settings.mode and not data.has("duration"):
 		next.duration = 600 if next.mode == "lts" else 180
@@ -249,6 +259,8 @@ func _host_action(command: String, data: Dictionary) -> String:
 	return ""
 
 func _round():
+	sightings.clear()
+	carriers = [0,0]
 	combat.clouds.clear()
 	combat.beacons.clear()
 	combat.orbs.clear()
@@ -264,16 +276,35 @@ func _death(p: Dictionary):
 	p.alive = false
 	p.deaths += 1
 	p.body.disabled = true
-	if phase == "sandbox":
+	if phase == "sandbox" or settings.mode == "ctf":
 		p.respawn = 180
 	elif phase == "live" and pool[p.team] > 0:
 		pool[p.team] -= 1
 		p.respawn = 180
 
+# A downed or disconnected carrier immediately returns the flag.
+func _flags():
+	for team in 2:
+		var carrier: Dictionary = players.get(carriers[team],{})
+		if carrier.is_empty() or not carrier.alive or not carrier.body:
+			carriers[team] = 0
+	for p in players.values():
+		if not p.alive or not p.body: continue
+		var enemy: int = 1-p.team
+		if not carriers[enemy] and p.body.position.distance_to(BASES[enemy]) <= 4:
+			carriers[enemy] = p.id
+		if carriers[enemy] == p.id and not carriers[p.team] and p.body.position.distance_to(BASES[p.team]) <= 4:
+			wins[p.team] += 1
+			carriers[enemy] = 0
+
 func _resolve():
 	var counts := _counts()
 	var score: Array = counts.effective
-	if score.min() > 0:
+	if settings.mode == "ctf":
+		_flags()
+		score = wins
+		if timer and score.max() < 3 and counts.size.min() > 0: return
+	elif score.min() > 0:
 		if timer > 0 or phase == "sudden":
 			return
 		if settings.mode == "lts" and score[0] == score[1]:
@@ -318,6 +349,41 @@ func before_tick():
 	if phase != "break":
 		combat.before()
 
+# A team shares last known positions. Only direct observers get a rim.
+func update_sightings():
+	sight_tick += 1
+	if sight_tick % 3: return
+	for viewer in players.values():
+		if not viewer.body or not viewer.alive:
+			sightings.erase(viewer.id)
+			continue
+		var seen: Dictionary = sightings.get(viewer.id,{})
+		sightings[viewer.id] = seen
+		var eye: Vector3 = viewer.body.position + Vector3.UP*0.6
+		for target in players.values():
+			if target.team == viewer.team or not target.body or not target.alive:
+				seen.erase(target.id)
+				continue
+			var at: Vector3 = target.body.position
+			if not viewer.blind and target.id not in viewer.obscured and viewer.look.dot(eye.direction_to(at)) >= 0.6 and viewer.body.ray(eye,at).is_empty():
+				seen[target.id] = {"at":at,"tick":sight_tick}
+			elif seen.has(target.id) and sight_tick-seen[target.id].tick >= MEMORY_TICKS:
+				seen.erase(target.id)
+
+func share_sightings(state: Dictionary, id: int):
+	state.sightings = {}
+	state.outlines = {}
+	if not players.has(id): return
+	for observer in sightings:
+		if not players.has(observer) or players[observer].team != players[id].team: continue
+		for target in sightings[observer]:
+			if not players.has(target) or players[target].team == players[id].team: continue
+			var contact: Dictionary = sightings[observer][target]
+			var alpha := clampf(1.0-(sight_tick-contact.tick)/float(MEMORY_TICKS),0,1)
+			if observer == id: state.outlines[target] = alpha
+			if alpha > state.sightings.get(target,{}).get("alpha",0):
+				state.sightings[target] = {"position":contact.at,"alpha":alpha}
+
 func after_tick():
 	if not active or phase in ["result","break"]:
 		return
@@ -328,15 +394,17 @@ func after_tick():
 	for p in order:
 		if p.alive and p.body and (p.body.hp <= 0 or p.body.boundary_expired()):
 			_death(p)
+	update_sightings()
 	if phase != "sandbox":
 		timer = maxi(0,timer-1)
 		_resolve()
 
 func state_for(id: int) -> Dictionary:
 	var state := _counts()
+	share_sightings(state,id)
 	state.merge(combat.scan_state(players.get(id,{})))
 	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
-		"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,
+		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,
 		"players":{},"me":{},"clouds":[],"orbs":[]})
 	for p in players.values():
 		state.players[p.id] = {

@@ -60,7 +60,7 @@ func armor_mix(state: Dictionary, local_id: int, dt: float):
 		var voice = hums[id]
 		var p: Dictionary = roster.get(id,{})
 		var on: bool = p.get("online",false) and p.alive and p.armor > 0 and cue_gain > 0
-		voice.volume_linear = move_toward(voice.volume_linear,cue_gain if on else 0.,dt*4.)
+		voice.volume_linear = move_toward(voice.volume_linear,cue_gain*.5 if on else 0.,dt*2.)
 		if not on and voice.volume_linear < .001:
 			voice.queue_free()
 			hums.erase(id)

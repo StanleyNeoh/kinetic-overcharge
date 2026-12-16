@@ -12,7 +12,7 @@ func check_edge_roll():
 	const Suit = preload("res://flight_suit.gd")
 	var pilot := {"role":"Rogue","team":0,"position":Vector3.ZERO,"velocity":Vector3.ZERO,
 		"axis":Vector3.FORWARD,"yaw":0.,"deployed":false,"ground":true,"freeze":0.,
-		"pulse_seq":0,"redirect_seq":0,"wall":Vector3.ZERO,"armor":0.,"shield":0.,"recovery":0.}
+		"pulse_seq":0,"redirect_seq":0,"armor":0.,"shield":0.,"recovery":0.}
 	var model := Suit.new(pilot)
 	for cut in 8:
 		var finish := Suit.blade_motion({"swing":0.,"dash":0.,"cut":cut,"follow":1.})
@@ -47,6 +47,17 @@ func _initialize():
 	rocket.free()
 	assert(game.sounds.synth("pulse").get_length() > 1.7)
 	game.sounds.random.seed = 13
+	var pilot := preload("res://pilot.gd").new()
+	pilot.frozen = true
+	pilot.armored = true
+	for i in 60:
+		var before := pilot.hp
+		pilot.step([0.,0.,Vector2.ZERO,0])
+		assert(not pilot.took_damage(before))
+	assert(is_equal_approx(pilot.hp,90.))
+	pilot.hp -= 1.
+	assert(pilot.took_damage(90.))
+	pilot.free()
 	for key in ["Flamethrower","Laser gun","fire"]:
 		var sample: AudioStreamWAV = game.sounds.synth(key)
 		var pcm := sample.data
@@ -65,7 +76,6 @@ func _initialize():
 		assert(peak > .025 and peak < (.5 if key != "fire" else 1.))
 	await physics_frame
 	game.inventory.role = "Hacker"
-	game.inventory.slots.Hacker = 1
 	game.offline("")
 	game.start_practice(false)
 	for i in 10: game._physics_process(1./60.)
@@ -155,6 +165,15 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("ready")
+		# Preview both victim warnings without advancing the practice match.
+		game.team_state.scanned = true
+		for remaining in [5.,0.]:
+			game.team_state.mini_crit_in = remaining
+			game.hud.queue_redraw()
+			await process_frame
+			await capture("scan_%d"%int(remaining))
+		game.team_state.scanned = false
+		game.team_state.erase("mini_crit_in")
 		game.team_view.select_slot(2)
 		for i in 18:
 			game._physics_process(1./60.)
@@ -163,6 +182,7 @@ func _initialize():
 		game._physics_process(1./60.)
 		await process_frame
 		await capture("laser")
+		game.team_view.select_slot(1)
 		game.team_action("ability")
 		for i in 30:
 			game._physics_process(1./60.)
@@ -174,9 +194,9 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("beacon")
-		game.team_view.select_slot(1)
+		game.team_view.select_slot(2)
 		for i in 90:
-			if i%12 == 0: game.team_action("ability1")
+			if i == 0: game.team_action("ability")
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("stall")
@@ -288,7 +308,7 @@ func _initialize():
 		game.pitch = -.05
 		game.team_action("class",{"role":"Operator"})
 		game._physics_process(1./60.)
-		game.team_view.select_slot(2)
+		game.team_view.select_slot(1)
 		for i in 14:
 			game._physics_process(1./60.)
 			await process_frame
@@ -298,12 +318,13 @@ func _initialize():
 			await process_frame
 		assert(game.team_state.players[1].casting == "Lock")
 		await capture("lock")
+		game.team_view.select_slot(2)
+		for i in 14: game._physics_process(1./60.)
 		game.team_action("fire")
 		for i in 4:
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("shotgun")
-		game.team_view.select_slot(1)
 		game.team_action("ability")
 		for i in 19:
 			game._physics_process(1./60.)
@@ -355,7 +376,7 @@ func check_bursts(game) -> bool:
 	# Survive the first bolt so the second hits the same target.
 	game.teams.players[2].body.hp = 100
 	game.team_action("class",{"role":"Operator"})
-	game.team_view.select_slot(1)
+	game.team_view.select_slot(2)
 	for i in 3:
 		game.team_action("ability" if not i else "lightning")
 		game._physics_process(1./60.)
