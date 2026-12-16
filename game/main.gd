@@ -44,7 +44,7 @@ func record_event(kind: String, id: int):
 	var slot := roster.keys().find(id) + 1
 	chase_event(kind, slot, chase_ticks)
 	for peer_id in roster:
-		if peer_id != 1: chase_event.rpc_id(peer_id, kind, slot, chase_ticks)
+		if peer_id != 1 and can_send(peer_id): chase_event.rpc_id(peer_id, kind, slot, chase_ticks)
 
 @rpc("authority","call_remote","reliable")
 func chase_event(kind: String, slot: int, ticks: int):
@@ -87,7 +87,7 @@ func _ready():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
 	multiplayer.connected_to_server.connect(func():
-		if not solo: register.rpc_id(1,VERSION,room))
+		if not solo and can_send(1): register.rpc_id(1,VERSION,room))
 	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
 	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
 	multiplayer.peer_connected.connect(func(id):
@@ -203,7 +203,7 @@ func _unhandled_input(event: InputEvent):
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected:
 		var swap := event.is_action_pressed("swap")
 		if multiplayer.is_server(): change_mode(swap)
-		else: request_mode.rpc_id(1,swap)
+		elif can_send(1): request_mode.rpc_id(1,swap)
 	if event.is_action_pressed("field_of_view"):
 		camera.fov = 95 if camera.fov==78 else 78
 	if event.is_action_pressed("help"):
@@ -317,6 +317,7 @@ func _physics_process(_dt):
 			for id in roster:
 				if id==1: continue
 				var remote = other(id)
+				if not can_send(id): continue
 				sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
 		if not dedicated:
 			have_other = roster.size()==2
@@ -326,7 +327,7 @@ func _physics_process(_dt):
 				remote_yaw = headings.get(roster.find_key(other(1)),0.0)
 	elif connected:
 		var batch := prediction.predict(pilot,cmd)
-		submit.rpc_id(1,prediction.tick,batch)
+		if can_send(1): submit.rpc_id(1,prediction.tick,batch)
 		if prediction.tick % 60 == 0 and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 			var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 			var server := peer.get_peer(1)
@@ -385,6 +386,9 @@ func offline(reason: String):
 
 func _exit_tree():
 	stop_rtc()
+
+func can_send(id: int) -> bool:
+	return not rtc or rtc.channels_open(id)
 
 func stop_rtc():
 	if rtc:
@@ -462,7 +466,7 @@ func expire_joins():
 func reject_join(id: int, reason: String):
 	# Give reliable delivery time before dropping an unresponsive peer.
 	pending[id] = -(Time.get_ticks_msec()+1000)
-	rejected.rpc_id(id,reason)
+	if can_send(id): rejected.rpc_id(id,reason)
 
 func join_room():
 	offline("")
@@ -480,7 +484,7 @@ func join_room():
 func register(version: String, supplied: String):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if pending.get(id,0)<=0: return
+	if pending.get(id,0)<=0 or not can_send(id): return
 	if supplied!=room:
 		reject_join(id,"Incorrect room code")
 		return
