@@ -380,8 +380,11 @@ func host_tick(cmd: Array):
 	action_budget.clear()
 	if not dedicated: teams.aim(1,cmd[0],cmd[1])
 	if teams.active: teams.before_tick()
-	for body in roster.values():
-		body.tool_targets = roster.values()
+	var pilots := roster.values()
+	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
+	for body in pilots:
+		body.defer_motion = true
+		body.tool_targets = pilots.duplicate()
 		body.tool_targets.erase(body)
 	if not dedicated: pilot.step(cmd)
 	headings[1] = yaw
@@ -389,6 +392,15 @@ func host_tick(cmd: Array):
 		if id == 1: continue
 		var stream: Stream = inbox[id]
 		stream.advance(roster[id])
+	# Resolve shared constraints in stable order, before either endpoint moves.
+	for body in pilots: body.solve_tether()
+	for body in pilots: body.finish_motion()
+	# Snapshot the actual swept endpoint for the guest's next prediction.
+	for body in pilots:
+		if body.tethered and roster.has(body.anchor_id):
+			var endpoint: Pilot = roster[body.anchor_id]
+			body.anchor = endpoint.position
+			body.anchor_velocity = Vector3.ZERO if endpoint.frozen else endpoint.velocity
 	if teams.active: teams.after_tick()
 	var previous_tools := tools_live
 	tools_live = false

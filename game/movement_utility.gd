@@ -43,13 +43,9 @@ static func step(p, flags: int, look: Vector3):
 	if p.hook_flying:
 		advance_hook(p)
 	advance_pulses(p, bool(flags & p.SLIDE))
-	var previous_anchor: Vector3 = p.anchor
-	if p.tethered and p.anchor_id and p.tool_id:
-		follow_target(p)
 	if not p.tethered:
 		p.anchor_id = 0
-	else:
-		swing(p, previous_anchor, p.tool_equipped and p.tool_is_hook and bool(flags & p.REEL))
+		p.reel_speed = 0.0
 
 static func advance_hook(p):
 	var origin: Vector3 = p.hook_position
@@ -75,6 +71,8 @@ static func advance_hook(p):
 		p.hook_flying = false
 		if not p.anchor_id:
 			p.anchor = end
+		p.anchor_velocity = Vector3.ZERO
+		p.anchor_mobility = 0.0
 		p.tethered = true
 		p.rope_length = p.position.distance_to(p.anchor)
 
@@ -87,8 +85,11 @@ static func follow_target(p):
 		if p.ray(p.position, target.position):
 			break
 		p.anchor = target.position
-		return
+		return target
 	p.tethered = false
+	p.anchor_id = 0
+	p.reel_speed = 0.0
+	return null
 
 static func capsule_contact(start: Vector3, end: Vector3, center: Vector3) -> Vector3:
 	var half_axis := Vector3.UP * 0.52
@@ -128,16 +129,76 @@ static func impulse(offset: Vector3, crouched: bool) -> Vector3:
 	var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.UP
 	return direction * scale * (135.0 if crouched else 90.0)
 
-static func swing(p, previous_anchor: Vector3, reel: bool):
+const REEL_SPEED := 38.0
+const REEL_ACCEL := 380.0
+const MIN_LENGTH := 1.0
+
+static func mobility(body, radial: Vector3) -> float:
+	if body.frozen:
+		return 0.0
+	if not body.deployed:
+		return 1.0
+	var alignment: float = body.axis.dot(radial)
+	return lerpf(0.25, 1.0, alignment * alignment)
+
+static func swing(p, reel: bool):
+	# Only the host resolves a real second body. Replay extrapolates its last
+	# known motion, including the reaction to our own predicted pull.
+	var target = null
+	if p.anchor_id and p.tool_id:
+		target = follow_target(p)
+		if not target:
+			return
 	var offset: Vector3 = p.position - p.anchor
-	if reel and p.rope_length > 1.0:
-		p.rope_length = maxf(1.0, p.rope_length - 38.0 * p.DT)
-	# Constrain the next displacement, letting collision resolution sweep the capsule.
-	var predicted: Vector3 = offset + p.velocity * p.DT
-	if predicted.length() <= p.rope_length:
-		return
-	var corrected: Vector3 = (predicted.limit_length(p.rope_length) - offset) / p.DT
-	# Keep tangential momentum through the arc without accelerating through obstructions.
-	var anchor_speed: float = previous_anchor.distance_to(p.anchor) / p.DT
-	var limit: float = p.velocity.length() + anchor_speed + (38.0 if reel else 0.0)
-	p.velocity = corrected.limit_length(limit)
+	var radial := offset.normalized()
+	if target:
+		p.anchor_velocity = Vector3.ZERO if target.frozen else target.velocity
+		p.anchor_mobility = mobility(target, radial)
+	var remaining: float = maxf(0.0, p.rope_length - MIN_LENGTH)
+	var previous: float = p.reel_speed
+	p.reel_speed = 0.0
+	if reel and remaining > 0:
+		var ramp: float = REEL_ACCEL * p.DT
+		# Reserve enough distance to brake over subsequent fixed steps.
+		var steps := ceilf(sqrt(2.0 * remaining / (ramp * p.DT) + 0.25) - 0.5)
+		var safe_speed: float = remaining / (steps * p.DT) + ramp * (steps - 1) * 0.5
+		p.reel_speed = minf(minf(REEL_SPEED, previous + ramp), safe_speed)
+		if remaining <= ramp * p.DT:
+			p.reel_speed = remaining / p.DT
+			p.rope_length = MIN_LENGTH
+		else:
+			p.rope_length -= p.reel_speed * p.DT
+
+	var relative: Vector3 = p.velocity - p.anchor_velocity
+	var next: Vector3 = offset + relative * p.DT
+	var excess: float = next.length() - p.rope_length
+	var correction := Vector3.ZERO
+	if excess > 0:
+		# Leave only a small fraction of one step of stretch. Cap recovery
+		# from a blocked line so clearing a wall cannot launch either pilot.
+		var outward := maxf(0, relative.dot(radial))
+		var pull := minf(0.94 * excess / p.DT, outward + p.reel_speed + 10.0)
+		# Recover stretch gradually without injecting extra reel speed.
+		var normal := next.normalized()
+		var extended: float = offset.length() - p.rope_length - p.reel_speed * p.DT
+		if extended < 0.01:
+			pull = minf(pull, maxf(0, relative.dot(normal) + p.reel_speed))
+		# Pull along the current radius through the arc instead of
+		# shaving off a little tangential speed on every physics tick.
+		var projection := radial.dot(normal)
+		if projection > 0.9:
+			correction = -radial * (pull / projection)
+		else:
+			correction = -normal * pull
+	elif reel and previous > p.reel_speed and offset.length() >= p.rope_length - 0.01:
+		# Brake only the reel's own closing speed at the end of the stroke.
+		correction = radial * minf(maxf(0, -relative.dot(radial) - p.reel_speed), previous - p.reel_speed)
+	var own := mobility(p, radial)
+	var share: float = own / (own + p.anchor_mobility)
+	p.velocity += correction * share
+	p.anchor_velocity -= correction * (1.0 - share)
+	if target:
+		if not target.frozen:
+			target.velocity = p.anchor_velocity
+	elif p.anchor_id:
+		p.anchor += p.anchor_velocity * p.DT

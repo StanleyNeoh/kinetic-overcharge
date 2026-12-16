@@ -52,10 +52,18 @@ func _initialize():
 	await send(Pilot.UTILITY | Pilot.HOOK | Pilot.USE_TOOL)
 	for i in 18: await send()
 	check(remote.anchor_id == 1 and guest.pilot.anchor_id == 1,"Host and guest latch")
-	host.pilot.position.x += 2
+	host.pilot.velocity.x = 6
 	for i in 8: await send()
-	check(guest.pilot.tethered and guest.pilot.anchor.x == 2,"Moving player anchor")
+	check(guest.pilot.tethered and guest.pilot.anchor.x > 0.2,"Moving player anchor")
 	check(host.team_state.players[id].has("anchor"),"Observer tether")
+	for i in 13: await send(Pilot.UTILITY | Pilot.HOOK | Pilot.REEL)
+	check(host.pilot.velocity.z > 10 and remote.velocity.z < -10, "Host pulls both moving endpoints")
+	check(guest.pilot.velocity.z < -10 and guest.pilot.rope_length < 14, "Guest predicts shared reel")
+	for i in 8: await send()
+	var released := remote.rope_length
+	for i in 4: await send()
+	check(released == remote.rope_length and is_equal_approx(released,guest.pilot.rope_length),
+		"Reel stops at replicated length")
 	host.team_action("sandbox")
 	var observer = session()
 	observer.address.text = "127.0.0.1"

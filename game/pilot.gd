@@ -41,7 +41,7 @@ const HELD_MASK := UTILITY | HOOK | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK |
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit","spawn",
 	"tool_equipped", "tool_is_hook", "tool_ammo", "tool_reload", "tethered", "anchor",
-	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "rockets", "rocket_ticks"]
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -90,6 +90,14 @@ var anchor := Vector3.ZERO
 var anchor_id := 0
 var anchor_deaths := 0
 var rope_length := 0.0
+var reel_speed := 0.0
+var anchor_velocity := Vector3.ZERO
+var anchor_mobility := 0.0
+# Host prepares all movement before solving shared lines and sweeping capsules.
+var defer_motion := false
+var motion_pending := false
+var motion_wish := Vector3.ZERO
+var motion_flags := 0
 var rockets := []
 var rocket_ticks := []
 var tool_id := 0
@@ -138,6 +146,9 @@ func reset():
 	anchor_id = 0
 	anchor_deaths = 0
 	rope_length = 0
+	reel_speed = 0
+	anchor_velocity = Vector3.ZERO
+	anchor_mobility = 0
 	tool_reload = 0
 	tool_ammo = TOOL_CAPACITY
 	tool_equipped = false
@@ -219,6 +230,7 @@ func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
 func step(cmd: Array):
+	motion_pending = false
 	tool_blasts.clear()
 	step_event = ""
 	boosted = false
@@ -336,10 +348,26 @@ func step(cmd: Array):
 			if Arena.in_channel(position,p):
 				velocity.y = maxf(velocity.y,60)
 				launch = 1.8
+	motion_pending = true
+	motion_wish = wish
+	motion_flags = flags
+	if not defer_motion:
+		solve_tether()
+		finish_motion()
+
+func solve_tether():
+	if motion_pending and tethered:
+		Utility.swing(self, tool_equipped and tool_is_hook and bool(motion_flags & REEL))
+
+func finish_motion():
+	defer_motion = false
+	if not motion_pending:
+		return
+	motion_pending = false
 	if velocity.length()>SOFT_LIMIT:
 		velocity = velocity.limit_length(MAX_SPEED)
 		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*DT*1.7)
-	resolve_motion(wish,jumping)
+	resolve_motion(motion_wish, bool(motion_flags & JUMP))
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
 	if maxf(absf(position.x),absf(position.z))>Arena.LIMIT or position.y>Arena.CEILING or Arena.below_course(position):

@@ -37,6 +37,7 @@ func _initialize():
 	test_pulses()
 	test_hook()
 	test_players()
+	test_tension()
 	print("UTILITY failures=", failures)
 	quit(1 if failures else 0)
 
@@ -117,19 +118,18 @@ func test_players():
 	p.tool_targets = [target]
 	for reason in ["death", "disconnect", "blocked"]:
 		p.reset()
+		target.reset()
 		target.position = p.position + Vector3.FORWARD * 6
 		tick(HOOK | Pilot.USE_TOOL)
 		tick(HOOK)
 		check(p.tethered and p.anchor_id == 2, "player attachment")
 		p.velocity = Vector3.ZERO
-		var length := p.rope_length
-		target.position.z -= 0.5
+		target.velocity = Vector3.FORWARD * 20
 		tick(HOOK)
-		check(p.velocity.z < -29 and p.position.distance_to(target.position) <= length + 0.001,
-			"moving anchor pulls a stationary wearer at fixed length")
-		target.position.x += 0.5
+		check(p.velocity.z < -9 and target.velocity.z > -11, "moving line shares tension")
+		target.position += target.velocity * Pilot.DT + Vector3.RIGHT * 0.5
 		tick(HOOK | Pilot.REEL)
-		check(p.anchor == target.position and target.velocity.is_zero_approx(), "follow only")
+		check(p.anchor == target.position and target.velocity.x < 0, "follow and pull")
 		match reason:
 			"death": target.deaths += 1
 			"disconnect": p.tool_targets.clear()
@@ -138,7 +138,81 @@ func test_players():
 		check(not p.tethered, "release on " + reason)
 		p.tool_targets = [target]
 	p.reset()
+	target.reset()
 	target.position = p.position + Vector3.FORWARD * 3
 	tick(FIRE)
 	tick()
 	check(p.tool_blasts.size() == 1 and target.velocity.is_zero_approx(), "report contact to host")
+
+func attach():
+	p.reset()
+	target.reset()
+	target.position = p.position + Vector3.RIGHT * 12
+	p.tethered = true
+	p.anchor_id = target.tool_id
+	p.anchor_deaths = target.deaths
+	p.anchor = target.position
+	p.rope_length = 12
+
+func pull(owner_axis: Vector3, target_axis: Vector3) -> Vector2:
+	attach()
+	p.deployed = owner_axis != Vector3.ZERO
+	target.deployed = target_axis != Vector3.ZERO
+	p.axis = owner_axis
+	target.axis = target_axis
+	Pilot.Utility.swing(p, true)
+	return Vector2(p.velocity.x, -target.velocity.x)
+
+func test_tension():
+	# Isolate a terrain swing from gravity, locomotion and collisions.
+	p.reset()
+	p.anchor = p.position + Vector3.RIGHT * 12
+	p.rope_length = 12
+	p.velocity = Vector3.BACK * 40
+	for i in 60:
+		Pilot.Utility.swing(p, false)
+		p.position += p.velocity * Pilot.DT
+	check(absf(p.velocity.length() - 40) < 0.2, "swing retains momentum")
+	check(absf(p.position.distance_to(p.anchor) - 12) < 0.02, "tight terrain swing")
+	var folded := pull(Vector3.ZERO, Vector3.ZERO)
+	check(folded.x > 2 and folded.x == folded.y, "equal folded pull")
+	check(pull(Vector3.RIGHT, Vector3.LEFT) == folded, "parallel and antiparallel")
+	var resisted := pull(Vector3.ZERO, Vector3.UP)
+	check(resisted.y < folded.y * 0.5 and resisted.x > folded.x, "target resists broadside")
+	check(pull(Vector3.UP, Vector3.ZERO).is_equal_approx(Vector2(resisted.y, resisted.x)),
+		"owner resists independently")
+	var diagonal := pull(Vector3.ZERO, Vector3(1,1,0).normalized())
+	check(diagonal.y > resisted.y and diagonal.y < folded.y, "continuous wing resistance")
+	attach()
+	p.rope_length += 2
+	p.velocity = Vector3.BACK * 12
+	target.velocity = Vector3.FORWARD * 12
+	Pilot.Utility.swing(p, true)
+	check(p.velocity.z == 12 and target.velocity.z == -12 and p.velocity.x == 0, "slack")
+	attach()
+	var speed := 0.0
+	for i in 30:
+		var bodies := [target, p] if i % 2 else [p, target]
+		for body in bodies:
+			body.defer_motion = true
+			body.step([0.0, 0.0, Vector2.ZERO, HOOK | Pilot.REEL if body == p else 0])
+		for body in bodies: body.solve_tether()
+		for body in bodies: body.finish_motion()
+		var gap := target.position.x - p.position.x
+		var closing := p.velocity.x - target.velocity.x
+		check(absf(closing - speed) < 7.5, "smooth reel acceleration and braking")
+		check(gap >= 0.99 and absf(gap - p.rope_length) < 0.03, "small stretch and no overshoot")
+		check(absf(target.velocity.x + p.velocity.x) < 0.001, "symmetric moving pair")
+		speed = closing
+	check(p.rope_length == 1 and absf(speed) < 0.1, "rest at minimum")
+	attach()
+	tick(HOOK | Pilot.REEL)
+	var snapshot := p.snapshot()
+	var other := target.snapshot()
+	p.tool_id = 0
+	p.tool_targets.clear()
+	tick(HOOK | Pilot.REEL)
+	var predicted := p.snapshot()
+	p.restore(snapshot)
+	tick(HOOK | Pilot.REEL)
+	check(p.snapshot() == predicted and other == target.snapshot(), "replay only moves local pilot")
