@@ -1,0 +1,153 @@
+# Kinetic Overcharge
+
+Armoured infantry use momentum and terrain to chase opponents and reverse the advantage in team arena matches.
+
+## Language
+
+### Movement and pursuit
+
+**Glide**:
+Wing-assisted flight in which a player trades altitude for speed or speed for altitude. Sustaining altitude indefinitely requires an external source of energy such as a **Boost**.
+_Avoid_: Hover
+
+**Wing vector**:
+The direction used for glide steering and alignment. Reversing the vector leaves glide behaviour unchanged.
+
+**Wing alignment**:
+How closely the **Wing vector** lines up with the flight path in either direction. At 0% drag from misalignment peaks, while retracted wings read 100% and provide no lift.
+
+**Backwards glide**:
+An efficient **Glide** with the player looking opposite the direction of travel, allowing the player to watch a pursuer while coasting.
+
+**Free-fall**:
+Airborne motion with the wings retracted. Gravity curves the player’s path while **Air strafing** provides limited control.
+
+**Auto-alignment**:
+The default steering mode in which the wings settle towards the nearer of two equivalent orientations, parallel or antiparallel to travel. A perpendicular orientation is an unstable equilibrium.
+
+**Wing lock**:
+A held steering mode that turns the **Wing vector** towards the nearer of parallel or antiparallel alignment with the view.
+
+**Air brake**:
+A control available with deployed wings that adds braking force to drag from **Wing alignment** while preserving some steering control.
+
+**Glide stall**:
+A low-speed loss of lift during a **Glide** that causes a gradual descent.
+_Avoid_: Targeted stall (the Hacker ability)
+
+**Boost**:
+A short propulsion pulse that adds momentum to a player's existing motion.
+_Avoid_: Jet thrust
+
+**Rear blast**:
+A **Boost** originating behind the player that adds momentum towards the crosshair.
+
+**Forward blast**:
+A **Boost** originating in front of the player that adds momentum away from the crosshair.
+
+**Boost protection**:
+A short window after a **Boost** that prevents self-damage and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
+
+**Terrain bonus**:
+Additional propulsion from a **Rear blast** or **Forward blast** whose origin is near a solid surface.
+
+**Air strafing**:
+Limited airborne steering with the wings retracted.
+
+**Pursuit**:
+A chase in which one player tries to close on or intercept another.
+
+**Reversal**:
+A change in **Pursuit** where the pursued player gains the positional advantage and begins pursuing their former pursuer.
+_Avoid_: Turnaround
+
+**Defensive engagement**:
+Fighting back while remaining the pursued player in a **Pursuit**.
+
+**Disengagement**:
+An escape that ends a **Pursuit** without a **Reversal**.
+
+**Catch**:
+A proximity tag during an optional **Pursuit** exercise. A catch can occur without a **Reversal**.
+_Avoid_: Kill
+
+**Slide**:
+A grounded manoeuvre that preserves horizontal momentum, including speed carried into a shallow landing.
+
+**Bunny hopping**:
+A sequence of jumps that carries momentum across successive landings.
+
+**Wall run**:
+A deliberate run along a wall sustained by entry speed as gravity pulls the player down.
+
+**Wall jump**:
+A jump that redirects momentum away from a wall with less propulsion than a **Boost**.
+
+**Vault**:
+A momentum-preserving traversal over a low obstacle during a jump.
+
+**Impact damage**:
+Health lost in a hard collision. Fall damage is **Impact damage** from landing.
+
+**Surfing**:
+Movement along a surface that carries speed through a glancing impact.
+_Avoid_: Wall running
+
+### Classes
+
+**Hacker**:
+A class that disrupts enemy movement to create opportunities for interception.
+
+**Targeted stall**:
+A **Hacker** ability that fixes an opponent in place on the ground or in the air. The target resumes movement with part of their previous momentum.
+_Avoid_: Glide stall
+
+**EMP**:
+A single area pulse from the **Hacker** that temporarily disables enemy wings, class ability activation and enemy outlines. On its own, **EMP** leaves momentum and ordinary boosts intact.
+
+**Operator**:
+A class that uses temporary invulnerability to sustain pressure on dangerous approaches.
+
+**Armor Overcharge**:
+An **Operator** ability that temporarily prevents damage while preserving physical displacement and susceptibility to disruption. Health regeneration pauses during the effect and its recovery period.
+
+**Rogue**:
+A class that uses rapid redirection and temporary outline suppression to escape or reverse a **Pursuit**.
+
+**Rocket manoeuvre**:
+A charge-based **Rogue** ability that redirects travel towards the cursor and triggers **Outline suppression**.
+
+**Outline suppression**:
+A temporary loss of the enemy-visible outline while the player remains visible in direct view.
+_Avoid_: Invisibility
+
+**Blinding smoke**:
+A stationary cloud the **Rogue** creates by spending all available rocket charges. It limits enemy vision and obscures outlines along affected sightlines.
+
+### Arena
+
+**Sector**:
+A named or numbered area of the arena used for navigation and team callouts.
+
+**Launch channel**:
+An upward propulsion route inside a hollow pillar. It adds vertical speed while preserving horizontal momentum.
+
+**Sky village**:
+An elevated district of connected buildings, rooftops and bridges where players can fight on foot or launch into open flight.
+
+### Team modes
+
+**Shared respawn pool**:
+The team’s remaining supply of unreserved respawns. Initial spawns are free.
+
+**Reserved respawn**:
+A return to play already allocated to a fallen player from the **Shared respawn pool**.
+
+**Effective lives**:
+The sum of living team members, **Reserved respawns** and the remaining **Shared respawn pool**.
+
+**Last Team Standing**:
+A team mode in which players draw from a **Shared respawn pool** until it runs out.
+
+**Elimination**:
+A team mode with no respawns in which the last team with a surviving player wins the round.

@@ -1,0 +1,42 @@
+# Kinetic Overcharge • Pursuit prototype
+
+Extract the whole archive, keep the executable and PCK together and launch KineticOvercharge. The game opens on the starting runway. Follow the lime gate. The timer starts as you leave the start. Pass through all eight gates in order. Best time lasts for the session.
+
+## First flight
+
+Run with W. Jump with Space, look slightly up and press V to accelerate. Tap Shift to open the wings. Hold Alt while turning to steer, then release Alt to look around freely. Watch the cyan flight-path marker. The curved meter shows wing alignment. A hollow arc means the wings are folded.
+
+B switches blast direction. A rear blast pushes you towards the crosshair. A forward blast pushes you away from it. Try a quick backwards glance before using the stronger forward blast. Open the wings along your direction of travel to coast. Open across it to brake. Cyan launch pads add altitude.
+
+| Input | Action |
+| --- | --- |
+| Mouse and WASD | Look and move |
+| Space | Jump, hold for repeat jumps, vault near low cover |
+| Hold Space towards a wall | Wall run, release and press again to jump off |
+| Shift / hold Alt | Toggle wings / steer wings with view |
+| Hold Ctrl | Slide on the ground or brake while gliding |
+| V or Mouse 4 | Boost |
+| B or Mouse 5 | Reverse blast direction |
+| Caps Lock (hold) | Walk |
+| R / T | Restart course / toggle damage-free solo practice |
+| F / H | Switch field of view / hide or show controls |
+| Esc | Session menu and quit |
+| G / X | Host toggles tag / swaps pursuit roles |
+
+A high-speed head-on impact can kill you. Glancing contact preserves speed along the surface. Practice disables impact damage. The three-second boundary timer still resets you.
+
+## Two pilots
+
+For LAN play, press Esc, enter a matching private room code on both machines and select Host on this PC on one. On the guest, replace 127.0.0.1 with the host’s LAN address and select Join room. The host can toggle tag with G. Come within two metres with a clear path to register a catch, then separate before trying again. X changes the hunter and resets the count.
+
+For separate networks, a reachable server must be available on UDP 39125. A Linux host can run the following from the extracted folder. Replace the example code.
+
+    ./KineticOvercharge.x86_64 --headless -- --server --room=example
+
+Both players use Join room with the server address and matching code. The first guest controls G and X. The server starts in tag mode. This prototype uses direct ENet connections. It has no managed relay, lobby discovery or NAT traversal. Use trusted test networks and a throwaway room code. The menu does not pause online play.
+
+## Scope
+
+This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The controls are fixed in this build. The room code is a session check and does not provide encrypted authentication.
+
+Built with Godot 4.5.1. See Godot-Licenses.txt in the release archive.

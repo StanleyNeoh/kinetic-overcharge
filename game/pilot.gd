@@ -1,0 +1,230 @@
+extends CharacterBody3D
+
+const Arena = preload("res://arena.gd")
+const DT := 1.0/60
+const JUMP := 1
+const WING := 2
+const LOCK := 4
+const BRAKE := 8
+const BOOST := 16
+const INVERT := 32
+const WALK := 64
+const RESET := 128
+const PRESS := 256
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","cooldown","hp","heal","ground","wall","wall_time","last_wall","boost_buffer","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis"]
+var axis := Vector3.FORWARD
+var deployed := false
+var shift := 0.0
+var cooldown := 0.0
+var hp := 100.0
+var heal := 0.0
+var ground := false
+var wall := Vector3.ZERO
+var wall_time := 0.0
+var last_wall := Vector3.ZERO
+var boost_buffer := 0.0
+var jump_buffer := 0.0
+var launch := 0.0
+var outside := 0.0
+var deaths := 0
+var slide := false
+var forward_blast := false
+var wing_buffer := 0.0
+var floor_axis := Vector3.UP
+var spawn := Arena.START
+var safe := false
+
+func _ready():
+	collision_layer = 2
+	collision_mask = 1
+	var hit := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.height = 1.8
+	capsule.radius = 0.38
+	hit.shape = capsule
+	add_child(hit)
+	reset()
+
+func snapshot() -> Array:
+	var values := []
+	for key in SERVER_STATE:
+		values.append(get(key))
+	return values
+
+func restore(values: Array):
+	for i in SERVER_STATE.size():
+		set(SERVER_STATE[i],values[i])
+
+func reset():
+	position = spawn
+	velocity = Vector3.ZERO
+	hp = 100
+	heal = 0
+	wall = Vector3.ZERO
+	wall_time = 0
+	outside = 0
+	cooldown = 0
+	deployed = false
+	ground = false
+	shift = 0
+	launch = 0
+	boost_buffer = 0
+	jump_buffer = 0
+	wing_buffer = 0
+	slide = false
+	floor_axis = Vector3.UP
+
+static func impact(speed: float) -> float:
+	return pow(maxf(0, speed-10)/3,2)
+
+func alignment() -> float:
+	return absf(axis.dot(velocity.normalized())) if deployed and velocity.length()>0.1 else 1.0
+
+func ray(start: Vector3, end: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
+
+func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool):
+	var speed := velocity.length()
+	var direction := velocity.normalized()
+	var target := look if locked else direction
+	if axis.dot(target)<0:
+		target = -target
+	var dot := clampf(axis.dot(target),0,1)
+	if locked or dot>0.00001:
+		axis = axis.lerp(target, DT*(10 if locked else 6*dot)).normalized()
+	var guide := axis if axis.dot(direction)>=0 else -axis
+	var aligned := alignment()
+	var lift := clampf((speed-3)/12,0,1)
+	# A straight dive converts altitude to speed. A pull-up costs energy.
+	velocity.y -= 20*DT*(1-0.94*lift*(1-absf(direction.y))*aligned)
+	var steer := guide.slide(direction) + wish.slide(direction)*0.31
+	velocity += steer.limit_length()*DT*(44 if brake else 72)
+	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
+	velocity *= 1-drag*DT
+
+func step(cmd: Array):
+	var flags: int = cmd[3]
+	if flags & RESET:
+		forward_blast = false
+		reset()
+		return
+	var basis_view := Basis(Vector3.UP,cmd[0])
+	var look := -(basis_view*Basis(Vector3.RIGHT,cmd[1])).z
+	var move: Vector2 = cmd[2]
+	var wish := basis_view*Vector3(move.x,0,move.y)
+	var brake := bool(flags & BRAKE)
+	var jumping := bool(flags & JUMP)
+	cooldown = maxf(0,cooldown-DT)
+	shift = maxf(0,shift-DT)
+	heal = maxf(0,heal-DT)
+	if heal <= 0:
+		hp = minf(100,hp+25*DT)
+	if flags & PRESS:
+		jump_buffer = 0.1
+	if flags & BOOST:
+		boost_buffer = 0.1
+	if flags & WING:
+		wing_buffer = 0.1
+	if flags & INVERT:
+		forward_blast = not forward_blast
+	slide = ground and brake and velocity.length()>2
+	if wall != Vector3.ZERO and not jumping:
+		last_wall = wall
+		wall_time = 0.12
+		wall = Vector3.ZERO
+	if ground:
+		wall_time = 0
+		if slide:
+			velocity += Vector3.DOWN.slide(floor_axis)*20*DT
+			velocity = velocity.move_toward(Vector3.ZERO,3*DT)
+			velocity += wish.slide(velocity.normalized())*12*DT
+		elif not jumping:
+			velocity = velocity.move_toward(wish*(4 if flags & WALK else 9),52*DT)
+		velocity.y -= 20*DT
+		if jumping or jump_buffer>0:
+			velocity.y = 8
+			ground = false
+			jump_buffer = 0
+			if wish.length()>0.5 and ray(position-Vector3.UP*0.5,position-Vector3.UP*0.5+wish*1.4) and not ray(position+Vector3.UP*0.6,position+Vector3.UP*0.6+wish*1.4):
+				velocity.y = 10
+				velocity += wish*3
+	elif wall_time>0 and jump_buffer>0:
+		velocity += last_wall*9
+		velocity.y = 8
+		wall_time = 0
+		jump_buffer = 0
+	if wing_buffer>0 and shift<=0 and not ground:
+		deployed = not deployed
+		wall = Vector3.ZERO
+		axis = look
+		wing_buffer = 0
+		shift = 0.15
+	if not ground:
+		if deployed:
+			fly(look,wish,bool(flags & LOCK),brake)
+		elif wall != Vector3.ZERO:
+			velocity -= wall*1.5
+			velocity.y -= 5*DT
+		else:
+			velocity += (wish*7+Vector3.DOWN*20)*DT
+	if boost_buffer>0 and cooldown<=0:
+		var dir := -look if forward_blast else look
+		var strength := 23.2 if forward_blast else 16.0
+		if ray(position,position-dir*1.5):
+			strength *= 1.35
+		if deployed:
+			strength *= 0.83
+		velocity += dir*strength
+		cooldown = 1.5
+		boost_buffer = 0
+	if launch<=0:
+		for p in Arena.CHANNELS:
+			if absf(position.x-p.x)<5 and absf(position.z-p.z)<6 and position.y<26:
+				velocity.y = maxf(velocity.y,39)
+				launch = 1.8
+	if velocity.length()>55:
+		velocity = velocity.limit_length(85)
+		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-55)*DT*1.7)
+	resolve_motion(wish,jumping)
+	for timer in ["wall_time","boost_buffer","jump_buffer","wing_buffer","launch"]:
+		set(timer,maxf(0,get(timer)-DT))
+	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or position.y< -1:
+		outside += DT
+	else:
+		outside = 0
+	if hp<=0 or outside>=3 or position.y< -35:
+		deaths += 1
+		reset()
+
+func resolve_motion(wish: Vector3, jumping: bool):
+	var travel := velocity*DT
+	var was_ground := ground
+	ground = false
+	wall = Vector3.ZERO
+	var worst := 0.0
+	for i in 4:
+		var hit := move_and_collide(travel)
+		if not hit:
+			break
+		var n := hit.get_normal()
+		worst = maxf(worst,-velocity.dot(n))
+		if n.y>0.65:
+			ground = true
+			floor_axis = n
+			deployed = false
+		elif absf(n.y)<0.15 and jumping and wish.dot(n)<-0.2 and velocity.slide(n).length()>5 and not deployed:
+			wall = n
+		velocity = velocity.slide(n)
+		travel = hit.get_remainder().slide(n)
+		if travel.length_squared()<0.000001:
+			break
+	if was_ground and not ground and not jumping and velocity.y<=0 and not deployed:
+		var probe := move_and_collide(Vector3.DOWN*0.22,true)
+		if probe and probe.get_normal().y>0.65:
+			position += probe.get_travel()
+			floor_axis = probe.get_normal()
+			ground = true
+			velocity = velocity.slide(floor_axis)
+	if worst>10 and not safe:
+		hp -= impact(worst)
+		heal = 3

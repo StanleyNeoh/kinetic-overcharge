@@ -1,0 +1,32 @@
+extends SceneTree
+# Drive a guest towards the host, checking both authoritative and replicated catches.
+func _initialize():
+	await physics_frame
+	var session = preload("res://main.tscn").instantiate()
+	root.add_child(session)
+	var frames := 0
+	var motion := false
+	var host := "--host" in OS.get_cmdline_user_args()
+	if host: session.tag = true
+	for i in 480:
+		await physics_frame
+		if not session.have_other: continue
+		if not host:
+			if frames==0:
+				session.yaw = atan2(3.0,4.0)
+				Input.parse_input_event(key(true))
+			if frames==32: Input.parse_input_event(key(false))
+		if session.opponent.position.distance_to(session.pilot.position)<1.9 and frames>19:
+			motion = true
+		frames += 1
+		if frames>=100:
+			break
+	var success: bool = motion and session.count==1
+	print("NETWORK frames=",frames," motion=",motion," catches=",session.count)
+	quit(0 if success else 1)
+
+func key(down: bool) -> InputEventKey:
+	var k := InputEventKey.new()
+	k.keycode = KEY_W
+	k.pressed = down
+	return k

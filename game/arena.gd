@@ -1,0 +1,183 @@
+extends Node3D
+
+const WHITE = Color("e2e6eb")
+const SHADE = Color("929db1")
+const DARK = Color("222d42")
+const INK = Color("111928")
+const ORANGE = Color("ff521b")
+const BLUE = Color("3652da")
+const LIME = Color("ccff47")
+const ICE = Color("52f8ff")
+const START = Vector3(0, 12.903, 96)
+const GATES = [
+	Vector3(0, 11, 77), Vector3(0, 6, 40), Vector3(0, 11, 0),
+	Vector3(22, 10, -29), Vector3(55, 8, -45), Vector3(74, 7, -24),
+	Vector3(74, 9, 23), Vector3(59, 11, 59)
+]
+const CHANNELS = [Vector3(-38,0,34), Vector3(38,0,-34)]
+var materials := {}
+var gates := []
+
+func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var model := MeshInstance3D.new()
+	model.mesh = mesh
+	if not color in materials:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.85
+		if color in [ICE, LIME]:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		materials[color] = mat
+	model.material_override = materials[color]
+	model.position = at
+	model.rotation = angle
+	add_child(model)
+	if solid:
+		var block := StaticBody3D.new()
+		var hit := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		hit.shape = shape
+		block.add_child(hit)
+		model.add_child(block)
+	return model
+
+func label(at: Vector3, words: String, color: Color, scale_px: float, yaw := 0.0):
+	var marker := Label3D.new()
+	marker.text = words
+	marker.font_size = 112
+	marker.outline_size = 0
+	marker.modulate = color
+	marker.pixel_size = scale_px
+	marker.position = at
+	marker.rotation.y = yaw
+	add_child(marker)
+
+func ring(at: Vector3, radius: float, thick: float, depth: float, tint: Color):
+	for i in 32:
+		var a := TAU * i / 32
+		var c := tint if i % 8 else DARK
+		var pos := at + Vector3(cos(a), sin(a), 0) * radius
+		box(pos, Vector3(thick, radius*0.202,depth), c, true, Vector3(0,0,a))
+
+func course():
+	var last: Vector3 = START
+	for center in GATES:
+		var node := MeshInstance3D.new()
+		var hoop := TorusMesh.new()
+		hoop.inner_radius = 5.7
+		hoop.outer_radius = 6.0
+		node.mesh = hoop
+		add_child(node)
+		node.position = center
+		node.look_at(last)
+		node.rotate_object_local(Vector3.RIGHT, PI/2)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		node.material_override = mat
+		gates.append(node)
+		last = center
+	mark_gate(0)
+
+func mark_gate(index: int):
+	for i in gates.size():
+		gates[i].visible = i >= index
+		gates[i].material_override.albedo_color = LIME if i == index else DARK
+
+func _ready():
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var sky := ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color("1277e2")
+	sky.sky_horizon_color = Color("79d8ff")
+	sky.sky_curve = 0.13
+	sky.ground_horizon_color = sky.sky_horizon_color
+	env.sky.sky_material = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("c1d5ff")
+	env.ambient_light_energy = 0.47
+	env.fog_enabled = true
+	env.fog_density = 0.0012
+	env.fog_light_color = Color("c0eaff")
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50,-32,0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 235
+	sun.light_energy = 0.69
+	add_child(sun)
+
+	box(Vector3(0,-2,0), Vector3(270,4,270), SHADE)
+	for i in range(-120,121,12):
+		box(Vector3(i,0.008,0),Vector3(0.09,0.01,268),WHITE,false)
+		box(Vector3(0,0.008,i),Vector3(268,0.01,0.09),WHITE,false)
+	ring(Vector3(0,24,0),23,4,13,WHITE)
+	ring(Vector3(0,24,0),20.5,1.3,8,ORANGE)
+	# Walkable bridge through the hub
+	box(Vector3(0,23,0),Vector3(119,2,7),DARK)
+	for s in [-1,1]:
+		sector(s)
+	course()
+
+func sector(s: int):
+	var accent := ORANGE if s == 1 else BLUE
+	var yaw := 0.0 if s == 1 else PI
+	var number := "01" if s == 1 else "02"
+	label(Vector3(-17.96*s,19,72*s),number,DARK,0.095,PI*0.5*s)
+	label(Vector3(-17.94*s,10,72*s),"S E C T O R",DARK,0.014,PI*0.5*s)
+	# Elevated start and a slope joining the main lane.
+	box(Vector3(0,6,111*s),Vector3(36,12,46),WHITE)
+	box(Vector3(0,12.01,111*s),Vector3(14,0.02,46),DARK,false)
+	for side in [-1,1]:
+		box(Vector3(side*6,12.03,111*s),Vector3(0.15,0.02,46),ORANGE,false)
+		for j in 8:
+			box(Vector3(side*3,12.04,s*(89+3*j)),Vector3(1.65,0.02,0.32),WHITE,false,Vector3(0,side*s*0.45,0))
+	box(Vector3(0,5.55,70*s),Vector3(30,1,38.3),WHITE,true,Vector3(-s*atan(1.0/3.0),0,0))
+	# Sector marker, tunnel, and wall-running surface
+	box(Vector3(-24*s,20,72*s),Vector3(12,40,18),WHITE)
+	box(Vector3(-24*s,23,81.05*s),Vector3(12,22,0.1),accent,false)
+	label(Vector3(-24*s,24,81.15*s),number,WHITE,0.065,yaw)
+	label(Vector3(-24*s,17,81.15*s),"S E C T O R",WHITE,0.012,yaw)
+	for x in [26,46]:
+		box(Vector3(s*x,6,s*66),Vector3(6,12,35),WHITE)
+	box(Vector3(s*36,13,s*66),Vector3(26,2,35),accent)
+	for j in 6:
+		box(Vector3(s*36,11.92,s*(51+5*j)),Vector3(13,0.1,0.3),ICE,false)
+	# Channel with side openings
+	var p: Vector3 = CHANNELS[0 if s==1 else 1]
+	for x in [-6,6]:
+		box(p+Vector3(x,13,0),Vector3(2,26,12),DARK)
+		box(p+Vector3(x,24,0),Vector3(2.1,3,12.1),accent,false)
+	box(p+Vector3(0,0.1,0),Vector3(10,0.2,12),ICE)
+	for j in 3:
+		label(p+Vector3(0,4+j*6,0),"▲",ICE,0.025,yaw)
+	# Sky district
+	for j in 3:
+		var q := Vector3(s*(42+j*20),23,0)
+		box(q,Vector3(18,2,25),WHITE)
+		box(q+Vector3(0,5,-9*s),Vector3(11,8,3),accent)
+		box(q+Vector3(0,9,0),Vector3(11,1,20),WHITE)
+		box(q+Vector3(4*s,5,6*s),Vector3(3,8,3),DARK)
+		if j:
+			box(q-Vector3(s*10,0,0),Vector3(4,2,6),DARK)
+	for i in 22:
+		var x := s * (91 + (i%3)*12) if i < 14 else s * (14+(i-14)*8)
+		var z := s * (-104+i*16) if i < 14 else s * (-78 if i%2 else -54)
+		var h := 25 + (i*17)%49
+		var w := 3 + i%5
+		box(Vector3(x,h*0.5,z),Vector3(w,h,w),WHITE if i%3 else DARK)
+		box(Vector3(x,h-4,z),Vector3(w+0.12,5,w+0.12),accent,false)
+	for k in [Vector3(19,0,34),Vector3(-16,0,21),Vector3(59,0,34),Vector3(20,0,93)]:
+		var b: Vector3 = k * s
+		box(b+Vector3.UP*19,Vector3(5,38,5),WHITE)
+		box(b+Vector3.UP*32,Vector3(5.1,8,5.1),accent,false)
+	for j in 5:
+		box(Vector3(s*(21+j*7),0.53,s*43),Vector3(3,1.06,1.2),accent)
+	for side in [-1,1]:
+		box(Vector3(134*side,0.05,66*s),Vector3(1,0.1,134),ORANGE,false)
+	box(Vector3(0,0.05,134*s),Vector3(268,0.1,1),ORANGE,false)

@@ -1,0 +1,58 @@
+# Kinetic Overcharge prototype
+
+The [design decisions](design-decisions.md) and [glossary](../GLOSSARY.md) define the intended behaviour. The recommendations below fill remaining gaps under blanket approval. They are provisional and have yet to be playtested.
+
+## First playable
+
+Two friends on separate networks should be able to chase each other in a Windows build without configuring their routers. Test identical movement kits first. Save class abilities, combat, player collision damage and team scoring for later. Terrain impacts, instant respawns, free pursuit, optional tag and a timed course belong in the first playable.
+
+## Movement
+
+Use metres and seconds. Store tuning values together so a playtest can change one variable at a time.
+
+| Setting | First trial | What to watch |
+| --- | --- | --- |
+| Sprint speed | 9 m/s | Ground shortcuts can intercept flight |
+| Gravity | 20 m/s² | Players have time to respond to a fall |
+| Rear and forward blast | 16 and 23.2 m/s added speed along the impulse | Compare speed after redeploying from the same approach |
+| Terrain bonus | 1.35× within 1 m of a solid surface at the pulse origin | An intentional wall pass beats an open-air boost |
+| Boost cooldown | 1.5 s shared | Basic gliding can sustain altitude with timing |
+| Soft and absolute speed limits | 55 and 85 m/s | Skilled chaining still matters near the soft limit |
+| Wing deployment and retraction | 0.15 s each | Fast sequences remain controllable |
+| Safe and lethal normal impact speed | 10 and 40 m/s at 100 HP | At 25 m/s, expect 25 damage |
+| Jump and traversal buffers | 0.1 s | One input produces one action |
+
+Use V for boost, B for blast direction and Caps Lock for walk as rebindable keyboard options. Keep the side-button defaults. Start with hold-to-steer, a stable horizon and optional inverted wing-lock controls. Use movement input relative to the view during free glide. Allow air brakes and steering together. Start with limited air strafing and test speed gain separately.
+
+Calculate deployed alignment as the absolute dot product of unit wing and travel vectors. At negligible speed display full alignment. Preserve the previous turn direction at an exact steering tie, using recent mouse motion if needed. With wing lock released, perpendicular wings remain in unstable equilibrium. Recompute alignment when wings open. Show a hollow arc while retracted. Test both backwards coasting and a return flick.
+
+## Build and test order
+
+1. Build a local test space with a slope, wall, pillar gap and launch channel. Verify equal forward and backwards glide, independent camera rotation, ground transitions, repeated boosts and impact thresholds.
+2. Connect two players as soon as basic movement works. Exercise corrections during a boost, wing deployment and shallow collision before expanding the arena.
+3. Follow the [greybox build order](design-decisions.md#greybox-build-order). Time crossings between opposite edges from rest on equivalent routes. Compare several clean runs in both directions against the 8–12 second goal. Record the route and final speed.
+4. Run free pursuit before tag. For tag, start with a 2 m unobstructed catch radius. Count one catch per entry and require separation before another. Log role swaps, resets and catches separately from observed reversals.
+5. Repeat with terrain damage enabled and disabled. Test respawning after a fatal dive. Start with a three-second boundary warning. In training, return out-of-bounds players to the last checkpoint.
+
+## Online play
+
+Start the spike in Godot 4.x with typed GDScript. Pin the tested engine version with the first build. Keep movement simulation independent of rendering and transport. Start at 60 simulation ticks per second and profile fast collisions and bandwidth before locking the rate.
+
+Try player-hosted private rooms with a relay and simple join codes. Keep the provider replaceable. If relay access blocks the two-network test, evaluate a hosted authoritative session. Leave provider, cost and final tick rate to the spike. No Steam dependency for this test.
+
+The host owns movement, cooldowns, impacts, catches and respawns. Predict local movement, reconcile against host state and interpolate remote motion. Reject incompatible builds before joining. Allow a dropped guest to rejoin the room. On host departure return to the menu with an explanation.
+
+Run a clean connection and a simulated 100 ms round trip with jitter and 2% loss. Compare both players’ views during pillar passes and rapid turns. Record corrections, duplicate catches, missed inputs and divergent impact outcomes. A local test alone cannot establish internet connectivity.
+
+## Decision to advance
+
+Advance when both players can join without router changes, finish the course, use ground and air routes, and each produce at least two genuine reversals during a 15-minute chase. Ask each player independently whether they would play another 15 minutes. If either declines, record what broke the chase and repeat after a focused change. Resolve reproducible collision traps or persistent network disagreement before adding combat.
+
+## After pursuit
+
+- Compare Rogue redirection against standard movement from identical starting speeds. Start with 90% speed retention and a 16 m/s minimum launch speed.
+- Introduce the six provisional loadouts from the [handoff](initial-draft/Kinetic_Overcharge_Handoff_v3.md#6-classes-and-provisional-loadouts) in pairs. Compare engagement length, successful escapes, hit clarity and airborne versus grounded outcomes. Keep the same movement kit and test one balance change per session.
+- Retain the Operator’s three temporary lightning charges during Armor Overcharge. Expire unused charges when protection ends. Keep the second ability from the handoff as a separate experiment with readable feedback and a movement-based escape opportunity. Evaluate whether opponents can respond before finalising balance.
+- Start with 0.35 seconds of boost protection. For simultaneous boosts, apply both protections before resolving interactions. Test opponent contact separately from tag. Keep friendly fire off.
+- If EMP ends during a freeze, wait until movement returns before honouring a buffered wing deployment. If both end together, restore movement once, then process the request. Test both expiry orders and simultaneous expiry.
+- Record build, settings, route, connection conditions, observations and one proposed change for each test. Revisit match settings after movement and combat feel dependable.
