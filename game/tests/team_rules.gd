@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, departures, cover, encounters, effects, loadouts, ties, rounds]:
+	for test in [roster, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -56,6 +56,34 @@ func duel():
 	teams.action(1,"sandbox",{})
 	enter(1)
 	enter(2)
+
+func action_view() -> bool:
+	duel()
+	teams.action(1,"settings",{"continuous":true})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(6,30,0)
+	bodies[2].hp = 40
+	teams.aim(1,-PI/2,0)
+	teams.action(1,"fire",{})
+	teams.action(1,"ability1",{})
+	teams.aim(1,0,0)
+	tick()
+	check(teams.players[1].casting == "Stall","acquire with press view")
+	check(teams.players[1].kills == 1,"press view and exact lethal through continuous healing")
+	return true
+
+func pursuit_reset() -> bool:
+	duel()
+	var predicted := Pilot.new()
+	root.add_child(predicted)
+	predicted.restore(bodies[2].snapshot())
+	teams.action(1,"pursuit",{})
+	var stream := preload("res://movement_stream.gd").new()
+	stream.predict(predicted,[0.0,0.0,Vector2.ZERO,Pilot.RESET])
+	stream.reconcile(predicted,0,bodies[2].snapshot())
+	check(predicted.position == bodies[2].spawn,"replayed reset uses Pursuit spawn")
+	predicted.free()
+	return true
 
 func rounds() -> bool:
 	duel()
@@ -237,6 +265,17 @@ func cover() -> bool:
 		var s: Dictionary = teams.state_for(1)
 		check(s.players[2].deaths == 1,"fatal collision")
 		check(s.players[1].kills == int(speed==29),"credit only necessary impulse")
+	teams.action(1,"start",{})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,1)
+	bodies[2].velocity = Vector3.BACK*29
+	tick({1:Pilot.BOOST})
+	teams.leave(1)
+	bodies[1].free()
+	bodies.erase(1)
+	enter(3,"1")
+	tick({},5)
+	check(teams.players[3].kills == 1,"rejoin preserves impact credit")
 	wall.free()
 	return true
 

@@ -104,6 +104,12 @@ func _initialize():
 		key(KEY_CTRL, false)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.z > 0 and not pilot.forward_blast)
+		var before_clicks: float = pilot.hp
+		for i in 2:
+			mouse(MOUSE_BUTTON_RIGHT)
+			mouse(MOUSE_BUTTON_RIGHT,false)
+		for i in 3: await physics_frame
+		assert(pilot.hp == before_clicks - 20)
 		for i in 2:
 			for j in 10: await physics_frame
 			key(KEY_SHIFT)

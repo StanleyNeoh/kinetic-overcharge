@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-06"
+const VERSION = "ko-07"
 var arena := Arena.new()
 var pilot := Pilot.new()
 var camera := Camera3D.new()
@@ -197,7 +197,7 @@ func _unhandled_input(event: InputEvent):
 	if menu:
 		return
 	if event.is_action_pressed("boost"):
-		pending_flight |= Pilot.BOOST | (Pilot.FORWARD if front_boost() else Pilot.REAR)
+		pending_boosts.append(Pilot.FORWARD if front_boost() else Pilot.REAR)
 	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
 		pending_flight |= Pilot.WING
 	if not bindings.using_pad and event.is_action_pressed("wing_lock"):
@@ -221,6 +221,7 @@ func _unhandled_input(event: InputEvent):
 
 # Capture direction at press time, even if Ctrl is released before the physics tick.
 var pending_flight := 0
+var pending_boosts: Array[int] = []
 
 func front_boost() -> bool:
 	return Input.is_action_pressed("slide")
@@ -231,6 +232,7 @@ const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
 		pending_flight = 0
+		pending_boosts.clear()
 		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
@@ -238,6 +240,8 @@ func input_frame() -> Array:
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
 	var flags := pending_flight
+	if not pending_boosts.is_empty():
+		flags |= Pilot.BOOST | pending_boosts.pop_front()
 	pending_flight = 0
 	var glide := pilot.deployed and not bindings.using_pad
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
@@ -356,16 +360,14 @@ func host_tick(cmd: Array):
 	for id in roster: starts[id] = roster[id].position
 	expire_joins()
 	action_budget.clear()
+	if not dedicated: teams.aim(1,cmd[0],cmd[1])
 	if teams.active: teams.before_tick()
 	if not dedicated: pilot.step(cmd)
 	headings[1] = yaw
-	if not dedicated: teams.aim(1,yaw,pitch)
 	for id in roster:
 		if id == 1: continue
 		var stream: Stream = inbox[id]
 		stream.advance(roster[id])
-		headings[id] = stream.held[0]
-		teams.aim(id,stream.held[0],stream.held[1])
 	if teams.active: teams.after_tick()
 	if not dedicated: apply_team_state(view_for(1))
 	if chase_ticks % (3 if teams.active else 12) == 0:
@@ -379,7 +381,7 @@ func host_tick(cmd: Array):
 				if id==1 or not can_send(id): continue
 				var state: Array = roster[id].snapshot()
 				team_bytes += var_to_bytes(state).size()
-				sync_pilot.rpc_id(id,inbox[id].tick,state,roster[id].spawn)
+				sync_pilot.rpc_id(id,inbox[id].tick,state)
 		return
 	# Pursuit has no team pulse sequence. Forward each live event only to the other pilot.
 	for id in roster:
@@ -719,7 +721,14 @@ func depart(id: int):
 func submit(tick: int, batch: Array):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if id in inbox: inbox[id].receive(tick,batch)
+	if id not in inbox: return
+	var stream: Stream = inbox[id]
+	stream.receive(tick,batch)
+	# Track with the newest validated view, independent of movement playout delay.
+	if stream.queued.has(tick):
+		var cmd: Array = stream.queued[tick]
+		headings[id] = cmd[0]
+		teams.aim(id,cmd[0],cmd[1])
 
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float):
@@ -865,25 +874,25 @@ func sync_teams(tick: int, length: int, parts: int, index: int, chunk: PackedByt
 		apply_team_state(state)
 
 @rpc("authority","call_remote","unreliable_ordered")
-func sync_pilot(tick: int, values: Array, spawn: Vector3):
+func sync_pilot(tick: int, values: Array):
 	if not connected: return
-	pilot.spawn = spawn
 	prediction.reconcile(pilot,tick,values)
 
 func team_action(action: String, data: Dictionary={}):
 	if not connected: return
-	if multiplayer.is_server(): handle_action(1,action,data)
-	elif can_send(1): request_action.rpc_id(1,action,data)
+	if multiplayer.is_server(): handle_action(1,action,data,Vector2(yaw,pitch))
+	elif can_send(1): request_action.rpc_id(1,action,data,Vector2(yaw,pitch))
 
 @rpc("any_peer","call_remote","reliable")
-func request_action(action: String, data: Dictionary):
+func request_action(action: String, data: Dictionary, view: Vector2):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
 	if not roster.has(id) or action_budget.get(id,0)>=8: return
 	action_budget[id] = action_budget.get(id,0)+1
-	handle_action(id,action,data)
+	handle_action(id,action,data,view)
 
-func handle_action(id: int, action: String, data: Dictionary):
+func handle_action(id: int, action: String, data: Dictionary, view: Vector2):
+	if not view.is_finite() or absf(view.x)>3.15 or absf(view.y)>1.57: return
 	if action.length()>24 or data.size()>24: return
 	for key in data:
 		if not key is String or key.length()>24: return
@@ -894,6 +903,7 @@ func handle_action(id: int, action: String, data: Dictionary):
 	if action=="team" and not data.get("team") is int: return
 	var reason := "Host only"
 	if action not in TeamMatch.HOST_ACTIONS or manages(id):
+		teams.aim(id,view.x,view.y)
 		reason = teams.action(id,action,data)
 	if reason:
 		if id==1: tell(reason)
