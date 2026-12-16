@@ -44,9 +44,9 @@ func _initialize():
 	root.add_child(session)
 	for i in 10: await physics_frame
 	if configure:
-		assert(session.bindings.layout.boost == -MOUSE_BUTTON_RIGHT)
+		assert(session.bindings.layout.boost == KEY_Q)
 		key(KEY_L)
-		assert(Input.is_action_pressed("jump") and not Input.is_action_pressed("lightning_alt"))
+		assert(Input.is_action_pressed("jump"))
 		key(KEY_L, false)
 		assert(session.bindings.layout.training == -MOUSE_BUTTON_LEFT)
 		assert(session.bindings.layout.fire != -MOUSE_BUTTON_LEFT)
@@ -73,10 +73,10 @@ func _initialize():
 		assert(not pilot.ground and not pilot.deployed)
 		key(KEY_SPACE, false)
 		key(KEY_SHIFT, false)
-		mouse(MOUSE_BUTTON_RIGHT)
+		key(KEY_Q)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.z < -10 and pilot.velocity.x > 0)
-		mouse(MOUSE_BUTTON_RIGHT, false)
+		key(KEY_Q, false)
 		key(KEY_D, false)
 		key(KEY_SHIFT)
 		key(KEY_SHIFT, false)
@@ -97,17 +97,19 @@ func _initialize():
 		assert(session.input_frame()[2].y == 0)
 		assert(session.input_frame()[3] & session.Pilot.BRAKE)
 		key(KEY_S, false)
+		session.pitch = 0.5
 		key(KEY_CTRL)
 		assert(not session.input_frame()[3] & session.Pilot.BRAKE)
-		mouse(MOUSE_BUTTON_RIGHT,true,true)
-		mouse(MOUSE_BUTTON_RIGHT,false,true)
+		assert(session.input_frame()[3] & session.Pilot.SLIDE)
+		key(KEY_Q)
+		key(KEY_Q,false)
 		key(KEY_CTRL, false)
 		for i in 3: await physics_frame
-		assert(pilot.velocity.z > 0 and not pilot.forward_blast)
+		assert(pilot.velocity.z < 0 and not pilot.forward_blast)
 		var before_clicks: float = pilot.hp
 		for i in 2:
-			mouse(MOUSE_BUTTON_RIGHT)
-			mouse(MOUSE_BUTTON_RIGHT,false)
+			key(KEY_Q)
+			key(KEY_Q,false)
 		for i in 3: await physics_frame
 		assert(pilot.hp == before_clicks - 20)
 		for i in 2:
@@ -119,6 +121,7 @@ func _initialize():
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
 		session.show_menu(true)
 		press("Controls")
+		press("Slot 3   /   Grapple instead of launcher")
 		bind_key("Jump / hold lock", KEY_J)
 		bind_key("Menu", KEY_M)
 		bind_key("Boost", KEY_K)
@@ -141,6 +144,27 @@ func _initialize():
 		assert(session.menu)
 		print("CONTROLS saved")
 	else:
+		assert(session.bindings.grapple)
+		key(KEY_3)
+		key(KEY_3,false)
+		session.pitch = -1.5
+		key(KEY_I)
+		for i in 4: await physics_frame
+		assert(session.pilot.tethered)
+		key(KEY_1)
+		key(KEY_1,false)
+		key(KEY_I,false)
+		for i in 2: await physics_frame
+		assert(session.pilot.tethered)
+		key(KEY_3)
+		key(KEY_3,false)
+		key(KEY_I)
+		key(KEY_I,false)
+		for i in 2: await physics_frame
+		assert(not session.pilot.tethered)
+		key(KEY_1)
+		key(KEY_1,false)
+		session.pitch = -0.16
 		var look := InputEventMouseMotion.new()
 		look.relative = Vector2(10,10)
 		var previous := Vector2(session.yaw,session.pitch)
@@ -177,13 +201,37 @@ func _initialize():
 		press("Save")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_SPACE)
 		session.show_menu(false)
-		for blast in [KEY_E, KEY_Q]:
-			key(KEY_R)
-			for i in 4: await physics_frame
-			key(KEY_R, false)
-			key(blast)
-			for i in 3: await physics_frame
-			assert(pilot.velocity.z < -10 if blast == KEY_Q else pilot.velocity.z > 10)
-			assert(not pilot.forward_blast)
-			key(blast, false)
+		key(KEY_BACKSPACE)
+		for i in 4: await physics_frame
+		key(KEY_BACKSPACE, false)
+		key(KEY_E)
+		key(KEY_E,false)
+		assert(not session.input_frame()[3] & session.Pilot.BOOST)
+		mouse(MOUSE_BUTTON_WHEEL_UP)
+		assert(session.equipped_slot == 3)
+		mouse(MOUSE_BUTTON_LEFT)
+		mouse(MOUSE_BUTTON_RIGHT)
+		key(KEY_Q)
+		key(KEY_Q,false)
+		var flags: int = session.input_frame()[3]
+		for flag in [session.Pilot.BOOST,session.Pilot.REAR,session.Pilot.UTILITY,session.Pilot.USE_TOOL,session.Pilot.REEL]:
+			assert(flags & flag)
+		assert(not session.team_view.aim_latched)
+		assert(not flags & session.Pilot.HOOK)
+		assert(not session.input_frame()[3] & session.Pilot.USE_TOOL)
+		mouse(MOUSE_BUTTON_RIGHT,false)
+		key(KEY_R)
+		key(KEY_R,false)
+		assert(session.input_frame()[3] & session.Pilot.REFILL)
+		mouse(MOUSE_BUTTON_WHEEL_DOWN)
+		mouse(MOUSE_BUTTON_LEFT,false)
+		assert(session.equipped_slot == 1)
+		assert(not session.input_frame()[3] & session.Pilot.RELEASE_TOOL)
+		key(KEY_2)
+		assert(session.equipped_slot == 2)
+		key(KEY_3)
+		mouse(MOUSE_BUTTON_LEFT)
+		mouse(MOUSE_BUTTON_LEFT,false)
+		assert(session.input_frame()[3] & session.Pilot.RELEASE_TOOL)
+		print("CONTROLS tools and wheel")
 	quit()

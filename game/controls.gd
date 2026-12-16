@@ -7,20 +7,19 @@ const FILE := "user://controls.cfg"
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
 	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK, "slide": KEY_CTRL,
-	"wings": KEY_SHIFT, "wing_lock": -MOUSE_BUTTON_MIDDLE, "boost": -MOUSE_BUTTON_RIGHT,
-	"rear_blast": KEY_Q, "forward_blast": KEY_E,
-	"reset": KEY_R, "training": KEY_T, "field_of_view": KEY_F9,
+	"wings": KEY_SHIFT, "wing_lock": -MOUSE_BUTTON_MIDDLE, "boost": KEY_Q,
+	"ability": KEY_E, "reload": KEY_R,
+	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
-	"fire": -MOUSE_BUTTON_LEFT, "aim": KEY_Z,
-	"slot_1": KEY_1, "slot_2": KEY_2, "ability_1": KEY_3, "ability_2": KEY_4,
-	"lightning": KEY_F, "lightning_alt": KEY_L, "practice": KEY_P,
+	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
+	"slot_1": KEY_1, "slot_2": KEY_2, "slot_3": KEY_3,
+	"practice": KEY_P,
 }
 const TITLES := {
 	"wings":"Sprint / tap wings", "wing_lock":"Toggle wing lock", "jump":"Jump / hold lock",
 	"slide":"Crouch / slide", "back":"Back / glide brake", "aim":"Zoom",
-	"rear_blast":"Rear blast / ability 1", "forward_blast":"Front blast / ability 2", "reset":"Reset / reload",
-	"field_of_view":"Toggle FOV", "ability_1":"Ability 1 (alt)", "ability_2":"Ability 2 (alt)",
-	"lightning_alt":"Lightning (alt)", "practice":"Practice hit",
+	"ability":"Weapon ability", "reset":"Reset course", "slot_3":"Movement tool",
+	"field_of_view":"Toggle FOV", "practice":"Practice hit",
 }
 # Axis bindings use signed (axis + 1), buttons start at 100.
 const PAD := {
@@ -47,9 +46,9 @@ var invert_mouse := false
 var speed_draft := 100
 var speed_option := Button.new()
 var invert_option := CheckBox.new()
-var wheel_abilities := false
+var grapple := false
 var toggle_aim := true
-var wheel_option := CheckBox.new()
+var tool_option := CheckBox.new()
 var aim_option := CheckBox.new()
 var inverted := false
 var draft: Dictionary
@@ -109,12 +108,15 @@ func surface(color: Color, padding: int, border := Color.TRANSPARENT) -> StyleBo
 
 func keyboard_layout(config: ConfigFile) -> Dictionary:
 	# Earlier versions saved every default, even if only one action changed.
-	if config.has_section_key("options", "context_keys"):
+	if config.has_section_key("options", "tool_slots"):
 		return load_bindings(config, "keys", DEFAULTS)
 	var old := {"boost":KEY_V, "wing_lock":KEY_ALT, "field_of_view":KEY_F}
-	if config.has_section_key("options", "toggle_steering"):
+	if config.has_section_key("options", "context_keys"):
+		old = {"boost":-MOUSE_BUTTON_RIGHT, "aim":KEY_Z}
+	elif config.has_section_key("options", "toggle_steering"):
 		old = {"boost":KEY_SHIFT, "wings":KEY_V, "wing_lock":KEY_C,
 			"aim":-MOUSE_BUTTON_RIGHT, "lightning":-MOUSE_BUTTON_MIDDLE}
+	old.reset = KEY_R
 	var saved := {}
 	for action in DEFAULTS:
 		var code = config.get_value("keys", action, 0)
@@ -143,7 +145,7 @@ func _ready():
 		var speed = config.get_value("options","mouse_speed",100)
 		if speed is int and speed in range(25,301,25): mouse_speed = speed
 		invert_mouse = option(config, "invert_mouse")
-		wheel_abilities = option(config, "wheel_abilities")
+		grapple = option(config, "grapple")
 		toggle_aim = option(config, "toggle_aim", true)
 		var rate = config.get_value("options","turn",360)
 		var percent = config.get_value("options","zone",20)
@@ -205,8 +207,8 @@ func _ready():
 		labels[action] = value
 	var choices := HBoxContainer.new()
 	box.add_child(choices)
-	wheel_option.text = "Wheel up/down uses abilities"
-	choices.add_child(wheel_option)
+	tool_option.text = "Slot 3   /   Grapple instead of launcher"
+	choices.add_child(tool_option)
 	aim_option.text = "Tap to zoom"
 	choices.add_child(aim_option)
 	choices.add_child(speed_option)
@@ -295,7 +297,7 @@ func open():
 	speed_draft = mouse_speed
 	invert_option.button_pressed = invert_mouse
 	aim_option.button_pressed = toggle_aim
-	wheel_option.button_pressed = wheel_abilities
+	tool_option.button_pressed = grapple
 	lock_option.button_pressed = inverted
 	refresh()
 	show()
@@ -370,7 +372,7 @@ func defaults():
 	speed_draft = 100
 	invert_option.button_pressed = false
 	aim_option.button_pressed = true
-	wheel_option.button_pressed = false
+	tool_option.button_pressed = false
 	lock_option.button_pressed = false
 	refresh()
 
@@ -381,8 +383,8 @@ func save():
 	config.set_value("options", "mouse_speed", speed_draft)
 	config.set_value("options", "invert_mouse", invert_option.button_pressed)
 	config.set_value("options", "toggle_aim", aim_option.button_pressed)
-	config.set_value("options", "wheel_abilities", wheel_option.button_pressed)
-	config.set_value("options", "context_keys", true)
+	config.set_value("options", "grapple", tool_option.button_pressed)
+	config.set_value("options", "tool_slots", true)
 	config.set_value("options", "inverted", lock_option.button_pressed)
 	for action in pad_draft:
 		config.set_value("pad", action, pad_draft[action])
@@ -394,7 +396,7 @@ func save():
 	mouse_speed = speed_draft
 	invert_mouse = invert_option.button_pressed
 	toggle_aim = aim_option.button_pressed
-	wheel_abilities = wheel_option.button_pressed
+	grapple = tool_option.button_pressed
 	layout = draft
 	pad = pad_draft
 	sensitivity = turn_rate
@@ -411,11 +413,11 @@ func close():
 func help_keys() -> Array:
 	var rows := []
 	for group in ["forward left back right", "jump", "wings", "wing_lock", "slide", "back",
-			"boost", "slide boost", "rear_blast forward_blast", "reset training", "tag swap", "field_of_view help menu"]:
+			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()
 		for action in group.split(" "):
 			names.append(describe(layout[action]))
-		rows.append((" + " if group == "slide boost" else " / ").join(names))
+		rows.append(" / ".join(names))
 	return rows
 
 func toggle_pad():
