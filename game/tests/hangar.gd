@@ -32,7 +32,7 @@ func _initialize():
 	await capture("home")
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
-	assert(ui.mode == "pursuit")
+	assert(ui.mode == "bots")
 	ui.controls()
 	assert(game.bindings.visible)
 	tap(KEY_ESCAPE)
@@ -128,8 +128,15 @@ func _initialize():
 	ui.modes.solo.pressed.emit()
 	ui.launch.pressed.emit()
 	for tick in 4: await process_frame
+	await capture("solo-brief")
 	ui.enter.pressed.emit()
-	game.running = true
+	assert(game.practice_mode == "solo" and game.solo and not game.connected)
+	for tick in 5: await physics_frame
+	await capture("solo-hud")
+	game.pilot.hp = 69
+	tap(KEY_BACKSPACE)
+	for tick in 2: await physics_frame
+	assert(game.pilot.hp == 100 and game.practice_mode == "solo")
 	tap(KEY_ESCAPE)
 	for tick in 4: await physics_frame
 	var panel = game.panel
@@ -145,12 +152,55 @@ func _initialize():
 	tap(KEY_ENTER)
 	assert(game.active_role == "Rogue" and game.equipped_slot == 3 and not game.bindings.grapple)
 	assert("Rogue" in panel.class_status.text)
-	panel.damage.pressed.emit()
 	assert(game.pilot.safe)
+	panel.damage.pressed.emit()
+	assert(not game.pilot.safe)
 	await capture("changed")
 	panel.restart.pressed.emit()
-	assert(not game.menu and not game.running and game.pilot.safe)
+	assert(not game.menu and not game.running and not game.pilot.safe)
 	game.go_home()
+	ui.modes.bots.pressed.emit()
+	ui.launch.pressed.emit()
+	for tick in 4: await process_frame
+	await capture("bot-brief")
+	ui.enter.pressed.emit()
+	assert(game.practice_mode == "bots" and game.solo and not game.connected)
+	for tick in 30: await physics_frame
+	await capture("bot-hud")
+	tap(KEY_ESCAPE)
+	await process_frame
+	assert(panel.restart.text == "Rematch" and not panel.damage.visible)
+	assert(not panel.teams.visible and not panel.share.visible)
+	await capture("bot-menu")
+	panel.restart.pressed.emit()
+	assert(game.practice_mode == "bots" and not game.menu)
+	game.go_home()
+	ui.modes.trial.pressed.emit()
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	assert(ui.course == 1)
+	await capture("courses")
+	ui.launch.pressed.emit()
+	for tick in 4: await process_frame
+	await capture("trial-brief")
+	ui.enter.pressed.emit()
+	assert(game.trial_index == 1 and game.solo and not game.connected)
+	for tick in 5: await physics_frame
+	await capture("trial-hud")
+	game.gate = 1
+	game.running = true
+	tap(KEY_BACKSPACE)
+	for tick in 2: await physics_frame
+	assert(game.gate == 0 and not game.running and game.trial_index == 1)
+	tap(KEY_ESCAPE)
+	await process_frame
+	assert(panel.trial_card.visible and not panel.class_card.visible)
+	assert(not panel.share.visible and panel.restart.text == "Restart trial")
+	await capture("trial-menu")
+	panel.restart.pressed.emit()
+	assert(game.trial_index == 1 and not game.menu and not game.running)
+	game.go_home()
+	assert(game.trial_index == -1 and ui.course == 1)
 	ui.modes.elimination.pressed.emit()
 	ui.invites()
 	await process_frame

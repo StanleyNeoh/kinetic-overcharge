@@ -108,6 +108,25 @@ func _initialize():
 	assert(not session.menu)
 	for i in 3: await physics_frame
 	assert(session.pilot.velocity.y < 1)
+	# In class modes the triggers activate abilities. Check Stall, then
+	# exercise movement boosts and reset on the Hub Circuit start ramp.
+	assert(session.practice_mode == "solo")
+	axis(JOY_AXIS_TRIGGER_RIGHT,1)
+	for i in 40: await physics_frame
+	assert(session.teams.players[2].freeze > 0)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	tap(JOY_BUTTON_START)
+	activate("Home")
+	tap(JOY_BUTTON_DPAD_DOWN)
+	tap(JOY_BUTTON_DPAD_DOWN)
+	tap(JOY_BUTTON_A)
+	tap(JOY_BUTTON_DPAD_DOWN)
+	tap(JOY_BUTTON_A)
+	activate("START TRIAL   >")
+	for i in 4: await process_frame
+	activate("ENTER ARENA   >")
+	for i in 3: await physics_frame
+	assert(session.trial_index == 1)
 	print("GAMEPAD menu")
 	axis(JOY_AXIS_LEFT_Y, -1)
 	axis(JOY_AXIS_RIGHT_X, 0.1)
