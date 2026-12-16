@@ -100,7 +100,8 @@ func make_avatar():
 func setup_menu():
 	hud.add_child(panel)
 	hud.add_child(bindings)
-	bindings.closed.connect(panel.show)
+	bindings.visibility_changed.connect(hud.queue_redraw)
+	bindings.closed.connect(show_menu.bind(true))
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = get_viewport().get_visible_rect().size*0.5-Vector2(190,202)
 	panel.size.x = 380
@@ -129,6 +130,7 @@ func button(title: String, action: Callable):
 func show_menu(open: bool):
 	menu = open
 	panel.visible = open
+	if open: panel.get_child(0).grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func tell(words: String):
@@ -140,7 +142,7 @@ func _unhandled_input(event: InputEvent):
 	if bindings.visible:
 		if event.is_action_pressed("ui_cancel"): bindings.close()
 		return
-	if event.is_action_pressed("ui_cancel") or (not menu and event.is_action_pressed("menu")):
+	if (menu and event.is_action_pressed("ui_cancel")) or event.is_action_pressed("menu"):
 		show_menu(not menu)
 		return
 	if menu:
@@ -167,6 +169,10 @@ const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST
 func input_frame() -> Array:
 	if menu:
 		return [yaw,pitch,Vector2.ZERO,0]
+	var look := Input.get_vector("look_left","look_right","look_up","look_down")
+	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
+	yaw = wrapf(yaw - turn.x,-PI,PI)
+	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
 	var flags := 0
 	if Input.is_action_pressed("jump"): flags |= Pilot.JUMP
@@ -175,6 +181,8 @@ func input_frame() -> Array:
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
+		# Releasing Confirm on Resume must not also trigger Jump.
+		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue
 		if Input.is_action_just_pressed(action):
 			flags |= controls[action]
 	if flags & Pilot.BOOST and not flags & (Pilot.REAR | Pilot.FORWARD) and Input.is_action_pressed("hold_invert"):
