@@ -277,8 +277,7 @@ func _unhandled_input(event: InputEvent):
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
 		restart_practice()
 	if event.is_action_pressed("training") and solo and practice_mode != "bots":
-		pilot.safe = not pilot.safe
-		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
+		toggle_training()
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and not pilot.team_mode:
 		var swap := event.is_action_pressed("swap")
 		if multiplayer.is_server(): change_mode(swap)
@@ -439,6 +438,7 @@ func _physics_process(_dt):
 	var deaths := pilot.deaths
 	if practice_mode:
 		if menu or team_view.open or teams.phase == "result":
+			hud.queue_redraw()
 			return
 		var commands := {}
 		for id in bots:
@@ -487,6 +487,15 @@ func _physics_process(_dt):
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
+func toggle_training():
+	if not solo or practice_mode == "bots": return
+	if practice_mode == "solo":
+		teams.action(1,"settings",{"impact":pilot.safe})
+		apply_team_state(view_for(1))
+	else:
+		pilot.safe = not pilot.safe
+	tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
+
 func start_practice(fight: bool):
 	practice_mode = "bots" if fight else "solo"
 	# Keep the opening encounter in the unobstructed lane south of the ring.
@@ -507,6 +516,7 @@ func start_practice(fight: bool):
 		player.next = roles[i]
 		player.practice_spawn = starts[i]
 		if not fight and id != 1: player.team = 1
+		if id != 1: headings[id] = PI
 	teams.action(1,"sandbox",{})
 	teams.action(1,"settings",{"size":2,"duration":120,"respawns":1,"impact":fight})
 	if fight: teams.action(1,"start",{})
@@ -514,8 +524,10 @@ func start_practice(fight: bool):
 
 func restart_practice():
 	var fight := practice_mode == "bots"
+	var impact := not pilot.safe
 	offline("")
 	start_practice(fight)
+	if not fight and impact: toggle_training()
 
 func step_roster(cmd: Array, commands := {}):
 	if not dedicated: teams.aim(1,cmd[0],cmd[1])

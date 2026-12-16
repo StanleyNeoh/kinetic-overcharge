@@ -93,6 +93,7 @@ func clear():
 	emitter.hide()
 	emitter.kick = 0
 	melee_delay = 0
+	shot_delay = 0
 	thrust = 0
 	follow_slot = 0
 	cycle = false
@@ -132,6 +133,7 @@ func _input(event: InputEvent):
 			get_viewport().set_input_as_handled()
 			toggle()
 		return
+	if game.practice_mode and game.teams.phase == "result": return
 	if game.menu or not event.is_pressed() or event.is_echo(): return
 	for slot in range(1,4):
 		if event.is_action_pressed("slot_%d" % slot):
@@ -215,7 +217,7 @@ func _process(dt: float):
 	emitter.visible = mine.alive and not paused and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
 	shot_delay -= dt
-	if fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
+	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.1
 	marker = maxf(0,marker-dt)
