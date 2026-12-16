@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 **Parent:** [Private playtest spec](../spec.md) · Story 10
 
@@ -15,3 +15,7 @@
 - [ ] Save redacted session evidence, build IDs and reconnect results. A loopback run alone cannot pass this check.
 
 ## Comments
+
+Linux loopback only, Godot 4.8 on 033f200 with the extended network exercise. The previous exercise ended on disconnect with only a catch. After driving the first guest’s swap action, the dedicated server and both guests reported `CHASE 1.13s P1 catch` and `CHASE 2.63s P2 swap`. Both guests observed movement over 100 frames and exchanged roles. Direct and dedicated recovery checks passed.
+
+Still open pending a reachable host and two Windows players on different networks. Follow the [network check](../../../SETUP.md#verify-a-session-across-networks) and save a [trial record](../trial.md) including both build IDs and reconnect outcomes. No rental, external connection or native Windows verification took place.

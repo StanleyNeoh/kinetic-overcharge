@@ -17,6 +17,18 @@ Copy this sheet per run. Keep failed and interrupted attempts. Retain a private 
 
 Use the [host instructions](../../SETUP.md#host-on-a-linux-vps). Record the endpoint alias, provider, elapsed rental, actual cost and teardown outcome. For [10](issues/10-join-a-private-session-across-networks.md), confirm both Windows players joined with a private code without editing their routers. Restart after checking reconnect so the chase has a fresh clock.
 
+### Network check per attempt
+
+| UTC and endpoint alias | Provider, rate and billing increment | Duration, estimate and final charge | Teardown verified |
+| --- | --- | --- | --- |
+| | | | |
+
+| Pilot and join order | Distinct network, no forwarding confirmed | Movement observed and roles before → after | Disconnect and reconnect time, outcome | Reviewed log lines |
+| --- | --- | --- | --- | --- |
+| A | | | | |
+| B | | | | |
+| Server | | | | |
+
 ## Chase
 
 1. Have each pilot finish all eight gates. Record time, any assistance and missed gates. Confirm equal movement settings.
