@@ -111,15 +111,15 @@ func _ready():
 	env.sky = Sky.new()
 	var sky := ProceduralSkyMaterial.new()
 	sky.sky_top_color = Color("1277e2")
-	sky.sky_horizon_color = Color("79d8ff")
+	sky.sky_horizon_color = Color("62bdf7")
 	sky.sky_curve = 0.13
 	sky.ground_horizon_color = sky.sky_horizon_color
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c1d5ff")
-	env.ambient_light_energy = 0.47
+	env.ambient_light_energy = 0.38
 	env.fog_enabled = true
-	env.fog_density = 0.0012
+	env.fog_density = 0.001
 	env.fog_light_color = Color("c0eaff")
 	world.environment = env
 	add_child(world)
@@ -127,7 +127,8 @@ func _ready():
 	sun.rotation_degrees = Vector3(-50,-32,0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 235
-	sun.light_energy = 0.69
+	sun.light_color = Color("fff3dc")
+	sun.light_energy = 0.52
 	add_child(sun)
 
 	underpass()

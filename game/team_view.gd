@@ -21,6 +21,9 @@ var drop := 0.0
 var shot_delay := 0.0
 var active := false
 var aim_latched := false
+var emitter := preload("res://flight_emitter.gd").new()
+var follow_slot := 0
+var cycle := false
 var timed := Node3D.new()
 
 func setup(main):
@@ -37,6 +40,7 @@ func setup(main):
 	haze.extra_cull_margin = 100
 	haze.hide()
 	game.camera.add_child(haze)
+	game.camera.add_child(emitter)
 	var cfg := ConfigFile.new()
 	if cfg.load(PREFS) == OK:
 		for key in DEFAULTS:
@@ -81,6 +85,9 @@ func clear():
 	orbs.clear()
 	clouds.clear()
 	haze.hide()
+	emitter.hide()
+	follow_slot = 0
+	cycle = false
 	last.clear()
 	marker = 0
 	injury = 0
@@ -113,6 +120,9 @@ func _input(event: InputEvent):
 			action = "ability1" if event.button_index == MOUSE_BUTTON_WHEEL_UP else "ability2"
 	if action != "":
 		get_viewport().set_input_as_handled()
+		if action == "fire" and follow_slot:
+			cycle = true
+			return
 		game.team_action(action)
 		if action=="fire": shot_delay = 0.1
 
@@ -137,8 +147,8 @@ func _process(dt: float):
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
-	if paused or not active: aim_latched = false
-	var aiming: bool = active and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	if paused or not active or follow_slot: aim_latched = false
+	var aiming: bool = active and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
 	if not active: return
 	var id := multiplayer.get_unique_id()
@@ -146,6 +156,9 @@ func _process(dt: float):
 	var mine: Dictionary = state.players[id]
 	var info: Dictionary = state.me
 	if info.is_empty(): return
+	observe(state.players,mine)
+	emitter.visible = mine.alive and not paused and not options.minimal and info.blind <= 0
+	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov)
 	shot_delay -= dt
 	if not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
@@ -180,7 +193,7 @@ func _process(dt: float):
 			add_child(model)
 			suits[key] = model
 		var suit: Suit = suits[key]
-		suit.visible = p.alive
+		suit.visible = p.alive and p.slot_id != follow_slot
 		suit.pose(p,dt,not options.reduced and key not in info.obscured,options.dim)
 		if p.pulse_seq > suit.pulse_seq:
 			suit.pulse_seq = p.pulse_seq
@@ -242,3 +255,30 @@ func trail(at: Vector3, velocity: Vector3):
 		var tween := mote.create_tween()
 		tween.tween_property(mote,"scale",Vector3.ONE*0.02,0.42-i*0.05)
 		tween.tween_callback(mote.queue_free)
+
+func observe(players: Dictionary, mine: Dictionary):
+	if mine.alive:
+		if follow_slot: restore_camera()
+		follow_slot = 0
+		cycle = false
+		return
+	var available := {}
+	for p in players.values():
+		if p.team == mine.team and p.online and p.alive:
+			available[p.slot_id] = p
+	if available.is_empty():
+		if follow_slot: restore_camera()
+		follow_slot = 0
+	else:
+		var slots := available.keys()
+		slots.sort()
+		if cycle or not available.has(follow_slot):
+			follow_slot = slots[(slots.find(follow_slot)+1)%slots.size()]
+		var target: Dictionary = available[follow_slot]
+		game.camera.position = target.position + Vector3.UP*(0.15 if target.slide else 0.6)
+		game.camera.rotation = Vector3(target.get("pitch",-0.16),target.yaw,0)
+	cycle = false
+
+func restore_camera():
+	game.camera.position = game.pilot.position + Vector3.UP*(0.15 if game.pilot.slide else 0.6)
+	game.camera.rotation = Vector3(game.pitch,game.yaw,0)

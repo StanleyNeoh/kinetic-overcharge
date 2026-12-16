@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 
 const Pilot = preload("res://pilot.gd")
 const A = preload("res://arena.gd")
@@ -43,11 +43,6 @@ func _draw():
 		return
 	if game.menu:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
-		if game.bindings.visible or game.pad_keyboard.visible: return
-		draw_rect(Rect2(center-Vector2(222,270),Vector2(444,522)),BG)
-		word(center-Vector2(190,230),"KINETIC   /   SESSION",23,L,true)
-		word(center+Vector2(-190,211),"Tab   /   Teams & comfort      •      UDP 39125",14,DIM)
-		if game.notice>0: word(center+Vector2(-190,234),game.message,14,L)
 		return
 	var minimal: bool = view.options.minimal
 	var active: bool = game.team_state.get("active",false)
@@ -117,6 +112,8 @@ func course_keys():
 	var y := size.y
 	draw_rect(Rect2(26,y-352,337,234),BG)
 	var keys: Array = game.bindings.help_keys()
+	if keys[3].split(" / ")[0] == keys[3].split(" / ")[1]:
+		keys[3] = keys[3].split(" / ")[0]
 	var labels := ["Move","Jump / walk","Wings / " + ("unlock" if game.bindings.inverted else "lock"),"Slide / air brake","Boost","Toggle blast","Hold to invert","Rear / forward blast","Reset / training","Tag / swap","FOV / help / menu"]
 	for i in keys.size():
 		word(Vector2(42,y-330+i*19),keys[i],12,L,true)
@@ -216,7 +213,11 @@ func match_info(state: Dictionary, view):
 		caption(Vector2(x,y*0.33),state.result,L,24)
 		caption(Vector2(x,y*0.33+42),"Tab   /   Rematch" if state.phase=="result" else "Tab   /   Change class     %.1fs"%state.timer)
 	elif not mine.alive:
-		caption(Vector2(x,y*0.33),"RETURN   %.1fs   /   Tab   Change class"%mine.respawn if mine.respawn>0 else "SPECTATING",HOT,19)
+		var spectator := "SPECTATING"
+		if view.get("follow_slot") and view.follow_slot>0:
+			spectator = "FOLLOWING #%d   •   Fire to cycle"%view.follow_slot
+		if mine.respawn>0: spectator = "RETURN   %.1fs   /   Tab   Change class"%mine.respawn
+		caption(Vector2(x,y*0.33),spectator,HOT,19)
 	if mine.alive:
 		loadout(mine,info,state.settings.abilities,view.options.minimal)
 	feedback(info,view)

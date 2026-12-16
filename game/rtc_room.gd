@@ -3,6 +3,16 @@ extends RefCounted
 signal waiting
 signal guest_left(id: int)
 signal assigned
+signal progress(message: String)
+
+const Invite = preload("res://internet_invite.gd")
+const EXCHANGE_MS := 120000
+var manual := false
+var pending_id := 0
+var next_id := 2
+var exchange_text := ""
+var outgoing := {}
+var expires := 0
 
 const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const TIMEOUT_MS := 20000
@@ -19,6 +29,18 @@ var deadline := 0
 var failure := ""
 
 func open(create: bool, address: String, requested: String) -> String:
+	var error := configure(create,requested)
+	if error: return error
+	var url := address.strip_edges()
+	if not url.contains("://"):
+		url = "ws://" + url + ":9080"
+	if not (url.begins_with("ws://") or url.begins_with("wss://")):
+		return "Use a ws:// or wss:// URL"
+	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"
+	deadline = Time.get_ticks_msec() + TIMEOUT_MS
+	return ""
+
+func configure(create: bool, requested: String) -> String:
 	hosting = create
 	code = requested.strip_edges().to_upper()
 	if hosting and code.is_empty():
@@ -36,16 +58,82 @@ func open(create: bool, address: String, requested: String) -> String:
 			if not server is Dictionary or not server.has("urls"):
 				return "Invalid KO_ICE_SERVERS"
 		options.iceServers = servers
-	var url := address.strip_edges()
-	if not url.contains("://"):
-		url = "ws://" + url + ":9080"
-	if not (url.begins_with("ws://") or url.begins_with("wss://")):
-		return "Use a ws:// or wss:// URL"
+	elif manual:
+		options.iceServers = [{"urls":["stun:stun.cloudflare.com:3478"]}]
 	var err := peer.create_server() if hosting else OK
 	if err != OK: return "Cannot start WebRTC"
-	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"
-	deadline = Time.get_ticks_msec() + TIMEOUT_MS
 	return ""
+
+func open_manual(offer := "") -> String:
+	manual = true
+	if offer.is_empty(): return configure(true,"")
+	var packet := Invite.decode(offer,"offer")
+	if packet.is_empty(): return "Copy a valid Internet invite first"
+	var error := configure(false,packet.code)
+	if error: return error
+	if peer.create_client(int(packet.id)) != OK: return "WebRTC client unavailable"
+	start_exchange(1,int(packet.id))
+	return apply_remote(1,packet)
+
+func make_offer() -> String:
+	if not hosting or not manual: return "Host an Internet room first"
+	if pending_id: drop(pending_id,false)
+	if connections.size() >= capacity: return "Room full"
+	var id := next_id
+	next_id += 1
+	start_exchange(id,id)
+	return "" if connections.has(id) else "Could not create invite"
+
+func start_exchange(id: int, guest_id: int):
+	pending_id = id
+	expires = Time.get_ticks_msec() + TIMEOUT_MS
+	outgoing = {"id":guest_id,"code":code,"ice":[]}
+	pair(id)
+
+func apply_answer(text: String) -> String:
+	if not hosting or not pending_id or not exchange_text: return "Create a fresh invite first"
+	var packet := Invite.decode(text,"answer")
+	if packet.is_empty() or packet.code != code or packet.id != pending_id:
+		return "Copy the reply for this invite"
+	var id := pending_id
+	clear_exchange()
+	negotiating[id] = Time.get_ticks_msec() + TIMEOUT_MS
+	return apply_remote(id,packet)
+
+func apply_remote(id: int, packet: Dictionary) -> String:
+	var conn: WebRTCPeerConnection = connections.get(id)
+	if not conn or conn.set_remote_description(packet.type,packet.sdp) != OK:
+		drop(id)
+		return "Exchange failed. Try a new invite."
+	for item in packet.ice:
+		if conn.add_ice_candidate(item[0],int(item[1]),item[2]) != OK:
+			drop(id)
+			return "Invalid network address"
+	return ""
+
+func clear_exchange():
+	pending_id = 0
+	exchange_text = ""
+	outgoing = {}
+
+func poll_exchange():
+	if not pending_id: return
+	if not hosting and channels_open(1):
+		clear_exchange()
+		return
+	if Time.get_ticks_msec() > expires:
+		drop(pending_id)
+		return
+	if exchange_text or not outgoing.has("sdp") or outgoing.ice.is_empty(): return
+	var conn: WebRTCPeerConnection = connections[pending_id]
+	if conn.get_gathering_state() != WebRTCPeerConnection.GATHERING_STATE_COMPLETE: return
+	exchange_text = Invite.encode(outgoing)
+	if not exchange_text:
+		drop(pending_id)
+		return
+	expires = Time.get_ticks_msec() + EXCHANGE_MS
+	if not hosting: deadline = expires + TIMEOUT_MS
+	progress.emit("Invite ready. Copy and send privately." if hosting else "Copy your reply and send it to the host.")
 
 # Native data channels can close between MultiplayerAPI polls, before
 # peer_disconnected or the signaling server's departure notice arrives.
@@ -65,18 +153,10 @@ func close():
 	connections.clear()
 
 func poll() -> String:
-	socket.poll()
-	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
-		if not sent:
-			send({"type":"host" if hosting else "join", "code":code, "capacity":capacity})
-			sent = true
-		while socket.get_available_packet_count() and failure.is_empty():
-			var packet = JSON.parse_string(socket.get_packet().get_string_from_utf8())
-			if not packet is Dictionary:
-				return "Invalid signaling reply"
-			receive(packet)
-	elif socket.get_ready_state() != WebSocketPeer.STATE_CONNECTING:
-		return "Signaling server unavailable"
+	if manual:
+		poll_exchange()
+	else:
+		poll_socket()
 	if deadline and Time.get_ticks_msec() > deadline:
 		return "WebRTC timed out. Check server and ICE."
 	for id in negotiating.keys():
@@ -86,11 +166,30 @@ func poll() -> String:
 			drop(id)
 	return failure
 
+func poll_socket():
+	socket.poll()
+	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		if not sent:
+			send({"type":"host" if hosting else "join", "code":code, "capacity":capacity})
+			sent = true
+		while socket.get_available_packet_count() and failure.is_empty():
+			var packet = JSON.parse_string(socket.get_packet().get_string_from_utf8())
+			if not packet is Dictionary:
+				failure = "Invalid signaling reply"
+				return
+			receive(packet)
+	elif socket.get_ready_state() != WebSocketPeer.STATE_CONNECTING:
+		failure = "Signaling server unavailable"
+
 func send(packet: Dictionary):
 	if socket.send_text(JSON.stringify(packet)) != OK:
 		failure = "Signaling send failed"
 
 func drop(id: int, notify := true):
+	if manual and (pending_id == id or negotiating.has(id)):
+		if pending_id == id: clear_exchange()
+		if notify:
+			progress.emit("Connection failed or invite expired. Try a new invite.")
 	negotiating.erase(id)
 	if not connections.has(id): return
 	var conn: WebRTCPeerConnection = connections[id]
@@ -98,7 +197,7 @@ func drop(id: int, notify := true):
 	if peer.has_peer(id): peer.remove_peer(id)
 	conn.close()
 	if hosting:
-		if notify: send({"type":"drop", "id":id})
+		if notify and not manual: send({"type":"drop", "id":id})
 		guest_left.emit(id)
 	else:
 		failure = "Host disconnected"
@@ -144,7 +243,7 @@ func receive(packet: Dictionary):
 func pair(id: int):
 	var connection := WebRTCPeerConnection.new()
 	connections[id] = connection
-	if hosting: negotiating[id] = Time.get_ticks_msec() + TIMEOUT_MS
+	if hosting and not manual: negotiating[id] = Time.get_ticks_msec() + TIMEOUT_MS
 	if connection.initialize(options) != OK:
 		drop(id)
 		return
@@ -160,8 +259,16 @@ func description(kind: String, sdp: String, id: int):
 	if connections[id].set_local_description(kind, sdp) != OK:
 		drop(id)
 		return
-	send({"type":kind, "sdp":sdp, "id":id})
+	if manual:
+		outgoing.type = kind
+		outgoing.sdp = sdp
+	else:
+		send({"type":kind, "sdp":sdp, "id":id})
 
 func candidate(media: String, index: int, value: String, id: int):
+	if manual:
+		if pending_id == id and value and outgoing.ice.size() < Invite.MAX_ICE:
+			outgoing.ice.append([media,index,value])
+		return
 	if connections.has(id):
 		send({"type":"ice", "media":media, "index":index, "candidate":value, "id":id})
