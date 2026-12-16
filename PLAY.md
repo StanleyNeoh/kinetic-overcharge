@@ -22,9 +22,9 @@ A direct connection may fail across some routers. There is no built-in relay. Tr
 
 ## First flight
 
-Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, **right-click** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
+Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Hold **Space** to steer toward the lime gate, then release to look around freely. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
-Hold **W** with wings aligned to reach **96 m/s**. For a steep climb, hold **W + Space** and look up. Release **W** to coast, and hold **S** to slow down for tight turns. At high speed, start steering early and sweep the view through the turn. A rear boost adds 36 m/s and a forward blast pushes you back at 50 m/s. Both get a 35% bonus when the pulse is within a metre of terrain.
+Hold **W** with wings aligned to reach **96 m/s**. For a steep climb, hold **W + Space** and look up. Release **W** to coast, and hold **S** to slow down for tight turns. At high speed, start steering early and sweep the view through the turn. A standard boost adds 36 m/s toward the crosshair. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
 With wings folded, hold **Space** through each landing to bunny hop and carry speed. You can also tap just before touchdown. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds. Release Space before landing to stop hopping or hold **Ctrl** instead to slide.
 
@@ -37,8 +37,11 @@ With wings folded, hold **Space** through each landing to bunny hop and carry sp
 | Tap Shift in the air | Open or close wings. Release sprint first |
 | Middle click | Toggle wing lock to steer with the mouse |
 | Hold Space while gliding | Temporarily reverse the lock setting. With lock on, hold for free look |
-| Right-click | Rear blast pushes you toward the crosshair |
-| Ctrl + right-click | Front blast pushes you away from the crosshair. Look down to launch upward |
+| Q | Boost toward the crosshair with any slot equipped |
+| 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons are active in teams |
+| Left-click / right-click | Fire / zoom, or use the equipped tool |
+| R | Reload your weapon or launcher |
+| E | Use the equipped weapon's ability in teams |
 | F9 / H | Toggle field of view / show or hide controls |
 | Esc / Tab | Session and controls / teams, rules and comfort |
 
@@ -48,9 +51,17 @@ On the full HUD, check health and recovery at lower left, speed and movement sta
 
 Old defaults migrate and custom bindings can carry over. Check **Esc → Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. Use **Tab → Comfort** for field of view, sound, shake, flashes, horizon, damage numbers and HUD options.
 
+### Movement tools
+
+Press **3** in any mode. The launcher is equipped by default. To change tools, open **Esc → Controls**, select **Slot 3 / Grapple instead of launcher** and **Save**. Clear the checkbox to switch back.
+
+- **Rocket jump** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. Hold **Ctrl** at impact for 50% more impulse. Press **R** to refill the four-shot launcher. Reload takes 1.5 seconds.
+- **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
+- **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
+
 ### Solo course
 
-Pass eight gates in order. **R** restarts. **T** toggles impact-free training with checkpoint recovery after three seconds outside the arena. Assisted runs cannot set a clean best. Turn training off and restart for a timed attempt. In solo and unarmed play, **Q** pushes you toward the crosshair and **E** pushes you away.
+Pass eight gates in order. **Backspace** restarts. **T** toggles impact-free training with checkpoint recovery after three seconds outside the arena. Assisted runs cannot set a clean best. Turn training off and restart for a timed attempt.
 
 ## Two pilots
 
@@ -71,17 +82,9 @@ For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --serv
 
 Change class during a reserved return or between Elimination rounds. The change applies at spawn. If disconnected, try rejoining the same host immediately from the same game. The match holds the slot for 30 seconds. Internet guests need a fresh invitation. Closing the host ends the session.
 
-| Team controls | Action |
-| --- | --- |
-| Left mouse / Z | Fire / toggle zoom |
-| 1 / 2 or scroll | Choose or swap slots |
-| R | Reload |
-| Q / E or 3 / 4 | First / second class ability |
-| F or L | Spend an Operator lightning charge during Armor Overcharge |
+Choose **1** or **2**, then press **E** to use that weapon's ability. With Armor Overcharge active, **E** in slot 1 spends a lightning charge. Right-click toggles zoom by default. Clear **Tap to zoom** in **Esc → Controls** for hold-to-zoom.
 
-Clear **Tap to zoom** for hold-to-zoom or enable **Wheel up/down uses abilities** in **Esc → Controls** to replace scroll swapping with ability inputs.
-
-| Class | First ability | Second ability |
+| Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
 | Hacker | Targeted stall freezes a tracked opponent | EMP interrupts nearby enemy wings and class actions |
 | Operator | Armor Overcharge protects health and grants three temporary lightning charges | Lock-on tracks a visible opponent |

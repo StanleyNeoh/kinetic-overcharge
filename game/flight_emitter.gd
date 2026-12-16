@@ -79,17 +79,21 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	part.position = at
 	return part
 
-func present(dt: float, info: Dictionary, previous: Dictionary, options: Dictionary,
-		fov: float, tint: Color, hp: float, velocity: Vector3):
+var previous := {}
+
+func present(dt: float, info: Dictionary, options: Dictionary,
+		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int):
 	var solo := info.is_empty()
-	if solo: info = {"slot":0,"reload":0,"ammo":hp,"capacity":100}
+	if solo: info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
 	conduit.albedo_color = Color("ff6249") if hp <= Pilot.BOOST_COST else tint
 	if options.dim: conduit.albedo_color = conduit.albedo_color.darkened(0.35)
-	if not solo and not previous.is_empty():
+	if not previous.is_empty():
 		if previous.slot != info.slot: swap = 1
-		elif previous.ammo > info.ammo: kick = 1
+		elif not solo and previous.ammo > info.ammo: kick = 1
+	previous = info
 	var loading: bool = info.reload > 0
-	var accent := Color("6dfbff") if info.slot == 0 else Color("ffb459")
+	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
+	if info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
 	core.albedo_color = accent if info.ammo and not loading else Color("ff644a")
 	if solo: core.albedo_color = conduit.albedo_color
 	elif options.dim: core.albedo_color = core.albedo_color.darkened(0.3)

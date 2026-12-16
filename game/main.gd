@@ -201,7 +201,11 @@ func _unhandled_input(event: InputEvent):
 	if menu:
 		return
 	if event.is_action_pressed("boost"):
-		pending_boosts.append(Pilot.FORWARD if front_boost() else Pilot.REAR)
+		pending_boosts.append(Pilot.REAR)
+	if equipped_slot == 3:
+		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
+		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
+		if event.is_action_pressed("reload"): pending_flight |= Pilot.REFILL
 	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
 		pending_flight |= Pilot.WING
 	if not bindings.using_pad and event.is_action_pressed("wing_lock"):
@@ -223,12 +227,12 @@ func _unhandled_input(event: InputEvent):
 	if event.is_action_pressed("help"):
 		hud.help = not hud.help
 
-# Capture direction at press time, even if Ctrl is released before the physics tick.
+var equipped_slot := 1
 var pending_flight := 0
 var pending_boosts: Array[int] = []
 
 func front_boost() -> bool:
-	return Input.is_action_pressed("slide")
+	return pilot.forward_blast
 
 const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
@@ -237,7 +241,7 @@ func input_frame() -> Array:
 	if menu or (team_view and team_view.open):
 		pending_flight = 0
 		pending_boosts.clear()
-		return [yaw,pitch,Vector2.ZERO,0]
+		return [yaw,pitch,Vector2.ZERO,Pilot.HOOK if bindings.grapple else 0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
 	yaw = wrapf(yaw - turn.x,-PI,PI)
@@ -250,7 +254,11 @@ func input_frame() -> Array:
 	var glide := pilot.deployed and not bindings.using_pad
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
 	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
-	if pilot.ground and Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	if bindings.grapple: flags |= Pilot.HOOK
+	if equipped_slot == 3:
+		flags |= Pilot.UTILITY
+		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
 	if pilot.ground and not bindings.using_pad and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
 		flags |= Pilot.BRAKE

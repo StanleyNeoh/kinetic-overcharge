@@ -13,6 +13,14 @@ func key(code: Key):
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
+func zoom():
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_RIGHT
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
 func press(title: String):
 	for button in root.find_children("*","Button",true,false):
 		if button.is_visible_in_tree() and not button.disabled and button.text == title:
@@ -58,14 +66,14 @@ func _initialize():
 		await process_frame
 		assert(game.team_state.settings.mode == "elimination")
 		assert(game.team_state.players[1].role == "Rogue")
-		key(KEY_Z)
+		zoom()
 		for i in 4: await process_frame
 		var zoomed: float = game.camera.fov
 		assert(zoomed < 95)
-		key(KEY_Z)
+		zoom()
 		for i in 4: await process_frame
 		assert(game.camera.fov > zoomed)
-		key(KEY_Q)
+		key(KEY_E)
 		await physics_frame
 		await physics_frame
 		assert(game.team_state.me.charges == 2)
