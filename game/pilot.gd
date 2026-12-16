@@ -25,7 +25,7 @@ const FORWARD := 2048
 const SPRINT := 4096
 const HELD_MASK := SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
 const INPUT_MASK := 8191
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing"]
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing","landing_credit"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -60,6 +60,7 @@ var armored := false
 var healing_blocked := false
 var continuous := false
 var pending_wing := false
+var landing_credit := 0.0
 
 func _ready():
 	collision_layer = 2
@@ -86,6 +87,7 @@ func reset():
 	position = spawn
 	velocity = Vector3.ZERO
 	hp = 100
+	landing_credit = 0
 	pending_wing = false
 	heal = 0
 	wall = Vector3.ZERO
@@ -249,6 +251,8 @@ func step(cmd: Array):
 		if near_terrain(pulse_origin):
 			strength *= 1.35
 		velocity += dir*strength
+		# Cushion one upward impulse on touchdown. Chaining adds speed but no extra protection.
+		landing_credit = maxf(landing_credit, minf(velocity.y, dir.y * strength))
 		hp -= BOOST_COST
 		heal = HEAL_DELAY
 	if launch<=0:
@@ -285,8 +289,11 @@ func resolve_motion(wish: Vector3, jumping: bool):
 		if not hit:
 			break
 		var n := hit.get_normal()
-		if -velocity.dot(n)>worst:
-			worst = -velocity.dot(n)
+		var closing := -velocity.dot(n)
+		if n.y > 0.65:
+			closing -= landing_credit * n.y
+		if closing > worst:
+			worst = closing
 			impact_normal = n
 			impact_speed = worst
 		if n.y>0.65:
@@ -308,6 +315,8 @@ func resolve_motion(wish: Vector3, jumping: bool):
 			floor_axis = probe.get_normal()
 			ground = true
 			velocity = velocity.slide(floor_axis)
+	if ground:
+		landing_credit = 0
 	if worst>10 and not safe and not armored:
 		impact_lethal = hp > 0 and hp <= impact(worst)
 		hp -= impact(worst)

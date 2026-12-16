@@ -376,7 +376,8 @@ func _pulse(p: Dictionary):
 			continue
 		_damage(p,q,12,false,q.shield>0)
 		if not q.shield and settings.knockback:
-			_push(p,q,origin.direction_to(q.start)*(18-2*distance))
+			var direction := origin.direction_to(q.start) if distance > 0.001 else Vector3(p.start).direction_to(origin)
+			_push(p,q,direction*(18-2*distance))
 
 # Resolve each pair on the swept relative path, so a fast crossing cannot
 # tunnel through another body. The vertical spine belongs to the capsule.

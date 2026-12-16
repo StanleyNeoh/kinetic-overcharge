@@ -20,6 +20,13 @@ func _initialize():
 	wall.add_child(hit)
 	wall.position = Vector3(-0.5, 60, 100)
 	root.add_child(wall)
+	var floor_body := StaticBody3D.new()
+	var floor_hit := CollisionShape3D.new()
+	floor_hit.shape = BoxShape3D.new()
+	floor_hit.shape.size = Vector3(40, 1, 40)
+	floor_body.add_child(floor_hit)
+	floor_body.position = Vector3(10, -0.5, 100)
+	root.add_child(floor_body)
 	p.spawn.x = 10
 	await physics_frame
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
@@ -27,6 +34,7 @@ func _initialize():
 		test_bonus(blast, -32.4 if blast == Pilot.REAR else 46.98)
 		test_stack(blast)
 	test_surface()
+	test_launch()
 	check(return_flick(true) > return_flick(false), "retract and return retains more momentum")
 	test_health()
 	test_limits()
@@ -35,6 +43,26 @@ func _initialize():
 	check(expert > basic, "expert gains distance")
 	print("BOOST failures=", failures)
 	quit(1 if failures else 0)
+
+func test_launch():
+	p.reset()
+	p.position.y = 0.902
+	p.ground = true
+	var deaths := p.deaths
+	p.step([0.0, -1.56, Vector2.ZERO, Pilot.JUMP | Pilot.BOOST | Pilot.FORWARD])
+	check(p.velocity.y > 54 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
+	p.step([0.0, 0.0, Vector2.RIGHT, 0])
+	check(p.velocity.x > 0 and p.velocity.y > 53, "air steering after launch")
+	var airborne := p.snapshot()
+	p.reset()
+	p.restore(airborne)
+	for tick in 350:
+		p.step([0.0, 0.0, Vector2.ZERO, 0])
+		if p.ground or p.deaths != deaths: break
+	check(p.ground and p.deaths == deaths and p.hp == 100, "single boost jump returns safely")
+	p.velocity.y = -55
+	p.step([0.0, 0.0, Vector2.ZERO, 0])
+	check(p.deaths == deaths + 1, "landing protection ends on touchdown")
 
 func test_surface():
 	p.reset()
