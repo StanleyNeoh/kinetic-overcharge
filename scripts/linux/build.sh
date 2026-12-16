@@ -32,7 +32,8 @@ fi
 run_checked "$logs/licenses.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/scripts/linux/licenses.gd" -- "$stage/Godot-Licenses.txt"
 [[ -s $stage/Godot-Licenses.txt ]] || fail "Missing licence notices"
 # Keep the trial sheet usable outside the repository.
-sed 's|.scratch/private-playtest/trial.md|trial.md|g' "$ROOT/PLAY.md" > "$stage/PLAY.md"
+sed 's|.scratch/private-playtest/trial.md|trial.md|g;s|\[WebRTC setup\](SETUP.md#webrtc-rooms)|the WebRTC rooms section of SETUP.md in the source repository|g' \
+    "$ROOT/PLAY.md" > "$stage/PLAY.md"
 sed -E 's|\[([0-9]+)\]\(issues/[^)]+\)|ticket \1|g;s|../../SETUP.md#host-on-a-linux-vps|PLAY.md#two-pilots|g' \
     "$ROOT/.scratch/private-playtest/trial.md" > "$stage/trial.md"
 revision=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
