@@ -17,6 +17,7 @@ const GATES = [
 ]
 const CHANNELS = [Vector3(-38,0,34), Vector3(38,0,-34)]
 var materials := {}
+var slabs := {}
 var gates := []
 
 func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
@@ -24,6 +25,11 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 	mesh.size = size
 	var model := MeshInstance3D.new()
 	model.mesh = mesh
+	if solid and color in [WHITE,SHADE] and not slabs.has(color):
+		var slab := ShaderMaterial.new()
+		slab.shader = preload("res://concrete.gdshader")
+		slab.set_shader_parameter("tint",color)
+		slabs[color] = slab
 	if not color in materials:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
@@ -31,7 +37,7 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		if color in [ICE, LIME]:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materials[color] = mat
-	model.material_override = materials[color]
+	model.material_override = slabs.get(color, materials[color]) if solid else materials[color]
 	model.position = at
 	model.rotation = angle
 	add_child(model)
@@ -142,6 +148,17 @@ func sector(s: int):
 	var accent := ORANGE if s == 1 else BLUE
 	var yaw := 0.0 if s == 1 else PI
 	var number := "01" if s == 1 else "02"
+	var inward := Vector3(0,PI-yaw,0)
+	insignia(Vector3(36*s,13,48.47*s),3,s,inward)
+	insignia(Vector3(36*s,13,83.53*s),3,s,Vector3(0,yaw,0))
+	for lane in [-96,-60,-24,24,60,96]:
+		insignia(Vector3(lane,0.035,126*s),13,s,Vector3(-PI/2,PI-yaw,0))
+	for x in [-2.5,2.5]:
+		insignia(Vector3(x,-3.5,5.97*s),4,s,inward)
+	for x in [42,62,82]:
+		insignia(Vector3(-x*s,32.53,0),12,s,Vector3(-PI/2,PI-yaw,0))
+		insignia(Vector3(-x*s,28,7.47*s),3.95,s,inward)
+		insignia(Vector3(-x*s,28,10.53*s),3.95,s,Vector3(0,yaw,0))
 	label(Vector3(-17.96*s,19,72*s),number,DARK,0.095,PI*0.5*s)
 	label(Vector3(-17.94*s,10,72*s),"S E C T O R",DARK,0.014,PI*0.5*s)
 	# Surf the outside bank around the pillar field.
@@ -162,6 +179,7 @@ func sector(s: int):
 		box(Vector3(-24*s+mast,45,72*s),Vector3(2,10,2),DARK)
 		box(Vector3(-24*s+mast,50,72*s),Vector3(2,1,2),ICE)
 	box(Vector3(-24*s,20,72*s),Vector3(12,40,18),WHITE)
+	insignia(Vector3(-24*s,21,62.97*s),12,s,Vector3(0,PI-yaw,0))
 	box(Vector3(-24*s,23,81.05*s),Vector3(12,22,0.1),accent,false)
 	label(Vector3(-24*s,24,81.15*s),number,WHITE,0.065,yaw)
 	label(Vector3(-24*s,17,81.15*s),"S E C T O R",WHITE,0.012,yaw)
@@ -226,3 +244,19 @@ func underpass():
 		box(center,Vector3(Vector2(24,6).length(),2,12),DARK,true,Vector3(0,0,tilt))
 		for i in range(-10,11,5):
 			box(Vector3(i,-3.5,s*5.96),Vector3(0.25,4,0.08),ICE,false)
+
+# Flush paint on an existing face. The quad adds no thickness or collision.
+func insignia(at: Vector3, width: float, s: int, angle: Vector3):
+	var marker := MeshInstance3D.new()
+	var face := QuadMesh.new()
+	face.size = Vector2(width, width * 0.64)
+	marker.mesh = face
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://sector.gdshader")
+	paint.set_shader_parameter("accent", ORANGE if s == 1 else BLUE)
+	paint.set_shader_parameter("twin", s == -1)
+	marker.material_override = paint
+	marker.position = at
+	marker.rotation = angle
+	add_child(marker)
