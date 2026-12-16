@@ -3,8 +3,8 @@ source "$(dirname -- "$0")/common.sh"
 [[ $# == 1 ]] || fail "Usage: $0 windows|linux"
 platform=$1
 case "$platform" in
-    windows) preset="Windows Desktop"; ext=exe; template=windows_release_x86_64.exe ;;
-    linux) preset=Linux; ext=x86_64; template=linux_release.x86_64 ;;
+    windows) preset="Windows Desktop"; ext=exe; lib=dll; template=windows_release_x86_64.exe ;;
+    linux) preset=Linux; ext=x86_64; lib=so; template=linux_release.x86_64 ;;
     *) fail "Unknown platform: $platform" ;;
 esac
 require_commands zip unzip sha256sum sed
@@ -19,6 +19,9 @@ logs="$BUILD/logs/$platform"
 mkdir -p "$logs"
 run_checked "$logs/export.log" "$GODOT" --headless --path "$ROOT/game" --export-release "$preset" "$stage/$exe"
 [[ -s $stage/$exe && -s $stage/$pack ]] || fail "Missing executable or PCK"
+runtime="libwebrtc_native.$platform.template_release.x86_64.$lib"
+[[ -s $stage/$runtime ]] || fail "Missing $runtime"
+cp "$ROOT/game/addons/webrtc_native"/LICENSE.* "$stage/"
 if [[ $platform == linux ]]; then
     chmod +x "$stage/$exe"
     run_checked "$logs/smoke.log" "$stage/$exe" --headless --quit-after 120
@@ -36,7 +39,7 @@ revision=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
 printf 'Kinetic Overcharge • %s x86-64\nGodot %s\nRevision %s\n' "$platform" "$VERSION" "$revision" > "$stage/BUILD.txt"
 (
     cd "$stage"
-    files=("$exe" "$pack" PLAY.md trial.md Godot-Licenses.txt BUILD.txt)
+    files=("$exe" "$pack" "$runtime" LICENSE.* PLAY.md trial.md Godot-Licenses.txt BUILD.txt)
     zip -q "$archive" "${files[@]}"
     unzip -tq "$archive"
     sha256sum "$archive" > "$archive.sha256"
