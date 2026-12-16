@@ -270,6 +270,7 @@ func refresh():
 	online.text = "PAUSED"
 	if not game.solo:
 		online.text = ("HOST" if host else "GUEST") + "    /    MATCH CONTINUES" if game.connected else "CONNECTING"
+	online.text = "%s   /   %s     •     %s"%[Hangar.Catalog.NAMES[game.arena_id],Hangar.MODIFIERS[game.modifier_id],online.text]
 	restart.visible = game.solo
 	restart.text = "Restart trial" if trial else ("Rematch" if bots else "Restart training")
 	damage.visible = game.solo and not bots
@@ -302,6 +303,9 @@ func refresh():
 	equipment.text = "Starting slot    /    " + inventory.equipment(inventory.slots[role])
 	equipment.text += "\nMovement tool    /    " + inventory.equipment(3)
 	abilities.text = "Class abilities    /    %s   +   %s"%[profile[1],profile[3]]
+	if game.pilot.utility_only:
+		equipment.text = "Slot 3 locked    /    "+Hangar.MODIFIERS[game.modifier_id]
+		abilities.text = "Host rules override your inventory."
 	if not status.text:
 		status.text = "Esc    Resume     /     Class abilities are available in team modes."
 		if game.practice_mode == "solo":
