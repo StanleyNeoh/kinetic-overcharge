@@ -106,6 +106,12 @@ func test_hook():
 	tick(HOOK | Pilot.RELEASE_TOOL)
 	check(not p.tethered, "release")
 	p.safe = false
+	p.reset()
+	tick(HOOK | Pilot.USE_TOOL)
+	tick()
+	check(p.tethered, "holstered hook still arrives")
+	tick(Pilot.UTILITY)
+	check(not p.tethered, "replacing the utility clears the line")
 
 func test_players():
 	p.tool_targets = [target]

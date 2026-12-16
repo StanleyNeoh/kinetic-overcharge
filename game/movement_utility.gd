@@ -9,6 +9,10 @@ const HOOK_TICKS := 28
 static func step(p, flags: int, look: Vector3):
 	p.tool_equipped = bool(flags & p.UTILITY)
 	p.tool_is_hook = bool(flags & p.HOOK)
+	# Holstering keeps the line. Equipping a different utility replaces it.
+	if p.tool_equipped and not p.tool_is_hook:
+		p.hook_flying = false
+		p.tethered = false
 	var origin: Vector3 = p.position + Vector3.UP * (0.15 if p.slide else 0.6)
 	if p.tool_reload > 0:
 		p.tool_reload = maxf(0, p.tool_reload - p.DT)
