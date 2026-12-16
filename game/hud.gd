@@ -119,7 +119,7 @@ func _draw():
 	if not minimal and p.velocity.length()>4: flight_path(p.velocity)
 
 func tool_info(p):
-	var melee: bool = game.solo or game.team_state.get("active",false)
+	var melee: bool = (game.solo and game.trial_index < 0) or game.team_state.get("active",false)
 	var height := 154 if melee else 126
 	var at := size-Vector2(302,117+height)
 	var hook: bool = game.bindings.grapple
@@ -144,11 +144,16 @@ func tool_info(p):
 		var label := "Practice melee" if not game.team_state.get("active",false) else "Melee"
 		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
 		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
-	word(at+Vector2(15,height-12),"Esc   /   Controls   /   Change tool",13,DIM)
+	var footer := "Esc   /   Controls   /   Change tool"
+	if game.trial_index >= 0: footer = "Esc   /   Controls   /   Restart trial"
+	word(at+Vector2(15,height-12),footer,13,DIM)
 
 func course_info(minimal: bool):
 	var x := size.x
 	var p = game.pilot
+	if game.trial_index >= 0:
+		trial_info()
+		return
 	if minimal: return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
@@ -170,6 +175,42 @@ func course_info(minimal: bool):
 		var shortcut := "Esc   Menu & class     /     Tab   Settings" if game.solo else "Esc   Menu & class     /     Tab   Teams & settings"
 		caption(Vector2(x/2,51),shortcut,L)
 
+func trial_info():
+	var x := size.x
+	var points: Array = A.ROUTES[game.trial_index]
+	var complete: bool = game.gate == points.size()
+	var assisted: bool = game.assisted or (not complete and game.pilot.safe)
+	draw_rect(Rect2(26,25,245,62),BG)
+	draw_rect(Rect2(26,25,5,62),L)
+	word(Vector2(45,50),game.trial_names[game.trial_index].to_upper(),17,W,true)
+	var progress := "GATES   %02d / %02d" % [game.gate,points.size()]
+	word(Vector2(45,73),progress,13,L,true)
+	if assisted: word(Vector2(164,73),"ASSISTED",13,HOT,true)
+	draw_rect(Rect2(x-265,25,239,62),BG)
+	word(Vector2(x-248,50),"BEST",13,DIM)
+	word(Vector2(x-248,72),"%.2f"%game.best if game.best else "--.--",16,L,true)
+	word(Vector2(x-158,66),"%06.2f"%game.clock,26,W,true)
+	var bindings = game.bindings
+	var retry: String = bindings.describe_pad(bindings.pad.reset) if bindings.using_pad else key("reset")
+	if complete:
+		var result := "NEW BEST" if game.trial_record else "FINISH"
+		if assisted: result = "ASSISTED FINISH"
+		caption(Vector2(x/2,123),"%s    /    %.2f s" % [result,game.clock],L,22)
+		caption(Vector2(x/2,162),retry+"   Retry     /     Esc   Menu")
+	else:
+		var goal: Vector3 = points[game.gate]
+		var previous: Vector3 = A.STARTS[game.trial_index] if game.gate == 0 else points[game.gate-1]
+		var approach := previous.direction_to(goal)
+		var missed := approach.dot(game.pilot.position-goal) >= 0
+		if missed:
+			marker(goal-approach*A.RADII[game.trial_index]*2.0,HOT,"<<")
+		else:
+			marker(goal,L,"%02d"%(game.gate+1))
+		var hint := "Move to start" if not game.running else "Gate %02d   /   %d m"%[game.gate+1,roundi(game.pilot.position.distance_to(goal))]
+		if missed: hint = "Missed gate   /   Circle back"
+		if game.notice <= 0:
+			caption(Vector2(x/2,53),hint+"     "+retry+"   Retry",L,14)
+
 func course_keys():
 	var y := size.y
 	draw_rect(Rect2(26,y-371,337,253),BG)
@@ -179,6 +220,11 @@ func course_keys():
 	var labels := ["Move",jump,"Sprint / tap wings" if game.pilot.ground else "Tap wings","Toggle wing lock",
 		"Crouch / slide","Glide brake","Forward boost","Slots / wheel","Use tool / zoom","Reset / training",
 		"Tag / swap","FOV / help / menu"]
+	if game.trial_index >= 0:
+		keys[9] = key("reset")
+		labels[9] = "Retry trial"
+		keys[10] = key("training")
+		labels[10] = "Training (assisted)"
 	if game.equipped_slot == 3:
 		labels[8] = "Hook / reel" if game.bindings.grapple else "Launch"
 		if not game.bindings.grapple: keys[8] = key("fire")
