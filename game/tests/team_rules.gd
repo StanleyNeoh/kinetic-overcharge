@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
+	for test in [roster, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -56,6 +56,37 @@ func duel():
 	teams.action(1,"sandbox",{})
 	enter(1)
 	enter(2)
+
+func class_switch() -> bool:
+	duel()
+	var p: Dictionary = teams.players[2]
+	p.body.position = Vector3(6,23,-9)
+	p.body.hp = 37
+	p.body.tool_ammo = 0
+	p.ammo[0] = 1
+	p.cooldown = 9
+	p.cd1 = 42
+	p.freeze = 7
+	var spawn: int = p.spawn_id
+	check(teams.action(2,"class",{"role":"Unknown"}) != "", "reject invalid class")
+	teams.action(2,"class",{"role":"Rogue"})
+	check(p.role == "Rogue" and p.spawn_id == spawn and p.body.position == Vector3(6,23,-9),"sandbox changes in place")
+	check(p.body.hp == 37 and p.body.tool_ammo == 0 and p.cooldown == 9 and p.freeze == 7,"no sandbox heal or timer reset")
+	teams.action(2,"class",{"role":"Hacker"})
+	check(p.ammo[0] == 1 and p.cd1 == 42,"switching back preserves magazines and abilities")
+	teams.action(1,"start",{})
+	p.slot = 1
+	p.ammo[1] = 3
+	p.body.hp = 27
+	spawn = p.spawn_id
+	for role in ["Operator","Hacker","Rogue","Rogue"]:
+		teams.action(2,"class",{"role":role})
+	check(p.role == "Hacker" and p.next == "Rogue" and p.spawn_id == spawn,"live changes only update next class")
+	check(p.body.hp == 27 and p.slot == 1 and p.ammo[1] == 3,"queued changes keep active loadout")
+	p.body.hp = 0
+	tick({},181)
+	check(p.role == "Rogue" and p.spawn_id == spawn+1,"queued class on LTS return")
+	return true
 
 func guest_melee() -> bool:
 	duel()
@@ -175,11 +206,13 @@ func rounds() -> bool:
 	check(teams.phase == "result" and teams.result == "Draw","simultaneous final deaths")
 	teams.action(2,"settings",{"mode":"elimination"})
 	teams.action(2,"rematch",{})
+	teams.action(3,"class",{"role":"Rogue"})
 	for i in 5:
 		tick({2:Pilot.BOOST},10)
 		if i < 4:
 			check(teams.phase == "break","between rounds")
 			tick({},300)
+			check(teams.players[3].role == "Rogue","queued class on next elimination round")
 	check(teams.phase == "result" and teams.wins == [5,0],"first to five")
 	return true
 
@@ -217,6 +250,7 @@ func loadouts() -> bool:
 	duel()
 	for role in ["Hacker","Operator","Rogue"]:
 		for slot in 2:
+			teams.action(1,"sandbox",{})
 			teams.action(1,"class",{"role":role})
 			teams.action(2,"class",{"role":"Hacker"})
 			bodies[1].position = Vector3(0,30,0)
@@ -372,7 +406,8 @@ func departures() -> bool:
 	bodies.erase(2)
 	tick({},181)
 	check(enter(3,"2") == "" and teams.state_for(3).players[3].alive,"overdue reservation granted immediately")
-	check(teams.action(3,"class",{"role":"Operator"}) != "","no extra selection via reconnect")
+	teams.action(3,"class",{"role":"Operator"})
+	check(teams.players[3].role == "Hacker" and teams.players[3].next == "Operator","reconnection still queues changes")
 	teams.leave(3)
 	bodies[3].free()
 	bodies.erase(3)

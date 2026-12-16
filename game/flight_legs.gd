@@ -3,8 +3,8 @@ extends Node3D
 # the pilot's collision radius so nearby walls cannot cut through the boots.
 const Armor = preload("res://armor_mesh.gd")
 const LENGTH = 0.516
-const ACCENT = Color("098eac")
-const LIGHT = Color("66fcff")
+const PALETTE = preload("res://hero_pose.gd").PALETTE
+var role := ""
 var phase := 0.0
 var stride := Vector3.ZERO
 var airborne := 0.0
@@ -15,11 +15,18 @@ var crouch := 0.0
 func _init():
 	hide()
 	scale = Vector3.ONE*0.21
-	var thigh := Armor.new(ACCENT,LIGHT)
+	paint("Hacker")
+
+func paint(selected: String):
+	if selected == role: return
+	role = selected
+	for child in get_children(): child.free()
+	var colors: Array = PALETTE[role]
+	var thigh := Armor.new(colors[0],colors[1])
 	thigh.thigh(Vector3.ZERO,Vector3.DOWN*LENGTH)
-	var shin := Armor.new(ACCENT,LIGHT)
+	var shin := Armor.new(colors[0],colors[1])
 	shin.shin(Vector3.ZERO,Vector3.DOWN*LENGTH)
-	var foot := Armor.new(ACCENT,LIGHT)
+	var foot := Armor.new(colors[0],colors[1])
 	foot.boot(Vector3.ZERO)
 	for part in [thigh,shin,foot]:
 		var model: MeshInstance3D = part.bake()

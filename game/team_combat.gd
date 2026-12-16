@@ -29,11 +29,32 @@ func register(p: Dictionary):
 		"cd1":0,"cd2":0,"overcharge":0,"missile":0,"charges":3,"recharge":0,"recovery":0})
 	spawn(p)
 
+func full_ammo(role: String) -> Array:
+	return [KITS[role][0].capacity,KITS[role][1].capacity]
+
+# Sandbox only. Switching cancels the previous kit's actions without granting
+# a spawn, healing, clearing hostile effects or refilling spent magazines.
+func switch_role(p: Dictionary):
+	p.magazines[p.role] = p.ammo
+	p.role = p.next
+	p.ammo = p.magazines.get(p.role,full_ammo(p.role))
+	p.slot = 0
+	p.reload = 0
+	p.casting = ""
+	p.windup = 0
+	p.target = 0
+	p.hidden = 0
+	p.armor = 0
+	p.lightning = 0
+	p.body.armored = false
+	p.commands.clear()
+	p.melee_buffer = 0
+
 func spawn(p: Dictionary):
 	for timer in TIMERS:
 		if timer != "recovery":
 			p[timer] = 0
-	p.merge({"slot":0,"ammo":[KITS[p.role][0].capacity,KITS[p.role][1].capacity],
+	p.merge({"slot":0,"ammo":full_ammo(p.role),"magazines":{},
 		"casting":"","target":0,"windup":0,"lightning":0,"warning":"",
 		"buffer":false,"attacker":0,"cause":0,"commands":{},"obscured":[]},true)
 	if p.body:

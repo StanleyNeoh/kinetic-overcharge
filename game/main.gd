@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-10"
+const VERSION = "ko-11"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -113,6 +113,8 @@ func _ready():
 	hud.game = self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup_menu()
+	inventory.restore(bindings.grapple)
+	equip(inventory.role,false)
 	if ResourceLoader.exists("res://team_view.gd"):
 		team_view = load("res://team_view.gd").new()
 		add_child(team_view)
@@ -159,7 +161,6 @@ func go_home():
 	panel.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not hangar:
-		inventory.restore(bindings.grapple)
 		hangar = preload("res://hangar.gd").new()
 		hud.add_child(hangar)
 		hud.move_child(hangar,0)
@@ -170,6 +171,10 @@ func equip(role: String, team: bool):
 	active_role = role
 	bindings.grapple = inventory.hooks[role]
 	equipped_slot = inventory.slots[role]
+	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL | Pilot.REFILL)
+	if team_view:
+		team_view.aim_latched = false
+		team_view.fire_held = false
 	if team and equipped_slot == 2: team_action("slot_2")
 
 func make_avatar():
@@ -188,7 +193,7 @@ func setup_menu():
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
 	bindings.closed.connect(func():
-		if hangar and active_role and inventory.hooks[active_role] != bindings.grapple:
+		if active_role and inventory.hooks[active_role] != bindings.grapple:
 			inventory.hooks[active_role] = bindings.grapple
 			if inventory.save() != OK: tell("Inventory could not be saved")
 		if hangar and hangar.visible: hangar.home()
@@ -522,7 +527,7 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
-	if hangar: equip(inventory.role,false)
+	equip(inventory.role,false)
 	if team_view: team_view.clear()
 	teams.clear()
 	team_state.clear()
@@ -719,11 +724,11 @@ func begin_host():
 		pilot.tool_id = 1
 		hunter = 1
 		teams.join(1,pilot,"host")
+		teams.players[1].next = inventory.role
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
 	if host_mode == "pursuit": tag = true
 	elif host_mode in ["sandbox","lts","elimination"]:
-		teams.players[1].next = inventory.role
 		team_action("sandbox")
 		if host_mode != "sandbox": team_action("settings",{"mode":host_mode})
 
@@ -942,10 +947,12 @@ func apply_team_state(state: Dictionary):
 			tag = false
 			count = 0
 			touching = false
+		else:
+			equip(inventory.role,false)
 	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.16
-	if hangar and state.active and not current.is_empty():
+	if state.active and not current.is_empty():
 		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
 			team_action("class",{"role":inventory.role})
 		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
