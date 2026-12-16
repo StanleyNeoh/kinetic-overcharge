@@ -118,9 +118,9 @@ func course(course_id := CLASSIC):
 		gate.queue_free()
 	gates.clear()
 	route = course_id
-	points = ROUTES[route] if arena_id == 0 else custom.points
-	start_point = STARTS[route] if arena_id == 0 else custom.start
-	radius = RADII[route] if arena_id == 0 else custom.radius
+	points = ROUTES[route] if arena_id == Catalog.OVERCHARGE else custom.points
+	start_point = STARTS[route] if arena_id == Catalog.OVERCHARGE else custom.start
+	radius = RADII[route] if arena_id == Catalog.OVERCHARGE else custom.radius
 	var last := start_point
 	for center in points:
 		var node := MeshInstance3D.new()
@@ -161,7 +161,7 @@ func _ready():
 	env.ambient_light_energy = 0.38
 	env.fog_enabled = palette[4] > 0
 	env.fog_density = palette[4]
-	env.fog_light_color = Color("c0eaff") if arena_id == 0 else sky.sky_horizon_color
+	env.fog_light_color = Color("c0eaff") if arena_id == Catalog.OVERCHARGE else sky.sky_horizon_color
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -169,10 +169,10 @@ func _ready():
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 235
 	sun.light_color = Color(palette[3])
-	sun.light_energy = 0.36 if arena_id == 7 else 0.52
+	sun.light_energy = 0.36 if arena_id == Catalog.AVALANCHE else 0.52
 	add_child(sun)
 
-	if arena_id != 0:
+	if arena_id != Catalog.OVERCHARGE:
 		var builder := Catalog.builder(arena_id)
 		custom = builder.trial(arena_id)
 		builder.build(self,arena_id)

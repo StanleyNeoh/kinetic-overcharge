@@ -1,5 +1,8 @@
 extends MultiMeshInstance3D
 
+const Shot = preload("res://team_combat.gd").Shot
+const Burst = preload("res://team_combat.gd").Burst
+
 # One preallocated quad batch for every tracer, flare, wisp and spark.
 const CAP := 1024
 const AMBER := Color("ffc164")
@@ -68,17 +71,18 @@ func add_event(at: Vector3, tint: Color, size: float, shot := [], own := false):
 func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 	if not active: return
 	var prev: Dictionary = seen.get(id,{"shot":0,"burst":0,"armor":false,"redirect":p.redirect_seq})
-	if p.has("shot") and p.shot[0] != prev.shot:
-		prev.shot = p.shot[0]
+	if p.has("shot") and p.shot[Shot.SEQ] != prev.shot:
+		prev.shot = p.shot[Shot.SEQ]
 		if not obscured:
-			var kind: String = p.shot[3]
+			var kind: String = p.shot[Shot.KIND]
 			var size := 1.6 if kind in ["Autocannon","Sniper","Shotgun"] else 1.
-			add_event(p.shot[2],TINT.get(kind,ICE),size,p.shot,own)
-	if p.has("burst") and p.burst[0] != prev.burst:
-		prev.burst = p.burst[0]
-		var kind: String = p.burst[2]
+			add_event(p.shot[Shot.END],TINT.get(kind,ICE),size,p.shot,own)
+	for burst in p.get("bursts",[]):
+		if burst[Burst.SEQ] <= prev.burst: continue
+		prev.burst = burst[Burst.SEQ]
+		var kind: String = burst[Burst.KIND]
 		if not obscured or kind in ["Lightning","Missile","Grenade"]:
-			add_event(p.burst[1],TINT.get(kind,ICE),6. if kind == "EMP" else 3.)
+			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),6. if kind == "EMP" else 3.)
 	if not obscured and p.armor > 0 and not prev.armor:
 		add_event(p.position,Color("fff472"),2.)
 	if p.redirect_seq != prev.redirect and (own or not obscured):
@@ -123,7 +127,7 @@ func exhaust(at: Vector3, velocity: Vector3, tint: Color):
 
 func discharge(e: Dictionary):
 	var shot: Array = e.shot
-	var start: Vector3 = shot[1]
+	var start: Vector3 = shot[Shot.ORIGIN]
 	var aim := start.direction_to(e.at)
 	var age: float = e.age
 	var muzzle := start+aim*.52+Vector3.DOWN*.21+aim.cross(Vector3.UP)*.23
@@ -134,14 +138,14 @@ func discharge(e: Dictionary):
 	var size: float = e.size*(.47 if e.own else 1.)
 	var fade := 1.-smoothstep(.012,.145,age)
 	var tip: Vector3 = muzzle + muzzle.direction_to(e.at)*minf(2.4,muzzle.distance_to(e.at))
-	if shot[3] != "Grenade pistol":
+	if shot[Shot.KIND] != "Grenade pistol":
 		streak(muzzle,e.at,.12*size,e.tint,.94*fade)
 		streak(muzzle,e.at,.056*size,Color.WHITE,fade)
 	glow(muzzle,.52*size,e.tint,.85*fade)
 	glow(muzzle,.25*size,Color.WHITE,fade)
 	if reduced: return
 	for i in 8:
-		var ray := rays[(i+shot[0])%32]
+		var ray := rays[(i+shot[Shot.SEQ])%32]
 		var p := muzzle.lerp(tip,(.018+age*.42)*i)+ray*size*(.14+age)
 		glow(p+Vector3.UP*age*.32,size*(.15+age*.8),e.tint.lerp(Color("a9bcd2"),1.-fade),.35*(1.-age/.24))
 		streak(muzzle,p+ray*size*.44,.019*size,Color.WHITE,fade)
@@ -172,7 +176,7 @@ func finish(dt: float):
 		var e: Dictionary = events[i]
 		if used < CAP:
 			if e.shot and e.age < .24: discharge(e)
-			if not e.shot or (e.shot[4] and e.shot[3] != "Grenade pistol"): impact(e)
+			if not e.shot or (e.shot[Shot.HIT] and e.shot[Shot.KIND] != "Grenade pistol"): impact(e)
 		e.age += dt
 		if e.age >= .55: events.remove_at(i)
 	if used or multimesh.visible_instance_count:

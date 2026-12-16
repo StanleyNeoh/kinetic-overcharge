@@ -1,5 +1,8 @@
 extends RefCounted
 
+enum { OVERCHARGE, VERTIGO, FREEFALL, VELOCITY, RIFT, REACTOR,
+	UNDERTOW, AVALANCHE, ORBIT, NEON_DISTRICT }
+
 const NAMES = ["Overcharge", "Vertigo", "Freefall", "Velocity", "Rift", "Reactor",
 	"Undertow", "Avalanche", "Orbit", "Neon District"]
 const LIMITS = [800,800,800,450,800,380,650,800,800,640]
@@ -33,7 +36,7 @@ const SKY = [
 ]
 
 static func builder(id: int) -> Script:
-	return load("res://maps/wild.gd" if id in [2,4,5,7] else "res://maps/urban.gd")
+	return load("res://maps/wild.gd" if id in [FREEFALL,RIFT,REACTOR,AVALANCHE] else "res://maps/urban.gd")
 
 static func parse(value: String) -> int:
 	if value.is_valid_int(): return value.to_int()

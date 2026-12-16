@@ -1,5 +1,11 @@
 extends RefCounted
 
+# Compact public event arrays, ordered by per-player sequence number.
+enum Shot { SEQ, ORIGIN, END, KIND, HIT }
+enum Burst { SEQ, POSITION, KIND }
+const MAX_BURSTS := 4
+var combat_tick := 0
+
 const Pilot = preload("res://pilot.gd")
 # Trial values in metres, HP and host ticks. Air and ground use the same profile.
 const KITS := {
@@ -54,7 +60,7 @@ func spawn(p: Dictionary):
 	for timer in TIMERS:
 		if timer != "recovery":
 			p[timer] = 0
-	p.merge({"slot":0,"ammo":full_ammo(p.role),"magazines":{},"shot_ticks":0,"burst_ticks":0,
+	p.merge({"slot":0,"ammo":full_ammo(p.role),"magazines":{},"shot_ticks":0,"bursts":[],
 		"casting":"","target":0,"windup":0,"lightning":0,"warning":"",
 		"buffer":false,"attacker":0,"cause":0,"commands":{},"obscured":[]},true)
 	if p.body:
@@ -83,13 +89,15 @@ func public_state(p: Dictionary) -> Dictionary:
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 	# Repeat recent events over a few unreliable snapshots. Never transmit idle traces.
 	if p.shot_ticks: state.shot = p.shot
-	if p.burst_ticks: state.burst = p.burst
+	if p.bursts:
+		state.bursts = []
+		for entry in p.bursts: state.bursts.append(entry.event)
 	return state
 
 func _burst(p: Dictionary, at: Vector3, kind: String):
 	p.burst_seq += 1
-	p.burst_ticks = 10
-	p.burst = [p.burst_seq,at,kind]
+	if p.bursts.size() >= MAX_BURSTS: p.bursts.pop_front()
+	p.bursts.append({"expires":combat_tick+10,"event":[p.burst_seq,at,kind]})
 
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
@@ -132,13 +140,16 @@ func queue(p: Dictionary, command: String) -> String:
 	return ""
 
 func before():
+	combat_tick += 1
 	live.clear()
 	for cloud in clouds.duplicate():
 		cloud.time -= 1
 		if cloud.time <= 0:
 			clouds.erase(cloud)
 	for p in players.values():
-		for key in ["cd1","cd2","overcharge","missile","recharge","shot_ticks","burst_ticks"]:
+		while p.bursts and p.bursts.front().expires <= combat_tick:
+			p.bursts.pop_front()
+		for key in ["cd1","cd2","overcharge","missile","recharge","shot_ticks"]:
 			p[key] = maxi(0,p[key]-1)
 		if p.charges < 3 and not p.recharge:
 			p.charges += 1

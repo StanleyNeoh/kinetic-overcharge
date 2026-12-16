@@ -63,7 +63,7 @@ var arena_id := 0
 enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, LAUNCHER_ONLY }
 var modifier_id: int = Modifier.STANDARD
 var gravity: float:
-	get: return GRAVITY * 0.5 if arena_id == 8 or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
+	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
 var boost_cost: int:
 	get: return 0 if modifier_id == Modifier.UNLIMITED_BOOST else BOOST_COST
 var utility_only: bool:
@@ -377,7 +377,7 @@ func finish_motion():
 	resolve_motion(motion_wish, motion_flags)
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
-	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == 0 else position.y < -1):
+	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == Arena.Catalog.OVERCHARGE else position.y < -1):
 		outside += DT
 	else:
 		outside = 0

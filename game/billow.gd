@@ -1,5 +1,7 @@
 extends MeshInstance3D
 
+const Catalog = preload("res://arena_catalog.gd")
+
 # A single seamless density field serves all clouds, including moving exhaust.
 static var field: NoiseTexture3D
 static var bounds: BoxMesh
@@ -49,7 +51,7 @@ const BANKS = [
 static func atmosphere(parent: Node3D, id: int, muted: bool):
 	for old in parent.get_children(): old.queue_free()
 	for side in [-1,1]:
-		for layer in (1 if id in [0,3,8] else 2):
+		for layer in (1 if id in [Catalog.OVERCHARGE,Catalog.VELOCITY,Catalog.ORBIT] else 2):
 			var bank = new()
 			parent.add_child(bank)
 			var at: Vector3 = BANKS[id][0]
@@ -59,6 +61,6 @@ static func atmosphere(parent: Node3D, id: int, muted: bool):
 				extent = Vector3(78,16,53)
 			bank.position = Vector3(at.x*side,at.y,-at.z*side)
 			bank.scale = extent
-			var tint := Color("73eaff") if id == 9 and side < 0 else Color(TINT[id])
-			bank.configure(tint,0.31 if muted else 0.74,0.061 if id in [5,8,9] else 0.022)
+			var tint := Color("73eaff") if id == Catalog.NEON_DISTRICT and side < 0 else Color(TINT[id])
+			bank.configure(tint,0.31 if muted else 0.74,0.061 if id in [Catalog.REACTOR,Catalog.ORBIT,Catalog.NEON_DISTRICT] else 0.022)
 			bank.visibility_range_end = extent.length()*4 + 150

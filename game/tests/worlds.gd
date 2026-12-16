@@ -16,11 +16,11 @@ func _initialize():
 		check(session.trial_names.size() == 1 and not session.trial_names[0] in names,"unique time trial")
 		names.append(session.trial_names[0])
 		check(p.arena_id == id and not Arena.CHANNELS[0] in p.channels,"map channels")
-		for pad in p.channels:
+		for channel in p.channels:
 			p.reset()
-			p.position = pad + Vector3.UP*2
+			p.position = channel + Vector3.UP*2
 			p.step([0.0,0.0,Vector2.ZERO,0])
-			check(p.launch > 0,"launch pad")
+			check(p.launch > 0,"launch channel")
 		session.start_trial(0)
 		var points: Array = session.arena.points
 		var deaths := p.deaths

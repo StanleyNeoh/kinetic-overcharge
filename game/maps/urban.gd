@@ -8,7 +8,7 @@ const MINT = Color("64ffde")
 const PINK = Color("ff297b")
 const NIGHT = Color("17172e")
 const GLASS = Color("577ca1")
-const LIMITS = {1:800, 3:450, 6:650, 8:800, 9:640}
+const Catalog = preload("res://arena_catalog.gd")
 
 # Routes start on the rooftops or runways and face down the negative Z axis.
 static func trial(id:int) -> Dictionary:
@@ -45,7 +45,7 @@ static func _route(title, difficulty, description, start, radius, points, channe
 
 
 static func build(a,id:int):
-	var limit:int = LIMITS[id]
+	var limit:int = Catalog.LIMITS[id]
 	var accent:Color = {1:GOLD,3:RUST,6:GOLD,8:MINT,9:PINK}[id]
 	if id == 6:
 		_rigs(a)
