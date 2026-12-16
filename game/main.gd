@@ -442,8 +442,59 @@ func stop_rtc():
 
 var rtc_endpoint := ""
 
+func host_internet():
+	if not rtc or not rtc.manual or not rtc.hosting:
+		offline("")
+		rtc = RtcRoom.new()
+		var problem := rtc.open_manual()
+		if problem:
+			return_to_menu(problem)
+			return
+		rtc.guest_left.connect(depart)
+		rtc.progress.connect(tell)
+		room = rtc.code
+		rtc_endpoint = "manual"
+		multiplayer.multiplayer_peer = rtc.peer
+		begin_host()
+	var error := rtc.make_offer()
+	tell(error if error else "Preparing a private invite...")
+
+func join_internet():
+	var text := DisplayServer.clipboard_get()
+	if text.is_empty():
+		tell("Copy an Internet invite first")
+		return
+	var next := RtcRoom.new()
+	var error := next.open_manual(text)
+	if error:
+		next.close()
+		tell(error)
+		return
+	offline("")
+	rtc = next
+	rtc.progress.connect(tell)
+	room = rtc.code
+	rtc_endpoint = "manual"
+	solo = false
+	multiplayer.multiplayer_peer = rtc.peer
+	tell("Preparing your private reply...")
+
+func copy_internet():
+	if not rtc or not rtc.manual or not rtc.exchange_text:
+		tell("No invite or reply ready")
+		return
+	DisplayServer.clipboard_set(rtc.exchange_text)
+	tell("Invite copied. Send privately." if rtc.hosting else "Reply copied. Send to host.")
+
+func accept_internet():
+	if not rtc or not rtc.manual or not rtc.hosting:
+		tell("Create an Internet invite first")
+		return
+	var error := rtc.apply_answer(DisplayServer.clipboard_get())
+	tell(error if error else "Connecting to guest...")
+
 func invite_text() -> String:
-	if not rtc or not rtc.hosting or rtc.deadline: return ""
+	if not rtc or rtc.manual or not rtc.hosting or rtc.deadline: return ""
 	var endpoint := rtc_endpoint
 	if signaling:
 		for ip in IP.get_local_addresses():
@@ -610,6 +661,7 @@ func welcome(at: Vector3, tuning: String, safe: bool):
 	pilot.reset()
 	connected = true
 	if rtc: rtc.deadline = 0
+	if rtc and rtc.manual: show_menu(false)
 	tell("Connected")
 
 func depart(id: int):
