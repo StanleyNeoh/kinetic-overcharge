@@ -220,7 +220,7 @@ func step(cmd: Array):
 	resolve_motion(wish,jumping)
 	for timer in ["wall_time","boost_buffer","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
-	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or position.y< -1:
+	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or Arena.below_course(position):
 		outside += DT
 	else:
 		outside = 0

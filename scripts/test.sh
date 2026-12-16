@@ -16,6 +16,8 @@ for preset in baseline quick; do
     run_checked "$log" "${engine[@]}" res://tests/route.gd -- --tuning="$preset"
     grep "^ROUTE $preset .*pass=true$" "$log" || fail "Missing route result. See $log"
 done
+run_checked "$logs/arena.log" "${engine[@]}" res://tests/arena_routes.gd
+grep "^ARENA pass=true$" "$logs/arena.log" || fail "Missing arena result. See $logs/arena.log"
 if [[ ${1:-} == --movement-only ]]; then exit 0; fi
 
 # Wait for the actual listen event. Both processes have a bounded lifetime.

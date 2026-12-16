@@ -112,10 +112,12 @@ func _ready():
 	sun.light_energy = 0.69
 	add_child(sun)
 
-	box(Vector3(0,-2,0), Vector3(270,4,270), SHADE)
+	underpass()
 	for i in range(-120,121,12):
-		box(Vector3(i,0.008,0),Vector3(0.09,0.01,268),WHITE,false)
-		box(Vector3(0,0.008,i),Vector3(268,0.01,0.09),WHITE,false)
+		for side in [-1,1]:
+			box(Vector3(i,0.008,70*side),Vector3(0.09,0.01,128),WHITE,false)
+		if i != 0:
+			box(Vector3(0,0.008,i),Vector3(268,0.01,0.09),WHITE,false)
 	ring(Vector3(0,24,0),23,4,13,WHITE)
 	ring(Vector3(0,24,0),20.5,1.3,8,ORANGE)
 	# Walkable bridge through the hub
@@ -130,6 +132,10 @@ func sector(s: int):
 	var number := "01" if s == 1 else "02"
 	label(Vector3(-17.96*s,19,72*s),number,DARK,0.095,PI*0.5*s)
 	label(Vector3(-17.94*s,10,72*s),"S E C T O R",DARK,0.014,PI*0.5*s)
+	# Surf the outside bank around the pillar field.
+	var bank := s*atan(0.5)
+	var center := Vector3(128*s,3,0) - Vector3.UP.rotated(Vector3.BACK,bank)
+	box(center,Vector3(Vector2(12,6).length(),2,230),DARK,true,Vector3(0,0,bank))
 	# Elevated start and a slope joining the main lane.
 	box(Vector3(0,6,111*s),Vector3(36,12,46),WHITE)
 	box(Vector3(0,12.01,111*s),Vector3(14,0.02,46),DARK,false)
@@ -139,6 +145,10 @@ func sector(s: int):
 			box(Vector3(side*3,12.04,s*(89+3*j)),Vector3(1.65,0.02,0.32),WHITE,false,Vector3(0,side*s*0.45,0))
 	box(Vector3(0,5.55,70*s),Vector3(30,1,38.3),WHITE,true,Vector3(-s*atan(1.0/3.0),0,0))
 	# Sector marker, tunnel, and wall-running surface
+	# One mast at 01, twin masts at 02.
+	for mast in ([0] if s==1 else [-3,3]):
+		box(Vector3(-24*s+mast,45,72*s),Vector3(2,10,2),DARK)
+		box(Vector3(-24*s+mast,50,72*s),Vector3(2,1,2),ICE)
 	box(Vector3(-24*s,20,72*s),Vector3(12,40,18),WHITE)
 	box(Vector3(-24*s,23,81.05*s),Vector3(12,22,0.1),accent,false)
 	label(Vector3(-24*s,24,81.15*s),number,WHITE,0.065,yaw)
@@ -151,7 +161,8 @@ func sector(s: int):
 	# Channel with side openings
 	var p: Vector3 = CHANNELS[0 if s==1 else 1]
 	for x in [-6,6]:
-		box(p+Vector3(x,13,0),Vector3(2,26,12),DARK)
+		box(p+Vector3(x,5,0),Vector3(2,10,12),DARK)
+		box(p+Vector3(x,23,0),Vector3(2,6,12),DARK)
 		box(p+Vector3(x,24,0),Vector3(2.1,3,12.1),accent,false)
 	box(p+Vector3(0,0.1,0),Vector3(10,0.2,12),ICE)
 	for j in 3:
@@ -160,14 +171,16 @@ func sector(s: int):
 			var at := p + Vector3(side * 0.75, 4 + j * 6, 0)
 			box(at, Vector3(1.9, 0.32, 0.12), ICE, false, Vector3(0, 0, -side * 0.6))
 	# Sky district
+	box(Vector3(38*s,23,-20*s),Vector3(7,2,15),DARK)
 	for j in 3:
 		var q := Vector3(s*(42+j*20),23,0)
 		box(q,Vector3(18,2,25),WHITE)
-		box(q+Vector3(0,5,-9*s),Vector3(11,8,3),accent)
-		box(q+Vector3(0,9,0),Vector3(11,1,20),WHITE)
+		box(q+Vector3(0,5,-9*s),Vector3(4,8,3),accent)
+		box(q+Vector3(0,9,0),Vector3(18,1,20),WHITE)
 		box(q+Vector3(4*s,5,6*s),Vector3(3,8,3),DARK)
 		if j:
 			box(q-Vector3(s*10,0,0),Vector3(4,2,6),DARK)
+			box(q+Vector3(-s*10,9,0),Vector3(2,1,6),DARK)
 	for i in 22:
 		var x := s * (91 + (i%3)*12) if i < 14 else s * (14+(i-14)*8)
 		var z := s * (-104+i*16) if i < 14 else s * (-78 if i%2 else -54)
@@ -184,3 +197,19 @@ func sector(s: int):
 	for side in [-1,1]:
 		box(Vector3(134*side,0.05,66*s),Vector3(1,0.1,134),ORANGE,false)
 	box(Vector3(0,0.05,134*s),Vector3(268,0.1,1),ORANGE,false)
+
+static func below_course(at: Vector3) -> bool:
+	return at.y < -1 and (absf(at.x)>36 or absf(at.z)>6 or at.y < -6)
+
+func underpass():
+	box(Vector3(0,-7,0), Vector3(24,2,12), DARK)
+	box(Vector3(0,-0.5,0), Vector3(24,1,12), SHADE)
+	for s in [-1,1]:
+		box(Vector3(0,-4,70.5*s), Vector3(270,8,129), SHADE)
+		box(Vector3(85.5*s,-4,0), Vector3(99,8,12), SHADE)
+		# Place the top face exactly between the street and the passage floor.
+		var tilt: float = s*atan(0.25)
+		var center := Vector3(24*s,-3,0) - Vector3.UP.rotated(Vector3.BACK,tilt)
+		box(center,Vector3(Vector2(24,6).length(),2,12),DARK,true,Vector3(0,0,tilt))
+		for i in range(-10,11,5):
+			box(Vector3(i,-3.5,s*5.96),Vector3(0.25,4,0.08),ICE,false)
