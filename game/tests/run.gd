@@ -54,9 +54,9 @@ func _initialize():
 	p.deployed = false
 	p.velocity = Vector3.ZERO
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-	check(is_equal_approx(p.velocity.z,-24),"rear boost")
+	check(is_equal_approx(p.velocity.z,-36),"rear boost")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST|Pilot.INVERT])
-	check(is_equal_approx(p.velocity.z,10.8) and p.hp==80,"immediate forward counterblast")
+	check(is_equal_approx(p.velocity.z,14) and p.hp==80,"immediate forward counterblast")
 	p.reset()
 	check(Pilot.impact(10)==0 and Pilot.impact(25)==25 and Pilot.impact(40)==100,"damage curve")
 	p.position = Vector3(0,13.02,105)
@@ -67,7 +67,7 @@ func _initialize():
 	p.position = Arena.CHANNELS[0]+Vector3.UP*2
 	p.velocity.x = 10
 	p.step(neutral)
-	check(p.velocity.y>=39 and p.velocity.x==10,"launch channel")
+	check(p.velocity.y>=60 and p.velocity.x==10,"launch channel")
 	p.reset()
 	for i in 230:
 		var start: Vector3 = p.position

@@ -37,7 +37,7 @@ func remote_pulse(at: Vector3):
 
 func flight(speed: float, deployed: bool):
 	if clips.is_empty(): return
-	var strength := clampf(speed/44,0,1)*wind_gain
+	var strength := clampf(speed/155,0,1)*wind_gain
 	clips.wind.volume_linear = strength
 	clips.glide.volume_linear = strength if deployed else 0.0
 

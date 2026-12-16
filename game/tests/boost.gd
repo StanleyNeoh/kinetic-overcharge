@@ -30,14 +30,15 @@ func _initialize():
 	p.spawn.x = 10
 	await physics_frame
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
-		test_impulse(blast, -24.0 if blast == Pilot.REAR else 34.8)
-		test_bonus(blast, -32.4 if blast == Pilot.REAR else 46.98)
+		test_impulse(blast, -36.0 if blast == Pilot.REAR else 50.0)
+		test_bonus(blast, -48.6 if blast == Pilot.REAR else 67.5)
 		test_stack(blast)
 	test_surface()
 	test_launch()
 	check(return_flick(true) > return_flick(false), "retract and return retains more momentum")
 	test_health()
 	test_limits()
+	test_cruise()
 	var basic := flight(false)
 	var expert := flight(true)
 	check(expert > basic, "expert gains distance")
@@ -56,7 +57,7 @@ func test_launch():
 	var airborne := p.snapshot()
 	p.reset()
 	p.restore(airborne)
-	for tick in 350:
+	for tick in 480:
 		p.step([0.0, 0.0, Vector2.ZERO, 0])
 		if p.ground or p.deaths != deaths: break
 	check(p.ground and p.deaths == deaths and p.hp == 100, "single boost jump returns safely")
@@ -135,7 +136,7 @@ func flight(expert: bool) -> float:
 	var distance := p.spawn.z - p.position.z
 	print("flight expert=", expert, " distance=", distance, " altitude=", p.position.y, " peak=", peak)
 	check(p.deployed and p.position.y >= p.spawn.y and distance > 140, "sustain altitude with repeated boosts")
-	check(peak <= 120, "peak speed")
+	check(peak <= 220, "peak speed")
 	return distance
 
 func return_flick(retract: bool) -> float:
@@ -157,11 +158,33 @@ func return_flick(retract: bool) -> float:
 
 func test_limits():
 	var gains: Array[float] = []
-	for speed in [56, 64, 79, 119]:
+	for speed in [119, 130, 154, 219]:
 		p.reset()
 		p.velocity = Vector3.FORWARD * speed
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 		gains.append(-p.velocity.z - speed)
-		check(p.velocity.length() <= 120, "absolute speed limit")
-	print("rear boost gains at 56, 64, 79, 119 m/s ", gains)
-	check(is_equal_approx(gains[0], 24) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
+		check(p.velocity.length() <= 220, "absolute speed limit")
+	print("rear boost gains at 119, 130, 154, 219 m/s ", gains)
+	check(is_equal_approx(gains[0], 36) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
+
+func test_cruise():
+	for lock in [0, Pilot.LOCK]:
+		p.reset()
+		p.velocity = Vector3.FORWARD * 14
+		var reached := 0
+		for tick in 180:
+			p.step([0.0, 0.0, Vector2.UP, lock | (Pilot.WING if tick == 0 else 0)])
+			if reached == 0 and -p.velocity.z >= 95: reached = tick + 1
+		print("Cruise lock=", lock, " from 14 to 95 seconds=", reached*Pilot.DT, " speed=", p.velocity.length())
+		check(reached > 0 and reached <= 100 and -p.velocity.z >= 95 and p.hp == 100, "fast sustained glide")
+		for tick in 30: p.step([0.0, 0.0, Vector2.UP, Pilot.BRAKE | lock])
+		check(p.velocity.length() < 55, "braking overrides acceleration")
+	for tick in 6: p.step([0.0, 0.0, Vector2.UP, Pilot.BOOST])
+	print("Stacked peak=", p.velocity.length())
+	check(p.velocity.length() > 215 and p.velocity.length() <= 220, "stacking reaches cap")
+	p.reset()
+	p.velocity = Vector3.UP * 60
+	for tick in 960:
+		p.step([0.0, 1.55, Vector2.UP, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
+	print("Climb altitude after 16 s=", p.position.y)
+	check(p.position.y > 1500 and p.velocity.y > 94, "sustain steep ascent to upper arena")

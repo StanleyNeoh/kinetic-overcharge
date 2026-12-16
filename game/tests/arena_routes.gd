@@ -113,9 +113,9 @@ func cross_arena(p: Pilot, side: int, chain: bool):
 		if tick % 91 == 0 and (chain or tick < 182): flags |= Pilot.BOOST
 		p.step([0.0 if side == 1 else PI, 0.0, Vector2.ZERO, flags])
 		if p.position.z*side <= -133:
-			var on_target := tick+1 >= 300 and tick+1 <= 420
+			var on_target := tick+1 >= 180 and tick+1 <= 270
 			print("Edge side=%d chain=%s ticks=%d final=%.2f target=%s" % [side, chain, tick+1, p.velocity.length(), on_target])
-			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 5–7 s")
+			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 3–4.5 s")
 			return
 	check(false, "edge timeout "+str(p.position))
 
