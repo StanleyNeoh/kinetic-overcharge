@@ -9,6 +9,7 @@ const BLUE = Color("3652da")
 const LIME = Color("ccff47")
 const ICE = Color("52f8ff")
 const START = Vector3(0, 12.903, 96)
+const GATE_RADIUS := 5.7
 const GATES = [
 	Vector3(0, 11, 77), Vector3(0, 6, 40), Vector3(0, 11, 0),
 	Vector3(22, 10, -29), Vector3(55, 8, -45), Vector3(74, 7, -24),
@@ -62,12 +63,23 @@ func ring(at: Vector3, radius: float, thick: float, depth: float, tint: Color):
 		var pos := at + Vector3(cos(a), sin(a), 0) * radius
 		box(pos, Vector3(thick, radius*0.202,depth), c, true, Vector3(0,0,a))
 
+static func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
+	var center: Vector3 = GATES[index]
+	var previous: Vector3 = START if index == 0 else GATES[index-1]
+	var normal := previous.direction_to(center)
+	var before := normal.dot(start - center)
+	var after := normal.dot(end - center)
+	if before >= 0 or after < 0:
+		return false
+	var crossing := start.lerp(end, -before / (after - before))
+	return crossing.distance_to(center) < GATE_RADIUS
+
 func course():
 	var last: Vector3 = START
 	for center in GATES:
 		var node := MeshInstance3D.new()
 		var hoop := TorusMesh.new()
-		hoop.inner_radius = 5.7
+		hoop.inner_radius = GATE_RADIUS
 		hoop.outer_radius = 6.0
 		node.mesh = hoop
 		add_child(node)

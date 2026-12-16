@@ -45,6 +45,7 @@ func _draw():
 	word(Vector2(46,73),mode,13,L,true)
 	draw_rect(Rect2(x-294,25,268,62),BG)
 	word(Vector2(x-277,49),"GATES    %02d / 08"%game.gate,14,L,true)
+	if game.assisted: word(Vector2(x-161,46),"ASSISTED",12,A.ORANGE,true)
 	word(Vector2(x-277,72),"BEST    "+("%.2f"%game.best if game.best else "--.--"),13,DIM)
 	word(Vector2(x-161,67),"%06.2f"%game.clock,27,W,true)
 	if game.gate<8:
