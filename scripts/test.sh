@@ -6,6 +6,8 @@ logs="$BUILD/logs"
 engine=("$GODOT" --headless --path "$ROOT/game" --script)
 run_checked "$logs/movement.log" "${engine[@]}" res://tests/run.gd
 grep -E '^COMPLETE [1-9][0-9]* checks, 0 failures$' "$logs/movement.log" || fail "Missing movement pass marker. See $logs/movement.log"
+run_checked "$logs/boost.log" "${engine[@]}" res://tests/boost.gd
+grep -qx "BOOST failures=0" "$logs/boost.log" || fail "Missing boost pass marker."
 run_checked "$logs/loss.log" "${engine[@]}" res://tests/loss.gd
 grep -qx "LOSS failures=0" "$logs/loss.log" || fail "Missing loss pass marker."
 export KO_BUILD=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
@@ -14,6 +16,8 @@ for preset in baseline quick; do
     run_checked "$log" "${engine[@]}" res://tests/route.gd -- --tuning="$preset"
     grep "^ROUTE $preset .*pass=true$" "$log" || fail "Missing route result. See $log"
 done
+run_checked "$logs/arena.log" "${engine[@]}" res://tests/arena_routes.gd
+grep "^ARENA pass=true$" "$logs/arena.log" || fail "Missing arena result. See $logs/arena.log"
 if [[ ${1:-} == --movement-only ]]; then exit 0; fi
 
 # Wait for the actual listen event. Both processes have a bounded lifetime.
