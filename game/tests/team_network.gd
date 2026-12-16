@@ -53,6 +53,14 @@ func _initialize():
 			print("Missing class, authority or distinct spawns")
 			quit(1)
 			return
+	host.team_action("settings",{"mode":"elimination" if "--rounds" in OS.get_cmdline_user_args() else "lts"})
+	host.team_action("start")
+	for i in 90: await physics_frame
+	var previous: Dictionary = remote.team_state.duplicate(true)
+	if previous.phase!="live":
+		print("Missing live state")
+		quit(1)
+		return
 	remote.offline("")
 	for i in 40: await physics_frame
 	if games[0].team_state.players.get(id,{}).get("online",false):
@@ -64,6 +72,12 @@ func _initialize():
 		if remote.team_state.get("players",{}).size()==8: break
 	if not remote.connected or remote.team_state.get("players",{}).size()!=8:
 		print("Rejoin failed ",remote.message)
+		quit(1)
+		return
+	var current: Dictionary = remote.team_state
+	var player: Dictionary = current.players[remote.multiplayer.get_unique_id()]
+	if current.phase!="live" or current.effective!=previous.effective or player.role!="Rogue" or player.slot_id!=previous.players[id].slot_id or player.team!=previous.players[id].team:
+		print("Lost match identity or team resources")
 		quit(1)
 		return
 	print("TEAM_NETWORK eight pilots passed dedicated=",host.dedicated," webrtc=",rtc)
