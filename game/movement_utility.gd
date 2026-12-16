@@ -9,6 +9,10 @@ const HOOK_TICKS := 28
 static func step(p, flags: int, look: Vector3):
 	p.tool_equipped = bool(flags & p.UTILITY)
 	p.tool_is_hook = bool(flags & p.HOOK)
+	# Holstering keeps the line. Equipping a different utility replaces it.
+	if p.tool_equipped and not p.tool_is_hook:
+		p.hook_flying = false
+		p.tethered = false
 	var origin: Vector3 = p.position + Vector3.UP * (0.15 if p.slide else 0.6)
 	if p.tool_reload > 0:
 		p.tool_reload = maxf(0, p.tool_reload - p.DT)
@@ -39,12 +43,13 @@ static func step(p, flags: int, look: Vector3):
 	if p.hook_flying:
 		advance_hook(p)
 	advance_pulses(p, bool(flags & p.SLIDE))
+	var previous_anchor: Vector3 = p.anchor
 	if p.tethered and p.anchor_id and p.tool_id:
 		follow_target(p)
 	if not p.tethered:
 		p.anchor_id = 0
 	else:
-		swing(p, p.tool_equipped and p.tool_is_hook and bool(flags & p.REEL))
+		swing(p, previous_anchor, p.tool_equipped and p.tool_is_hook and bool(flags & p.REEL))
 
 static func advance_hook(p):
 	var origin: Vector3 = p.hook_position
@@ -123,9 +128,9 @@ static func impulse(offset: Vector3, crouched: bool) -> Vector3:
 	var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.UP
 	return direction * scale * (135.0 if crouched else 90.0)
 
-static func swing(p, reel: bool):
+static func swing(p, previous_anchor: Vector3, reel: bool):
 	var offset: Vector3 = p.position - p.anchor
-	if reel:
+	if reel and p.rope_length > 1.0:
 		p.rope_length = maxf(1.0, p.rope_length - 38.0 * p.DT)
 	# Constrain the next displacement, letting collision resolution sweep the capsule.
 	var predicted: Vector3 = offset + p.velocity * p.DT
@@ -133,5 +138,6 @@ static func swing(p, reel: bool):
 		return
 	var corrected: Vector3 = (predicted.limit_length(p.rope_length) - offset) / p.DT
 	# Keep tangential momentum through the arc without accelerating through obstructions.
-	var limit: float = p.velocity.length() + (38.0 if reel else 0.0)
+	var anchor_speed: float = previous_anchor.distance_to(p.anchor) / p.DT
+	var limit: float = p.velocity.length() + anchor_speed + (38.0 if reel else 0.0)
 	p.velocity = corrected.limit_length(limit)
