@@ -96,36 +96,50 @@ func clear():
 	injury = 0
 	active = false
 
+var fire_held := false
+
+func select_slot(slot: int):
+	game.equipped_slot = slot
+	aim_latched = false
+	fire_held = false
+	if active and slot != 3:
+		game.team_action("slot_%d" % slot)
+
 func _input(event: InputEvent):
+	if event.is_action_released("fire"): fire_held = false
 	if game == null: return
 	if open:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			toggle()
 		return
-	if game.menu or not active or not event.is_pressed() or event.is_echo(): return
-	var action := ""
-	if event.is_action_pressed("rear_blast"): action = "ability1"
-	elif event.is_action_pressed("forward_blast"): action = "ability2"
-	elif event.is_action_pressed("reset"): action = "reload"
-	elif event.is_action_pressed("fire"): action = "fire"
-	elif event.is_action_pressed("aim") and game.bindings.toggle_aim:
+	if game.menu or not event.is_pressed() or event.is_echo(): return
+	for slot in range(1,4):
+		if event.is_action_pressed("slot_%d" % slot):
+			select_slot(slot)
+			return
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		select_slot(wrapi(game.equipped_slot + step,1,4))
+		return
+	if event.is_action_pressed("fire") and follow_slot:
+		cycle = true
+		return
+	if game.equipped_slot == 3: return
+	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
-	elif event.is_action_pressed("slot_1") and game.team_state.me.get("slot",0) != 0: action = "swap"
-	elif event.is_action_pressed("slot_2") and game.team_state.me.get("slot",0) != 1: action = "swap"
-	elif event.is_action_pressed("ability_1"): action = "ability1"
-	elif event.is_action_pressed("ability_2"): action = "ability2"
-	elif event.is_action_pressed("lightning") or event.is_action_pressed("lightning_alt"): action = "lightning"
+	if not active: return
+	var action := ""
+	if event.is_action_pressed("ability"): action = "ability"
+	elif event.is_action_pressed("reload") or event.is_action_pressed("reset") and game.bindings.using_pad: action = "reload"
+	elif event.is_action_pressed("fire"):
+		action = "fire"
+		fire_held = true
+	elif event.is_action_pressed("rear_blast"): action = "ability1"
+	elif event.is_action_pressed("forward_blast"): action = "ability2"
 	elif event.is_action_pressed("practice"): action = "practice"
-	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		action = "swap"
-		if game.bindings.wheel_abilities:
-			action = "ability1" if event.button_index == MOUSE_BUTTON_WHEEL_UP else "ability2"
 	if action != "":
 		get_viewport().set_input_as_handled()
-		if action == "fire" and follow_slot:
-			cycle = true
-			return
 		game.team_action(action)
 		if action=="fire": shot_delay = 0.1
 
@@ -151,13 +165,16 @@ func _process(dt: float):
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
-	if paused or not active or follow_slot: aim_latched = false
-	var aiming: bool = active and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	var utility: bool = game.equipped_slot == 3
+	if paused or utility or follow_slot:
+		aim_latched = false
+		fire_held = false
+	var aiming: bool = not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
 	if not active:
 		emitter.visible = not paused and not options.minimal
 		if emitter.visible:
-			emitter.present(dt,{},last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
+			present_emitter(dt,{})
 		return
 	var id := multiplayer.get_unique_id()
 	if not id in state.players: return
@@ -166,9 +183,9 @@ func _process(dt: float):
 	if info.is_empty(): return
 	observe(state.players,mine)
 	emitter.visible = mine.alive and not paused and not options.minimal and info.blind <= 0
-	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
+	if emitter.visible: present_emitter(dt,info)
 	shot_delay -= dt
-	if not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
+	if fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.1
 	marker = maxf(0,marker-dt)
@@ -244,6 +261,14 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			color = Color("b3ccff30") if item.team==team else Color("414263fc")
 		else: model.scale = Vector3.ONE*0.19
 		model.material_override.albedo_color = color
+
+func present_emitter(dt: float, info: Dictionary):
+	var pilot = game.pilot
+	if game.equipped_slot == 3:
+		var hook: bool = game.bindings.grapple
+		info = {"slot":3 if hook else 2,"reload":0 if hook else pilot.tool_reload,
+			"ammo":1 if hook else pilot.tool_ammo,"capacity":1 if hook else pilot.TOOL_CAPACITY}
+	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot)
 
 func front_boost() -> bool:
 	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast
