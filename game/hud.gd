@@ -39,7 +39,7 @@ func _draw():
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
 	word(Vector2(46,50),"KINETIC   /   OVERCHARGE",17,W,true)
-	var mode := "SOLO    /    TRIAL  01" if game.solo else "FREE PURSUIT"
+	var mode := "SOLO    /    " + str(p.tuning).to_upper() + "    /    REAR %.1f" % p.TUNING[p.tuning].rear_blast if game.solo else "FREE PURSUIT"
 	if game.tag:
 		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS  %02d"%game.count
 	word(Vector2(46,73),mode,13,L,true)

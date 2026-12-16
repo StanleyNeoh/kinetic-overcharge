@@ -22,6 +22,9 @@ func _initialize():
 		if frames>=100:
 			break
 	var success: bool = frames >= 100 and motion and session.count == 1
+	print("Room tuning ", session.pilot.tuning)
+	if "--expect-quick" in OS.get_cmdline_user_args():
+		success = success and session.pilot.tuning == "quick"
 	var catches: int = session.count
 	# Keep the room alive until the guest has taken its own 100-frame sample.
 	# Disconnect cleanup clears the live count on both peers.
