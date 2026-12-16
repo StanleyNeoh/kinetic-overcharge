@@ -18,7 +18,7 @@ const DEFAULTS := {
 const TITLES := {
 	"wings":"Sprint / tap wings", "wing_lock":"Toggle wing lock", "jump":"Jump / hold lock",
 	"slide":"Crouch / slide", "back":"Back / glide brake", "aim":"Zoom",
-	"ability":"Weapon ability", "reset":"Reset course", "slot_3":"Movement tool",
+	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
 }
 # Axis bindings use signed (axis + 1), buttons start at 100.

@@ -118,3 +118,9 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	position = Vector3((57+sin(stride)*bob)*extent,
 		(-65+cos(stride*2)*bob+4*kick-13*swap-10*fold)*extent,-109+kick*5)*0.001
 	rotation = Vector3(0.13*kick,0.1,0.16+0.33*fold-0.27*swap)
+	# Drive the cuff toward the reticle, then ease back into the current tool pose.
+	if info.has("strike_time") and not options.reduced:
+		var t: float = info.strike_time
+		var reach := smoothstep(0.0,0.07,t) - smoothstep(0.09,0.32,t)
+		position = position.lerp(Vector3(28*extent,-46*extent,-145)*0.001,reach)
+		rotation = rotation.lerp(Vector3(0.27,0.34,-0.48),reach)

@@ -43,7 +43,10 @@ _Avoid_: Jet thrust
 A launch away from a nearby movement launcher impact. Crouching at impact increases the impulse.
 
 **Grapple**:
-An optional movement tool that tethers a player to terrain or a moving pilot. The player can swing at a fixed rope length or reel in.
+An optional movement tool that tethers a pilot to terrain or another pilot. The line stretches slightly. Reeling pulls both pilots together. Open wings perpendicular to the line resist the pull most.
+
+**Melee**:
+A short strike with either movement tool. In teams a clear hit instantly eliminates an unprotected opponent.
 
 **Boost protection**:
 A short window after a **Boost** that prevents self-damage (excluding the 10 HP propulsion cost) and blocks damage and knockback from enemy boosts. The player retains their own propulsion.

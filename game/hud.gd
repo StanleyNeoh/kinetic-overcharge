@@ -119,17 +119,19 @@ func _draw():
 	if not minimal and p.velocity.length()>4: flight_path(p.velocity)
 
 func tool_info(p):
-	var at := size-Vector2(302,243)
+	var melee: bool = game.solo or game.team_state.get("active",false)
+	var height := 154 if melee else 126
+	var at := size-Vector2(302,117+height)
 	var hook: bool = game.bindings.grapple
 	var tint := Color("da9eff") if hook else L
-	draw_rect(Rect2(at,Vector2(276,126)),BG)
-	draw_rect(Rect2(at,Vector2(4,126)),tint)
+	draw_rect(Rect2(at,Vector2(276,height)),BG)
+	draw_rect(Rect2(at,Vector2(4,height)),tint)
 	word(at+Vector2(15,25),key("slot_3")+"   /   "+("GRAPPLE" if hook else "LAUNCHER"),16,W,true)
 	if hook:
 		var status := "TETHERED" if p.tethered else ("IN FLIGHT" if p.hook_flying else "READY")
 		word(at+Vector2(183,25),status,13,tint,true)
 		word(at+Vector2(15,48),key("fire")+"   Hold on terrain or players",14,W)
-		word(at+Vector2(15,70),key("aim")+"   Reel in    /    Release "+key("fire")+" to drop",13,A.ICE)
+		word(at+Vector2(15,70),key("aim")+"   Reel   /   Release "+key("fire")+" to drop",13,A.ICE)
 		word(at+Vector2(15,92),"Swap to keep. Return + click to drop.",13,DIM)
 	else:
 		word(at+Vector2(201,25),"%d / %d"%[p.tool_ammo,Pilot.TOOL_CAPACITY],15,tint,true)
@@ -137,7 +139,12 @@ func tool_info(p):
 		word(at+Vector2(15,48),key("fire")+"   Launch     /     "+status,14,W)
 		word(at+Vector2(15,70),"Blast nearby surfaces to move",14,A.ICE)
 		bar(at+Vector2(15,85),244,float(p.tool_ammo)/Pilot.TOOL_CAPACITY,tint)
-	word(at+Vector2(15,114),"Esc   /   Controls   /   Change tool",13,DIM)
+	if melee:
+		var cd: float = game.team_view.melee_cooldown()
+		var label := "Practice melee" if game.solo else "Melee"
+		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
+		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
+	word(at+Vector2(15,height-12),"Esc   /   Controls   /   Change tool",13,DIM)
 
 func course_info(minimal: bool):
 	var x := size.x
@@ -170,6 +177,9 @@ func course_keys():
 	var labels := ["Move",jump,"Sprint / tap wings" if game.pilot.ground else "Tap wings","Toggle wing lock",
 		"Crouch / slide","Glide brake","Forward boost","Slots / wheel","Use tool / zoom","Reset / training",
 		"Tag / swap","FOV / help / menu"]
+	if game.equipped_slot == 3:
+		labels[8] = "Hook / reel" if game.bindings.grapple else "Launch"
+		if not game.bindings.grapple: keys[8] = key("fire")
 	for i in keys.size():
 		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
 		word(Vector2(216,y-349+i*19),labels[i],13,W)
@@ -183,8 +193,14 @@ func combat_keys():
 	var lines := [
 		[key("fire")+" / "+key("aim"),"Fire / "+("Tap zoom" if game.bindings.toggle_aim else "Hold zoom")],
 		[key("slot_1")+" / "+key("slot_2")+" / "+key("slot_3"),"Slots / wheel"],
-		[key("reload")+" / "+key("ability"),"Reload / Ability"],
+		[key("reload")+" / "+key("ability"),"Reload / Melee" if game.equipped_slot == 3 else "Reload / Ability"],
 		[key("boost"),"Forward boost"],[key("practice"),"Practice hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
+	if game.equipped_slot == 3:
+		if game.bindings.grapple:
+			lines[0][1] = "Hook / reel"
+			lines[2] = [key("ability"),"Melee"]
+		else:
+			lines[0] = [key("fire"),"Launch"]
 	for i in lines.size():
 		word(at+Vector2(13,23+i*24),lines[i][0],14,L,true)
 		word(at+Vector2(122,23+i*24),lines[i][1],14,W)

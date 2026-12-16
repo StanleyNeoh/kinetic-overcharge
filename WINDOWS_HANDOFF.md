@@ -19,7 +19,8 @@ Internet invitations contact Cloudflare STUN by default and reveal network addre
 ## What to try
 
 - **Solo** — Fly the eight gates, resume from the menu, quit and relaunch. Restart with **Backspace**. Press **3**, jump and left-click the ground behind you. Compare the launch with and without **Ctrl** held at impact. Record your time, missed gates and any visual issues.
-- **Two pilots** — In **Esc → Controls**, enable **Slot 3 / Grapple instead of launcher** and save. Press **3** and hold left-click to hook a moving pilot. Check that the line follows them and shortens only while you hold right-click. Release left-click to detach. Check both see movement, swap roles with **X**, disconnect and rejoin. For the unarmed trial, play free Pursuit and tag for 15 minutes. Record genuine Reversals and each player's independent answer to “Would you play another 15 minutes?” in `trial.md`.
+- **Two pilots** — In **Esc → Controls**, enable **Slot 3 / Grapple instead of launcher** and save. Press **3** and hold left-click to hook a moving pilot. Hold right-click to reel in. Check that both move together with a little give in the line. Open wings perpendicular to the line should resist more than folded or aligned wings. Release left-click to detach. Swap roles with **X**, disconnect and rejoin. For the unarmed trial, play free Pursuit and tag for 15 minutes. Record genuine Reversals and each player's independent answer to “Would you play another 15 minutes?” in `trial.md`.
+- **Melee in teams** — With each tool in **3**, face an unprotected opponent within 2.5 m and tap **E**. Confirm the elimination on both screens. Repeat while reeling in and boosting.
 - **Teams** — Try both modes with all three classes. Press **E** with slot **1** selected, then repeat with **2** to compare abilities. Note unsafe spawns, hard-to-read cues, unexpected returns and any differences between screens. Record what happened when a guest rejoined.
 
 ## Report a problem privately
