@@ -369,6 +369,7 @@ func reset_course():
 	if trial_index >= 0:
 		pending_boosts.clear()
 		pending_flight = 0
+		pilot.forward_blast = false
 		pilot.spawn = Arena.STARTS[route]
 		pilot.reset()
 		last_deaths = pilot.deaths
@@ -385,6 +386,7 @@ func reset_course():
 
 func course_tick(start: Vector3):
 	var points: Array = Arena.ROUTES[arena.route]
+	if trial_index >= 0 and gate == points.size(): return
 	if solo and pilot.safe and pilot.boundary_expired():
 		assisted = true
 		pilot.reset()

@@ -25,7 +25,7 @@ func _initialize():
 	var record: float = session.best
 	p.safe = true
 	run_trial(0)
-	check(session.assisted and not session.trial_record and session.best == record,"training")
+	check(session.clock < record and session.assisted and not session.trial_record and session.best == record,"training")
 	session.offline("")
 	check(session.trial_index == -1 and session.arena.route == Arena.CLASSIC,"exit trial")
 	DirAccess.remove_absolute(session.trial_path)
@@ -37,7 +37,7 @@ func run_trial(i: int):
 	for tick in 3600:
 		var start := p.position
 		if i == 0:
-			p.step([session.yaw,0.0,Vector2.UP,0])
+			p.step([session.yaw,0.0,Vector2.UP,Pilot.SPRINT if p.safe else 0])
 		else:
 			var offset: Vector3 = points[session.gate] - start
 			var aim := (offset.normalized()*42 - p.velocity*0.5 + Vector3.UP*0.85).normalized()
