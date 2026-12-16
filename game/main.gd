@@ -88,6 +88,11 @@ var host_usec := 0
 var host_samples := 0
 var panel := preload("res://session_menu.gd").new()
 
+var hangar
+var inventory := preload("res://inventory.gd").new()
+var host_mode := ""
+var active_role := ""
+
 func _ready():
 	# All pilot state travels through the host. Guests never relay to each other.
 	multiplayer.server_relay = false
@@ -143,6 +148,29 @@ func _ready():
 		host()
 	elif "--join="+address.text in OS.get_cmdline_user_args():
 		join_room()
+	elif args.is_empty() and DisplayServer.get_name() != "headless" and get_tree().current_scene == self:
+		go_home()
+
+func go_home():
+	offline("")
+	yaw = 0
+	pitch = -0.16
+	menu = true
+	panel.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not hangar:
+		inventory.restore(bindings.grapple)
+		hangar = preload("res://hangar.gd").new()
+		hud.add_child(hangar)
+		hud.move_child(hangar,0)
+		hangar.setup(self)
+	hangar.home()
+
+func equip(role: String, team: bool):
+	active_role = role
+	bindings.grapple = inventory.hooks[role]
+	equipped_slot = inventory.slots[role]
+	if team and equipped_slot == 2: team_action("slot_2")
 
 func make_avatar():
 	for side in [-1,1]:
@@ -159,10 +187,19 @@ func setup_menu():
 	pad_keyboard.visibility_changed.connect(hud.queue_redraw)
 	hud.add_child(bindings)
 	bindings.visibility_changed.connect(hud.queue_redraw)
-	bindings.closed.connect(show_menu.bind(true))
+	bindings.closed.connect(func():
+		if hangar and active_role and inventory.hooks[active_role] != bindings.grapple:
+			inventory.hooks[active_role] = bindings.grapple
+			if inventory.save() != OK: tell("Inventory could not be saved")
+		if hangar and hangar.visible: hangar.home()
+		else: show_menu(true))
 	panel.setup(self)
 
 func show_menu(open: bool):
+	if hangar and hangar.visible:
+		menu = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
 	menu = open
 	panel.visible = open
 	if open: panel.resume.grab_focus()
@@ -174,6 +211,14 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if hangar and hangar.visible and not pad_keyboard.visible:
+		if bindings.visible: return
+		if event is InputEventJoypadButton and event.is_action_pressed("ui_accept"):
+			var target := get_viewport().gui_get_focus_owner()
+			if target in [hangar.ip,hangar.code]:
+				get_viewport().set_input_as_handled()
+				pad_keyboard.open(target)
+		return
 	if team_view and not bindings.visible and not pad_keyboard.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		team_view.toggle()
 		get_viewport().set_input_as_handled()
@@ -196,7 +241,8 @@ func _unhandled_input(event: InputEvent):
 		if event.is_action_pressed("ui_cancel"): bindings.close()
 		return
 	if ((menu or event is InputEventKey) and event.is_action_pressed("ui_cancel")) or event.is_action_pressed("menu"):
-		show_menu(not menu)
+		if hangar and hangar.visible: hangar.cancel()
+		else: show_menu(not menu)
 		return
 	if menu:
 		return
@@ -467,12 +513,16 @@ func chase_pulse(at: Vector3):
 	if connected and not pilot.team_mode: team_view.pulse(at,Color("ff915d"))
 
 func return_to_menu(reason: String):
+	if hangar and hangar.visible:
+		hangar.failed(reason)
+		return
 	offline(reason)
 	if pad_keyboard.visible: pad_keyboard.finish(false)
 	if bindings.visible: bindings.close()
 	show_menu(true)
 
 func offline(reason: String):
+	if hangar: equip(inventory.role,false)
 	if team_view: team_view.clear()
 	teams.clear()
 	team_state.clear()
@@ -671,6 +721,11 @@ func begin_host():
 		teams.join(1,pilot,"host")
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
+	if host_mode == "pursuit": tag = true
+	elif host_mode in ["sandbox","lts","elimination"]:
+		teams.players[1].next = inventory.role
+		team_action("sandbox")
+		if host_mode != "sandbox": team_action("settings",{"mode":host_mode})
 
 func expire_joins():
 	var now := Time.get_ticks_msec()
@@ -890,6 +945,11 @@ func apply_team_state(state: Dictionary):
 	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.16
+	if hangar and state.active and not current.is_empty():
+		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
+			team_action("class",{"role":inventory.role})
+		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
+			equip(current.role,true)
 	team_state = state
 	tool_view.age = 0.0
 

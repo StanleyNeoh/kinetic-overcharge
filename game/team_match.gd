@@ -120,6 +120,7 @@ func _spawn(p: Dictionary):
 	p.due = body == null
 	if p.due:
 		return
+	p.spawn_id = p.get("spawn_id",0)+1
 	p.role = p.next
 	combat.spawn(p)
 	body.team_mode = true
@@ -344,6 +345,7 @@ func state_for(id: int) -> Dictionary:
 		state.players[p.id].merge(combat.public_state(p))
 		if p.id == id:
 			state.me = combat.private_state(p)
+			state.me.spawn_id = p.get("spawn_id",0)
 	for cloud in combat.clouds:
 		state.clouds.append({"position":cloud.position,"team":cloud.team,
 			"time":cloud.time/60.0,"radius":cloud.radius})
