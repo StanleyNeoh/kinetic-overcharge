@@ -10,9 +10,9 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## Start playing
 
-- **Have a build?** Extract the ZIP, keep the executable and its matching PCK together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
+- **Have a build?** Extract the ZIP, keep all files together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
 - **Have the source?** Use the bundled Godot 4.8 Standard editor for [Linux](docs/agents/godot-linux.md) or [Windows](docs/agents/godot-windows.md). Open [game/project.godot](game/project.godot) and press **F5**. [Set up development](SETUP.md#run-from-source).
-- **Playing with a friend?** Use [LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
+- **Playing with a friend?** Try [account-free WebRTC rooms](SETUP.md#webrtc-rooms), [direct LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
 
 ## Test and build on Windows
 
@@ -38,7 +38,7 @@ Press **T** in solo practice to disable impact damage while learning the eight-g
 
 Solo time trials, free pursuit and proximity tag share the same greybox arena. Players can chain boosts, glide backwards, ride launch channels and carry momentum through shallow landings. A direct host or dedicated server runs the two-player session.
 
-The next milestone is a sustained chase between two friends on separate networks. Native Windows play and a real two-network session still need validation. Class abilities, combat and team matches are planned for later.
+The next milestone is a sustained chase between two friends on separate networks. Windows loopback checks cover movement and a catch. Play across separate networks still needs validation. Class abilities, combat and team matches are planned for later.
 
 ## Project guide
 
