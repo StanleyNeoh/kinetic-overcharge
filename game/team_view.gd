@@ -14,6 +14,7 @@ var orbs := []
 var haze := MeshInstance3D.new()
 var marker := 0.0
 var injury := 0.0
+var thrust := 0.0
 var impulse := 0.0
 var last := {}
 var last_ground := false
@@ -86,6 +87,8 @@ func clear():
 	clouds.clear()
 	haze.hide()
 	emitter.hide()
+	emitter.kick = 0
+	thrust = 0
 	follow_slot = 0
 	cycle = false
 	last.clear()
@@ -139,8 +142,9 @@ func _process(dt: float):
 		impulse = 0.12
 	last_ground = pilot.ground
 	drop = -pilot.velocity.y
+	thrust = maxf(0,thrust-dt*4)
 	impulse = maxf(0,impulse-dt)
-	game.camera.v_offset = 0 if options.steady else 0.18*impulse*sin(impulse*41)
+	game.camera.v_offset = 0 if options.steady or options.reduced else 0.18*impulse*sin(impulse*41)
 	game.camera.rotation.z = 0 if options.level else pilot.wall.dot(game.camera.basis.x)*0.055
 	if active and not state.get("active",false):
 		var keep_open := open
@@ -150,7 +154,11 @@ func _process(dt: float):
 	if paused or not active or follow_slot: aim_latched = false
 	var aiming: bool = active and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	game.camera.fov = lerpf(game.camera.fov,options.fov*(0.69 if aiming else 1.0),1-exp(-25*dt))
-	if not active: return
+	if not active:
+		emitter.visible = not paused and not options.minimal
+		if emitter.visible:
+			emitter.present(dt,{},last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
+		return
 	var id := multiplayer.get_unique_id()
 	if not id in state.players: return
 	var mine: Dictionary = state.players[id]
@@ -158,7 +166,7 @@ func _process(dt: float):
 	if info.is_empty(): return
 	observe(state.players,mine)
 	emitter.visible = mine.alive and not paused and not options.minimal and info.blind <= 0
-	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov)
+	if emitter.visible: emitter.present(dt,info,last,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity)
 	shot_delay -= dt
 	if not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.cooldown<=0 and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
@@ -175,7 +183,6 @@ func _process(dt: float):
 		if info.warning and last.warning != info.warning: game.sounds.play("alert")
 		if info.ammo < last.ammo and last.slot == info.slot: game.sounds.play("fire")
 		if mine.armor > last.armor: game.sounds.play("armor")
-		if mine.pulse_seq > last.pulse_seq: impulse = 0.12
 	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,
 		"ammo":info.ammo,"slot":info.slot,"armor":mine.armor,"pulse_seq":mine.pulse_seq}
 	for key in suits.keys():
@@ -198,7 +205,7 @@ func _process(dt: float):
 		if p.pulse_seq > suit.pulse_seq:
 			suit.pulse_seq = p.pulse_seq
 			suit.flare = 0.15
-			pulse(p.position,Suit.COLORS[p.team])
+			pulse(p.pulse_origin,Suit.COLORS[p.team])
 		if p.redirect_seq > suit.redirect_seq:
 			suit.redirect_seq = p.redirect_seq
 			trail(p.position,p.velocity)
@@ -238,13 +245,23 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 		else: model.scale = Vector3.ONE*0.19
 		model.material_override.albedo_color = color
 
-func pulse(at: Vector3, color: Color):
-	var ball := sphere(0.32,Color(color,0.09 if options.dim else 0.29))
-	timed.add_child(ball)
-	ball.position = at
-	var animation := ball.create_tween()
-	animation.tween_property(ball,"scale",Vector3.ONE*7,0.2)
-	animation.tween_callback(ball.queue_free)
+func front_boost() -> bool:
+	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast
+
+func boost_color() -> Color:
+	return Color("ffac54") if front_boost() else Color("6dfbff")
+
+func pulse(at: Vector3, color: Color, own := false):
+	if own:
+		impulse = 0.16
+		emitter.kick = 1
+		thrust = 1
+	else:
+		game.sounds.remote_pulse(at)
+	if DisplayServer.get_name() == "headless": return
+	var blast := preload("res://pulse_burst.gd").new(color,options.dim,options.reduced)
+	timed.add_child(blast)
+	blast.global_position = at
 
 func trail(at: Vector3, velocity: Vector3):
 	if velocity.is_zero_approx(): return

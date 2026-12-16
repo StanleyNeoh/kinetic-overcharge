@@ -334,7 +334,8 @@ func _physics_process(_dt):
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
 	if not dedicated:
-		if (solo or multiplayer.is_server() or connected) and cmd[3] & Pilot.BOOST and not cmd[3] & Pilot.RESET:
+		if ((solo and not menu) or connected) and pilot.boosted:
+			team_view.pulse(pilot.pulse_origin,team_view.boost_color(),true)
 			sounds.play("pulse")
 			old_hp -= Pilot.BOOST_COST
 		if old_hp > pilot.hp or deaths != pilot.deaths: sounds.play("impact")
@@ -380,6 +381,13 @@ func host_tick(cmd: Array):
 				team_bytes += var_to_bytes(state).size()
 				sync_pilot.rpc_id(id,inbox[id].tick,state,roster[id].spawn)
 		return
+	# Pursuit has no team pulse sequence. Forward each live event only to the other pilot.
+	for id in roster:
+		if not roster[id].boosted: continue
+		for viewer in roster:
+			if viewer == id: continue
+			if viewer == 1: chase_pulse(roster[id].pulse_origin)
+			elif can_send(viewer): chase_pulse.rpc_id(viewer,roster[id].pulse_origin)
 	var interrupted := false
 	for id in roster:
 		if roster[id].step_event:
@@ -401,6 +409,10 @@ func host_tick(cmd: Array):
 			other_pos = other(1).position
 			remote_wings = other(1).deployed
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
+
+@rpc("authority","call_remote","unreliable")
+func chase_pulse(at: Vector3):
+	if connected and not pilot.team_mode: team_view.pulse(at,Color("ff915d"))
 
 func return_to_menu(reason: String):
 	offline(reason)

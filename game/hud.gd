@@ -45,6 +45,13 @@ func _draw():
 		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
 		return
 	var minimal: bool = view.options.minimal
+	# Peripheral streaks sell a rear pulse even when its origin is behind the camera.
+	if view.thrust > 0 and not minimal and not view.options.reduced:
+		var color := Color(view.boost_color(),view.thrust*(0.24 if view.options.dim else 0.62))
+		for i in 32:
+			var ray := Vector2.RIGHT.rotated(i*TAU/32)*size*0.5
+			var reach: float = 0.72+0.14*sin(17*i)+0.4*(1-view.thrust)
+			draw_line(center+ray*reach,center+ray*(reach+0.24),color,2,true)
 	var active: bool = game.team_state.get("active",false)
 	if active:
 		match_info(game.team_state,view)
@@ -60,10 +67,15 @@ func _draw():
 	if not minimal:
 		base = Vector2(x-293,y-100)
 		draw_rect(Rect2(base,Vector2(267,74)),BG)
-		word(base+Vector2(17,30),"FORWARD BLAST" if p.forward_blast != Input.is_action_pressed("hold_invert") else "REAR BLAST",16,W,true)
 		var fatal: bool = p.hp <= Pilot.BOOST_COST
-		word(base+Vector2(17,55),"%d HP PER BOOST" % Pilot.BOOST_COST,14,L,true)
-		if fatal: word(base+Vector2(180,55),"LETHAL",14,A.ORANGE,true)
+		var tint: Color = HOT if fatal else view.boost_color()
+		draw_rect(Rect2(base,Vector2(4,74)),tint)
+		word(base+Vector2(17,27),"FRONT BLAST" if view.front_boost() else "REAR BLAST",16,W,true)
+		word(base+Vector2(169,26),"LETHAL" if fatal else "-%d HP" % Pilot.BOOST_COST,15,tint,true)
+		word(base+Vector2(17,52),"PUSH BACK" if view.front_boost() else "PUSH FORWARD",13,tint,true)
+		for i in 10:
+			var charge := Rect2(base+Vector2(165+i*8,41),Vector2(6,13))
+			draw_rect(charge,tint if p.hp > i*Pilot.BOOST_COST else Color("40506a"))
 		base = Vector2(x/2-110,y-86)
 		draw_rect(Rect2(base,Vector2(220,60)),BG)
 		word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()),30,W,true)
@@ -78,6 +90,18 @@ func _draw():
 	if not minimal and help:
 		if active: combat_keys()
 		else: course_keys()
+	var spread: float = 0 if view.options.reduced else view.thrust*11
+	for side in [-1,1]:
+		var start := center+Vector2(side*(8+spread),0)
+		draw_line(start,start+Vector2(side*9,0),BG,5,true)
+		draw_line(start,start+Vector2(side*9,0),W,2,true)
+	if not minimal:
+		var direction := 1 if view.front_boost() else -1
+		var tip := center+Vector2(0,-18+direction*(4+spread))
+		var tail := Vector2(7,-direction*5)
+		var arrow := PackedVector2Array([tip+tail,tip,tip+Vector2(-tail.x,tail.y)])
+		draw_polyline(arrow,A.INK,5,true)
+		draw_polyline(arrow,view.boost_color(),2.5,true)
 	draw_circle(center,4,A.INK)
 	draw_circle(center,2.4,W)
 	draw_arc(center,26,0.3,PI-0.3,45,BG,5,true)
@@ -94,7 +118,7 @@ func course_info(minimal: bool):
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
 	word(Vector2(46,50),"KINETIC   /   OVERCHARGE",17,W,true)
-	var mode := "SOLO    /    " + str(p.tuning).to_upper() + "    /    REAR %.1f" % p.TUNING[p.tuning].rear_blast if game.solo else "FREE PURSUIT"
+	var mode := "SOLO    /    " + str(p.tuning).to_upper() if game.solo else "FREE PURSUIT"
 	if game.tag:
 		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS 2 m   %02d"%game.count
 	word(Vector2(46,73),mode,13,L,true)
