@@ -46,6 +46,7 @@ KO_LOCAL_FONTS=1 ./scripts/setup-godot.sh
 | --- | --- |
 | `./scripts/verify-playtest.sh` | Set up, test, build both platforms, verify the archive pair and run the Linux server test. |
 | `./scripts/check-packages.sh` | Recheck ZIP checksums and contents against this revision and local exports, compare extracted packs byte for byte and print the shared PCK SHA-256. |
+| `./scripts/test-packets.sh` | After exporting both platforms, compare clean and impaired ENet sessions with impact damage enabled and disabled. Uses UDP 39125 and an ephemeral loopback port. |
 | `./scripts/setup-godot.sh --editor-only` | Install the editor and import the game. Run full setup later for exports. |
 | `./scripts/godot.sh --version` | Check the project-local engine. Pass `--editor` on a desktop to edit, or omit arguments to play. |
 | `./scripts/test.sh --movement-only` | Import and run the movement suite without binding a network port. |
