@@ -2,8 +2,8 @@ extends CharacterBody3D
 
 const Arena = preload("res://arena.gd")
 const TUNING := {
-	"baseline": {"rear_blast": 16.0},
-	"quick": {"rear_blast": 18.0},
+	"baseline": {"rear_blast": 24.0},
+	"quick": {"rear_blast": 27.0},
 }
 var tuning := "baseline"
 
@@ -22,8 +22,9 @@ const PRESS := 256
 const SLIDE := 512
 const REAR := 1024
 const FORWARD := 2048
-const HELD_MASK := JUMP | LOCK | BRAKE | WALK | SLIDE
-const INPUT_MASK := 4095
+const SPRINT := 4096
+const HELD_MASK := SPRINT | JUMP | LOCK | BRAKE | WALK | SLIDE
+const INPUT_MASK := 8191
 const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing"]
 var axis := Vector3.FORWARD
 var deployed := false
@@ -191,7 +192,7 @@ func step(cmd: Array):
 		wing_buffer = 0.1
 	if flags & INVERT:
 		forward_blast = not forward_blast
-	slide = ground and bool(flags & SLIDE) and velocity.length()>2
+	slide = ground and bool(flags & SLIDE) and velocity.length()>6
 	if wall != Vector3.ZERO and not jumping:
 		last_wall = wall
 		wall_time = 0.12
@@ -204,7 +205,10 @@ func step(cmd: Array):
 			velocity = velocity.move_toward(Vector3.ZERO,(3+10*turn)*DT)
 			velocity += steer.slide(velocity.normalized())*12*DT
 		elif not jumping:
-			velocity = velocity.move_toward(wish*(4 if flags & WALK else 9),52*DT)
+			var pace := 14 if flags & SPRINT else 8
+			if flags & (WALK | SLIDE):
+				pace = 4
+			velocity = velocity.move_toward(wish*pace,52*DT)
 		velocity.y -= 20*DT
 		if jumping or jump_buffer>0:
 			velocity.y = 8
@@ -236,9 +240,12 @@ func step(cmd: Array):
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
-		var strength := 23.2 if forward else float(TUNING[tuning].rear_blast)
+		var strength := 34.8 if forward else float(TUNING[tuning].rear_blast)
 		boosted = true
-		pulse_origin = position - dir * 0.5
+		pulse_origin = position - dir
+		var surface := ray(position, pulse_origin)
+		if not surface.is_empty():
+			pulse_origin = surface.position + dir * 0.02
 		if near_terrain(pulse_origin):
 			strength *= 1.35
 		velocity += dir*strength
@@ -249,9 +256,9 @@ func step(cmd: Array):
 			if absf(position.x-p.x)<5 and absf(position.z-p.z)<6 and position.y<26:
 				velocity.y = maxf(velocity.y,39)
 				launch = 1.8
-	if velocity.length()>55:
-		velocity = velocity.limit_length(85)
-		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-55)*DT*1.7)
+	if velocity.length()>80:
+		velocity = velocity.limit_length(120)
+		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-80)*DT*1.7)
 	resolve_motion(wish,jumping)
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
