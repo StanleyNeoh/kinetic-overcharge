@@ -9,7 +9,7 @@ var bodies := {}
 
 func _initialize():
 	await process_frame
-	for test in [roster, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds]:
+	for test in [roster, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -57,6 +57,76 @@ func duel():
 	enter(1)
 	enter(2)
 
+func guest_melee() -> bool:
+	duel()
+	teams.action(1,"settings",{"mode":"elimination"})
+	teams.action(1,"start",{})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,32,0)
+	var stream := preload("res://movement_stream.gd").new()
+	var flags := Pilot.UTILITY | Pilot.HOOK | Pilot.REEL
+	stream.receive(1,[[0.0,-1.5,Vector2.ZERO,flags]])
+	teams.aim(2,0,-1.5)
+	teams.action(2,"melee",{})
+	teams.aim(2,0,0)
+	for i in 4:
+		if i == 3:
+			bodies[2].tethered = true
+			bodies[2].anchor = bodies[1].position
+			bodies[2].rope_length = 2.0
+		teams.before_tick()
+		bodies[1].step([0.0,0.0,Vector2.ZERO,0])
+		stream.advance(bodies[2])
+		teams.after_tick()
+		check(teams.players[1].alive == (i < 3),"wait for buffered movement slot")
+	check(teams.wins == [0,1] and teams.players[2].kills == 1,"vertical reel melee scores round")
+	check(bodies[2].tethered and bodies[2].rope_length < 2,"strike preserves reel")
+	return true
+
+func melee() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	var flags := {1:Pilot.UTILITY}
+	bodies[1].position = Vector3(0,60,0)
+	bodies[2].position = Vector3(0,60,-2)
+	bodies[3].position = Vector3(0,60,-1)
+	bodies[4].position = Vector3(0,60,-2.4)
+	teams.action(1,"melee",{})
+	tick({},13)
+	tick(flags)
+	check(not teams.players[1].kills,"holstered melee expires")
+	teams.action(1,"melee",{})
+	tick(flags)
+	check(teams.players[2].deaths == 1 and teams.players[3].alive and teams.players[4].alive,"nearest enemy only")
+	check(bodies[1].hp == 100 and bodies[1].tool_ammo == Pilot.TOOL_CAPACITY,"free launcher strike")
+	check(teams.state_for(1).me.melee_cd > 0,"replicate recovery")
+	teams.action(1,"melee",{})
+	tick(flags,36)
+	check(teams.players[4].alive,"no repeat through recovery")
+	for condition in ["behind","far","shield","armor","friendly"]:
+		bodies[1].position = Vector3(0,60,0)
+		bodies[3].position = Vector3(0,60,-1)
+		bodies[4].position = Vector3(0,60,-2)
+		match condition:
+			"behind": bodies[4].position.z = 1
+			"far": bodies[4].position.z = -3
+			"shield","armor": teams.players[4][condition] = 5
+			"friendly": teams.action(1,"settings",{"friendly":true})
+		teams.action(1,"melee",{})
+		tick(flags)
+		check(teams.players[4].alive and teams.players[1].melee_cd > 0,"melee blocked or missed: "+condition)
+		if condition == "friendly":
+			check(not teams.players[3].alive and teams.players[1].kills == 1,"friendly melee grants no kill")
+		tick(flags,35)
+	teams.action(1,"sandbox",{})
+	bodies[1].position = Vector3(0,30,0)
+	bodies[2].position = Vector3(0,30,-2)
+	teams.action(1,"melee",{})
+	tick({1:Pilot.UTILITY | Pilot.BOOST})
+	check(not teams.players[2].alive and bodies[1].hp == 100-Pilot.BOOST_COST,"boost strike costs only boost")
+	return true
+
 func action_view() -> bool:
 	duel()
 	teams.action(1,"settings",{"continuous":true})
@@ -78,6 +148,7 @@ func pursuit_reset() -> bool:
 	root.add_child(predicted)
 	predicted.restore(bodies[2].snapshot())
 	teams.action(1,"pursuit",{})
+	check(teams.action(1,"melee",{}) != "","Pursuit stays unarmed")
 	var stream := preload("res://movement_stream.gd").new()
 	stream.predict(predicted,[0.0,0.0,Vector2.ZERO,Pilot.RESET])
 	stream.reconcile(predicted,0,bodies[2].snapshot())
@@ -255,6 +326,11 @@ func cover() -> bool:
 	teams.action(1,"ability2",{})
 	tick({},25)
 	check(bodies[2].hp == 100 and not bodies[2].emp,"wall stops hit and EMP")
+	bodies[1].position.z = 4.5
+	bodies[2].position.z = 2.5
+	teams.action(1,"melee",{})
+	tick({1:Pilot.UTILITY})
+	check(bodies[2].hp == 100,"wall stops melee")
 	for speed in [29,50]:
 		teams.action(1,"sandbox",{})
 		bodies[1].position = Vector3(0,30,0)

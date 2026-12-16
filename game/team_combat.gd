@@ -13,7 +13,9 @@ const KITS := {
 		{"name":"Sniper","reach":245,"power":72,"delay":65,"capacity":4,"reload":108},
 		{"name":"Shotgun","reach":18,"power":62,"delay":33,"capacity":5,"reload":72}],
 }
-const TIMERS := ["reload","cooldown","shield","blind","armor","recovery","hidden",
+const MELEE_TICKS := 36
+const MELEE_REACH := 2.5
+const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","hidden",
 	"freeze","emp","stall_immunity","emp_immunity","influence","redirect"]
 var players: Dictionary
 var settings: Dictionary
@@ -62,6 +64,7 @@ func public_state(p: Dictionary) -> Dictionary:
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
 	return {"weapon":kit.name,"slot":p.slot,"ammo":p.ammo[p.slot],"capacity":kit.capacity,
+		"melee_cd":p.melee_cd/60.0,
 		"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":(p.overcharge if p.role == "Operator" else (p.redirect if p.role == "Rogue" else p.cd1))/60.0,
 		"cd2":(p.missile if p.role == "Operator" else (0 if p.role == "Rogue" else p.cd2))/60.0,
 		"charges":p.charges,"recharge":p.recharge/60.0,"lightning":p.lightning,
@@ -71,7 +74,15 @@ func private_state(p: Dictionary) -> Dictionary:
 		"stall_immunity":p.stall_immunity/60.0,"emp_immunity":p.emp_immunity/60.0}
 
 func queue(p: Dictionary, command: String) -> String:
+	if command == "melee":
+		# Reliable presses can precede the matching slot flag in the movement stream.
+		# Timers decrement before the next step, including the initial buffer tick.
+		if p.melee_cd <= 1 and not p.melee_buffer:
+			p.melee_buffer = 12 + 1
+			p.melee_look = p.look
+		return ""
 	if command in ["slot_1","slot_2","swap"]:
+		p.melee_buffer = 0
 		var current: int = p.commands.get("slot",p.slot)
 		p.commands.slot = 1-current if command == "swap" else int(command == "slot_2")
 		return ""
@@ -142,6 +153,8 @@ func after():
 			if contribution > 2 and p.body.hp + Pilot.impact(p.body.impact_speed) > Pilot.impact(p.body.impact_speed-contribution):
 				p.attacker = p.cause
 	for p in live:
+		if p.melee_buffer and p.body.tool_equipped and p.body.hp > 0:
+			_melee(p)
 		if p.body.boosted:
 			_pulse(p)
 		if settings.knockback:
@@ -160,6 +173,25 @@ func after():
 				source.kills += 1
 				source.hit_seq += 1
 				source.hit = "ELIMINATION"
+
+func _melee(p: Dictionary):
+	p.melee_buffer = 0
+	p.melee_cd = MELEE_TICKS
+	# Use pre-step positions like fire so a boost through the target still connects.
+	var nearest := MELEE_REACH
+	var target := {}
+	for q in live:
+		if q.id == p.id or q.body.hp <= 0 or (q.team == p.team and not settings.friendly):
+			continue
+		var offset: Vector3 = q.start - p.start
+		var distance := offset.length()
+		if distance > nearest or offset.normalized().dot(p.melee_look) < cos(PI/4):
+			continue
+		if not p.body.ray(p.start,q.start):
+			nearest = distance
+			target = q
+	if target:
+		_damage(p,target,target.body.hp,false,target.shield > 0)
 
 func _equipment(p: Dictionary):
 	var kit: Dictionary = KITS[p.role][p.slot]
