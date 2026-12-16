@@ -7,7 +7,7 @@ Choose the steps that match what you have.
 | Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
 | Linux VPS or development container | [Install Godot, test and package both platforms](#linux-automation) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
-| Two players on the same network | [Play on a LAN](#play-on-a-lan) |
+| Two players on the same network | [WebRTC rooms](#webrtc-rooms) or [direct LAN play](#play-on-a-lan) |
 | Two players on different networks | [Host on a Linux VPS](#host-on-a-linux-vps) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
 
@@ -137,7 +137,40 @@ chmod +x KineticOvercharge.x86_64
 
 You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. See [controls and first flight](PLAY.md).
 
+## WebRTC rooms
+
+Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. Follow [Two pilots](PLAY.md#two-pilots) on a trusted LAN. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
+
+For a command-line session, run the first command on the host and the second on the guest from the Windows export directory.
+
+```powershell
+.\KineticOvercharge.exe -- --rtc --host --room=DEMO42
+.\KineticOvercharge.exe -- --rtc --join=192.168.1.20 --room=DEMO42
+```
+
+Replace the guest’s example address with the host’s LAN IP and choose a fresh code.
+
+### Optional separate signaling service
+
+With Godot 4.8 on PATH, start the service from the repository root.
+
+```sh
+godot --headless --script scripts/rtc/signal.gd -- --bind=127.0.0.1 --port=9080
+```
+
+This listens locally. For a trusted LAN, bind to the service machine’s LAN IP and enter its full URL such as `ws://192.168.1.30:9080` on **both** PCs. For remote tests, use a reachable TLS proxy with WebSocket support and a URL such as `wss://signal.example.org`. On the command line, add `--signal=URL` to both commands. Keep the service running throughout the session. Stop it with Ctrl+C afterward.
+
+Signaling pairs the pilots. The creator runs the simulation. No public signaling, STUN or TURN service is bundled. Across networks, STUN can help find a direct route and TURN can relay traffic when that fails. Set `KO_ICE_SERVERS` on both PCs before launching from the same shell. Replace the examples with your provider’s endpoints and temporary credentials.
+
+```powershell
+$env:KO_ICE_SERVERS = '[{"urls":["stun:ice.example.org:3478"]},{"urls":["turn:ice.example.org:3478"],"username":"temporary","credential":"replace-me"}]'
+```
+
+Two-network WebRTC play remains unverified. For local Windows checks from the checkout root, run `.\scripts\windows\test.ps1 -WebRTCOnly` for the two game processes and `.\scripts\rtc\test-signal.ps1` for the standalone signaling protocol.
+
 ## Play on a LAN
+
+For direct ENet play without signaling, use UDP 39125.
 
 1. Launch the same version on both computers. Press **Esc** on each.
 2. On the host, enter a temporary room code and select **Host on this PC**.
@@ -149,7 +182,7 @@ You should see the starting runway, a lime gate and a timer. The timer starts wh
 Use a Linux x86-64 machine with a reachable address. The VPS runs the simulation without a display. Both players run desktop clients. The server supports two clients.
 
 > [!IMPORTANT]
-> The prototype uses direct ENet connections on **UDP 39125**. It has no managed relay or NAT traversal. Use a trusted private network or restrict inbound UDP 39125 to the players’ addresses in both the VPS provider’s network rules and the operating system firewall. Use a throwaway room code of at most 32 characters. It is visible in process arguments and provides no encrypted authentication.
+> The dedicated server uses direct ENet connections on **UDP 39125**. It has no managed relay or NAT traversal. Use a trusted private network or restrict inbound UDP 39125 to the players’ addresses in both the VPS provider’s network rules and the operating system firewall. Use a throwaway room code of at most 32 characters. It is visible in process arguments and provides no encrypted authentication.
 
 ### Start the server
 
@@ -170,7 +203,7 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64 --headless -- --server --room=practice42
 ```
 
-If you exported from source, use the same launch command inside `build/linux/`. When transferring a build to another machine, copy the executable and its matching `KineticOvercharge.pck` together.
+If you exported from source, use the same launch command inside `build/linux/`. When transferring a build to another machine, copy the entire export directory.
 
 Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it and disconnects both players. For a session that survives closing SSH, start the server inside a terminal multiplexer such as tmux.
 
@@ -250,8 +283,8 @@ In PowerShell, create the folders with `New-Item -ItemType Directory -Force buil
 | Missing fontconfig | Install `libfontconfig1` or use the Ubuntu container setup above. |
 | Archive checksum fails | Discard the damaged download and retry with the exact version. Keep checksum verification enabled. |
 | No ZIP after cloning | Run the source project or export it. Build archives are local artifacts. |
-| Missing game data | Extract both files from the same archive into one directory. Keep their original names. |
+| Missing game data | Extract all files from the same archive into one directory. Keep their original names. |
 | Port unavailable | Stop the previous server or local host before starting another on the same machine. |
-| Connection failed | Confirm the server is running and UDP 39125 is reachable from the player’s network. Loopback addresses only reach the current machine. |
+| ENet connection failed | Confirm the server is running and UDP 39125 is reachable from the player’s network. Loopback addresses only reach the current machine. |
 | Session ended or code rejected | Check the exact room code, matching builds, available slots and server log. |
 | No display on the VPS | Use the headless server command, including the standalone `--` before game arguments. |

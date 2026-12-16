@@ -37,13 +37,19 @@ Press Start for the session menu. Navigate with the D-pad, confirm with A and go
 
 ## Two pilots
 
-For LAN play, press Esc, enter a matching private room code on both machines and select Host on this PC on one. On the guest, replace 127.0.0.1 with the host’s LAN address and select Join room. The host can toggle tag with G. Come within two metres with a clear path to register a catch, then separate before trying again. X changes the hunter and resets the count.
+**WebRTC on a trusted LAN** requires matching builds with the native WebRTC library. No account is needed. Press Esc on both PCs.
 
-For separate networks, a reachable server must be available on UDP 39125. A Linux host can run the following from the extracted folder. Replace the example code.
+1. Host leaves the address at `127.0.0.1` and the code blank, then selects **WebRTC Create**. Share the displayed code and your LAN IP privately.
+2. Guest enters the host’s LAN IP and code, then selects **WebRTC Join**. The host’s signaling service uses TCP 9080.
+3. Host presses G to toggle tag or X to swap roles and reset catches. Come within two metres with a clear path to score, then separate. The menu leaves the chase running.
+
+Across networks, both players can enter the same reachable signaling URL in the address field before creating or joining. A code alone cannot locate a host. Some networks also require a relay. See [WebRTC setup](SETUP.md#webrtc-rooms).
+
+**Direct ENet** uses UDP 39125. On a LAN, enter the same temporary code on both machines. Select **Host on this PC** on one and **Join room** with the host’s LAN IP on the other. For separate networks, a reachable dedicated Linux server can run from the extracted folder with a throwaway code.
 
     ./KineticOvercharge.x86_64 --headless -- --server --room=example
 
-Both players use Join room with the server address and matching code. The first guest controls G and X. The server starts in tag mode. This prototype uses direct ENet connections. It has no managed relay, lobby discovery or NAT traversal. Use trusted test networks and a throwaway room code. The menu does not pause online play.
+Both players select **Join room** with the server address and matching code. Dedicated sessions start in tag mode. The first guest controls G and X.
 
 ## Scope
 
