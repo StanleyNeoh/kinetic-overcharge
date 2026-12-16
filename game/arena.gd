@@ -155,7 +155,10 @@ func sector(s: int):
 		box(p+Vector3(x,24,0),Vector3(2.1,3,12.1),accent,false)
 	box(p+Vector3(0,0.1,0),Vector3(10,0.2,12),ICE)
 	for j in 3:
-		label(p+Vector3(0,4+j*6,0),"▲",ICE,0.025,yaw)
+		# Mesh chevrons remain visible from either entrance without a fallback glyph.
+		for side in [-1,1]:
+			var at := p + Vector3(side * 0.75, 4 + j * 6, 0)
+			box(at, Vector3(1.9, 0.32, 0.12), ICE, false, Vector3(0, 0, -side * 0.6))
 	# Sky district
 	for j in 3:
 		var q := Vector3(s*(42+j*20),23,0)

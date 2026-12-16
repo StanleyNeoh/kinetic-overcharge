@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-**Playable prototype** · Godot 4.5.1 Standard · Windows and Linux x86-64 · Solo or two players
+**Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Solo or two players
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Host on a VPS](SETUP.md#host-on-a-linux-vps) · [Playtest backlog](.scratch/private-playtest/README.md)
 
@@ -11,7 +11,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 ## Start playing
 
 - **Have a build?** Extract the ZIP, keep the executable and its matching PCK together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
-- **Have the source?** Import [game/project.godot](game/project.godot) in Godot 4.5.1 Standard and press **F5**. [Set up development](SETUP.md#run-from-source).
+- **Have the source?** Import [game/project.godot](game/project.godot) in Godot 4.8 Standard and press **F5**. [Set up development](SETUP.md#run-from-source).
 - **Playing with a friend?** Use [LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
 
 ## Build on a Linux VPS

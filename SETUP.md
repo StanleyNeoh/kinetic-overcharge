@@ -10,6 +10,9 @@ Choose the steps that match what you have.
 | Two players on different networks | [Host on a Linux VPS](#host-on-a-linux-vps) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
 
+> [!IMPORTANT]
+> **Upgrading an existing checkout:** Close the editor and stop the old server. Run setup again, then rebuild both clients and the server using Godot 4.8 Standard. Older clients cannot join the new session. The scripts keep each engine version in a separate directory.
+
 ## Linux automation
 
 Use these Bash scripts on **Linux x86-64** with glibc, including an Ubuntu VPS or development container. Run them from the checkout root, one at a time. On Windows you can use [Godot directly](#run-from-source). If you only want to play, get the [Windows ZIP](#download-a-build-from-a-vps).
@@ -23,7 +26,7 @@ sudo apt-get update
 sudo apt-get install -y git bash coreutils grep ca-certificates curl unzip zip libfontconfig1
 ```
 
-Run the scripts as your normal user. Setup downloads [Godot 4.5.1 Standard and its matching export templates](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable), checks both archives against pinned SHA-512 hashes and extracts the editor and desktop release templates. The template archive is approximately 1.3 GB.
+Run the scripts as your normal user. Setup downloads [Godot 4.8 Standard and its matching export templates](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable), checks both archives against pinned SHA-512 hashes and extracts the editor and desktop release templates. The template archive is approximately 1.3 GB.
 
 ```bash
 ./scripts/setup-godot.sh
@@ -57,9 +60,9 @@ KO_LOCAL_FONTS=1 ./scripts/setup-godot.sh
 
 ### Installation and build outputs
 
-The scripts select the editor under `.tools/godot/4.5.1/` and keep Godot’s data, configuration and caches there. No PATH changes, temporary environment script or system Godot install are required. Rerun setup from a fresh checkout or after losing the tool directory. On a container, persist the checkout on a volume to reuse the installation.
+The scripts select the editor under `.tools/godot/4.8/` and keep Godot’s data, configuration and caches there. No PATH changes, temporary environment script or system Godot install are required. Rerun setup from a fresh checkout or after losing the tool directory. On a container, persist the checkout on a volume to reuse the installation.
 
-If you have downloaded the original release archives already, set `KO_ARCHIVES` to the directory containing `Godot_v4.5.1-stable_linux.x86_64.zip` and `Godot_v4.5.1-stable_export_templates.tpz`. For example, run `KO_ARCHIVES="$HOME/Downloads" ./scripts/setup-godot.sh`. Installed files are reused. To force a clean reinstall, move the version directory aside first.
+If you have downloaded the original release archives already, set `KO_ARCHIVES` to the directory containing `Godot_v4.8-stable_linux.x86_64.zip` and `Godot_v4.8-stable_export_templates.tpz`. For example, run `KO_ARCHIVES="$HOME/Downloads" ./scripts/setup-godot.sh`. Installed files are reused. To force a clean reinstall, move the version directory aside first.
 
 Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP contains the matching executable and PCK, play instructions, Godot licence notices and a build identifier. Rebuild after source changes. Share the whole ZIP. To check both ZIPs on Linux, run
 
@@ -164,7 +167,7 @@ To check the session, move both pilots, approach within two metres with an unobs
 
 ## Run from source
 
-Use Git and **Godot 4.5.1 Standard**. The project uses GDScript and the Compatibility renderer. If you already have the repository, open its root and skip cloning.
+Use Git and **Godot 4.8 Standard**. The project uses GDScript and the Compatibility renderer. If you already have the repository, open its root and skip cloning.
 
 ```bash
 git clone https://github.com/StanleyNeoh/kinetic-overcharge.git
@@ -193,7 +196,7 @@ Expect a completion line with zero failures. The [two-process test](game/README.
 
 ## Export desktop builds
 
-For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.5.1** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
+For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 
 ```bash
 mkdir -p build/windows build/linux

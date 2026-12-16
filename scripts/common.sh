@@ -2,7 +2,7 @@
 # Shared by the Linux automation. Keep all Godot state local to this checkout.
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-VERSION=4.5.1
+VERSION=4.8
 TOOLS="$ROOT/.tools/godot/$VERSION"
 GODOT="$TOOLS/godot"
 export XDG_DATA_HOME="$TOOLS/data"

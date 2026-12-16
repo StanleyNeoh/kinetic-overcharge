@@ -39,4 +39,4 @@ Both players use Join room with the server address and matching code. The first 
 
 This is a movement test with original greybox geometry. There are no classes, weapons or team matches. The arena and motion tuning are experimental. The controls are fixed in this build. The room code is a session check and does not provide encrypted authentication.
 
-Built with Godot 4.5.1. See Godot-Licenses.txt in the release archive.
+Built with Godot 4.8. See Godot-Licenses.txt in the release archive.

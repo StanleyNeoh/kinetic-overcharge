@@ -39,7 +39,7 @@ fetch() {
 }
 
 if [[ ! -x $GODOT ]]; then
-    fetch "$editor.zip" 5bccbed65a94b82c7c319fdb15719ee8113a6e503976cc54e16f1c61fe95f3d74e5e40b8449b5bb89ff7f424574c20af01a4f5ef08b389e4dc338b245185b0b9
+    fetch "$editor.zip" 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
     unzip -q "$archive" "$editor" -d "$stage"
     install -m 755 "$stage/$editor" "$GODOT"
 fi
@@ -49,7 +49,7 @@ if [[ ${1:-} != --editor-only ]]; then
     files=(linux_release.x86_64 windows_release_x86_64.exe windows_release_x86_64_console.exe)
     for file in "${files[@]}"; do
         if [[ ! -s $TEMPLATES/$file ]]; then
-            fetch "$templates" 8a65c73541184fbcf1a7afedb37c9c15ed0f3babdaafe36ff47ccc515548ac84bc7563ba5b94c253e6085b121ac608b7e03d35dfc0b2c8c690a646a8755b57e5
+            fetch "$templates" 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
             unzip -qj "$archive" "${files[@]/#/templates/}" -d "$stage"
             mkdir -p "$TEMPLATES"
             for part in "${files[@]}"; do
