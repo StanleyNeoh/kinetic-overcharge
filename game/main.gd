@@ -43,6 +43,7 @@ var last_deaths := 0
 var menu := false
 var address := LineEdit.new()
 var code := LineEdit.new()
+var bindings := preload("res://controls.gd").new()
 var panel := VBoxContainer.new()
 
 func _ready():
@@ -98,10 +99,12 @@ func make_avatar():
 
 func setup_menu():
 	hud.add_child(panel)
+	hud.add_child(bindings)
+	bindings.closed.connect(panel.show)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = get_viewport().get_visible_rect().size*0.5-Vector2(190,202)
 	panel.size.x = 380
-	panel.add_theme_constant_override("separation",10)
+	panel.add_theme_constant_override("separation",7)
 	panel.hide()
 	button("Resume",func(): show_menu(false))
 	address.text = "127.0.0.1"
@@ -113,6 +116,7 @@ func setup_menu():
 	button("Join room",join_room)
 	button("Host on this PC",host)
 	button("Solo training",func(): offline("Solo training"); show_menu(false))
+	button("Controls",func(): panel.hide(); bindings.open())
 	button("Quit",get_tree().quit)
 
 func button(title: String, action: Callable):
@@ -133,58 +137,53 @@ func tell(words: String):
 	print(words)
 
 func _unhandled_input(event: InputEvent):
-	if event.is_action_pressed("ui_cancel"):
+	if bindings.visible:
+		if event.is_action_pressed("ui_cancel"): bindings.close()
+		return
+	if event.is_action_pressed("ui_cancel") or (not menu and event.is_action_pressed("menu")):
 		show_menu(not menu)
+		return
 	if menu:
 		return
 	if event is InputEventMouseMotion:
 		yaw = wrapf(yaw-event.relative.x*0.002,-PI,PI)
 		pitch = clampf(pitch-event.relative.y*0.002,-1.56,1.56)
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_T:
-				if solo:
-					pilot.safe = not pilot.safe
-					tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
-			KEY_G, KEY_X:
-				if not solo and connected:
-					if multiplayer.is_server(): change_mode(event.keycode==KEY_X)
-					else: request_mode.rpc_id(1,event.keycode==KEY_X)
-			KEY_F:
-				camera.fov = 95 if camera.fov==78 else 78
-			KEY_H:
-				hud.help = not hud.help
+	if event.is_action_pressed("training") and solo:
+		pilot.safe = not pilot.safe
+		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
+	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected:
+		var swap := event.is_action_pressed("swap")
+		if multiplayer.is_server(): change_mode(swap)
+		else: request_mode.rpc_id(1,swap)
+	if event.is_action_pressed("field_of_view"):
+		camera.fov = 95 if camera.fov==78 else 78
+	if event.is_action_pressed("help"):
+		hud.help = not hud.help
+
+const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"boost_alt":Pilot.BOOST,
+	"invert":Pilot.INVERT,"invert_alt":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
+	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
 func input_frame() -> Array:
 	if menu:
 		return [yaw,pitch,Vector2.ZERO,0]
-	var move := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).limit_length()
+	var move := Input.get_vector("left","right","forward","back")
 	var flags := 0
-	if Input.is_key_pressed(KEY_SPACE): flags |= Pilot.JUMP
-	if Input.is_key_pressed(KEY_ALT): flags |= Pilot.LOCK
-	if Input.is_key_pressed(KEY_CTRL): flags |= Pilot.BRAKE
-	if Input.is_key_pressed(KEY_CAPSLOCK): flags |= Pilot.WALK
+	if Input.is_action_pressed("jump"): flags |= Pilot.JUMP
+	if Input.is_action_pressed("wing_lock") != bindings.inverted: flags |= Pilot.LOCK
+	if Input.is_action_pressed("slide"): flags |= Pilot.SLIDE
+	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
+	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
 		if Input.is_action_just_pressed(action):
 			flags |= controls[action]
+	if flags & Pilot.BOOST and not flags & (Pilot.REAR | Pilot.FORWARD) and Input.is_action_pressed("hold_invert"):
+		flags |= Pilot.REAR if pilot.forward_blast != bool(flags & Pilot.INVERT) else Pilot.FORWARD
 	if flags & Pilot.RESET:
 		yaw = 0
 		pitch = -0.16
 		reset_course()
 	return [yaw,pitch,move,flags]
-
-const controls = {"wings":Pilot.WING,"boost":Pilot.BOOST,"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET}
-
-func _enter_tree():
-	for name_key in controls:
-		InputMap.add_action(name_key)
-		var event := InputEventKey.new()
-		event.physical_keycode = {"wings":KEY_SHIFT,"boost":KEY_V,"invert":KEY_B,"jump":KEY_SPACE,"reset":KEY_R}[name_key]
-		InputMap.action_add_event(name_key,event)
-		if name_key in ["boost","invert"]:
-			var mouse := InputEventMouseButton.new()
-			mouse.button_index = MOUSE_BUTTON_XBUTTON1 if name_key=="boost" else MOUSE_BUTTON_XBUTTON2
-			InputMap.action_add_event(name_key,mouse)
 
 func reset_course():
 	gate = 0
@@ -365,7 +364,7 @@ func submit(tick: int, cmd: Array):
 	if not id in inbox or inbox[id].size()>=6 or tick<=ack[id]: return
 	if cmd.size()!=4 or not cmd[0] is float or not cmd[1] is float or not cmd[2] is Vector2 or not cmd[3] is int: return
 	if not is_finite(cmd[0]) or not is_finite(cmd[1]) or not cmd[2].is_finite(): return
-	if absf(cmd[0])>3.15 or absf(cmd[1])>1.57 or cmd[2].length()>1.001 or cmd[3]<0 or cmd[3]>511: return
+	if absf(cmd[0])>3.15 or absf(cmd[1])>1.57 or cmd[2].length()>1.001 or cmd[3]<0 or cmd[3]>Pilot.INPUT_MASK: return
 	inbox[id].append([tick,cmd])
 
 @rpc("authority","call_remote","unreliable_ordered")
