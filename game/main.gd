@@ -4,20 +4,31 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-11"
+const VERSION = "ko-12"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
 var arena := Arena.new()
 var pilot := Pilot.new()
+const Catalog = preload("res://arena_catalog.gd")
+var arena_id := 0
+var modifier_id := 0:
+	set(value):
+		modifier_id = value
+		pilot.modifier_id = value
+var local_arena := -1
+var local_modifier := 0
 var camera := Camera3D.new()
 var hud := Hud.new()
 var sounds := preload("res://effects.gd").new()
 var yaw := 0.0
 var pitch := -0.16
-var trial_names := ["Underpass","Hub Circuit","Sky Dive"]
-var trial_difficulties := ["Easy","Hard","Expert"]
-var trial_descriptions := ["Run the ramps beneath the hub.", "Glide around the launch channel.", "Dive from the high deck through the skyline."]
+const DEFAULT_NAMES = ["Underpass","Hub Circuit","Sky Dive"]
+var trial_names := DEFAULT_NAMES.duplicate()
+const DEFAULT_DIFFICULTIES = ["Easy","Hard","Expert"]
+var trial_difficulties := DEFAULT_DIFFICULTIES.duplicate()
+const DEFAULT_DESCRIPTIONS = ["Run the ramps beneath the hub.", "Glide around the launch channel.", "Dive from the high deck through the skyline."]
+var trial_descriptions := DEFAULT_DESCRIPTIONS.duplicate()
 var trial_index := -1
 var trial_record := false
 var trial_path := "user://trials_v1.cfg"
@@ -136,6 +147,10 @@ func _ready():
 	multiplayer.peer_disconnected.connect(depart)
 	var signal_url := ""
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--arena="):
+			var id := Catalog.parse(arg.trim_prefix("--arena="))
+			if id >= 0 and id < Catalog.NAMES.size(): select_arena(id)
+			else: push_warning("Unknown arena " + arg)
 		if arg.begins_with("--signal="): signal_url = arg.trim_prefix("--signal=")
 		if arg.begins_with("--tuning="):
 			var requested := arg.trim_prefix("--tuning=")
@@ -339,10 +354,39 @@ func input_frame() -> Array:
 		reset_course()
 	return [yaw,pitch,move,flags]
 
+func select_arena(id: int):
+	if not solo or id < 0 or id >= Catalog.NAMES.size(): return
+	if id == arena_id: return
+	if practice_mode or trial_index >= 0: offline("")
+	load_arena(id)
+	pilot.reset()
+	reset_course()
+
+func load_arena(id: int):
+	if arena_id == id: return
+	arena.free()
+	arena_id = id
+	arena = Arena.new()
+	arena.arena_id = id
+	add_child(arena)
+	trial_names = DEFAULT_NAMES.duplicate() if id == 0 else [arena.custom.name]
+	trial_difficulties = DEFAULT_DIFFICULTIES.duplicate() if id == 0 else [arena.custom.difficulty]
+	trial_descriptions = DEFAULT_DESCRIPTIONS.duplicate() if id == 0 else [arena.custom.description]
+	best = 0
+	configure_pilot(pilot)
+
+func configure_pilot(body: Pilot):
+	body.arena_id = arena_id
+	body.modifier_id = modifier_id
+	body.channels = Arena.CHANNELS if arena_id == 0 else arena.custom.channels
+
+func record_section() -> String:
+	return practice_tuning if modifier_id == 0 else practice_tuning + "_mod_" + str(modifier_id)
+
 func trial_best(index: int) -> float:
 	var records := ConfigFile.new()
 	if records.load(trial_path) != OK: return 0
-	var time = records.get_value(practice_tuning, trial_names[index], 0.0)
+	var time = records.get_value(record_section(), trial_names[index], 0.0)
 	return time if time is float and is_finite(time) and time > 0 else 0.0
 
 func save_trial_best():
@@ -350,7 +394,7 @@ func save_trial_best():
 	if FileAccess.file_exists(trial_path) and records.load(trial_path) != OK:
 		tell("Could not read records")
 		return
-	records.set_value(practice_tuning, trial_names[trial_index], best)
+	records.set_value(record_section(), trial_names[trial_index], best)
 	var tmp := trial_path + ".tmp"
 	if records.save(tmp) != OK or DirAccess.rename_absolute(tmp,trial_path) != OK:
 		tell("Best time could not be saved")
@@ -367,16 +411,16 @@ func restart_trial():
 
 func reset_course():
 	var route := Arena.CLASSIC if trial_index < 0 else trial_index
-	arena.course(route)
+	arena.course(route if arena_id == 0 else 0)
 	trial_record = false
 	if trial_index >= 0:
 		pending_boosts.clear()
 		pending_flight = 0
 		pilot.forward_blast = false
-		pilot.spawn = Arena.STARTS[route]
+		pilot.spawn = arena.start_point
 		pilot.reset()
 		last_deaths = pilot.deaths
-		var direction := pilot.spawn.direction_to(Arena.ROUTES[route][0])
+		var direction := pilot.spawn.direction_to(arena.points[0])
 		yaw = atan2(-direction.x,-direction.z)
 		pitch = minf(0,asin(direction.y))
 
@@ -388,7 +432,7 @@ func reset_course():
 	arena.mark_gate(0)
 
 func course_tick(start: Vector3):
-	var points: Array = Arena.ROUTES[arena.route]
+	var points: Array = arena.points
 	if trial_index >= 0 and gate == points.size(): return
 	if solo and pilot.safe and pilot.boundary_expired():
 		assisted = true
@@ -412,7 +456,7 @@ func course_tick(start: Vector3):
 	if running:
 		if pilot.safe: assisted = true
 		clock += Pilot.DT
-	if Arena.crossed_gate(gate, start, pilot.position, arena.route):
+	if arena.crossed_gate(gate, start, pilot.position):
 		gate += 1
 		sounds.play("gate")
 		arena.mark_gate(gate)
@@ -508,6 +552,7 @@ func start_practice(fight: bool):
 	for i in starts.size():
 		var id := i+1
 		var body := pilot if id == 1 else Pilot.new()
+		configure_pilot(body)
 		if id != 1:
 			add_child(body)
 			bots[id] = preload("res://practice_bot.gd").new(fight)
@@ -685,6 +730,10 @@ func offline(reason: String):
 	pilot.tool_id = 0
 	pilot.tool_targets.clear()
 	tools_live = false
+	if local_arena >= 0:
+		modifier_id = local_modifier
+		load_arena(local_arena)
+		local_arena = -1
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = false
@@ -901,6 +950,7 @@ func register(version: String, supplied: String, token := ""):
 		return
 	pending.erase(id)
 	var body := Pilot.new()
+	configure_pilot(body)
 	body.online = true
 	body.safe = pilot.safe
 	body.tuning = pilot.tuning
@@ -916,7 +966,7 @@ func register(version: String, supplied: String, token := ""):
 	body.tool_id = id
 	inbox[id] = Stream.new()
 	if not hunter in roster: hunter = id
-	welcome.rpc_id(id,body.spawn,body.tuning,body.safe)
+	welcome.rpc_id(id,body.spawn,body.tuning,body.safe,arena_id,modifier_id)
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
 
@@ -925,10 +975,19 @@ func rejected(reason: String):
 	return_to_menu(reason)
 
 @rpc("authority","call_remote","reliable")
-func welcome(at: Vector3, tuning: String, safe: bool):
+func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int):
+	if map_id < 0 or map_id >= Catalog.NAMES.size():
+		offline("Unsupported arena")
+		return
 	if tuning not in Pilot.TUNING:
 		offline("Unsupported movement preset")
 		return
+	local_arena = arena_id
+	local_modifier = modifier_id
+	modifier_id = modifier
+	load_arena(map_id)
+	reset_course()
+	if team_state.get("active",false): arena.mark_gate(arena.points.size())
 	pilot.online = true
 	pilot.safe = safe
 	pilot.tuning = tuning
@@ -1063,7 +1122,7 @@ func apply_team_state(state: Dictionary):
 	if team_state.get("active",false) != state.active:
 		reset_course()
 		if state.active:
-			arena.mark_gate(Arena.GATES.size())
+			arena.mark_gate(arena.points.size())
 			have_other = false
 			tag = false
 			count = 0

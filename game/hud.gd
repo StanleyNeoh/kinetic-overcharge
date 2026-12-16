@@ -157,18 +157,18 @@ func course_info(minimal: bool):
 	if minimal: return
 	draw_rect(Rect2(26,25,280,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
-	word(Vector2(46,50),"KINETIC   /   OVERCHARGE",17,W,true)
+	word(Vector2(46,50),"KINETIC   /   "+A.Catalog.NAMES[game.arena_id].to_upper(),17,W,true)
 	var mode := "SOLO    /    " + str(p.tuning).to_upper() if game.solo else "FREE PURSUIT"
 	if game.tag:
 		mode = ("CHASE" if game.hunter==game.multiplayer.get_unique_id() else "EVADE")+"    /    TAGS 2 m   %02d"%game.count
 	word(Vector2(46,73),mode,13,L,true)
 	draw_rect(Rect2(x-294,25,268,62),BG)
-	word(Vector2(x-277,49),"GATES    %02d / 08"%game.gate,14,L,true)
+	word(Vector2(x-277,49),"GATES    %02d / %02d"%[game.gate,game.arena.points.size()],14,L,true)
 	if game.assisted: word(Vector2(x-161,46),"ASSISTED",12,A.ORANGE,true)
 	word(Vector2(x-277,72),"BEST    "+("%.2f"%game.best if game.best else "--.--"),13,DIM)
 	word(Vector2(x-161,67),"%06.2f"%game.clock,27,W,true)
-	if game.gate<8:
-		marker(A.GATES[game.gate],L,"%02d"%(game.gate+1))
+	if game.gate<game.arena.points.size():
+		marker(game.arena.points[game.gate],L,"%02d"%(game.gate+1))
 	if game.have_other:
 		marker(game.opponent.position,A.ICE,"P2")
 	if game.notice<=0:
@@ -177,7 +177,7 @@ func course_info(minimal: bool):
 
 func trial_info():
 	var x := size.x
-	var points: Array = A.ROUTES[game.trial_index]
+	var points: Array = game.arena.points
 	var complete: bool = game.gate == points.size()
 	var assisted: bool = game.assisted or (not complete and game.pilot.safe)
 	draw_rect(Rect2(26,25,245,62),BG)
@@ -199,11 +199,11 @@ func trial_info():
 		caption(Vector2(x/2,162),retry+"   Retry     /     Esc   Menu")
 	else:
 		var goal: Vector3 = points[game.gate]
-		var previous: Vector3 = A.STARTS[game.trial_index] if game.gate == 0 else points[game.gate-1]
+		var previous: Vector3 = game.arena.start_point if game.gate == 0 else points[game.gate-1]
 		var approach := previous.direction_to(goal)
 		var missed := approach.dot(game.pilot.position-goal) >= 0
 		if missed:
-			marker(goal-approach*A.RADII[game.trial_index]*2.0,HOT,"<<")
+			marker(goal-approach*game.arena.radius*2.0,HOT,"<<")
 		else:
 			marker(goal,L,"%02d"%(game.gate+1))
 		var hint := "Move to start" if not game.running else "Gate %02d   /   %d m"%[game.gate+1,roundi(game.pilot.position.distance_to(goal))]

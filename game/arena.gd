@@ -29,7 +29,13 @@ const ROUTES = [
 		Vector3(168,565,-125), Vector3(228,500,-232), Vector3(318,420,-310),
 		Vector3(455,355,-340)]
 ]
+const Catalog = preload("res://arena_catalog.gd")
+var arena_id := 0
+var custom := {}
 var route := CLASSIC
+var points: Array = GATES
+var start_point: Vector3 = START
+var radius: float = GATE_RADIUS
 const CHANNELS = [
 	Vector3(-38,0,34), Vector3(38,0,-34),
 	Vector3(0,0,192), Vector3(0,0,-192),
@@ -94,17 +100,16 @@ func ring(at: Vector3, radius: float, thick: float, depth: float, tint: Color):
 		var pos := at + Vector3(cos(a), sin(a), 0) * radius
 		box(pos, Vector3(thick, radius*0.202,depth), c, true, Vector3(0,0,a))
 
-static func crossed_gate(index: int, start: Vector3, end: Vector3, course_id := CLASSIC) -> bool:
-	var points: Array = ROUTES[course_id]
+func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
 	var center: Vector3 = points[index]
-	var previous: Vector3 = STARTS[course_id] if index == 0 else points[index-1]
+	var previous: Vector3 = start_point if index == 0 else points[index-1]
 	var normal := previous.direction_to(center)
 	var before := normal.dot(start - center)
 	var after := normal.dot(end - center)
 	if before >= 0 or after < 0:
 		return false
 	var crossing := start.lerp(end, -before / (after - before))
-	return crossing.distance_to(center) < RADII[course_id]
+	return crossing.distance_to(center) < radius
 
 func course(course_id := CLASSIC):
 	if not gates.is_empty() and route == course_id: return
@@ -113,11 +118,14 @@ func course(course_id := CLASSIC):
 		gate.queue_free()
 	gates.clear()
 	route = course_id
-	var last: Vector3 = STARTS[route]
-	for center in ROUTES[route]:
+	points = ROUTES[route] if arena_id == 0 else custom.points
+	start_point = STARTS[route] if arena_id == 0 else custom.start
+	radius = RADII[route] if arena_id == 0 else custom.radius
+	var last := start_point
+	for center in points:
 		var node := MeshInstance3D.new()
 		var hoop := TorusMesh.new()
-		hoop.inner_radius = RADII[route]
+		hoop.inner_radius = radius
 		hoop.outer_radius = hoop.inner_radius * 1.055
 		node.mesh = hoop
 		add_child(node)
@@ -137,32 +145,39 @@ func mark_gate(index: int):
 		gates[i].material_override.albedo_color = LIME if i == index else (ICE if i == index+1 else DARK)
 
 func _ready():
+	var palette: Array = Catalog.SKY[arena_id]
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("1277e2")
-	sky.sky_horizon_color = Color("62bdf7")
+	sky.sky_top_color = Color(palette[0])
+	sky.sky_horizon_color = Color(palette[1])
 	sky.sky_curve = 0.13
 	sky.ground_horizon_color = sky.sky_horizon_color
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("c1d5ff")
+	env.ambient_light_color = Color(palette[2])
 	env.ambient_light_energy = 0.38
-	env.fog_enabled = true
-	env.fog_density = 0.00046
-	env.fog_light_color = Color("c0eaff")
+	env.fog_enabled = palette[4] > 0
+	env.fog_density = palette[4]
+	env.fog_light_color = Color("c0eaff") if arena_id == 0 else sky.sky_horizon_color
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50,-32,0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 235
-	sun.light_color = Color("fff3dc")
+	sun.light_color = Color(palette[3])
 	sun.light_energy = 0.52
 	add_child(sun)
 
+	if arena_id != 0:
+		var builder := Catalog.builder(arena_id)
+		custom = builder.trial(arena_id)
+		builder.build(self,arena_id)
+		course(0)
+		return
 	underpass()
 	for i in range(-120,121,12):
 		for side in [-1,1]:

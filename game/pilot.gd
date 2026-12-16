@@ -59,6 +59,9 @@ var slide := false
 var forward_blast := false
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
+var arena_id := 0
+var modifier_id := 0
+var channels: Array = Arena.CHANNELS
 var spawn := Arena.START
 var safe := false
 var online := false
@@ -334,7 +337,7 @@ func step(cmd: Array):
 		heal = HEAL_DELAY
 	Utility.step(self, flags, look)
 	if launch<=0:
-		for p in Arena.CHANNELS:
+		for p in channels:
 			if Arena.in_channel(position,p):
 				velocity.y = maxf(velocity.y,60)
 				launch = 1.8
@@ -360,7 +363,7 @@ func finish_motion():
 	resolve_motion(motion_wish, motion_flags)
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
-	if maxf(absf(position.x),absf(position.z))>Arena.LIMIT or position.y>Arena.CEILING or Arena.below_course(position):
+	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == 0 else position.y < -1):
 		outside += DT
 	else:
 		outside = 0
