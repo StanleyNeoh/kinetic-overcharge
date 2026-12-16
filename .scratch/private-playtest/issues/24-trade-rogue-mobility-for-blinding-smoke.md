@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 24
 
 ## Acceptance criteria
@@ -16,3 +18,5 @@
 - [ ] Ensure every observer agrees when an obscured outline becomes visible again.
 
 ## Comments
+
+- 2026-12-16. The two-charge case produced one 9 m cloud and emptied the pool. The host checks the sightline against opposing clouds and applies a one-second recovery. Other charge counts, cover, exit timing and visibility at speed need observation.

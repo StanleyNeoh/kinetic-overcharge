@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 22
 
 ## Acceptance criteria
@@ -15,3 +17,5 @@
 - [ ] Verify the class retains the shared hit area and inherited momentum during equipment changes.
 
 ## Comments
+
+- 2026-12-16. Both Rogue slots registered airborne hits and reloads. Slot changes use the same Pilot body and leave velocity and outline suppression intact in the swap code. Two-client feedback and close ground comparisons remain unverified.

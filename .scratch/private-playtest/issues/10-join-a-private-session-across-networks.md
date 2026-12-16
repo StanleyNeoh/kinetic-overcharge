@@ -26,3 +26,5 @@ Still open pending a reachable host and two Windows players on different network
 - No server started, no endpoint provisioned, no spend or access changes. An authorised reachable host, two Windows clients on separate networks, movement, swap and rejoin evidence, and the completed redacted trial record remain pending.
 
 - 2026-12-16 Windows WebRTC loopback. Two headless game processes connected via embedded signaling and reported `NETWORK frames=100 motion=true catches=1`. Standalone signaling tests also passed. See [WebRTC setup](../../../SETUP.md#webrtc-rooms). This covers local movement and a catch only. Two-network movement, role swap and reconnect evidence remain pending. The earlier `4a007db` archives do not include WebRTC rooms.
+
+- 2026-12-16. [Internet invite test](../../../game/tests/internet.gd) exchanged one-use invitations with two local WebRTC guests, rejected a truncated offer and a reused answer, and kept the first channel open. ICE servers were disabled. This leaves NAT traversal, hosted reachability and Windows play across networks unverified.

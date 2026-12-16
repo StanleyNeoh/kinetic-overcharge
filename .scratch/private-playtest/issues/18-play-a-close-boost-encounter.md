@@ -6,12 +6,16 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 18
 
 ## Acceptance criteria
 
-- [ ] Use pulse origin and solid cover. Apply additive displacement to exposed opponents and keep teammates unaffected by default.
-- [ ] Start with 0.35 s of visible boost protection before cooldown expiry. Simultaneous boosts apply both protections first. Ordinary damage bypasses this protection.
+- [x] Use pulse origin and solid cover. Apply additive displacement to exposed opponents and keep teammates unaffected by default.
+- [x] Start with 0.35 s of visible boost protection before cooldown expiry. Simultaneous boosts apply both protections first. Ordinary damage bypasses this protection.
 - [ ] Separate knockback and protection toggles. Verify displaced players retain all available movement actions and both clients agree.
 
 ## Comments
+
+- 2026-12-16. Pulse checks use the blast origin, cover and friendly-fire setting. The host grants all shields before resolving pulses. The paired test leaves each pilot at 90 HP after simultaneous Boosts and confirms an unprotected impulse. Shield time is 21 ticks at 60 Hz. Ordinary equipment hits ignore that shield. Independent push and protection switches still need a paired control check.

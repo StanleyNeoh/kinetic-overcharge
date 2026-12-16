@@ -2,7 +2,7 @@
 
 **Status:** ready-for-human
 
-The next step is [human verification](README.md#integration-progress). The pursuit decision remains open.
+The friends build follows [ADR 0002](../../docs/adr/0002-private-team-trial.md). Team implementation and private packaging proceed while the [human checks](README.md#integration-progress) remain open. Controller work is on hold. Skipped checks retain their original criteria.
 
 ## Problem Statement
 
@@ -10,7 +10,7 @@ I can practise solo and connect directly to another machine. I still need to kno
 
 ## Solution
 
-Start with the existing Godot prototype. Make the course repeatable, let friends enter the same private session without manual router changes and observe a real pursuit. Once both players can repeatedly reverse roles, introduce class interactions in a sandbox, add shared-life and round-based matches, then package a tested arena for friends.
+Start with the existing Godot prototype. Make the course repeatable, let friends enter the same private session without manual router changes and observe a real pursuit. In parallel with arranging the trial, introduce class interactions in a sandbox, add shared-life and round-based matches, then package a tested arena for friends.
 
 The prototype already has a greybox, eight course gates, a movement controller, an impact and healing loop, two-player direct sessions, a dedicated host option and desktop export presets. The loopback results establish a baseline. Internet performance, native Windows play and sustained enjoyment still require evidence.
 
@@ -65,7 +65,7 @@ Story numbers correspond to ticket numbers in the backlog.
 
 ## Implementation Decisions
 
-- Follow ADR 0001. The shared movement trial comes before class combat. Run the same kit on both sides. Count a reversal only when a defender takes positional advantage and becomes the pursuer. A catch, role switch, reset or defensive engagement alone does not qualify.
+- Retain the shared movement comparison from [ADR 0001](../../docs/adr/0001-unarmed-online-pursuit.md) as a separate evaluation. Run the same kit on both sides. Count a reversal only when a defender takes positional advantage and becomes the pursuer. A catch, role switch, reset or defensive engagement alone does not qualify.
 - Keep the fixed-step pilot simulation shared between local prediction and the authoritative host. Separate configurable movement values from session state when introducing repeatable runs. Preserve the wing vector’s front-to-back symmetry, independent camera, additive boosts and momentum along surfaces. Calculate impact damage from squared excess speed into a surface.
 - Retain the direct host and dedicated session options. Prove an internet path with a reachable hosted session or a relay. Keep provider choice reversible. Reject incompatible joins cleanly. Separate shared room rules from per-player state as the roster grows beyond two.
 - Send player intent to the host. The host resolves movement, health, charge consumption, timers, collisions, catches, life reservations and round results. Bound pending inputs and rewind history. Make replay safe for transient cues, grants and deaths. Late arrivals receive current restrictions and remaining durations.
@@ -79,7 +79,7 @@ Story numbers correspond to ticket numbers in the backlog.
 - Use the playable Godot session as the primary test boundary. Drive player inputs and observe motion, health, cooldowns, HUD state, scores and results. Keep the existing headless movement scenarios for deterministic cases. Extend the existing host and guest catch exercise for replicated scenarios. Avoid assertions tied to private fields or scene hierarchy.
 - Exercise the smallest complete user journey in each ticket. Include success, interruption and recovery where applicable. Automate repeatable checks, fail on script errors and timeouts, and record the build, inputs and measured result for manual checks.
 - Compare local, impaired and real internet sessions. Check movement authority, prediction recovery and the absence of duplicate events. Verify native Windows and packaged Linux behaviour separately.
-- The pursuit decision requires a 15-minute run with two actual players, at least two genuine reversals each and independent willingness to continue. Only a recorded successful trial clears the gate. Collect feedback directly from both players.
+- The pursuit decision requires a 15-minute run with two actual players, at least two genuine reversals each and independent willingness to continue. Only a recorded successful trial settles the Pursuit decision. Collect feedback directly from both players.
 - Repeat high-speed clearances, visual readability, colour-independent cues and performance checks with finished assets. Review both team modes on a private eight-player session before calling the candidate ready.
 
 ## Out of Scope
@@ -88,6 +88,6 @@ Public distribution, Steam onboarding, ranked matchmaking, progression, addition
 
 ## Further Notes
 
-Baseline commit 908e989. The design interview takes precedence over historical recollections in the original handoff. Use the prototype recommendations where no later decision supersedes them. The ticket index lists the direct prerequisites. A ready-for-agent label indicates a specified task. Dependencies and required human playtests still apply.
+Baseline commit 908e989. The design interview takes precedence over historical recollections in the original handoff. Use the prototype recommendations where no later decision supersedes them. The ticket index lists the direct prerequisites. A ready-for-agent label indicates a specified task. Dependencies and required human playtests still apply to acceptance.
 
 [Browse the numbered tickets and dependencies](README.md)

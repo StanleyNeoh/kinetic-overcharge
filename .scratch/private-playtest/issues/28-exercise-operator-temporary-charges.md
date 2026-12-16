@@ -6,11 +6,15 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 28
 
 ## Acceptance criteria
 
-- [ ] Grant three provisional lightning charges only while Overcharge is active. Show the remaining count on both activation and use.
+- [x] Grant three provisional lightning charges only while Overcharge is active. Show the remaining count on both activation and use.
 - [ ] Expire unused charges with protection. Test the expiry boundary and repeated inputs against the authoritative count.
 
 ## Comments
+
+- 2026-12-16. The rules test observed three lightning charges during protection, two after spending one and zero on expiry. The HUD reads the authoritative count. Repeated inputs exactly at expiry remain untested.

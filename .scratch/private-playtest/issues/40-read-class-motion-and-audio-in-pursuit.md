@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 40
 
 ## Acceptance criteria
@@ -14,3 +16,5 @@
 - [ ] Distinguish discrete boost pulses, wind, landings and gliding through sound and motion. Test glancing passes and backwards flight with unchanged body clearance.
 
 ## Comments
+
+- 2026-12-16. Procedural class suits animate wing deployment and body posture. The movement mix includes pulse, wind, landing and Glide cues. Local views leave paired motion, glancing passes and backwards-flight recognition unverified.

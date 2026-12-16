@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 25
 
 ## Acceptance criteria
@@ -15,3 +17,5 @@
 - [ ] Show a recognisable suspended pose and readable timers. Repeated stalls cannot extend immunity indefinitely.
 
 ## Comments
+
+- 2026-12-16. The test observed warning, immobilisation, an Operator activation while frozen and release during EMP. The host stores velocity and restores half on release. Ground and dive comparisons, tracking cancellation and repeated immunity timing were not all exercised.

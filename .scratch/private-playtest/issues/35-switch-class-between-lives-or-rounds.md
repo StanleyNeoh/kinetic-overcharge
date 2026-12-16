@@ -6,12 +6,16 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 35
 
 ## Acceptance criteria
 
-- [ ] Allow changes only during a reserved return or between Elimination rounds. Apply the selected class on spawn and show it to both teams.
+- [x] Allow changes only during a reserved return or between Elimination rounds. Apply the selected class on spawn and show it to both teams.
 - [ ] Remember cooldown and resource progress per player and class across switches. Rejoining cannot create an extra selection window.
 - [ ] Exercise both Hacker cooldowns, a partially spent Rogue charge pool and Operator recovery through a switch away and back.
 
 ## Comments
+
+- 2026-12-16. Live selection is restricted to a Reserved respawn or the Elimination break. An Operator selection survived a reservation reconnect and appeared on return. Another reconnect granted no new window. Cooldowns and charge progress need a complete switch-away-and-back comparison.

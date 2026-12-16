@@ -20,3 +20,5 @@
 - Pending [the Windows network check](10-join-a-private-session-across-networks.md). Use the [trial record](../trial.md) for each attempt. The scripted lap and loopback role swaps provide no evidence of a genuine reversal. No human pursuit decision has been recorded.
 - Build `4a007db` exercised free pursuit followed by tag with impacts enabled and disabled on loopback. Each run recorded one catch and an assigned swap. No human session took place. The 15-minute trial, two genuine reversals per player and both independent responses remain pending.
 - **2026-12-16 UTC — Pending.** The [local Windows rebuild check](43-produce-reproducible-desktop-playtest-packages.md) was solo. Ticket 10 remains open. No two-player trial took place, so reversal counts and independent answers remain unrecorded.
+
+- 2026-12-16. [ADR 0002](../../../docs/adr/0002-private-team-trial.md) allows team implementation while this question stays open. Preserve the identical-kit comparison in [the trial record](../trial.md). No human attempt, reversal count or decision to keep playing was supplied.

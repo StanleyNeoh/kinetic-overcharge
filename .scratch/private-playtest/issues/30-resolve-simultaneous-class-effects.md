@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 30
 
 ## Acceptance criteria
@@ -15,3 +17,5 @@
 - [ ] Check frozen opponent contact, boost displacement, immunity and paused healing separately. Display individual countdowns and preserve recharge throughout.
 
 ## Comments
+
+- 2026-12-16. The rules test covers Targeted stall followed by Armor Overcharge and EMP. Freeze ended first, wings stayed retracted during EMP and deployment resumed on recovery. Reverse and simultaneous expiries, smoke, displacement and healing need separate cases.

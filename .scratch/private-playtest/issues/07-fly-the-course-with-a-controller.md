@@ -25,3 +25,5 @@
 - Physical play remains pending. Windows reported only the Xbox synthetic gamepad bus in the connected controller query. A pilot still needs to test the packaged game with a physical pad and report the lap, return flick while gliding, unplug/reconnect, drift and comfort.
 - 2026-12-16 14:03 UTC, Windows, local package `4a007db`. SHA-256 matched for the Windows ZIP, EXE and PCK. The isolated headless EXE logged a certificate store error and timed out after 15 s. A retry with certificate access exited 0 after 1,800 frames without a lap summary. The EXE lap remains unverified.
 - 14:04 UTC, packaged PCK passed. The bundled Godot 4.8 editor loaded the verified PCK with `--main-pack` and ran `scripts/controller_lap.gd` headlessly at 60 fps with fresh user data. Synthetic gamepad input cleared gates 1 through 8 in 15.93 s with zero deaths and a recorded best of 15.93 s. Exit 0, no logged errors. The physical controller checks remain pending.
+
+- 2026-12-16. Controller work is on hold at the owner's request. The synthetic lap above remains the last recorded run. No hardware result is available.

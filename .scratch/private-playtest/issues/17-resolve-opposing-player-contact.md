@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 17
 
 ## Acceptance criteria
@@ -15,3 +17,5 @@
 - [ ] Show both players consistent damage and displacement. Leave the experiment independently switchable.
 
 ## Comments
+
+- 2026-12-16. Swept opposing pairs resolve once per host tick. Allies bypass the contact calculation. The contact toggle changed both velocity reversal and damage in the head-on case. Narrow openings, multiple angles and replicated displacement need separate coverage.

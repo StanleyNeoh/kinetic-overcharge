@@ -15,3 +15,5 @@
 - [ ] Attach build identifiers, checksums, test results and unresolved risks to the private release record. Keep distribution under owner control.
 
 ## Comments
+
+- 2026-12-16. Private packaging can proceed under [ADR 0002](../../../docs/adr/0002-private-team-trial.md). The earlier 4a007db pair predates team play. Final archive identifiers, platform checks and residual risks belong in the release record. The 4v4 trial remains open.

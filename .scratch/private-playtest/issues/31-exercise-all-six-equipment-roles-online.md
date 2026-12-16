@@ -15,3 +15,5 @@
 - [ ] Report route, engagement duration, escapes, reversals and class counterplay before changing balance.
 
 ## Comments
+
+- 2026-12-16. Each of six slots hit a moving target in the local Glide drill. The host offers continuous healing for comparison. The eight-pilot test checks replication and reconnect, with no delayed encounter matrix or player observations. No conclusions about class balance follow from those runs.

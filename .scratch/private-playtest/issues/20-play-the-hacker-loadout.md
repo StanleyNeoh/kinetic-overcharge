@@ -6,11 +6,15 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Implemented for the friends build. Acceptance pending.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 20
 
 ## Acceptance criteria
 
-- [ ] Make both handoff slots selectable with readable state, hit feedback and uninterrupted traversal. Use host-confirmed results.
+- [x] Make both handoff slots selectable with readable state, hit feedback and uninterrupted traversal. Use host-confirmed results.
 - [ ] Exercise swapping and reloading while gliding and wall running. Compare identical grounded and airborne inputs and log encounter duration.
 
 ## Comments
+
+- 2026-12-16. Both Hacker slots scored a gliding hit in the rules test. The host reported slot and ammo changes and accepted reload with wings deployed. The HUD shows hit, reload and recovery state. Wall runs and timed ground comparisons remain unmeasured.
