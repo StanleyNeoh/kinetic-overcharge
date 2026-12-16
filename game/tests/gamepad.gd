@@ -45,6 +45,11 @@ func _initialize():
 	assert(root.gui_get_focus_owner().text == "Resume")
 	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
+	assert(root.gui_get_focus_owner().text == "Restart training")
+	activate("Home")
+	activate("Internet invites   /   WebRTC")
+	await process_frame
+	tap(JOY_BUTTON_DPAD_DOWN)
 	assert(root.gui_get_focus_owner() is LineEdit)
 	tap(JOY_BUTTON_A)
 	await process_frame
@@ -96,6 +101,9 @@ func _initialize():
 	field.unedit()
 	for i in 2: tap(JOY_BUTTON_DPAD_UP)
 	tap(JOY_BUTTON_A)
+	activate("START TRAINING   >")
+	for i in 4: await process_frame
+	activate("ENTER ARENA   >")
 	await process_frame
 	assert(not session.menu)
 	for i in 3: await physics_frame
@@ -126,7 +134,7 @@ func _initialize():
 	print("GAMEPAD flight ",session.pilot.velocity, " yaw ",session.yaw)
 	tap(JOY_BUTTON_START)
 	await process_frame
-	for i in 6:
+	for i in 3:
 		tap(JOY_BUTTON_DPAD_DOWN)
 		await process_frame
 	assert(root.gui_get_focus_owner().text == "Controls")
@@ -155,6 +163,9 @@ func _initialize():
 	assert(not session.menu)
 	tap(JOY_BUTTON_START)
 	await process_frame
+	activate("Home")
+	activate("Internet invites   /   WebRTC")
+	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
 	tap(JOY_BUTTON_A)
 	assert(root.gui_get_focus_owner().text == "Clear")
@@ -162,6 +173,11 @@ func _initialize():
 	tap(JOY_BUTTON_B)
 	assert(not session.menu)
 	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_DPAD_DOWN)
+	assert(root.gui_get_focus_owner().text == "Restart training")
+	activate("Home")
+	activate("Internet invites   /   WebRTC")
+	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
 	assert(root.gui_get_focus_owner() is LineEdit)
 	print("GAMEPAD remapped jump and turn ", session.yaw)

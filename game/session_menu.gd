@@ -10,7 +10,22 @@ var game
 var status := Label.new()
 var instruction := Label.new()
 var online := Label.new()
+const Hangar = preload("res://hangar.gd")
+var heading: Label
+var session: HBoxContainer
 var resume: Button
+var restart: Button
+var damage: Button
+var teams: Button
+var share: Button
+var classes := {}
+var class_status: Label
+var description: Label
+var equipment: Label
+var abilities: Label
+var invites: HBoxContainer
+var lan_panel: PanelContainer
+var back: Button
 var create: Button
 var join: Button
 var copy: Button
@@ -84,18 +99,103 @@ func setup(main):
 	add_child(body)
 	body.add_theme_constant_override("separation",15)
 	var header := row(body)
-	text(header,"KINETIC   /   OVERCHARGE",24,LIME)
-	text(header,"",15,DIM,online).size_flags_horizontal = SIZE_EXPAND_FILL
+	heading = text(header,"",30,WHITE)
+	var strong := FontVariation.new()
+	strong.base_font = ThemeDB.fallback_font
+	strong.variation_embolden = 0.9
+	heading.add_theme_font_override("font",strong)
+	text(header,"",15,LIME,online).size_flags_horizontal = SIZE_EXPAND_FILL
 	online.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var nav := row(body)
+	session = row(body)
+	session.add_theme_constant_override("separation",22)
+	var nav := VBoxContainer.new()
+	session.add_child(nav)
+	nav.custom_minimum_size.x = 251
+	nav.add_theme_constant_override("separation",10)
 	resume = button(nav,"Resume",game.show_menu.bind(false),true)
-	button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
+	resume.custom_minimum_size.y = 54
+	resume.add_theme_font_override("font",strong)
+	resume.add_theme_font_size_override("font_size",21)
+	restart = button(nav,"Restart training",restart_training)
+	damage = button(nav,"",toggle_damage)
+	teams = button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
+	share = button(nav,"",share_invite)
 	button(nav,"Controls",func(): hide(); game.bindings.open())
-	button(nav,"Solo training",func(): game.offline("Solo training"); game.show_menu(false))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = SIZE_EXPAND_FILL
+	nav.add_child(spacer)
 	button(nav,"Home",game.go_home)
 	button(nav,"Quit",get_tree().quit)
-	var cards := row(body)
-	var lan := card(cards,"LAN   /   Direct",ICE)
+	var kit := card(session,"PILOT CLASS",WHITE)
+	var picks := row(kit)
+	for role in game.inventory.ROLES:
+		var pick := button(picks,role,choose.bind(role))
+		pick.toggle_mode = true
+		pick.custom_minimum_size.y = 48
+		pick.add_theme_font_override("font",strong)
+		var color: Color = Hangar.PROFILE[role][5]
+		pick.add_theme_stylebox_override("pressed",surface(color,7))
+		pick.add_theme_stylebox_override("hover_pressed",surface(color.lightened(0.2),7))
+		pick.add_theme_color_override("font_pressed_color",INK)
+		pick.add_theme_color_override("font_hover_pressed_color",INK)
+		classes[role] = pick
+	class_status = text(kit,"",17,LIME)
+	description = text(kit,"",16,WHITE)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.custom_minimum_size.y = 51
+	equipment = text(kit,"",16,DIM)
+	abilities = text(kit,"",15,DIM)
+	invites = row(body)
+	build_invites()
+	back = button(header,"Back",cancel)
+	back.size_flags_horizontal = SIZE_SHRINK_END
+	back.custom_minimum_size.x = 150
+	back.focus_neighbor_bottom = game.address.get_path()
+	game.address.focus_neighbor_top = back.get_path()
+	text(body,"",16,LIME,status)
+	status.clip_text = true
+	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
+	minimum_size_changed.connect(reset_size)
+	grow_horizontal = GROW_DIRECTION_BOTH
+	grow_vertical = GROW_DIRECTION_BOTH
+
+func restart_training():
+	game.pilot.reset()
+	game.reset_course()
+	game.yaw = 0
+	game.pitch = -0.16
+	game.show_menu(false)
+
+func toggle_damage():
+	game.pilot.safe = not game.pilot.safe
+	refresh()
+
+func choose(role: String):
+	game.inventory.choose(game,role)
+	refresh()
+
+func share_invite():
+	if game.rtc.manual: open(true)
+	else: game.copy_invite()
+
+func open(network := false):
+	session.visible = not network
+	invites.visible = network
+	back.visible = network
+	show()
+	refresh()
+	reset_size()
+	if network: back.grab_focus()
+	else: resume.grab_focus()
+
+func cancel():
+	if session.visible: game.show_menu(false)
+	elif game.solo: game.go_home()
+	else: open()
+
+func build_invites():
+	var lan := card(invites,"LAN   /   Direct",ICE)
+	lan_panel = lan.get_parent()
 	text(lan,"Enter the host address to join over UDP 39125.\nWhen hosting, share your address and optional code.")
 	game.address.text = "127.0.0.1"
 	game.address.placeholder_text = "Host IP, hostname or WebRTC signaling URL"
@@ -111,10 +211,9 @@ func setup(main):
 	var rtc := row(lan)
 	button(rtc,"WebRTC Create",game.start_rtc.bind(true))
 	button(rtc,"WebRTC Join",game.start_rtc.bind(false))
-	var invites := row(lan)
-	button(invites,"Copy LAN invite",game.copy_invite)
-	button(invites,"Paste LAN invite",game.join_invite)
-	var net := card(cards,"Internet   /   Private invite",LIME)
+	var actions := row(lan)
+	button(actions,"Paste LAN invite",game.join_invite)
+	var net := card(invites,"Internet   /   Private invite",LIME)
 	text(net,"Use one invite per friend on a different network.\nExchange the codes in a private chat.")
 	text(net,"Privacy   /   Uses Cloudflare STUN. Invites and replies\ncontain network addresses. Only share these codes\nwith trusted friends.",15,Color("ffcf9c"))
 	text(net,"01    Host sends an invite. Guest pastes it.",16,WHITE)
@@ -128,24 +227,66 @@ func setup(main):
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	instruction.custom_minimum_size.y = 66
 	text(net,"",15,LIME,instruction)
-	text(body,"",16,LIME,status)
-	status.clip_text = true
-	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
-	resume.focus_neighbor_bottom = game.address.get_path()
-	game.address.focus_neighbor_top = resume.get_path()
 	game.code.focus_neighbor_bottom = connect_button.get_path()
 	connect_button.focus_neighbor_top = game.code.get_path()
-	visibility_changed.connect(refresh)
 
 func _process(_delta):
 	if visible: refresh()
 
 func refresh():
 	if not visible: return
-	online.text = "SOLO TRAINING" if game.solo else ("CONNECTED" if game.connected else "CONNECTING")
-	if game.solo and game.hangar and game.host_mode:
-		online.text = "HOST MODE   /   "+game.hangar.MODES[game.host_mode][0].to_upper()
-	status.text = game.message if game.notice>0 else "Press Tab for teams and rules. The host should enable Team sandbox before adding a third pilot."
+	status.text = game.message if game.notice > 0 else ""
+	if invites.visible:
+		refresh_invites()
+		return
+	var state: Dictionary = game.team_state
+	var active: bool = state.get("active",false)
+	var host: bool = game.connected and multiplayer.is_server()
+	heading.text = "SOLO TRAINING" if game.solo else "PURSUIT"
+	if active:
+		var mode: String = "sandbox" if state.phase == "sandbox" else state.settings.mode
+		heading.text = Hangar.MODES[mode][0].to_upper()
+	online.text = "PAUSED"
+	if not game.solo:
+		online.text = ("HOST" if host else "GUEST") + "    /    MATCH CONTINUES" if game.connected else "CONNECTING"
+	restart.visible = game.solo
+	damage.visible = game.solo
+	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
+	teams.visible = game.connected
+	share.visible = game.rtc != null and (host or (game.rtc.manual and not game.connected))
+	if share.visible:
+		share.text = "Internet invites" if game.rtc.manual else "Copy LAN invite"
+		share.disabled = not game.rtc.manual and game.rtc.deadline != 0
+	var inventory = game.inventory
+	var role: String = inventory.role
+	for key in classes: classes[key].set_pressed_no_signal(key == role)
+	var profile: Array = Hangar.PROFILE[role]
+	class_status.text = "Current    /    " + role
+	var mine: Dictionary = state.get("players",{}).get(multiplayer.get_unique_id(),{})
+	if active and mine:
+		class_status.text = "Current    /    " + mine.role
+		if mine.next != mine.role:
+			class_status.text += "      Next    /    " + mine.next
+	description.text = profile[0]
+	equipment.text = "Starting slot    /    " + inventory.equipment(inventory.slots[role])
+	equipment.text += "\nMovement tool    /    " + inventory.equipment(3)
+	abilities.text = "Team abilities    /    %s   +   %s"%[profile[1],profile[3]]
+	if not status.text:
+		status.text = "Esc    Resume     /     Class abilities are available in team modes."
+		if active:
+			status.text = "Class changes take effect immediately in the sandbox." if state.phase == "sandbox" else "Class changes apply on your next spawn."
+			if state.phase == "result": status.text = "Class changes apply on rematch."
+			elif state.phase == "break" or state.settings.mode == "elimination" and state.phase != "sandbox":
+				status.text = "Class changes apply next round."
+
+func refresh_invites():
+	heading.text = "ROOM INVITES"
+	lan_panel.visible = game.solo
+	back.text = "Back to home" if game.solo else "Back to menu"
+	back.focus_neighbor_bottom = game.address.get_path() if game.solo else NodePath()
+	online.text = ""
+	if game.solo and game.host_mode:
+		online.text = "HOST MODE   /   "+Hangar.MODES[game.host_mode][0].to_upper()
 	var enabled: bool = game.has_method("host_internet")
 	var room = game.rtc
 	var manual: bool = enabled and room != null and room.manual
@@ -155,6 +296,9 @@ func refresh():
 	copy.text = "Copy reply" if manual and not hosting else "Copy invite"
 	accept.disabled = not hosting or not ready
 	create.text = "Replace invite" if hosting and ready else "Create invite"
+	create.visible = game.solo or hosting
+	accept.visible = create.visible
+	join.visible = game.solo
 	create.disabled = not enabled
 	join.disabled = not enabled
 	instruction.text = "Choose Create invite to host. To join, copy your friend’s invite and choose Paste invite."

@@ -248,7 +248,7 @@ func controls():
 
 func invites():
 	hide()
-	game.show_menu(true)
+	game.panel.open(true)
 
 func build_brief():
 	heading = label(brief,"",94,20,790,34,WHITE)
