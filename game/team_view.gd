@@ -176,7 +176,9 @@ func _process(dt: float):
 	var roster: Dictionary = state.get("players",{})
 	legs.visible = not paused and not follow_slot and (
 		not state.get("active",false) or roster.get(multiplayer.get_unique_id(),{}).get("alive",false))
-	if legs.visible: legs.present(dt,pilot,game.camera.position,game.yaw)
+	if legs.visible:
+		legs.paint(game.active_role)
+		legs.present(dt,pilot,game.camera.position,game.yaw)
 	melee_delay = maxf(0,melee_delay-dt)
 	game.sounds.flight(0 if paused else speed,pilot.deployed)
 	if pilot.ground and not last_ground and drop > 3.0:

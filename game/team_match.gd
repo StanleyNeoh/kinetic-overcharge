@@ -154,11 +154,9 @@ func action(id: int, command: String, data: Dictionary) -> String:
 		"class":
 			if data.get("role") not in ROLES:
 				return "Unknown class"
-			if phase not in ["sandbox","break"] and (p.respawn <= 0 or settings.mode != "lts" or phase == "result"):
-				return "Class selection closed"
 			p.next = data.role
-			if phase == "sandbox":
-				_spawn(p)
+			if phase == "sandbox" and p.alive and p.role != p.next:
+				combat.switch_role(p)
 		_:
 			if phase in ["break","result"] or not p.alive or not p.body:
 				return "Spectating"

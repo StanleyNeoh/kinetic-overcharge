@@ -18,6 +18,16 @@ func restore(default_hook: bool):
 		var hook = cfg.get_value(name,"hook",default_hook)
 		hooks[name] = hook if hook is bool else default_hook
 
+func choose(game, selected: String):
+	if selected not in ROLES: return
+	if role != selected:
+		role = selected
+		if save() != OK: game.tell("Inventory could not be saved")
+	if game.team_state.get("active",false):
+		game.team_action("class",{"role":role})
+	else:
+		game.equip(role,false)
+
 func save() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("pilot","class",role)
