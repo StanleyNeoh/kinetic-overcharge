@@ -21,8 +21,16 @@ func _initialize():
 		frames += 1
 		if frames>=100:
 			break
-	var success: bool = motion and session.count==1
-	print("NETWORK frames=",frames," motion=",motion," catches=",session.count)
+	var success: bool = frames >= 100 and motion and session.count == 1
+	var catches: int = session.count
+	# Keep the room alive until the guest has taken its own 100-frame sample.
+	# Disconnect cleanup clears the live count on both peers.
+	if host and success:
+		for i in 180:
+			await physics_frame
+			if not session.have_other:
+				break
+	print("NETWORK frames=",frames," motion=",motion," catches=",catches)
 	quit(0 if success else 1)
 
 func key(down: bool) -> InputEventKey:

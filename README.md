@@ -14,6 +14,20 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 - **Have the source?** Import [game/project.godot](game/project.godot) in Godot 4.5.1 Standard and press **F5**. [Set up development](SETUP.md#run-from-source).
 - **Playing with a friend?** Use [LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
 
+## Build on a Linux VPS
+
+After installing the [prerequisites](SETUP.md#linux-automation), run these commands from the repository root on Linux x86-64.
+
+```bash
+./scripts/setup-godot.sh
+./scripts/test.sh
+./scripts/build-windows.sh
+./scripts/build-linux.sh
+./scripts/test-server.sh
+```
+
+Find the two ZIP archives and SHA-256 checksums in `build/`. To play together, [start the Linux server](SETUP.md#start-the-server) and [download the Windows build](SETUP.md#download-a-build-from-a-vps). The scripts install Godot in `.tools/` inside this checkout.
+
 ## First flight
 
 Follow the lime gates in order. Hold **W**, jump with **Space**, look slightly upward and press **V** to boost. Tap **Shift** to deploy the wings. Hold **Alt** to steer with the mouse and release it to look around freely. **Ctrl** brakes in flight and slides on landing.

@@ -1,5 +1,9 @@
 # Running from source
 
+On Linux x86-64, the [repository scripts](../SETUP.md#linux-automation) handle editor setup, imports, tests and packaging. Run them from the repository root. After setup, use `./scripts/godot.sh --editor` to open the project on a desktop. Use `./scripts/godot.sh --headless --version` to verify the local engine.
+
+## Manual commands
+
 Open project.godot in Godot 4.5.1 Standard and press F6 on main.tscn or F5. See [play instructions](../PLAY.md) for controls and network setup. Run commands below inside game with Godot on PATH.
 
     godot --headless --import
