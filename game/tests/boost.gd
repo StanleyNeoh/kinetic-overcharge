@@ -39,6 +39,7 @@ func _initialize():
 	test_health()
 	test_limits()
 	test_cruise()
+	test_glide_energy()
 	var cruise := quarter_turn(96, false)
 	var fast := quarter_turn(180, false)
 	var braking := quarter_turn(180, true)
@@ -163,7 +164,7 @@ func flight(stacked: bool) -> float:
 	for tick in 300:
 		var flags := Pilot.LOCK
 		var yaw := 0.0
-		var pitch := 0.05
+		var pitch := 0.035
 		if tick == 0:
 			flags |= Pilot.WING
 		if tick % (60 if stacked else 90) == 0:
@@ -191,10 +192,11 @@ func return_flick(retract: bool) -> float:
 		p.step([0.0, 0.0, Vector2.ZERO, 0])
 	p.step([0.0, 0.0, Vector2.ZERO, toggle])
 	var before := -p.velocity.z
+	var energy := flight_energy()
 	for tick in 15:
 		p.step([0.0, 0.0, Vector2.ZERO, 0])
 	print("return retract=", retract, " horizontal=", before, " after 250ms=", -p.velocity.z)
-	check(p.deployed and -p.velocity.z < before, "drag after deployment")
+	check(p.deployed and flight_energy() < energy, "drag after deployment even when descending")
 	return -p.velocity.z
 
 func test_limits():
@@ -225,3 +227,55 @@ func test_cruise():
 		p.step([0.0, -PI/2, Vector2.UP, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
 	print("Dive ",p.velocity)
 	check(p.velocity.y < -33, "gravity accelerates a dive")
+
+func flight_energy() -> float:
+	return 0.5 * p.velocity.length_squared() + Pilot.GRAVITY * (p.position.y - p.spawn.y)
+
+func test_glide_energy():
+	for degrees in [-30, -5, 5, 30]:
+		var pitch := deg_to_rad(degrees)
+		p.reset()
+		p.velocity = Vector3.FORWARD.rotated(Vector3.RIGHT, pitch) * 40
+		for tick in 30:
+			p.step([0.0, pitch, Vector2.UP, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
+		var rise := p.position.y - p.spawn.y
+		var gain := p.velocity.length() - 40
+		print("Glide pitch=", degrees, " rise=", rise, " speed change=", gain)
+		check(rise * degrees > 0 and gain * signf(degrees) < -0.5, "trade height for speed at %d degrees" % degrees)
+
+	# While changing pitch the view can point uphill during a descent, or vice versa.
+	for input in [Vector2.ZERO, Vector2.UP, Vector2.RIGHT]:
+		p.reset()
+		p.position.y = 200
+		p.velocity = Vector3.FORWARD * 45
+		var dissipates := true
+		var climbs := 0
+		var descents := 0
+		for tick in 240:
+			var pitch := -0.45 if tick % 120 < 60 else 0.55
+			var before := flight_energy()
+			p.step([0.0, pitch, input, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
+			if flight_energy() > before + 0.01: dissipates = false
+			if p.velocity.y > 1: climbs += 1
+			if p.velocity.y < -1: descents += 1
+		check(dissipates and climbs > 30 and descents > 30, "unpowered dive and pull-up cycles with " + str(input))
+
+	for boosted in [false, true]:
+		p.reset()
+		p.velocity = Vector3.FORWARD * 8
+		for tick in 30:
+			var flags := Pilot.LOCK
+			if tick == 0:
+				flags |= Pilot.WING
+				if boosted: flags |= Pilot.BOOST
+			p.step([0.0, 0.4, Vector2.UP, flags])
+		print("Slow pull-up boosted=", boosted, " rise=", p.position.y - p.spawn.y, " velocity=", p.velocity)
+		if boosted:
+			check(p.position.y > p.spawn.y + 1 and p.velocity.y > 0, "blast supplies a climb")
+			for tick in 60: p.step([0.0, 0.4, Vector2.UP, Pilot.LOCK])
+			check(p.velocity.y < 0, "climb stalls once blast speed runs out")
+		else:
+			check(p.position.y < p.spawn.y and p.velocity.y < 0, "holding forward cannot sustain a stalled climb")
+			var slow := p.velocity.length()
+			for tick in 30: p.step([0.0, -0.6, Vector2.UP, Pilot.LOCK])
+			check(p.velocity.length() > slow + 5, "diving recovers speed after a stall")
