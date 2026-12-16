@@ -61,4 +61,4 @@ if [[ ${1:-} != --editor-only ]]; then
     echo "Desktop release templates ready at $TEMPLATES"
 fi
 import_game
-echo "Project imported. Run scripts/test.sh next."
+echo "Project imported. Run scripts/linux/test.sh next."

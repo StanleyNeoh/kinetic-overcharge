@@ -1,0 +1,25 @@
+# Godot on Windows
+
+Run these PowerShell commands from the repository root on Windows x64. They use the bundled Godot 4.8 Standard editor in `vendored/Godot_v4.8-stable_win64.exe/` without changing PATH.
+
+| Command | Purpose |
+| --- | --- |
+| `.\scripts\windows\setup-godot.ps1` | Check the editor version and import the project. Tests and exports do this automatically. |
+| `.\scripts\windows\godot.ps1 --editor` | Open the editor. Omit `--editor` to play. |
+| `.\scripts\windows\godot.ps1 --headless --version` | Print the bundled version. |
+| `.\scripts\windows\test.ps1 -MovementOnly` | Check movement, course, boosts, simulated packet loss, both tuning presets and arena routes without opening a port. |
+| `.\scripts\windows\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |
+| `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
+| `.\scripts\windows\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
+
+Quote the argument separator in PowerShell to pass it through to Godot. For example, run `.\scripts\windows\godot.ps1 '--' --tuning=quick` to play with the Quick preset.
+
+## Check results
+
+Run one suite at a time. Check `build/logs/windows/` for individual results. The scripts reject nonzero exit codes, engine and script errors, and missing test summaries. Expect `COMPLETE N checks, 0 failures` with a positive count in `movement.log`. Each loopback pilot should report `motion=true catches=1`. Local checks leave the [two-network trial](../../SETUP.md#verify-a-session-across-networks) pending.
+
+## Export requirements
+
+Install Godot 4.8 Standard templates through **Editor → Manage Export Templates**. The script checks the default Windows template directory under `%APPDATA%\Godot\export_templates\4.8.stable`. It writes executable and PCK pairs under `build/windows/` and `build/linux/`. Launch the Windows executable separately to verify native play.
+
+Use [Linux automation](../../SETUP.md#linux-automation) for the full playtest workflow, including isolated input tests, ZIP archives, checksums and packaged server checks.

@@ -24,7 +24,7 @@ run_trial() {
     server=$!
     pids=("$server")
     wait_for_host "$server" "$host"
-    client=(timeout -k 2s 25s "$GODOT" --headless --main-pack "$BUILD/windows/KineticOvercharge.pck" --script "$ROOT/scripts/packet_trial.gd" -- "--room=$room" "${expectation[@]}")
+    client=(timeout -k 2s 25s "$GODOT" --headless --main-pack "$BUILD/windows/KineticOvercharge.pck" --script "$ROOT/scripts/linux/packet_trial.gd" -- "--room=$room" "${expectation[@]}")
     first="$logs/$mode-observer.log"
     second="$logs/$mode-pilot.log"
     "${client[@]}" --observer --join=127.0.0.1 >"$first" 2>&1 &

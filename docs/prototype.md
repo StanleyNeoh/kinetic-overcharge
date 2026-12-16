@@ -36,9 +36,9 @@ Calculate deployed alignment as the absolute dot product of unit wing and travel
 
 ## Online play
 
-Start the spike in Godot 4.x with typed GDScript. Pin the tested engine version with the first build. Keep movement simulation independent of rendering and transport. Start at 60 simulation ticks per second and profile fast collisions and bandwidth before locking the rate.
+The prototype runs on Godot 4.8 Standard with GDScript and 60 simulation ticks per second. Keep movement simulation independent of rendering and transport. Profile fast collisions and bandwidth before changing the rate.
 
-Try player-hosted private rooms with a relay and simple join codes. Keep the provider replaceable. If relay access blocks the two-network test, evaluate a hosted authoritative session. Leave provider, cost and final tick rate to the spike. No Steam dependency for this test.
+The original plan considered a relay. The current build uses direct ENet connections on UDP 39125 with a room code. One player can [host on a LAN](../SETUP.md#play-on-a-lan). For the [two-network test](../SETUP.md#verify-a-session-across-networks), both players join a reachable dedicated Linux server. Neither client needs port forwarding. The prototype has no managed relay or NAT traversal.
 
 The host owns movement, cooldowns, impacts, catches and respawns. Predict local movement, reconcile against host state and interpolate remote motion. Reject incompatible builds before joining. Allow a dropped guest to rejoin the room. On host departure return to the menu with an explanation.
 

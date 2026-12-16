@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared by the Linux automation. Keep all Godot state local to this checkout.
 set -euo pipefail
-ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 VERSION=4.8
 TOOLS="$ROOT/.tools/godot/$VERSION"
 GODOT="$TOOLS/godot"
@@ -21,7 +21,7 @@ require_commands() {
 }
 
 check_editor() {
-    [[ -x $GODOT ]] || fail "Run scripts/setup-godot.sh first."
+    [[ -x $GODOT ]] || fail "Run scripts/linux/setup-godot.sh first."
     local actual
     actual=$("$GODOT" --headless --version)
     [[ $actual == "$VERSION.stable.official."* ]] || fail "Expected Godot $VERSION Standard. Got $actual."

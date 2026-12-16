@@ -11,15 +11,19 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 ## Start playing
 
 - **Have a build?** Extract the ZIP, keep the executable and its matching PCK together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
-- **Have the source?** Import [game/project.godot](game/project.godot) in Godot 4.8 Standard and press **F5**. [Set up development](SETUP.md#run-from-source).
+- **Have the source?** Use the bundled Godot 4.8 Standard editor for [Linux](docs/agents/godot-linux.md) or [Windows](docs/agents/godot-windows.md). Open [game/project.godot](game/project.godot) and press **F5**. [Set up development](SETUP.md#run-from-source).
 - **Playing with a friend?** Use [LAN hosting](SETUP.md#play-on-a-lan) or [a dedicated Linux server](SETUP.md#host-on-a-linux-vps). Both players need compatible builds.
+
+## Test and build on Windows
+
+In PowerShell, run `.\scripts\windows\test.ps1` from the repository root. Use `.\scripts\windows\build.ps1` for a Windows export after installing the [export templates](docs/agents/godot-windows.md#export-requirements).
 
 ## Build on a Linux VPS
 
 After installing the [prerequisites](SETUP.md#linux-automation), run this command from the repository root on Linux x86-64.
 
 ```bash
-./scripts/verify-playtest.sh
+./scripts/linux/verify-playtest.sh
 ```
 
 Find the two ZIP archives and SHA-256 checksums in `build/`. To play together, [start the Linux server](SETUP.md#start-the-server) and [download the Windows build](SETUP.md#download-a-build-from-a-vps). The scripts install Godot in `.tools/` inside this checkout.

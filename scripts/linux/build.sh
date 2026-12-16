@@ -8,7 +8,7 @@ case "$platform" in
     *) fail "Unknown platform: $platform" ;;
 esac
 require_commands zip unzip sha256sum sed
-[[ -s $TEMPLATES/$template ]] || fail "Run scripts/setup-godot.sh to install release templates."
+[[ -s $TEMPLATES/$template ]] || fail "Run scripts/linux/setup-godot.sh to install release templates."
 import_game
 stage=$(mktemp -d "$BUILD/.export-$platform.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -26,7 +26,7 @@ else
     # Validate the Windows data on Linux. Native Windows still needs a playtest.
     run_checked "$logs/smoke.log" "$GODOT" --headless --main-pack "$stage/$pack" --quit-after 120
 fi
-run_checked "$logs/licenses.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/scripts/licenses.gd" -- "$stage/Godot-Licenses.txt"
+run_checked "$logs/licenses.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/scripts/linux/licenses.gd" -- "$stage/Godot-Licenses.txt"
 [[ -s $stage/Godot-Licenses.txt ]] || fail "Missing licence notices"
 # Keep the trial sheet usable outside the repository.
 sed 's|.scratch/private-playtest/trial.md|trial.md|g' "$ROOT/PLAY.md" > "$stage/PLAY.md"

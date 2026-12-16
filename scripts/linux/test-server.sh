@@ -5,7 +5,7 @@ mkdir -p "$BUILD/logs"
 cd "$BUILD/logs"
 room="test-$RANDOM-$RANDOM"
 : > server.log
-timeout -k 3s 25s "$ROOT/scripts/start-server.sh" "$room" >server.log 2>&1 &
+timeout -k 3s 25s "$ROOT/scripts/linux/start-server.sh" "$room" >server.log 2>&1 &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 wait_for_host "$server_pid" server.log

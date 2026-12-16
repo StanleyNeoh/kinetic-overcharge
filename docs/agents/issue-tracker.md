@@ -4,7 +4,8 @@ Use one directory per feature under `.scratch/<feature-slug>/`.
 
 - Store the spec in `spec.md`.
 - Give each ticket its own `issues/NN-<slug>.md` file, starting at `01`.
-- Put `Status:` near the top using a label from `triage-labels.md`.
+- Put `Status:` near the top using one of the [five triage labels](triage-labels.md).
+- Track ownership in `Claimed by:` and closure in `Resolution:`. Keep the triage label when closing a ticket. See the [playtest backlog](../../.scratch/private-playtest/README.md#integration-progress) for examples of closure.
 - Append discussion under `## Comments`.
 
 To publish, create the appropriate file and any missing directories.
@@ -19,7 +20,7 @@ Notes, Decisions-so-far, and Fog. Use the same numbered issue paths.
   `prototype`, `grilling`, or `task`.
 - List dependencies as `Blocked by: 01, 02`. All must be resolved
   before work begins.
-- Pick the lowest-numbered open, unblocked, unclaimed ticket.
-  Save `Status: claimed` before starting.
-- Append the result under `## Answer`, set `Status: resolved`, and
+- Pick the lowest-numbered open, unblocked, unclaimed ticket marked `ready-for-agent`.
+  Save `Claimed by: <agent>` before starting.
+- Append the result under `## Answer`, record `Resolution: Closed` with the evidence, and
   add a summary and link to Decisions-so-far in `map.md`.

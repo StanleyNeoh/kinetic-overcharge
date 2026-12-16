@@ -1,6 +1,6 @@
 # Kinetic Overcharge • Pursuit prototype
 
-Extract the whole archive, keep the executable and PCK together and launch KineticOvercharge. The game opens on the starting runway. Follow the lime gate. The timer starts as you leave the start. Pass through all eight gates in order. Best time lasts for the session.
+Extract the whole archive, keep the executable and PCK together and launch KineticOvercharge. The game opens on the starting runway. Follow the lime gate. The timer starts when you move more than one metre from spawn. Pass through all eight gates in order. Best time lasts for the session.
 
 ## First flight
 
@@ -53,9 +53,9 @@ Built with Godot 4.8. See Godot-Licenses.txt in the release archive.
 
 ### Compare practice movement
 
-Launch with `scripts/godot.sh -- --tuning=baseline` (default) or `scripts/godot.sh -- --tuning=quick`. Quick raises rear blast from 16 to 18 m/s before modifiers. The practice HUD shows the preset and rear blast strength. A room uses its host’s preset until you return to solo training.
+Baseline is the default. Quick raises the rear blast from 16 to 18 m/s before modifiers. From the extracted folder, run `.\KineticOvercharge.exe -- --tuning=quick` in Windows PowerShell or `./KineticOvercharge.x86_64 -- --tuning=quick` on Linux. Launch normally to return to Baseline.
 
-Run `scripts/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and deploy wings at 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
+The practice HUD shows the preset and rear blast strength. A room uses its host’s preset until you return to solo training.
 
 ### Review a two-pilot chase
 

@@ -2,7 +2,9 @@
 
 ### Game development
 
-For game development tasks, consult the [skill index](docs/skill-index.md) and read the linked `SKILL.md` that best matches the task. Add other skills only as needed.
+For game development tasks, consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL.md` that best matches the task. Add other skills only as needed.
+
+For editor setup and headless checks, follow the bundled Godot guide for [Linux x86-64](docs/agents/godot-linux.md) or [Windows x64](docs/agents/godot-windows.md).
 
 ### Issue tracker
 

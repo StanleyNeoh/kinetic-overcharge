@@ -4,6 +4,7 @@ Choose the steps that match what you have.
 
 | Starting point | Instructions |
 | --- | --- |
+| Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
 | Linux VPS or development container | [Install Godot, test and package both platforms](#linux-automation) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
 | Two players on the same network | [Play on a LAN](#play-on-a-lan) |
@@ -12,6 +13,17 @@ Choose the steps that match what you have.
 
 > [!IMPORTANT]
 > **Upgrading an existing checkout:** Close the editor and stop the old server. Run setup again, then rebuild both clients and the server using Godot 4.8 Standard. Older clients cannot join the new session. The scripts keep each engine version in a separate directory.
+
+## Windows automation
+
+From the checkout root in PowerShell, run the bundled editor and tests without installing Godot system-wide.
+
+```powershell
+.\scripts\windows\test.ps1 -MovementOnly
+.\scripts\windows\godot.ps1 --editor
+```
+
+Run `.\scripts\windows\test.ps1` with UDP 39125 free to include network and recovery checks. See the [Windows command guide](docs/agents/godot-windows.md) for setup, logs and export options.
 
 ## Linux automation
 
@@ -26,10 +38,12 @@ sudo apt-get update
 sudo apt-get install -y git bash coreutils grep sed diffutils ca-certificates curl unzip zip libfontconfig1
 ```
 
-Run the scripts as your normal user. Setup downloads [Godot 4.8 Standard and its matching export templates](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable), checks both archives against pinned SHA-512 hashes and extracts the editor and desktop release templates. The template archive is approximately 1.3 GB.
+Run the scripts as your normal user. To skip the editor download, follow the [bundled Linux editor guide](docs/agents/godot-linux.md) first. You can stop there for development and headless tests.
+
+For full verification and packaging, run the command below. Setup reuses the editor installed in `.tools/godot/4.8/`. It downloads missing components from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and verifies each downloaded archive against its pinned SHA-512 hash. The separate export template archive is approximately 1.3 GB.
 
 ```bash
-./scripts/verify-playtest.sh
+./scripts/linux/verify-playtest.sh
 ```
 
 Use a clean checkout for a shareable build. The verifier checks the runner with an intentional assertion. Only the negative test logs should contain this error. It then launches the main scene headlessly and runs the movement, loopback, keyboard, mouse and gamepad checks. A successful run reports zero movement failures, one catch on each peer and two clients joining the packaged server. Network tests need UDP 39125 available locally. Stop any existing server first. No display is required.
@@ -37,31 +51,31 @@ Use a clean checkout for a shareable build. The verifier checks the runner with 
 **Minimal Ubuntu container without sudo:** If the editor reports missing fontconfig, use the following setup command in place of the first command above. This option needs current Ubuntu 24.04 APT indexes, curl and dpkg-deb. It downloads fontconfig, FreeType and PNG packages over HTTPS, checks APT’s SHA-512 digests and extracts them under the checkout. Then run the verifier above.
 
 ```bash
-KO_LOCAL_FONTS=1 ./scripts/setup-godot.sh
+KO_LOCAL_FONTS=1 ./scripts/linux/setup-godot.sh
 ```
 
 ### What each command does
 
 | Command | Result |
 | --- | --- |
-| `./scripts/verify-playtest.sh` | Set up, test, build both platforms, verify the archive pair and run the Linux server test. |
-| `./scripts/check-packages.sh` | Recheck ZIP checksums and contents against this revision and local exports, compare extracted packs byte for byte and print the shared PCK SHA-256. |
-| `./scripts/test-packets.sh` | After exporting both platforms, compare clean and impaired ENet sessions with impact damage enabled and disabled. Uses UDP 39125 and an ephemeral loopback port. |
-| `./scripts/setup-godot.sh --editor-only` | Install the editor and import the game. Run full setup later for exports. |
-| `./scripts/godot.sh --version` | Check the project-local engine. Pass `--editor` on a desktop to edit, or omit arguments to play. |
-| `./scripts/test.sh --movement-only` | Import and run the movement suite without binding a network port. |
-| `./scripts/test.sh` | Also run a host and guest on loopback. Require both processes to report one catch. |
-| `./scripts/build-windows.sh` | Export the Windows executable and pack, then run the pack in the Linux editor. Verify the executable separately on Windows. |
-| `./scripts/build-linux.sh` | Export and smoke-test the Linux executable headlessly. |
-| `./scripts/test-server.sh` | Start the Linux package as a temporary server, verify two packaged clients connect locally and stop it. |
-| `./scripts/start-server.sh practice42` | Run the Linux build in the foreground until Ctrl+C. Replace the example room code. |
-| `./scripts/preview.sh` | Capture the startup view in `build/Preview.png`. Requires [graphics support](#optional-rendered-preview). |
+| `./scripts/linux/verify-playtest.sh` | Set up, test, build both platforms, verify the archive pair and run the Linux server test. |
+| `./scripts/linux/check-packages.sh` | Recheck ZIP checksums and contents against this revision and local exports, compare extracted packs byte for byte and print the shared PCK SHA-256. |
+| `./scripts/linux/test-packets.sh` | After exporting both platforms, compare clean and impaired ENet sessions with impact damage enabled and disabled. Uses UDP 39125 and an ephemeral loopback port. |
+| `./scripts/linux/setup-godot.sh --editor-only` | Install the editor and import the game. Run full setup later for exports. |
+| `./scripts/linux/godot.sh --version` | Check the project-local engine. Pass `--editor` on a desktop to edit, or omit arguments to play. |
+| `./scripts/linux/test.sh --movement-only` | Import and run the movement suite without binding a network port. |
+| `./scripts/linux/test.sh` | Also run a host and guest on loopback. Require both processes to report one catch. |
+| `./scripts/linux/build-windows.sh` | Export the Windows executable and pack, then run the pack in the Linux editor. Verify the executable separately on Windows. |
+| `./scripts/linux/build-linux.sh` | Export and smoke-test the Linux executable headlessly. |
+| `./scripts/linux/test-server.sh` | Start the Linux package as a temporary server, verify two packaged clients connect locally and stop it. |
+| `./scripts/linux/start-server.sh practice42` | Run the Linux build in the foreground until Ctrl+C. Replace the example room code. |
+| `./scripts/linux/preview.sh` | Capture the startup view in `build/Preview.png`. Requires [graphics support](#optional-rendered-preview). |
 
 ### Installation and build outputs
 
 The scripts select the editor under `.tools/godot/4.8/` and keep Godot’s data, configuration and caches there. No PATH changes, temporary environment script or system Godot install are required. Rerun setup from a fresh checkout or after losing the tool directory. On a container, persist the checkout on a volume to reuse the installation.
 
-If you have downloaded the original release archives already, set `KO_ARCHIVES` to the directory containing `Godot_v4.8-stable_linux.x86_64.zip` and `Godot_v4.8-stable_export_templates.tpz`. For example, run `KO_ARCHIVES="$HOME/Downloads" ./scripts/setup-godot.sh`. Installed files are reused. To force a clean reinstall, move the version directory aside first.
+If you have downloaded the original release archives already, set `KO_ARCHIVES` to the directory containing `Godot_v4.8-stable_linux.x86_64.zip` and `Godot_v4.8-stable_export_templates.tpz`. For example, run `KO_ARCHIVES="$HOME/Downloads" ./scripts/linux/setup-godot.sh`. Installed files are reused. To force a clean reinstall, move the version directory aside first.
 
 Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP contains the matching executable and PCK, play instructions, Godot licence notices and a build identifier. Rebuild after source changes. Share the whole ZIP. To check both ZIPs on Linux, run
 
@@ -79,7 +93,7 @@ A screenshot needs a graphical display or a software renderer. On Ubuntu 24.04, 
 
 ```bash
 sudo apt-get install -y xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 libdbus-1-3
-LIBGL_ALWAYS_SOFTWARE=1 ./scripts/preview.sh
+LIBGL_ALWAYS_SOFTWARE=1 ./scripts/linux/preview.sh
 ```
 
 The script uses an existing X11 display when available. Otherwise it starts a temporary display with Xvfb. The captured image stays under `build/` and does not replace the README image.
@@ -121,7 +135,7 @@ chmod +x KineticOvercharge.x86_64
 ./KineticOvercharge.x86_64
 ```
 
-You should see the starting runway, a lime gate and a timer. Move off the start to begin the run. See [controls and first flight](PLAY.md).
+You should see the starting runway, a lime gate and a timer. The timer starts when you move more than one metre from spawn. See [controls and first flight](PLAY.md).
 
 ## Play on a LAN
 
@@ -142,7 +156,7 @@ Use a Linux x86-64 machine with a reachable address. The VPS runs the simulation
 With a checkout and the [scripted Linux build](#linux-automation), start the server from the repository root.
 
 ```bash
-./scripts/start-server.sh practice42
+./scripts/linux/start-server.sh practice42
 ```
 
 You can also supply the code via `KO_ROOM`. The launcher passes it to the game as an argument. Stop and restart the server after rebuilding. If it runs inside Docker, publish UDP 39125 on the container, for example with `-p 39125:39125/udp` when creating it. If you cannot publish a port from the workspace, copy the Linux ZIP to the VPS host and launch it there.
@@ -192,6 +206,8 @@ git clone https://github.com/StanleyNeoh/kinetic-overcharge.git
 cd kinetic-overcharge
 ```
 
+The checkout includes Godot 4.8 Standard for [Linux x86-64](docs/agents/godot-linux.md) and [Windows x64](docs/agents/godot-windows.md). Follow the guide for your platform to open the project and run the movement checks without a system Godot installation.
+
 Import `game/project.godot` in the Godot Project Manager, open the project and press **F5**. For command-line use, put the Godot executable on your PATH as `godot`, or substitute its full path. Run these commands from the repository root.
 
 ```bash
@@ -213,6 +229,8 @@ godot --headless --path game --script res://tests/run.gd
 Expect a completion line with zero failures. The [two-process test](game/README.md) also verifies movement and a replicated catch on loopback. Stop any existing game server on UDP 39125 first. A loopback pass leaves internet connectivity unverified.
 
 ## Export desktop builds
+
+On Windows, install the matching [export templates](docs/agents/godot-windows.md#export-requirements) and run `.\scripts\windows\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
 
 For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 
