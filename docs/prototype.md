@@ -56,7 +56,7 @@ Calculate deployed alignment as the absolute dot product of unit wing and travel
 
 The prototype runs on Godot 4.8 Standard with GDScript and 60 simulation ticks per second. Keep movement simulation independent of rendering and transport. Profile fast collisions and bandwidth before changing the rate.
 
-Friends can exchange [private Internet invites](../SETUP.md#private-internet-invites) over chat to negotiate a direct WebRTC connection using STUN. Direct ENet rooms use UDP 39125 and an optional room code. One player can [host on a LAN](../SETUP.md#play-on-a-lan). For the [two-network test](../SETUP.md#verify-a-session-across-networks), both players join a reachable dedicated Linux server. Neither client needs port forwarding. The prototype has no built-in relay.
+Friends [join by room code](../SETUP.md#room-codes). The host shares one eight-character code with the group. PeerJS Cloud carries signaling. WebRTC negotiates a route using Cloudflare STUN and can try Metered Open Relay TURN. The [two-network test](../SETUP.md#verify-a-session-across-networks) checks movement, role swaps and rejoining under actual network conditions.
 
 The host owns movement, cooldowns, impacts, catches and respawns. Predict local movement, reconcile against host state and interpolate remote motion. Reject incompatible builds before joining. Allow a dropped guest to rejoin the room. On host departure return to the menu with an explanation.
 

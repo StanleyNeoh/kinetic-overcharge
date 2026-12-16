@@ -129,6 +129,9 @@ A stationary cloud the **Rogue** creates by spending all available rocket charge
 
 ### Arena
 
+**Room code**:
+An eight-character value generated when a host creates an online room. Guests enter the same code to join while the room is open. Share it privately.
+
 **Arena**:
 A playable map selected at home for offline modes and hosted rooms. The host’s choice applies to all guests.
 

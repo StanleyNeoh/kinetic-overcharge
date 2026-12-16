@@ -1,6 +1,6 @@
 # Windows friends build
 
-**Send each friend the same complete Windows ZIP and its SHA-256 checksum privately.** Keep a copy of that ZIP for reproduction. Anyone hosting a Linux server needs the matching Linux archive. No editor, account or controller required.
+**Send each friend the same complete Windows ZIP and its SHA-256 checksum privately.** Keep a copy of that ZIP for reproduction. No editor, Steam or Epic account, or controller required.
 
 ## Verify and launch
 
@@ -12,9 +12,9 @@
 
 2. If it differs, stop and request a fresh copy. Otherwise use **Extract All** to a new folder. Keep the EXE, PCK, WebRTC DLL and notices together. Open `BUILD.txt` to compare revisions.
 3. Run `KineticOvercharge.exe`. If Windows blocks startup, record the message and leave security settings unchanged. Select **Choose arena → Overcharge**, then **Time trial → Hub Circuit**. Select **Start trial** and check the flight brief before choosing **Enter arena**. On the runway, sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Check **Esc → Controls** for saved bindings.
-4. Open the included [player guide](PLAY.md). On different networks choose **Internet invites / WebRTC** at home, then use **Internet / Private invite → Create invite** and exchange one private invite and reply per guest. Allow 120 seconds per exchange. On the same network use **Host room** and **Join room**. For more than two pilots, host a team mode at home or open **Tab → Team sandbox** before pilot three joins.
+4. To [play together](PLAY.md#play-with-friends), choose **Esc → Home**. The host selects a multiplayer mode, chooses **Host room** and shares the eight-character code privately using **Copy code** on the brief or under **Esc**. Guests choose **Join room**, enter or paste the code and press **Enter**. Everyone selects **Enter arena** when ready.
 
-Internet invitations contact Cloudflare STUN by default and reveal network addresses to the recipient. No relay is included. Direct connectivity depends on both networks. The group still needs to test live Internet play, full 4v4 matches and physical controllers.
+Room setup needs Internet access. PeerJS Cloud, Cloudflare STUN, Metered Open Relay and other players may see network addresses. Hide the code in screenshots. Local pairing passed. Separate networks, relay use, full human 4v4 matches and physical controllers still need testing.
 
 ## What to try
 
@@ -32,7 +32,7 @@ Internet invitations contact Cloudflare STUN by default and reveal network addre
 
 Send the organiser the revision, ZIP checksum, Windows version, CPU/GPU, resolution, connection type, player count, mode, elapsed time, last steps, expected result and actual result. Include whether the issue repeats. Leave skipped tests marked pending.
 
-For a crash, include the failure time, last visible screen and any error code. If available, inspect the end of `%APPDATA%\Godot\app_userdata\Kinetic Overcharge\logs\godot.log` before relaunching. Share only reviewed excerpts. Remove names, user paths, addresses, room codes and exchange text. Keep raw logs, dumps and `pilots.cfg` private.
+For a crash, include the failure time, last visible screen and any error code. If available, inspect the end of `%APPDATA%\Godot\app_userdata\Kinetic Overcharge\logs\godot.log` before relaunching. Share only reviewed excerpts. Remove names, user paths, addresses, room codes and session identifiers. Keep raw logs, dumps and `pilots.cfg` private.
 
 ## Roll back together
 

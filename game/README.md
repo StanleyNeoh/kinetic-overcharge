@@ -13,7 +13,9 @@ Open project.godot in Godot 4.8 Standard and press F6 on main.tscn or F5. See [p
     godot --headless --import
     godot --headless --script tests/run.gd
 
-Run the loopback test in two terminals. Start the guest within five seconds of seeing `Hosting on UDP 39125`. The host disables impacts and selects Quick so the guest can verify both settings.
+For the room-code test, run `godot --headless --script tests/public_room.gd` from `game/`. It uses a local signaling fixture. Append `-- --live` to contact the public services with two local peers. This does not verify separate networks.
+
+The following ENet commands are developer tests. Run the loopback test in two terminals. Start the guest within five seconds of seeing `Hosting on UDP 39125`. The host disables impacts and selects Quick so the guest can verify both settings.
 
     godot --headless --script tests/network.gd -- --host --no-impact --tuning=quick --room=local
     godot --headless --script tests/network.gd -- --expect-quick --join=127.0.0.1 --room=local

@@ -4,7 +4,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 **Playable prototype** · Godot 4.8 Standard · Windows and Linux x86-64 · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
-[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Host on a VPS](SETUP.md#host-on-a-linux-vps) · [Playtest backlog](.scratch/private-playtest/README.md)
+[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Playtest backlog](.scratch/private-playtest/README.md)
 
 ![First-person view from the starting runway towards the lime course gate and central ring](docs/images/pursuit-prototype.png)
 
@@ -24,11 +24,11 @@ Use [Solo training](PLAY.md#solo-training) to try all three classes against two 
 
 ## Start a room
 
-Use matching builds with protocol `ko-12`. The host chooses the arena and a [room modifier](PLAY.md#private-room-modifiers). On a [LAN](SETUP.md#play-on-a-lan), choose a multiplayer mode at home, select **Host room** and have guests use **Join room**. On different networks, open **Internet invites / WebRTC** from home for [private Internet invites](SETUP.md#private-internet-invites). Send one invite per friend and paste their reply within 120 seconds. No account required. Internet invites contact Cloudflare STUN by default and contain network addresses. Keep exchanges private. No built-in relay is available.
+Use matching builds and an Internet connection. The host chooses the mode, arena and [modifier](PLAY.md#private-room-modifiers), selects **Host room**, then uses **Copy code** on the flight brief or under **Esc**. Share the code privately. Guests choose **Join room**, type or paste the eight characters and press **Enter**. Everyone selects **Enter arena**. No Steam or Epic account required. See [room setup and privacy](SETUP.md#room-codes).
 
 Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
 
-[Local checks](.scratch/private-playtest/README.md#local-evidence) cover eight-pilot loopback and reconnects. Live Internet play and experienced 4v4 sessions remain unverified.
+[Local checks](.scratch/private-playtest/README.md#local-evidence) cover eight-pilot loopback and reconnects. Play across separate networks, relay connectivity and experienced 4v4 sessions remain unverified.
 
 ## Test and build on Windows
 
@@ -42,7 +42,7 @@ After installing the [prerequisites](SETUP.md#linux-automation), run this comman
 ./scripts/linux/verify-playtest.sh
 ```
 
-Find the two ZIP archives and SHA-256 checksums in `build/`. To play together, [start the Linux server](SETUP.md#start-the-server) and [download the Windows build](SETUP.md#download-a-build-from-a-vps). The scripts install Godot in `.tools/` inside this checkout.
+Find the two ZIP archives and SHA-256 checksums in `build/`. [Download the build](SETUP.md#download-a-build-from-a-vps) and [start a room](#start-a-room) from home. The scripts install Godot in `.tools/` inside this checkout.
 
 ## Project guide
 

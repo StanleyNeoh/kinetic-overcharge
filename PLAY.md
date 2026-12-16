@@ -1,6 +1,6 @@
 # Kinetic Overcharge • Play with friends
 
-Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Use matching revisions from `BUILD.txt` on all peers. This build uses protocol `ko-12`. No game account or editor required.
+Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows or `KineticOvercharge.x86_64` on Linux. Use matching revisions from `BUILD.txt` on all peers. No editor, Steam or Epic account required.
 
 On the home screen pick a mode, class and starting slot. Choose **Launcher** or **Grapple** for slot 3. The game saves inventory separately for each class. Check your controls and equipment on the **Flight brief**, then choose **Enter arena**.
 
@@ -55,7 +55,7 @@ Press **Esc** to open **Controls**. Outside Time trial, you can also change clas
 
 ## Private room modifiers
 
-At home, choose **Pursuit**, **Team sandbox**, **Last team standing** or **Elimination**. Select **Modifier** repeatedly to cycle through the rules before hosting or creating an invite. Pick one rule for everyone. Offline modes use Standard.
+At home, choose **Pursuit**, **Team sandbox**, **Last team standing** or **Elimination**. Select **Modifier** repeatedly to cycle through the rules before hosting. Pick one rule for everyone. Offline modes use Standard.
 
 | Modifier | How it plays |
 | --- | --- |
@@ -68,21 +68,18 @@ At home, choose **Pursuit**, **Team sandbox**, **Last team standing** or **Elimi
 
 Both tool restrictions disable weapon fire and class abilities. Melee remains available in teams. Your saved loadout returns after leaving.
 
-## Internet • different networks
+## Play with friends
 
-At home the host first selects a multiplayer mode. On both PCs open **Internet invites / WebRTC → Internet / Private invite**. Get a private chat ready. By default the game contacts Cloudflare STUN to discover a route. Invites and replies contain network addresses and temporary connection credentials. Share them only with the intended friend.
+Use the same steps on any network. Everyone needs Internet access for room setup.
 
-1. **Host** selects **Create invite**, waits for **Copy invite**, then sends the entire copied text privately.
-2. **Guest** copies that message, selects **Paste invite**, waits for **Copy reply** and sends the reply back. Stay in the menu.
-3. **Host** copies the reply and selects **Paste reply** before the **120-second countdown** ends. If the exchange stays open after connecting, select **Back to menu → Resume**.
-4. If hosting Pursuit, before a third pilot joins select **Tab → Team sandbox**. For each additional friend, the Internet host opens **Esc → Internet invites → Create invite**. Complete one exchange at a time. **Replace invite** invalidates the outstanding invitation.
+1. **Host** — Choose Pursuit for two pilots or a team mode for up to eight. Pick an arena and modifier. Select **Host room** and wait for the eight-character code on the flight brief.
+2. **Host** — Select **Copy code** and send the same code privately to each friend. You can copy it again in the arena with **Esc → Copy code**.
+3. **Guests** — Choose **Join room** at home. Type or paste the eight-character code and press **Enter**. Wait for **Connected**.
+4. **Everyone** — Choose **Enter arena** on the flight brief. The host keeps the room open by staying in the session.
 
-A direct connection may fail across some routers. There is no built-in relay. Try a fresh exchange, then use a trusted LAN or a reachable dedicated server if necessary. Play across separate networks still needs live verification.
+**Keep the code private.** Anyone with it can try to join. Hide it in screenshots and streams. Room setup uses PeerJS Cloud for signaling and Cloudflare STUN to find a direct connection. The game can also try Metered Open Relay. These services and other players may see network addresses.
 
-## LAN • same network
-
-- **Direct** — From home choose **Pursuit** for two pilots or a team mode for up to eight. Select **Host room** and share your LAN address privately. Guests choose **Join room**, enter that address and select **Join room**. Both sides select **Enter arena** when ready. This uses UDP 39125. For an optional room code, open **Internet invites / WebRTC** from home, enter the code under **LAN / Direct** and choose **Host on this PC**. Guests enter the same code. The code provides no encryption.
-- **WebRTC** — From **Home → Internet invites / WebRTC → LAN / Direct**, the host leaves `127.0.0.1` and a blank code, chooses **WebRTC Create**, then opens **Esc → Copy LAN invite**. Send the text privately. Guests copy it and select **Paste LAN invite**. If the wrong network adapter was chosen, enter the host's LAN address and room code manually and choose **WebRTC Join**. Signaling uses TCP 9080.
+If joining fails, check that the host is still in the room, compare revisions in `BUILD.txt` and copy the current code again. If the host starts another room, use its new code. A public service outage or network restriction can prevent connection. Relay use and play across separate networks remain unverified. Offline modes still work.
 
 ## First flight
 
@@ -129,11 +126,9 @@ Press **3** in any mode. Pick a tool under **Inventory** at home. To change tool
 
 Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](.scratch/private-playtest/trial.md).
 
-For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --server --room=example` from the extracted folder with a fresh private code. Guests use **Join room** with the reachable server address and code. The first guest manages the room. Dedicated play starts in tag. Append `--arena=neon-district` to host Neon District. Omit the option for Overcharge.
-
 ## Team matches • 1v1 to 4v4
 
-1. Host **Team sandbox**, **Last team standing** or **Elimination** from home, or switch to **Tab → Team sandbox** in a hosted session. Invite everyone before starting. Each player presses **Tab** to choose **Delta** or **Square** and uses **Esc → Pilot class** to pick a class. Duplicates are allowed.
+1. Host **Team sandbox**, **Last team standing** or **Elimination** from home, or switch to **Tab → Team sandbox** in a hosted session. Wait for everyone to join before starting. Each player presses **Tab** to choose **Delta** or **Square** and uses **Esc → Pilot class** to pick a class. Duplicates are allowed.
 2. Under **Match rules**, the host clicks the current mode to switch modes, adjusts team size, returns and timer, and checks the switches. Turn off **Auto balance** to keep chosen teams. Try **P** in the sandbox to test hit feedback.
 3. With pilots on both sides, choose **Start match**. Use **Tab → Rematch** after the result. To change the roster, return to **Team sandbox**.
 
@@ -142,7 +137,7 @@ For a dedicated Linux host, run `./KineticOvercharge.x86_64 --headless -- --serv
 | Last team standing | Five shared returns per pilot. A reserved return takes three seconds. At ten minutes, living pilots plus reserved and unused returns decide the winner. A tie starts sudden death with existing reservations honoured. |
 | Elimination | No returns. The team with more survivors after three minutes wins the round. Replay ties. First to five wins. |
 
-In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, try rejoining the same host immediately from the same game. The match holds the slot for 30 seconds. Internet guests need a fresh invitation. Closing the host ends the session.
+In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join room** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 
 ## Class abilities
 
@@ -166,4 +161,4 @@ Overcharge spans **1.6 km on each side** with a **1,600 m ceiling**. Hub Circuit
 
 Orange rails mark the limits every 400 m up. Turn back when the return countdown appears.
 
-**Reporting a problem** — Send the organiser your build revision, arena, modifier, mode, last actions and what each player saw. Remove network addresses, invites, replies, codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.
+**Reporting a problem** — Send the organiser your build revision, arena, modifier, mode, last actions and what each player saw. Remove network addresses, room codes and personal information. Keep the ZIP private. Godot and WebRTC notices accompany the game in `Godot-Licenses.txt` and `LICENSE.*`.

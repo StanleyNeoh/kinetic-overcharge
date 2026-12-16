@@ -7,12 +7,11 @@
 | Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
 | Linux VPS or development container | [Install Godot, test and package both platforms](#linux-automation) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
-| Friends on the same network | [WebRTC rooms](#webrtc-rooms) or [direct LAN play](#play-on-a-lan) |
-| Friends on different networks | [Private invites](#private-internet-invites) or [host on a Linux VPS](#host-on-a-linux-vps) |
+| Play with friends | [Host or join with a room code](#room-codes) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
 
 > [!IMPORTANT]
-> **Upgrading an existing checkout:** Close the editor and stop the old server. Run setup again, then rebuild both clients and the server using Godot 4.8 Standard. Older clients cannot join the new session. The scripts keep each engine version in a separate directory.
+> **Upgrading an existing checkout:** Close the editor and stop any test servers. Run setup again and rebuild with Godot 4.8 Standard. Builds from `050fb82` and earlier predate the room-code menu. Compare the full revision in `BUILD.txt` on every machine. The scripts keep each engine version in a separate directory.
 
 ## Windows automation
 
@@ -68,7 +67,7 @@ KO_LOCAL_FONTS=1 ./scripts/linux/setup-godot.sh
 | `./scripts/linux/build-windows.sh` | Export the Windows executable and pack, then run the pack in the Linux editor. Verify the executable separately on Windows. |
 | `./scripts/linux/build-linux.sh` | Export and smoke-test the Linux executable headlessly. |
 | `./scripts/linux/test-server.sh` | Start the Linux package as a temporary server, verify two packaged clients connect locally and stop it. |
-| `./scripts/linux/start-server.sh practice42` | Run the Linux build in the foreground until Ctrl+C. Replace the example room code. |
+| `./scripts/linux/start-server.sh practice42` | Start the developer ENet test server. Stop with Ctrl+C. |
 | `./scripts/linux/preview.sh` | Capture the startup view in `build/Preview.png`. Requires [graphics support](#optional-rendered-preview). |
 
 ### Installation and build outputs
@@ -139,110 +138,30 @@ With no game arguments the desktop build opens at home. Choose [Solo training](P
 
 ## Arena and room rules
 
-Use the same `ko-12` build on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Changing maps requires a new room. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
+Match the revision in `BUILD.txt` on all peers. At home select **Choose arena** for local play and hosted rooms. Choose a multiplayer mode and cycle **Modifier** before hosting. Guests receive the host’s arena and rule on connection. Changing maps requires a new room. See the [course list](PLAY.md#time-trial) and [private modifiers](PLAY.md#private-room-modifiers).
 
-## Private Internet invites
+## Room codes
 
-Use matching builds. From offline play, choose **Esc > Home**. The host picks a multiplayer mode. Both players open **Internet invites / WebRTC > Internet / Private invite** at home. The host selects **Create invite**, then **Copy invite** and sends the complete text privately. The guest copies that text, selects **Paste invite**, then **Copy reply** and sends the result back. The host copies the reply and selects **Paste reply** within 120 seconds. The host can open **Esc > Internet invites** to repeat with a fresh invitation for each guest.
+Use the [same room-code flow](PLAY.md#play-with-friends) on any network. Everyone needs Internet access. Steam and Epic accounts are unnecessary.
 
-The default Internet exchange contacts Cloudflare STUN at `stun.cloudflare.com:3478`. Invites and replies contain network addresses and temporary credentials. Share only with trusted friends. The exchange needs no signaling account. STUN helps find a direct route. There is no built-in relay and no guarantee of connectivity across networks. For a restricted network, consider a [dedicated host](#host-on-a-linux-vps) or configure your own TURN service below.
+1. The host picks a multiplayer mode at home and selects **Host room**. Choose a team mode for more than two pilots.
+2. On the flight brief the host selects **Copy code** and shares it privately with the group. **Esc > Copy code** also works after entry.
+3. Guests select **Join room**, type or paste the eight-character code and press **Enter**. Wait for **Connected**.
+4. Host and guests select **Enter arena**. Returning home as host ends the room. A new room has a new code.
 
-Direct hosts can choose a team mode at home. For a two-pilot room, before pilot three joins the host selects **Tab > Team sandbox**. On a dedicated server, the first guest manages the room. Wait for the full roster before starting the match.
+Treat the code as private. Keep it out of logs, screenshots and public chat. The host runs the simulation. PeerJS Cloud handles signaling, Cloudflare STUN helps find a direct WebRTC path and the game can try Metered Open Relay TURN if needed. These providers and peers may see network addresses. Public service availability and network policies can prevent a connection.
 
-## WebRTC rooms
-
-Use matching current builds with the WebRTC DLL or shared library. The earlier `4a007db` packages support ENet only. On a trusted LAN, both players open **Home > Internet invites / WebRTC > LAN / Direct**. As host, leave the address at `127.0.0.1`, select **WebRTC Create** and open **Esc > Copy LAN invite**. Guests copy the shared text and select **Paste LAN invite**. The embedded signaling service listens on all IPv4 interfaces on TCP 9080. Keep access limited to the test network. The host can also choose a code of 6 to 12 letters or digits.
-
-For a command-line session, run the first command on the host and the second on the guest from the Windows export directory.
-
-```powershell
-.\KineticOvercharge.exe -- --rtc --host --room=DEMO42
-.\KineticOvercharge.exe -- --rtc --join=192.168.1.20 --room=DEMO42
-```
-
-Replace the guest’s example address with the host’s LAN IP and choose a fresh code.
-
-### Optional separate signaling service
-
-With Godot 4.8 on PATH, start the service from the repository root.
-
-```sh
-godot --headless --script scripts/rtc/signal.gd -- --bind=127.0.0.1 --port=9080
-```
-
-This listens locally. For a trusted LAN, bind to the service machine’s LAN IP and enter its full URL such as `ws://192.168.1.30:9080` on **both** PCs. For remote tests, use a reachable TLS proxy with WebSocket support and a URL such as `wss://signal.example.org`. On the command line, add `--signal=URL` to both commands. Keep the service running throughout the session. Stop it with Ctrl+C afterward.
-
-Signaling pairs the pilots. The creator runs the simulation. The LAN and separate signaling paths have no ICE servers configured by default. The Internet invite path uses the default STUN service above. Across networks, STUN can help find a direct route and TURN can relay traffic when that fails. To override the defaults, set `KO_ICE_SERVERS` on both PCs before launching from the same shell. Replace the examples with your provider’s endpoints and temporary credentials.
-
-```powershell
-$env:KO_ICE_SERVERS = '[{"urls":["stun:ice.example.org:3478"]},{"urls":["turn:ice.example.org:3478"],"username":"temporary","credential":"replace-me"}]'
-```
-
-Two-network WebRTC play remains unverified. For local Windows checks from the checkout root, run `.\scripts\windows\test.ps1 -WebRTCOnly` for the two game processes and `.\scripts\rtc\test-signal.ps1` for the standalone signaling protocol.
-
-## Play on a LAN
-
-For direct ENet play without signaling, use UDP 39125.
-
-1. Launch the same version on both computers. Choose **Pursuit** for two pilots or a team mode for a larger group.
-2. Select **Host room**. For an optional room code, instead open **Internet invites / WebRTC** at home, enter a temporary code under **LAN / Direct** and select **Host on this PC**.
-3. On the guest, select **Join room** at home. Enter the host’s LAN address and any matching code and select **Join room**.
-4. Look for **Connected** on the guest. Select **Enter arena** on the flight brief. In Pursuit, the host presses **G** to toggle tag and **X** to swap roles. The online menu leaves the session running.
-
-## Host on a Linux VPS
-
-Use a Linux x86-64 machine with a reachable address. The VPS runs the simulation without a display. Both players run desktop clients. The server supports two pilots in Pursuit and up to eight in Team sandbox.
-
-> [!IMPORTANT]
-> The dedicated server uses direct ENet connections on **UDP 39125**. It has no managed relay or NAT traversal. Use a trusted private network or restrict inbound UDP 39125 to the players’ addresses in both the VPS provider’s network rules and the operating system firewall. Use a throwaway room code of at most 32 characters. It is visible in process arguments and provides no encrypted authentication.
-
-### Start the server
-
-With a checkout and the [scripted Linux build](#linux-automation), start the server from the repository root.
-
-```bash
-./scripts/linux/start-server.sh practice42
-```
-
-You can also supply the code via `KO_ROOM`. The launcher passes it to the game as an argument. Stop and restart the server after rebuilding. If it runs inside Docker, publish UDP 39125 on the container, for example with `-p 39125:39125/udp` when creating it. If you cannot publish a port from the workspace, copy the Linux ZIP to the VPS host and launch it there.
-
-**Archive only:** From the directory containing `build/`, extract the Linux archive into an empty folder and launch it directly.
-
-```bash
-unzip build/KineticOvercharge-linux.zip -d build/server
-cd build/server
-chmod +x KineticOvercharge.x86_64
-./KineticOvercharge.x86_64 --headless -- --server --room=practice42
-```
-
-To choose a map on a dedicated server, append `--arena=orbit` or `--arena=neon-district` to the executable command after `--`. The [arena names](PLAY.md#time-trial) are case-insensitive. Use a hyphen for the space in Neon District. The default is Overcharge. The launcher script only accepts a room code, so use the executable directly for other maps.
-
-If you exported from source, use the same launch command inside `build/linux/`. When transferring a build to another machine, copy the entire export directory.
-
-Look for `Hosting on UDP 39125`. Leave the process running. **Ctrl+C** stops it and disconnects all players. For a session that survives closing SSH, start the server inside a terminal multiplexer such as tmux.
-
-### Join from both PCs
-
-Choose **Join room** at home, enter the VPS address or hostname without a URL scheme or port, enter the matching code and select **Join room**. Both players join as guests. The server prints `Pilot joined` for each connection. Dedicated sessions start in tag mode. The first guest controls **G** and **X**. For teams, that guest must select **Tab > Team sandbox** before pilot three joins. Alternatively append `--teams` to the server command to begin in the sandbox.
-
-To check the session, move both pilots, approach within two metres with an unobstructed path and verify that both displays count one catch. Separate before trying again. The [online pursuit acceptance test](.scratch/private-playtest/issues/14-prove-unarmed-pursuit-with-friends.md) describes the longer playtest.
+Two local WebRTC peers exchanged test data through a connection negotiated with PeerJS Cloud. The TURN checks on UDP ports 80 and 443 timed out. Relay traffic and play across separate networks remain unverified.
 
 ### Verify a session across networks
 
-Before renting, check the rate and billing increment. Estimate cost as billable hours rounded up to the provider’s increment times hourly rate, plus storage, address and transfer charges. For example, 75 minutes billed by whole hours at a hypothetical $0.10/hour costs $0.20 before extras. Record the quote and final charge separately. Keep the public hostname or IP and UDP 39125 private. Give both players that endpoint and a fresh code privately. Neither client needs port forwarding.
+Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](.scratch/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
 
-1. Use the same Windows ZIP on two separate networks. From the extracted directory in PowerShell, run the following for each attempt. Leave PowerShell open, join through the menu and exit the game when done.
+### Developer network checks
 
-   ```powershell
-   $log = Join-Path $env:TEMP ("ko-" + [guid]::NewGuid() + ".log")
-   (Get-FileHash .\KineticOvercharge.pck -Algorithm SHA256).Hash
-   Start-Process .\KineticOvercharge.exe -ArgumentList "--log-file `"$log`"" -Wait
-   Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^(Connected|Host disconnected|LINK tick=[0-9]+ rtt_ms=[0-9]+ corrections=[0-9]+|CHASE [0-9]+\.[0-9]{2}s P[12] (catch|swap|tag|free|death|reset))$' }
-   ```
+The command-line ENet server and local WebRTC signaling fixtures support regression tests only. Keep their test addresses and tokens separate from in-game room codes. Run `.\scripts\windows\test.ps1 -WebRTCOnly` for the two local game processes and `.\scripts\rtc\test-signal.ps1` for the standalone signaling checks. See [loopback commands](game/README.md#manual-commands) for direct ENet tests. For a headless arena test, append `--arena=neon-district` to the executable’s game arguments after `--`.
 
-2. Have A join first, then B. Take turns moving while the other reports the direction. A presses **X** once. Verify CHASE and EVADE exchange sides. B exits. Wait for the server to report `Pilot left`, then B relaunches and rejoins. Repeat movement and swap. Record failures and elapsed reconnect time. Identify players by join order per attempt since slot numbers can change.
-3. Save only reviewed, filtered lines in the [trial record](.scratch/private-playtest/trial.md). Compare swap timestamps on both PCs with the server console. Each guest logs a LINK sample every 60 simulated ticks. Record the round-trip estimate in milliseconds and cumulative position corrections larger than 1 cm since joining. Treat missing lines as missing evidence. Keep raw logs private and delete them after review.
-4. Stop the server with **Ctrl+C**, remove both firewall exceptions and any container port mapping, and release rented instances, disks and reserved addresses. Check billing for remaining resources and record the UTC end time.
+The [room signaling client](game/peer_signaling.gd) defaults to PeerJS Cloud. [Public ICE configuration](game/public_ice.gd) uses Cloudflare STUN and Metered Open Relay public static authentication. The public TURN credentials are shared. For isolated tests, `KO_PEER_SERVER` overrides the signaling endpoint and `KO_ICE_SERVERS` overrides the ICE server list with a JSON array.
 
 ## Run from source
 
@@ -304,10 +223,8 @@ Keep the previous ZIPs with their checksums. To roll back, stop the host and cli
 | Archive checksum fails | Discard the damaged download and retry with the exact version. Keep checksum verification enabled. |
 | No ZIP after cloning | Run the source project or export it. Build archives are local artifacts. |
 | Missing game data | Extract all files from the same archive into one directory. Keep their original names. |
-| Invite rejected | Use the correct LAN or Internet panel. Copy the full message, avoid expired or replaced invites and pair each reply with its own host invitation. |
-| Connection stalls | Retry with a fresh exchange. Check for the WebRTC library and a reachable route. A successful local run cannot prove Internet connectivity. |
+| Code rejected | Check the eight letters and digits, the host’s current room and the build revision. |
+| Connection stalls | Confirm Internet access and the bundled WebRTC library. Retry with the current code. Public signaling or a usable network path may be unavailable. |
 | Room full | Open Team sandbox before adding a third pilot. Check the size and join before starting a match. |
-| Port unavailable | Stop the previous server or local host before starting another on the same machine. |
-| ENet connection failed | Confirm the server is running and UDP 39125 is reachable from the player’s network. Loopback addresses only reach the current machine. |
-| Session ended or code rejected | Check the exact room code, matching builds, available slots and server log. |
+| Developer loopback fails | Stop other test servers using UDP 39125 before retrying the ENet checks. |
 | No display on the VPS | Use the headless server command, including the standalone `--` before game arguments. |
