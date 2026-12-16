@@ -31,3 +31,7 @@
 - 2026-12-17. [Build `c488ce2`](../release.md) retains `ko-11`. Compare revisions in `BUILD.txt` before joining. Both ZIPs passed CRC and SHA-256 checks. The previous pair in `build/archive-ed0c87e/` matches its recorded hashes. Offline checks covered all six abilities, bot match completion and rematch, all 24 gates and assisted record rejection. Acceptance remains open for cross-platform recovery, redacted diagnostics and human trials.
 
 - 2026-12-17. [Build `c7a053a`](../release.md) uses `ko-12`. Both ZIPs passed CRC and SHA-256 checks. Both PCKs loaded all ten previews and arenas. Headless checks on `e1b4c5b` covered 101 gates, room rules and recovery of the guest’s local map. The rendered gallery and audio checks passed on `0a97b07`. The previous pair in `build/archive-c488ce2/` matches both recorded hashes. Acceptance remains open for cross-platform recovery, redacted diagnostics and human trials.
+
+- 2026-12-17. The [room-code build record](../release.md) distinguishes the same-machine PeerJS Cloud match from the separate-network trial and unverified relay path. The four eight-pilot loopback configurations passed on `ddb9045`. The earlier `c7a053a` packages are unavailable here. Keep acceptance open for final package recovery checks, field diagnostics and human trials.
+
+- 2026-12-17. Both [`e40aba8` archives](../release.md) passed SHA-256 and CRC checks. The room tests verified the host warning when signaling went offline and fresh TURN credentials for late joins. Relay use and play across separate networks remain unverified.

@@ -12,11 +12,11 @@
 
 - **07** is on hold pending physical controller testing.
 - **10** and **14** need Windows players on separate networks and the [Pursuit record](trial.md).
-- **31** needs delayed gameplay comparisons. **42** needs an experienced group for complete 4v4 matches. **44** has a [private build record](release.md) for `c7a053a` (`ko-12`). Final acceptance depends on the open trials.
+- **31** needs delayed gameplay comparisons. **42** needs an experienced group for complete 4v4 matches. **44** has a [private build record](release.md) for the room-code build `e40aba8`. Final acceptance depends on the open trials.
 
 ## Local evidence
 
-The [local results](release.md#local-results) cover ten arenas, twelve timed routes, room modifiers, Rogue Redirect, audio and guest map restoration. The release record separates source tests from packaged runs and outstanding field checks.
+The [local results](release.md#local-results) cover public room setup on one computer, guest arena synchronization and eight-pilot loopback. Cloudflare STUN responded. The TURN checks timed out, so relay use remains unverified. The release record separates source tests from packaged runs and outstanding field checks.
 
 The [network exercise](../../game/tests/team_network.gd) on intermediate revision `47723dd` used eight pilots in one SceneTree on loopback. ENet and WebRTC reached live play and restored a guest in both modes with a playing host and with a dedicated server. The playing host occupies one of the eight slots. One SCTP teardown warning was observed during local WebRTC testing.
 
