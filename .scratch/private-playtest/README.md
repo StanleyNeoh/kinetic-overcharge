@@ -6,11 +6,11 @@
 
 ## Integration progress
 
-**12 closed · 4 awaiting human checks · 28 blocked** out of 44 tickets. The [verified desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) are from build `4a007db`.
+**13 closed · 3 awaiting human checks · 28 blocked** out of 44 tickets. The [verified desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) are from build `4a007db`.
 
 The Resolution field records closure when all acceptance criteria pass. Status retains the [triage label](../../docs/agents/triage-labels.md). A blocked ticket can only start once its prerequisites pass.
 
-- **07 and 43** need physical controller and native Windows checks.
+- **07** needs a physical controller check. **43** passed on the local Windows rebuild. The original package and human lap remain unverified on Windows.
 - **10** needs two Windows clients on distinct networks. See the [host and evidence instructions](../../SETUP.md#verify-a-session-across-networks).
 - **14** requires those players to complete the pursuit trial after 10 passes. Class and team work remains blocked under [ADR 0001](../../docs/adr/0001-unarmed-online-pursuit.md).
 
@@ -85,5 +85,5 @@ The Resolution field records closure when all acceptance criteria pass. Status r
 | Blocked | [40. Read class motion and audio in pursuit](issues/40-read-class-motion-and-audio-in-pursuit.md) | 16 | Recognise classes and movement from their silhouettes and cues. |
 | Blocked | [41. Adjust comfort and feedback](issues/41-adjust-comfort-and-feedback.md) | 07, 19 | Reduce visual load and tune feedback. |
 | Blocked | [42. Validate an experienced 4v4 session](issues/42-validate-an-experienced-4v4-session.md) | 31, 36, 37, 38, 39, 40, 41 | Complete both modes with friends. |
-| Human check | [43. Produce reproducible desktop playtest packages](issues/43-produce-reproducible-desktop-playtest-packages.md) | None | Export and verify a matching build pair. |
+| Closed | [43. Produce reproducible desktop playtest packages](issues/43-produce-reproducible-desktop-playtest-packages.md) | None | Export and verify a matching build pair. |
 | Blocked | [44. Prepare a private release candidate](issues/44-prepare-a-private-release-candidate.md) | 42, 43 | Share a tested build with friends. |

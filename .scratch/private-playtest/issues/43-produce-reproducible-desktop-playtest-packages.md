@@ -6,13 +6,15 @@
 
 **Status:** ready-for-human
 
+**Resolution:** Closed for the verified local rebuild of 4a007db after the native Windows check on 2026-12-16.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 43
 
 ## Acceptance criteria
 
 - [x] Pin Godot 4.8 and matching templates. From a clean checkout run scene checks, headless movement and two-process tests with timeouts and error scanning.
 - [x] Build separate Windows and Linux archives with matching packs, licence information, version, checksums and play instructions. Smoke-run the packed data and Linux server.
-- [ ] Perform a native Windows launch and record the actual machine and outcome. Preserve an explicit pending result when that environment is unavailable.
+- [x] Perform a native Windows launch and record the actual machine and outcome. Preserve an explicit pending result when that environment is unavailable.
 - [x] Include a deliberately failing test run in runner verification and require a nonzero result.
 
 ## Comments
@@ -43,3 +45,10 @@ The original archive was unavailable. Exported an isolated copy of the revision 
 - **Launch passed on the rebuild.** Windows 11 Home build 26300, Ryzen 7 4800H, GeForce RTX 2060, 1920 × 1080. Windows reported 96 applied DPI (100% nominal scaling). The runway, lime gate, crosshair, speed, HP and boost indicators were visible with no apparent clipping.
 - **Partial course and menu check.** Computer Use sent keyboard input including W + Space + V and W + Space + Q in Solo Baseline with impacts on. The pilot moved forward, boost entered cooldown, and the HUD showed 01/08 with gate 02 highlighted at 15.30 s. Esc opened the session menu. Clicking Resume restored the HUD at 29.00 s. No finish time was recorded.
 - **Pending.** The user stopped Computer Use with Escape before the post-resume input check. Mouse look and recapture, individual movement and jump controls, movement after Resume, menu Quit, clean exit, relaunch and a full lap remain unverified. Repeat the native checklist on the original verified package before closing ticket 43.
+
+### 2026-12-16 14:04–14:08 UTC — local pair, native Windows retest
+
+- **Pass for 43 under the [handoff](../../../WINDOWS_HANDOFF.md).** Computer Use ran the local Windows x86-64 package on the same Windows 11 Home machine as the 13:57 check (26300.10253, Ryzen 7 4800H, RTX 2060, 1920 × 1080, nominal 100%). Rechecked the Windows ZIP and six extracted files against the local manifest. Both ZIPs and the Windows PCK matched the local handoff hashes. BUILD.txt identified 4a007db and Godot 4.8. Original pair native check remains pending.
+- The runway, lime gate, crosshair, speed, HP and rear blast meter appeared without visible clipping. Esc opened the menu. Clicking Resume restored the HUD. W + Space + V moved the pilot forward, started the timer and triggered cooldown. Esc → Quit ended the process. Relaunch returned to Solo Baseline at 00/08. A second menu Quit also ended the process. No visible crash, hang or error dialog.
+- **Partial course.** On relaunch with impacts on, repeated combinations of W and Space with V or Q advanced the HUD to 02/08 at 63.90 s with gate 03 highlighted. Stopped there without a finish time. No trap observed.
+- **Pending physical input check.** Individual W, A, S, D and Space taps did not show conclusive movement or a jump in the captured frames. A pointer drag after Resume and again on fresh launch moved the pointer without visible camera rotation. Computer Use provides taps and absolute coordinates. Check held keys, jump, relative mouse look and recapture with a physical keyboard and mouse during the human lap.
