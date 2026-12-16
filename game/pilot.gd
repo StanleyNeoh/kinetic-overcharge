@@ -24,7 +24,7 @@ const REAR := 1024
 const FORWARD := 2048
 const HELD_MASK := JUMP | LOCK | BRAKE | WALK | SLIDE
 const INPUT_MASK := 4095
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe"]
+const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","wall","wall_time","last_wall","jump_buffer","launch","outside","deaths","slide","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","emp","armored","healing_blocked","continuous","safe","pending_wing"]
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -46,6 +46,8 @@ var spawn := Arena.START
 var safe := false
 var online := false
 var step_event := ""
+var impact_normal := Vector3.ZERO
+var impact_speed := 0.0
 var pulse_origin := Vector3.ZERO
 var boosted := false
 var team_mode := false
@@ -55,6 +57,7 @@ var emp := false
 var armored := false
 var healing_blocked := false
 var continuous := false
+var pending_wing := false
 
 func _ready():
 	collision_layer = 2
@@ -81,6 +84,7 @@ func reset():
 	position = spawn
 	velocity = Vector3.ZERO
 	hp = 100
+	pending_wing = false
 	heal = 0
 	wall = Vector3.ZERO
 	wall_time = 0
@@ -145,6 +149,8 @@ func boundary_expired() -> bool:
 func step(cmd: Array):
 	step_event = ""
 	boosted = false
+	impact_normal = Vector3.ZERO
+	impact_speed = 0
 	if disabled:
 		return
 	var flags: int = cmd[3]
@@ -152,6 +158,7 @@ func step(cmd: Array):
 		flags &= ~RESET
 	if emp:
 		deployed = false
+		pending_wing = pending_wing or bool(flags & WING)
 		wing_buffer = 0
 		flags &= ~(WING | BRAKE)
 	if flags & RESET:
@@ -171,6 +178,11 @@ func step(cmd: Array):
 		hp = minf(100,hp+25*DT)
 	if frozen:
 		return
+	if pending_wing and not emp:
+		if not ground:
+			flags |= WING
+			shift = 0
+		pending_wing = false
 	if flags & PRESS:
 		jump_buffer = 0.1
 	if flags & WING:
@@ -264,7 +276,10 @@ func resolve_motion(wish: Vector3, jumping: bool):
 		if not hit:
 			break
 		var n := hit.get_normal()
-		worst = maxf(worst,-velocity.dot(n))
+		if -velocity.dot(n)>worst:
+			worst = -velocity.dot(n)
+			impact_normal = n
+			impact_speed = worst
 		if n.y>0.65:
 			ground = true
 			floor_axis = n
