@@ -36,3 +36,10 @@ The original archive was unavailable. Exported an isolated copy of the revision 
 - Pass — official templates matched the pinned SHA-512, headless editor smoke test ran for 120 frames, and all six extracted files matched the local export.
 - Fail — both rebuilt hashes differ from the reference above. ZIP SHA-256 `c5da0ff047c7a1b9b001ce4ea070288088b3dcebcd1e9034b4395418a8222565`, PCK SHA-256 `1d2f19d95db6d9c8da8c851f31b01de098fe5f739efb29772c443b48c8e93806`.
 - Pending — stopped before native launch per the handoff. Obtain the reference archive before testing movement, menu, exit, relaunch and the course. No controller, network or pursuit trial took place.
+
+### 2026-12-16 13:57:35 UTC — native solo check of the local Windows rebuild
+
+- **Reference package pending.** This separate run used the 13:46 local rebuild above. The ZIP and all six extracted files matched its local `SHA256SUMS.txt`. `BUILD.txt` identified revision `4a007db` and Godot `4.8.stable.official.6b1d9928d`. The EXE matched the Windows x86-64 release template (SHA-256 `582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb`).
+- **Launch passed on the rebuild.** Windows 11 Home build 26300, Ryzen 7 4800H, GeForce RTX 2060, 1920 × 1080. Windows reported 96 applied DPI (100% nominal scaling). The runway, lime gate, crosshair, speed, HP and boost indicators were visible with no apparent clipping.
+- **Partial course and menu check.** Computer Use sent keyboard input including W + Space + V and W + Space + Q in Solo Baseline with impacts on. The pilot moved forward, boost entered cooldown, and the HUD showed 01/08 with gate 02 highlighted at 15.30 s. Esc opened the session menu. Clicking Resume restored the HUD at 29.00 s. No finish time was recorded.
+- **Pending.** The user stopped Computer Use with Escape before the post-resume input check. Mouse look and recapture, individual movement and jump controls, movement after Resume, menu Quit, clean exit, relaunch and a full lap remain unverified. Repeat the native checklist on the original verified package before closing ticket 43.
