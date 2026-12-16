@@ -2,8 +2,8 @@ extends CharacterBody3D
 
 const Arena = preload("res://arena.gd")
 const TUNING := {
-	"baseline": {"rear_blast": 24.0},
-	"quick": {"rear_blast": 27.0},
+	"baseline": {"rear_blast": 36.0},
+	"quick": {"rear_blast": 40.5},
 }
 var tuning := "baseline"
 
@@ -14,6 +14,10 @@ const LOCK := 4
 const BRAKE := 8
 const BOOST := 16
 const BOOST_COST := 10
+const GLIDE_SPEED := 96.0
+const GLIDE_ACCEL := 58.0
+const SOFT_LIMIT := 155.0
+const MAX_SPEED := 220.0
 const HEAL_DELAY := 3.0
 const INVERT := 32
 const WALK := 64
@@ -111,7 +115,7 @@ func alignment() -> float:
 func ray(start: Vector3, end: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
 
-func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool, opening: bool):
+func fly(look: Vector3, wish: Vector3, forward_input: float, locked: bool, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
 	if speed == 0:
@@ -133,10 +137,20 @@ func fly(look: Vector3, wish: Vector3, locked: bool, brake: bool, opening: bool)
 	var lift := clampf((speed-3)/12,0,1)
 	# A straight dive converts altitude to speed. A pull-up costs energy.
 	velocity.y -= 20*DT*(1-0.94*lift*(1-absf(direction.y))*aligned)
-	var steer := guide.slide(direction) + wish.slide(direction)*0.31
-	velocity += steer.limit_length()*DT*(44 if brake else 72)
+	var steer_input := wish
+	if locked:
+		steer_input += (look - Vector3(look.x,0,look.z).normalized()) * forward_input
+	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
+	# Keep turn response at speed without changing precision steering near gates.
+	var turn_scale := clampf(speed/40, 1, 4)
+	velocity += steer.limit_length()*DT*(44 if brake else 72)*turn_scale
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*DT
+	# Forward input drives aligned travel. Leave surplus boost and dive speed intact.
+	if not brake:
+		var throttle := forward_input * maxf(0, look.dot(direction)) * aligned
+		var headroom := maxf(0, GLIDE_SPEED - velocity.length())
+		velocity += (look if locked else direction) * minf(headroom, GLIDE_ACCEL * throttle * DT)
 
 func near_terrain(origin: Vector3) -> bool:
 	var pulse := SphereShape3D.new()
@@ -231,7 +245,7 @@ func step(cmd: Array):
 		shift = 0.15
 	if not ground:
 		if deployed:
-			fly(look,wish,bool(flags & LOCK),brake,toggle)
+			fly(look,wish,maxf(0,-move.y),bool(flags & LOCK),brake,toggle)
 		elif wall != Vector3.ZERO:
 			velocity = velocity.move_toward(Vector3.UP*velocity.y,6*DT)
 			velocity -= wall*1.5
@@ -242,7 +256,7 @@ func step(cmd: Array):
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
 		var dir := -look if forward else look
-		var strength := 34.8 if forward else float(TUNING[tuning].rear_blast)
+		var strength := 50.0 if forward else float(TUNING[tuning].rear_blast)
 		boosted = true
 		pulse_origin = position - dir
 		var surface := ray(position, pulse_origin)
@@ -258,15 +272,15 @@ func step(cmd: Array):
 	if launch<=0:
 		for p in Arena.CHANNELS:
 			if absf(position.x-p.x)<5 and absf(position.z-p.z)<6 and position.y<26:
-				velocity.y = maxf(velocity.y,39)
+				velocity.y = maxf(velocity.y,60)
 				launch = 1.8
-	if velocity.length()>80:
-		velocity = velocity.limit_length(120)
-		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-80)*DT*1.7)
+	if velocity.length()>SOFT_LIMIT:
+		velocity = velocity.limit_length(MAX_SPEED)
+		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*DT*1.7)
 	resolve_motion(wish,jumping)
 	for timer in ["wall_time","jump_buffer","wing_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-DT))
-	if maxf(absf(position.x),absf(position.z))>134 or position.y>105 or Arena.below_course(position):
+	if maxf(absf(position.x),absf(position.z))>Arena.LIMIT or position.y>Arena.CEILING or Arena.below_course(position):
 		outside += DT
 	else:
 		outside = 0
