@@ -10,6 +10,8 @@ run_checked "$logs/course.log" "${engine[@]}" res://tests/course.gd
 grep -qx "COURSE failures=0" "$logs/course.log" || fail "Missing course pass marker."
 run_checked "$logs/boost.log" "${engine[@]}" res://tests/boost.gd
 grep -qx "BOOST failures=0" "$logs/boost.log" || fail "Missing boost pass marker."
+run_checked "$logs/hop.log" "${engine[@]}" res://tests/hop.gd
+grep -qx "HOP failures=0" "$logs/hop.log" || fail "Missing hop pass marker."
 run_checked "$logs/loss.log" "${engine[@]}" res://tests/loss.gd
 grep -qx "LOSS failures=0" "$logs/loss.log" || fail "Missing loss pass marker."
 export KO_BUILD=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)

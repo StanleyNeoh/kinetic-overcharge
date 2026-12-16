@@ -137,7 +137,7 @@ func course_keys():
 	var y := size.y
 	draw_rect(Rect2(26,y-371,337,253),BG)
 	var keys: Array = game.bindings.help_keys()
-	var jump := "Jump / vault"
+	var jump := "Jump / hold to hop"
 	if game.pilot.deployed: jump = "Hold free look" if game.bindings.steering else "Hold wing lock"
 	var labels := ["Move",jump,"Sprint / tap wings" if game.pilot.ground else "Tap wings","Toggle wing lock",
 		"Crouch / slide","Glide brake","Boost","Reverse boost","Rear / front blast","Reset / training",

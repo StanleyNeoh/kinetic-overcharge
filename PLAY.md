@@ -26,12 +26,14 @@ Sprint with **W + Shift**, jump with **Space** and release both Shift and Space.
 
 Hold **W** with wings aligned to reach **96 m/s**. For a steep climb, hold **W + Space** and look up. Release **W** to coast, and hold **S** to slow down for tight turns. At high speed, start steering early and sweep the view through the turn. A rear boost adds 36 m/s and a forward blast pushes you back at 50 m/s. Both get a 35% bonus when the pulse is within a metre of terrain.
 
+With wings folded, hold **Space** through each landing to bunny hop and carry speed. You can also tap just before touchdown. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds. Release Space before landing to stop hopping or hold **Ctrl** instead to slide.
+
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
 | Hold Shift / Caps Lock on the ground | Sprint / walk |
 | Hold Ctrl | Crouch or slide at speed |
-| Space | Jump, hold to repeat, vault low cover or run along a wall. Release and press again to jump off |
+| Space | Jump, hold to bunny hop, vault low cover or run along a wall. Release and press again to jump off |
 | Tap Shift in the air | Open or close wings. Release sprint first |
 | Middle click | Toggle wing lock to steer with the mouse |
 | Hold Space while gliding | Temporarily reverse the lock setting. With lock on, hold for free look |

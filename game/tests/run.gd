@@ -131,7 +131,7 @@ func check_wings(p: Pilot, state: Array):
 	for tick in 10: p.step(neutral)
 	var incoming := p.velocity
 	p.step([0.0,0.0,Vector2.RIGHT,Pilot.WING|Pilot.BRAKE|Pilot.LOCK])
-	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(7,-20,0)*Pilot.DT),"fall with only air strafe and gravity")
+	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(Pilot.AIR_STRAFE_ACCEL,-20,0)*Pilot.DT),"fall with only air strafe and gravity")
 	for tick in 10: p.step(neutral)
 	p.step([PI/4,0.0,Vector2.ZERO,Pilot.WING])
 	check(p.deployed and p.axis.is_equal_approx(Vector3(-1,0,-1).normalized()),"open on cursor")

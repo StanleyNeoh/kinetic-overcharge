@@ -59,7 +59,7 @@ if ($WebRTCOnly) {
 }
 
 Invoke-GodotCheck 'movement' @('--script','res://tests/run.gd') 'COMPLETE [1-9][0-9]* checks, 0 failures'
-foreach ($test in 'course','boost','loss') {
+foreach ($test in 'course','boost','hop','loss') {
     Invoke-GodotCheck $test @('--script',"res://tests/$test.gd") "$($test.ToUpperInvariant()) failures=0"
 }
 $previousBuild = $env:KO_BUILD

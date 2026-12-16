@@ -21,13 +21,14 @@ func _initialize():
 	var pulse := [[0.0, 0.0, Vector2.RIGHT, Pilot.BOOST | Pilot.INVERT]]
 	host.receive(1, pulse)
 	host.receive(1, pulse)
-	for i in 8:
+	for i in host.delay + 1 + Stream.HOLD_TICKS:
 		host.advance(body)
 	var speed := body.velocity
 	for i in 20:
 		host.advance(body)
 	check(body.velocity.y < speed.y - 5 and body.hp == 90, "gravity continues and duplicate or held input never charges twice")
-	check(speed.x > 0 and body.velocity.x < 1, "stale strafe expires")
+	var expected := Pilot.AIR_STRAFE_ACCEL * Pilot.DT * (Stream.HOLD_TICKS + 1)
+	check(is_equal_approx(speed.x, expected) and is_equal_approx(body.velocity.x, speed.x), "stale strafe expires")
 	check(body.forward_blast, "duplicate invert and held input never replay edges")
 	host = Stream.new()
 	body.reset()

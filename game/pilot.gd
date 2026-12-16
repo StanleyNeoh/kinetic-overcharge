@@ -8,6 +8,8 @@ const TUNING := {
 var tuning := "baseline"
 
 const DT := 1.0/60
+const AIR_WISH_SPEED := 14.0
+const AIR_STRAFE_ACCEL := 32.0
 const JUMP := 1
 const WING := 2
 const LOCK := 4
@@ -208,7 +210,8 @@ func step(cmd: Array):
 		wing_buffer = 0.1
 	if flags & INVERT:
 		forward_blast = not forward_blast
-	slide = ground and bool(flags & SLIDE) and velocity.length()>6
+	var takeoff := ground and (jumping or jump_buffer>0)
+	slide = ground and not takeoff and bool(flags & SLIDE) and velocity.length()>6
 	if wall != Vector3.ZERO and not jumping:
 		last_wall = wall
 		wall_time = 0.12
@@ -220,13 +223,13 @@ func step(cmd: Array):
 			var turn := maxf(0,steer.length()-steer.dot(velocity.normalized()))
 			velocity = velocity.move_toward(Vector3.ZERO,(3+10*turn)*DT)
 			velocity += steer.slide(velocity.normalized())*12*DT
-		elif not jumping:
+		elif not takeoff:
 			var pace := 14 if flags & SPRINT else 8
 			if flags & (WALK | SLIDE):
 				pace = 4
 			velocity = velocity.move_toward(wish*pace,52*DT)
 		velocity.y -= 20*DT
-		if jumping or jump_buffer>0:
+		if takeoff:
 			velocity.y = 8
 			ground = false
 			jump_buffer = 0
@@ -251,7 +254,12 @@ func step(cmd: Array):
 			velocity -= wall*1.5
 			velocity.y -= 5*DT
 		else:
-			velocity += (wish*7+Vector3.DOWN*20)*DT
+			# Only cap speed along the input. Turning opens more room to accelerate.
+			var direction := wish.normalized()
+			var room := AIR_WISH_SPEED * wish.length() - velocity.dot(direction)
+			var accel := Vector2(move.x * AIR_STRAFE_ACCEL, move.y * 7.0).length()
+			velocity += direction * clampf(room, 0.0, accel * DT)
+			velocity.y -= 20 * DT
 	if flags & BOOST:
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
