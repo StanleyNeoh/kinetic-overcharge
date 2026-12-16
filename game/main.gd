@@ -42,9 +42,11 @@ var chase_ticks := 0
 
 func record_event(kind: String, id: int):
 	var slot := roster.keys().find(id) + 1
-	chase_event.rpc(kind, slot, chase_ticks)
+	chase_event(kind, slot, chase_ticks)
+	for peer_id in roster:
+		if peer_id != 1: chase_event.rpc_id(peer_id, kind, slot, chase_ticks)
 
-@rpc("authority","call_local","reliable")
+@rpc("authority","call_remote","reliable")
 func chase_event(kind: String, slot: int, ticks: int):
 	print("CHASE %.2fs P%d %s" % [ticks*Pilot.DT, slot, kind])
 	events.append(kind)
