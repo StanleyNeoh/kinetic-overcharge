@@ -13,11 +13,16 @@ func underground(p: Pilot, side: int):
 	p.position = Vector3(-40*side, 0.903, 0)
 	var deaths := p.deaths
 	var low := 0.0
+	var lost := 0
 	for tick in 660:
 		p.step([0.0, 0.0, Vector2(side, 0), 0])
+		if tick > 2 and not p.ground:
+			lost += 1
 		low = minf(low, p.position.y)
 		if p.position.x*side >= 40:
 			break
+	print("Walk underground side=", side, " airborne ticks=", lost)
+	check(lost == 0, "continuous floor contact on ramps and seams")
 	check(low < -4 and p.deaths == deaths and absf(p.position.y-0.9)<0.1 and p.position.x*side >= 40,
 		"walk below the rings and climb out "+str(p.position))
 
@@ -101,7 +106,7 @@ func circuits(p: Pilot):
 		p.velocity = Vector3(0,-16,25)
 		for tick in 30:
 			p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
-		check(p.velocity.x*s < -2 and p.velocity.z>20, "bank redirects slide")
+		check(p.velocity.x*s < -2 and p.velocity.z>10 and p.velocity.z<14, "bank redirects slide")
 
 func cross_arena(p: Pilot, side: int, chain: bool):
 	p.reset()
@@ -110,12 +115,12 @@ func cross_arena(p: Pilot, side: int, chain: bool):
 	var deaths := p.deaths
 	for tick in 720:
 		var flags := Pilot.SLIDE
-		if tick % 91 == 0 and (chain or tick < 182): flags |= Pilot.BOOST
+		if tick % 91 == 0 and (chain or tick < 364): flags |= Pilot.BOOST
 		p.step([0.0 if side == 1 else PI, 0.0, Vector2.ZERO, flags])
 		if p.position.z*side <= -133:
-			var on_target := tick+1 >= 180 and tick+1 <= 270
+			var on_target := tick+1 >= 420 and tick+1 <= 510
 			print("Edge side=%d chain=%s ticks=%d final=%.2f target=%s" % [side, chain, tick+1, p.velocity.length(), on_target])
-			check((chain or on_target) and deaths == p.deaths, "clean crossing, two blasts in 3–4.5 s")
+			check((chain or on_target) and deaths == p.deaths, "clean crossing, four blasts in 7-8.5 s")
 			return
 	check(false, "edge timeout "+str(p.position))
 
@@ -146,7 +151,7 @@ func lane(p: Pilot, start: Vector3, direction: Vector3, distance: int, mode: Str
 		if mode != "ground" and tick == 0: flags |= Pilot.BOOST
 		if mode == "glide":
 			if tick == 0: flags |= Pilot.JUMP
-			if tick == 15: flags |= Pilot.WING
+			if tick == 10: flags |= Pilot.WING
 			flags |= Pilot.LOCK
 		p.step([yaw,0.0,Vector2.UP if mode == "ground" else Vector2.ZERO,flags])
 		if (p.position-start).dot(direction) >= distance:

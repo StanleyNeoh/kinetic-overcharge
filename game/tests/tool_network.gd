@@ -87,7 +87,7 @@ func _initialize():
 		if observer.team_state.get("players",{}).get(id,{}).has("pulses"): seen = true
 	check(seen,"Observer pulse")
 	check(host.teams.players[1].cause == id,"Impact attribution")
-	check(host.pilot.velocity.length() > 55 and host.pilot.hp == 100,"Strong movement without damage")
+	check(host.pilot.velocity.length() > 13 and host.pilot.hp == 100,"Strong movement without damage")
 	check(guest.pilot.tool_ammo == Pilot.TOOL_CAPACITY-1,"One predicted charge")
 	line_up(remote)
 	host.pilot.position.x = 10

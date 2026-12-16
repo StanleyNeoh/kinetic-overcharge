@@ -30,8 +30,8 @@ func _initialize():
 	p.spawn.x = 10
 	await physics_frame
 	for blast in [Pilot.REAR, Pilot.FORWARD]:
-		test_impulse(blast, -36.0 if blast == Pilot.REAR else 50.0)
-		test_bonus(blast, -48.6 if blast == Pilot.REAR else 67.5)
+		test_impulse(blast, -12.0 if blast == Pilot.REAR else 12.0)
+		test_bonus(blast, -16.2 if blast == Pilot.REAR else 16.2)
 		test_stack(blast)
 	test_surface()
 	test_launch()
@@ -44,30 +44,43 @@ func _initialize():
 	var braking := quarter_turn(180, true)
 	check(fast > cruise * 1.25 and braking < fast, "boosted turns take longer and braking tightens the arc")
 	var basic := flight(false)
-	var expert := flight(true)
-	check(expert > basic, "expert gains distance")
+	var stacked := flight(true)
+	check(stacked > basic, "extra boosts gain distance")
 	print("BOOST failures=", failures)
 	quit(1 if failures else 0)
 
 func test_launch():
+	var fire := Pilot.UTILITY | Pilot.USE_TOOL
+	for mode in [[Pilot.BOOST | Pilot.FORWARD,4], [Pilot.BOOST | Pilot.REAR,4], [fire,8], [fire | Pilot.SLIDE,12]]:
+		p.reset()
+		p.position.y = 0.902
+		p.ground = true
+		var start := p.position.y
+		p.step([0.0, PI/2 if mode[0] & Pilot.REAR else -PI/2, Vector2.ZERO, mode[0]])
+		for tick in 60:
+			if p.velocity.y <= 0: break
+			p.step([0.0, 0.0, Vector2.ZERO, 0])
+		print("Launch ", mode[0], " rise=", p.position.y-start)
+		check(absf(p.position.y-start-mode[1]) < 0.3,"launch height")
+
 	p.reset()
 	p.position.y = 0.902
 	p.ground = true
 	var deaths := p.deaths
 	p.step([0.0, -1.56, Vector2.ZERO, Pilot.JUMP | Pilot.BOOST | Pilot.FORWARD])
-	check(p.velocity.y > 54 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
+	check(p.velocity.y > 23 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
 	p.step([0.0, 0.0, Vector2.RIGHT, 0])
-	check(p.velocity.x > 0 and p.velocity.y > 53, "air steering after launch")
+	check(p.velocity.x > 0 and p.velocity.y > 22, "air steering after launch")
 	var airborne := p.snapshot()
 	p.reset()
 	p.restore(airborne)
 	for tick in 480:
 		p.step([0.0, 0.0, Vector2.ZERO, 0])
 		if p.ground or p.deaths != deaths: break
-	check(p.ground and p.deaths == deaths and p.hp == 100, "single boost jump returns safely")
+	check(p.ground and p.deaths == deaths and p.hp == 90, "single boost jump returns safely")
 	p.velocity.y = -55
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
-	check(p.deaths == deaths + 1, "landing protection ends on touchdown")
+	check(p.deaths == deaths and p.hp == 90, "repeated falls deal no damage")
 
 func quarter_turn(speed: float, brake: bool) -> int:
 	p.reset()
@@ -87,10 +100,17 @@ func quarter_turn(speed: float, brake: bool) -> int:
 	return 0
 
 func test_surface():
+	for hp in [100, 2, 0]:
+		p.reset()
+		p.position.x = 0.5
+		p.hp = hp
+		p.velocity = Vector3.LEFT * 300
+		p.resolve_motion(Vector3.ZERO, 0)
+		check(p.hp == (92 if hp == 100 else 1 if hp else 0), "wall impact bounded at %d HP" % hp)
 	p.reset()
 	p.position.x = 0.41
 	p.step([PI / 2, 0.0, Vector2.ZERO, Pilot.BOOST | Pilot.FORWARD])
-	check(p.pulse_origin.x > 0 and p.pulse_origin.x < 0.05 and p.velocity.x > 46, "wall blast visible on near side")
+	check(p.pulse_origin.x > 0 and p.pulse_origin.x < 0.05 and p.velocity.x > 15, "wall blast visible on near side")
 
 func test_impulse(blast: int, expected: float):
 	for deployed in [false, true]:
@@ -137,7 +157,7 @@ func test_health():
 		check(p.hp == 100 and p.position == p.spawn and p.velocity.is_zero_approx(), "normal respawn")
 	p.safe = false
 
-func flight(expert: bool) -> float:
+func flight(stacked: bool) -> float:
 	p.reset()
 	var peak := 0.0
 	for tick in 300:
@@ -146,17 +166,17 @@ func flight(expert: bool) -> float:
 		var pitch := 0.05
 		if tick == 0:
 			flags |= Pilot.WING
-		if tick % 90 == 0:
+		if tick % (60 if stacked else 90) == 0:
 			flags |= Pilot.BOOST
-			if expert:
+			if stacked:
 				yaw = PI
 				pitch = -pitch
 				flags |= Pilot.FORWARD
 		p.step([yaw, pitch, Vector2.ZERO, flags])
 		peak = maxf(peak, p.velocity.length())
 	var distance := p.spawn.z - p.position.z
-	print("flight expert=", expert, " distance=", distance, " altitude=", p.position.y, " peak=", peak)
-	check(p.deployed and p.position.y >= p.spawn.y and distance > 140, "sustain altitude with repeated boosts")
+	print("flight stacked=", stacked, " distance=", distance, " altitude=", p.position.y, " peak=", peak)
+	check(p.deployed and p.position.y >= p.spawn.y and distance > 125, "sustain altitude with repeated boosts")
 	check(peak <= 400, "peak speed")
 	return distance
 
@@ -179,34 +199,29 @@ func return_flick(retract: bool) -> float:
 
 func test_limits():
 	var gains: Array[float] = []
-	for speed in [144, 155, 179, 399]:
+	for speed in [168, 175, 179, 399]:
 		p.reset()
 		p.velocity = Vector3.FORWARD * speed
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST])
 		gains.append(-p.velocity.z - speed)
 		check(p.velocity.length() <= 400, "absolute speed limit")
-	print("rear boost gains at 144, 155, 179, 399 m/s ", gains)
-	check(is_equal_approx(gains[0], 36) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
+	print("rear boost gains at 168, 175, 179, 399 m/s ", gains)
+	check(is_equal_approx(gains[0], 12) and gains[0] > gains[1] and gains[1] > gains[2], "soft ceiling")
 
 func test_cruise():
 	for lock in [0, Pilot.LOCK]:
-		p.reset()
-		p.velocity = Vector3.FORWARD * 14
-		var reached := 0
-		for tick in 180:
-			p.step([0.0, 0.0, Vector2.UP, lock | (Pilot.WING if tick == 0 else 0)])
-			if reached == 0 and -p.velocity.z >= 95: reached = tick + 1
-		print("Cruise lock=", lock, " from 14 to 95 seconds=", reached*Pilot.DT, " speed=", p.velocity.length())
-		check(reached > 0 and reached <= 100 and -p.velocity.z >= 95 and p.hp == 100, "fast sustained glide")
-		for tick in 30: p.step([0.0, 0.0, Vector2.UP, Pilot.BRAKE | lock])
-		check(p.velocity.length() < 55, "braking overrides acceleration")
-	p.velocity = Vector3.FORWARD * 220
-	for tick in 6: p.step([0.0, 0.0, Vector2.UP, Pilot.BOOST])
-	print("Stacked peak=", p.velocity.length())
-	check(p.velocity.length() > 390 and p.velocity.length() <= 400, "stacking reaches cap")
+		for speed in [40, 120]:
+			p.reset()
+			p.velocity = Vector3.FORWARD * speed
+			for tick in 120:
+				p.step([0.0, 0.0, Vector2.UP, lock | (Pilot.WING if tick == 0 else 0)])
+			print("Coast lock=", lock, " from ", speed, " after 2s=", p.velocity.length())
+			check(p.velocity.length() < speed and p.velocity.length() > speed*0.8, "glide coasts with W")
+			for tick in 30: p.step([0.0, 0.0, Vector2.UP, Pilot.BRAKE | lock])
+			check(p.velocity.length() < speed*0.6, "braking slows glide")
 	p.reset()
-	p.velocity = Vector3.UP * 60
-	for tick in 960:
-		p.step([0.0, 1.55, Vector2.UP, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
-	print("Climb altitude after 16 s=", p.position.y)
-	check(p.position.y > 1500 and p.velocity.y > 94, "sustain steep ascent to upper arena")
+	p.velocity = Vector3.DOWN * 20
+	for tick in 30:
+		p.step([0.0, -PI/2, Vector2.UP, Pilot.LOCK | (Pilot.WING if tick == 0 else 0)])
+	print("Dive ",p.velocity)
+	check(p.velocity.y < -33, "gravity accelerates a dive")

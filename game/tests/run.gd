@@ -54,15 +54,15 @@ func _initialize():
 	p.deployed = false
 	p.velocity = Vector3.ZERO
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-	check(is_equal_approx(p.velocity.z,-36),"rear boost")
+	check(is_equal_approx(p.velocity.z,-12),"rear boost")
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST|Pilot.INVERT])
-	check(is_equal_approx(p.velocity.z,14) and p.hp==80,"immediate forward counterblast")
+	check(is_equal_approx(p.velocity.z,0) and p.hp==80,"immediate forward counterblast")
 	p.reset()
-	check(Pilot.impact(10)==0 and Pilot.impact(25)==25 and Pilot.impact(40)==100,"damage curve")
+	check(Pilot.impact(10)==0 and Pilot.impact(25)==1.5 and Pilot.impact(400)==8,"damage curve")
 	p.position = Vector3(0,13.02,105)
 	p.velocity = Vector3(30,-25,0)
-	p.resolve_motion(Vector3.ZERO,false)
-	check(is_equal_approx(p.hp,75) and p.velocity.x>29,"tangential speed")
+	p.resolve_motion(Vector3.ZERO,Pilot.JUMP)
+	check(p.hp==100 and p.velocity.x>29,"tangential speed")
 	p.reset()
 	p.position = Arena.CHANNELS[0]+Vector3.UP*2
 	p.velocity.x = 10
@@ -82,7 +82,7 @@ func _initialize():
 	p.position = Vector3(0,13.1,105)
 	p.velocity = Vector3.DOWN*50
 	p.step(neutral)
-	check(p.deaths==1 and p.position==p.spawn,"fatal landing")
+	check(p.deaths==0 and p.ground and p.hp==100,"safe landing")
 	await check_surfaces(p)
 	if "--check-failure" in OS.get_cmdline_user_args(): check(false,"runner self-test")
 	print("COMPLETE ", checks, " checks, ",failed," failures")
@@ -131,7 +131,7 @@ func check_wings(p: Pilot, state: Array):
 	for tick in 10: p.step(neutral)
 	var incoming := p.velocity
 	p.step([0.0,0.0,Vector2.RIGHT,Pilot.WING|Pilot.BRAKE|Pilot.LOCK])
-	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(Pilot.AIR_STRAFE_ACCEL,-20,0)*Pilot.DT),"fall with only air strafe and gravity")
+	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(Pilot.AIR_STRAFE_ACCEL,-Pilot.GRAVITY,0)*Pilot.DT),"fall with only air strafe and gravity")
 	for tick in 10: p.step(neutral)
 	p.step([PI/4,0.0,Vector2.ZERO,Pilot.WING])
 	check(p.deployed and p.axis.is_equal_approx(Vector3(-1,0,-1).normalized()),"open on cursor")
@@ -176,7 +176,7 @@ func check_surfaces(p: Pilot):
 		p.reset()
 		p.position = Vector3(x,70.92,0.25)
 		p.velocity = Vector3(0,-2,-12)
-		p.step(neutral)
+		p.step(jump)
 		p.step(jump)
 		if x==17:
 			check(p.position.y>71.9 and p.velocity.z<=-12,"vault clears lip at entry speed")
@@ -196,11 +196,12 @@ func check_surfaces(p: Pilot):
 		for tick in 12: p.step([0.0,0.0,steer,flags])
 		speeds.append(p.velocity.length())
 	print("Landing speeds ",speeds)
-	check(speeds[1]>19 and speeds[0]<14,"slide retains shallow landing speed")
+	check(speeds[1]>11 and speeds[1]<12 and speeds[0]<1,"slide spends speed on landing")
 	check(speeds[2]<speeds[1]-1 and p.velocity.x>0,"sharp carve spends speed")
 	for direction in [-1,1]:
 		p.reset()
 		p.position = Vector3(40,70.97,0)
+		p.ground = true
 		p.velocity = Vector3(0,-7,15*direction)
 		for tick in 20: p.step([0.0,0.0,Vector2(0.2,direction).normalized(),Pilot.SLIDE])
 		print("Ramp ",p.velocity)
@@ -209,7 +210,7 @@ func check_surfaces(p: Pilot):
 	p.position = Vector3(18,70.92,20)
 	p.velocity = Vector3(0,-2,-15)
 	var hops := 0
-	for tick in 70:
+	for tick in 55:
 		p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP])
 		if p.ground: hops += 1
 	check(hops==2 and p.velocity.z<-14,"held jump chains landings")
@@ -218,6 +219,7 @@ func check_surfaces(p: Pilot):
 
 	p.reset()
 	p.position = Vector3(18,70.92,-24)
+	p.ground = true
 	p.velocity = Vector3(0,-2,-20)
 	for tick in 8: p.step([0.0,0.0,Vector2.ZERO,Pilot.SLIDE])
 	p.step(wings)

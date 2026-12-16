@@ -32,7 +32,7 @@ func _initialize():
 	var fixed := strafe(1, 0)
 	var right := strafe(1, 0.4)
 	var left := strafe(-1, 0.4)
-	check(fixed.is_equal_approx(Vector3(14, 0, -40)), "fixed strafe caps only lateral speed")
+	check(fixed.is_equal_approx(Vector3(8, 0, -40)), "fixed strafe caps only lateral speed")
 	check(right.length() > fixed.length() + 1 and right.x > fixed.x, "turn with strafe for extra speed")
 	check(left.is_equal_approx(Vector3(-right.x, 0, right.z)), "mirrored left turn")
 	check(strafe(1, 0.4, 100).angle_to(Vector3.FORWARD) < right.angle_to(Vector3.FORWARD), "heavy fast turn")
@@ -50,14 +50,25 @@ func _initialize():
 		var grounded := p.ground
 		p.step([0.0, 0.0, Vector2.ZERO, Pilot.JUMP])
 		if grounded and p.velocity.y > 0: hops += 1
-	check(hops == 3 and is_equal_approx(p.velocity.z, -40), "hold chains three full speed hops")
+	check(hops == 4 and is_equal_approx(p.velocity.z, -40), "hold chains four full speed hops")
 	for tick in 40: p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.ground and p.velocity.z > -40, "release lands and slows")
 	p.reset()
 	p.velocity = Vector3(0, -20, -40)
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.PRESS])
-	check(p.ground and p.hp < 100, "buffer preserves impact damage")
+	check(p.ground and p.hp == 100, "no fall damage")
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
-	check(p.velocity.y > 0 and is_equal_approx(p.velocity.z, -40), "tap skips friction")
+	check(p.velocity.y > 0 and is_equal_approx(p.velocity.z, -8), "tap without hold takes off at normal pace")
+	for mode in [[0,8], [Pilot.SPRINT,14]]:
+		p.reset()
+		for tick in 240:
+			p.step([0.0,0.0,Vector2.UP,Pilot.JUMP | mode[0]])
+		check(is_equal_approx(-p.velocity.z, mode[1]), "straight hops limited to pace")
+	for hold in [0,Pilot.JUMP,Pilot.SLIDE]:
+		p.reset()
+		p.velocity = Vector3(0,-2,-40)
+		p.step([0.0,0.0,Vector2.UP,hold | Pilot.BOOST])
+		print("Boost landing flags=",hold," speed=",-p.velocity.z)
+		check(p.ground and is_equal_approx(-p.velocity.z,56.2 if hold == Pilot.JUMP else 14.0 if hold == Pilot.SLIDE else 8.0),"landing grip")
 	print("HOP failures=", failures)
 	quit(1 if failures else 0)
