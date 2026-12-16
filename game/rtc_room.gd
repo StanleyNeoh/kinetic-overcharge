@@ -8,6 +8,9 @@ signal progress(message: String)
 const Invite = preload("res://internet_invite.gd")
 const EXCHANGE_MS := 120000
 var manual := false
+var public_room := false
+const PublicSignaling = preload("res://peer_signaling.gd")
+var broker: PublicSignaling
 var pending_id := 0
 var next_id := 2
 var exchange_text := ""
@@ -29,15 +32,20 @@ var deadline := 0
 var failure := ""
 
 func open(create: bool, address: String, requested: String) -> String:
+	public_room = address == "public"
 	var error := configure(create,requested)
 	if error: return error
+	deadline = Time.get_ticks_msec() + TIMEOUT_MS
+	if public_room:
+		broker = PublicSignaling.new()
+		broker.received.connect(receive)
+		return broker.open(create,code)
 	var url := address.strip_edges()
 	if not url.contains("://"):
 		url = "ws://" + url + ":9080"
 	if not (url.begins_with("ws://") or url.begins_with("wss://")):
 		return "Use a ws:// or wss:// URL"
 	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"
-	deadline = Time.get_ticks_msec() + TIMEOUT_MS
 	return ""
 
 func configure(create: bool, requested: String) -> String:
@@ -46,6 +54,8 @@ func configure(create: bool, requested: String) -> String:
 	if hosting and code.is_empty():
 		for byte in Crypto.new().generate_random_bytes(8):
 			code += ALPHABET[byte % 32]
+	if public_room and not RegEx.create_from_string("^[A-Z0-9]{8}\\z").search(code):
+		return "Enter the 8-character room code"
 	if RegEx.create_from_string("^[A-Z0-9]{6,12}$").search(code) == null:
 		return "Use 6-12 letters or digits for WebRTC"
 	if not OS.has_feature("web") and not ClassDB.class_exists("WebRTCLibPeerConnection"):
@@ -58,6 +68,8 @@ func configure(create: bool, requested: String) -> String:
 			if not server is Dictionary or not server.has("urls"):
 				return "Invalid KO_ICE_SERVERS"
 		options.iceServers = servers
+	elif public_room:
+		options.iceServers = preload("res://public_ice.gd").servers()
 	elif manual:
 		options.iceServers = [{"urls":["stun:stun.cloudflare.com:3478"]}]
 	var err := peer.create_server() if hosting else OK
@@ -146,6 +158,7 @@ func channels_open(id: int) -> bool:
 	return true
 
 func close():
+	if broker: broker.close()
 	socket.close()
 	socket.poll()
 	peer.close()
@@ -153,11 +166,18 @@ func close():
 	connections.clear()
 
 func poll() -> String:
-	if manual:
+	if broker:
+		var error := broker.poll(capacity)
+		if error:
+			if not connections.keys().any(channels_open): return error
+			broker.close(false)
+			if hosting: progress.emit("Room service offline. New players cannot join.")
+	elif manual:
 		poll_exchange()
 	else:
 		poll_socket()
 	if deadline and Time.get_ticks_msec() > deadline:
+		if public_room: return "Connection timed out. Check the room code and network."
 		return "WebRTC timed out. Check server and ICE."
 	for id in negotiating.keys():
 		if channels_open(id):
@@ -182,6 +202,9 @@ func poll_socket():
 		failure = "Signaling server unavailable"
 
 func send(packet: Dictionary):
+	if broker:
+		broker.send(packet)
+		return
 	if socket.send_text(JSON.stringify(packet)) != OK:
 		failure = "Signaling send failed"
 
@@ -196,8 +219,9 @@ func drop(id: int, notify := true):
 	connections.erase(id)
 	if peer.has_peer(id): peer.remove_peer(id)
 	conn.close()
+	if broker: broker.drop(id,notify)
 	if hosting:
-		if notify and not manual: send({"type":"drop", "id":id})
+		if notify and not manual and not broker: send({"type":"drop", "id":id})
 		guest_left.emit(id)
 	else:
 		failure = "Host disconnected"
