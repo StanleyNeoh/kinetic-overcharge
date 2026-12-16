@@ -46,6 +46,7 @@ var spawn := Arena.START
 var safe := false
 var online := false
 var step_event := ""
+var impact_lethal := false
 var impact_normal := Vector3.ZERO
 var impact_speed := 0.0
 var pulse_origin := Vector3.ZERO
@@ -149,6 +150,7 @@ func boundary_expired() -> bool:
 func step(cmd: Array):
 	step_event = ""
 	boosted = false
+	impact_lethal = false
 	impact_normal = Vector3.ZERO
 	impact_speed = 0
 	if disabled:
@@ -261,7 +263,7 @@ func step(cmd: Array):
 		deaths += 1
 		step_event = "death"
 		if team_mode:
-			hp = 0
+			hp = minf(hp,0)
 		else:
 			reset()
 
@@ -300,6 +302,7 @@ func resolve_motion(wish: Vector3, jumping: bool):
 			ground = true
 			velocity = velocity.slide(floor_axis)
 	if worst>10 and not safe and not armored:
+		impact_lethal = hp > 0 and hp <= impact(worst)
 		hp -= impact(worst)
 		heal = HEAL_DELAY
 

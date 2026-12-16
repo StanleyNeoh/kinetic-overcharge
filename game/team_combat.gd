@@ -127,7 +127,7 @@ func after():
 			p.pulse_seq += 1
 			if settings.protection:
 				p.shield = 21
-		if p.body.hp <= 0 and p.body.impact_speed > 10 and p.influence > 0:
+		if p.body.impact_lethal and p.influence > 0:
 			var contribution: float = -p.impulse.dot(p.body.impact_normal)
 			if contribution > 2 and p.body.hp + Pilot.impact(p.body.impact_speed) > Pilot.impact(p.body.impact_speed-contribution):
 				p.attacker = p.cause
