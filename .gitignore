@@ -3,4 +3,3 @@
 /game/addons/webrtc_native/lib/~*.dll~*.TMP
 /build/
 /.tools/
-/vendored/

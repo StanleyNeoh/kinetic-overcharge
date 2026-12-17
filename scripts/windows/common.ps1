@@ -1,12 +1,16 @@
 # Shared by the Windows entry points. Paths are relative to the checkout.
+param([switch]$Installing)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $game = Join-Path $root 'game'
 $logs = Join-Path $root 'build\logs\windows'
-$editor = Join-Path $root 'vendored\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe'
-$console = Join-Path (Split-Path -Parent $editor) 'Godot_v4.8-stable_win64_console.exe'
-foreach ($file in $editor, $console) {
-    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing bundled Godot file: $file" }
+$tools = Join-Path $root '.tools\windows\godot\4.8'
+$editor = Join-Path $tools 'Godot_v4.8-stable_win64.exe'
+$console = Join-Path $tools 'Godot_v4.8-stable_win64_console.exe'
+if (!$Installing) {
+    foreach ($file in $editor, $console) {
+        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file. Run .\scripts\windows\setup-godot.ps1 first." }
+    }
 }
 
 function Start-GodotCheck {

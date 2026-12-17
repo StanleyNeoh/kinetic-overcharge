@@ -11,7 +11,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 ## Start playing
 
 - **Have a build?** Extract the ZIP, keep all files together, and launch KineticOvercharge. [Download an existing build from your VPS](SETUP.md#download-a-build-from-a-vps).
-- **Have the source?** Use the bundled Godot 4.8 Standard editor for [Linux](docs/agents/godot-linux.md) or [Windows](docs/agents/godot-windows.md). Open [game/project.godot](game/project.godot) and press **F5**. [Set up development](SETUP.md#run-from-source).
+- **Have the source?** [Set up Godot 4.8 Standard](SETUP.md#local-editor-setup) for your platform, open [game/project.godot](game/project.godot) and press **F5**.
 - **Sharing with friends?** Send the full ZIP and checksum privately. Everyone should match the revision in `BUILD.txt`. See the [Windows handoff](WINDOWS_HANDOFF.md).
 
 ## First flight
@@ -32,7 +32,7 @@ Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** b
 
 ## Test and build on Windows
 
-In PowerShell, run `.\scripts\windows\test.ps1` from the repository root. Use `.\scripts\windows\build.ps1` for a Windows export after installing the [export templates](docs/agents/godot-windows.md#export-requirements).
+In PowerShell, run `.\scripts\windows\setup-godot.ps1` once from the repository root, then `.\scripts\windows\test.ps1`. Use `.\scripts\windows\build.ps1` for a Windows export after installing the [export templates](docs/agents/godot-windows.md#export-requirements).
 
 ## Build on a Linux VPS
 
@@ -42,7 +42,7 @@ After installing the [prerequisites](SETUP.md#linux-automation), run this comman
 ./scripts/linux/verify-playtest.sh
 ```
 
-Find the two ZIP archives and SHA-256 checksums in `build/`. [Download the build](SETUP.md#download-a-build-from-a-vps) and [start a room](#start-a-room) from home. The scripts install Godot in `.tools/` inside this checkout.
+Find the two ZIP archives and SHA-256 checksums in `build/`. [Download the build](SETUP.md#download-a-build-from-a-vps) and [start a room](#start-a-room) from home. The scripts install the Linux editor in `.tools/linux/godot/4.8/`.
 
 ## Project guide
 

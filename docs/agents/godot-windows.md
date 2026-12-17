@@ -1,12 +1,13 @@
 # Godot on Windows
 
-Run these PowerShell commands from the repository root on Windows x64. They use the bundled Godot 4.8 Standard editor in `vendored/Godot_v4.8-stable_win64.exe/` without changing PATH.
+Run these PowerShell commands from the repository root on Windows x64. They use the local Godot 4.8 Standard editor in `.tools/windows/godot/4.8/` without changing PATH.
 
 | Command | Purpose |
 | --- | --- |
-| `.\scripts\windows\setup-godot.ps1` | Check the editor version and import the project. Tests and exports do this automatically. |
+| `.\scripts\windows\setup-godot.ps1` | Run first on a fresh checkout. Install the editor, check its version and import the game. |
+| `.\scripts\windows\setup-godot.ps1 -InstallOnly` | Only install or verify the editor and console executable. See [offline setup](../../SETUP.md#local-editor-setup). |
 | `.\scripts\windows\godot.ps1 --editor` | Open the editor. Omit `--editor` to play. |
-| `.\scripts\windows\godot.ps1 --headless --version` | Print the bundled version. |
+| `.\scripts\windows\godot.ps1 --headless --version` | Print the installed version. |
 | `.\scripts\windows\test.ps1 -MovementOnly` | Check movement, course, boosts, simulated packet loss, both tuning presets and arena routes without opening a port. |
 | `.\scripts\windows\test-offline.ps1` | Check class practice, 2v2 bots, timed routes and records using isolated profiles. |
 | `.\scripts\windows\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |

@@ -13,11 +13,25 @@
 > [!IMPORTANT]
 > **Upgrading an existing checkout:** Close the editor and stop any test servers. Run setup again and rebuild with Godot 4.8 Standard. Builds from `050fb82` and earlier predate the room-code menu. Compare the full revision in `BUILD.txt` on every machine. The scripts keep each engine version in a separate directory.
 
+## Local editor setup
+
+Git ignores `.tools/`. From the repository root, close Godot and run the setup command for your machine. Linux users should [install prerequisites](#prepare-the-machine) first. Windows users need PowerShell 5.1 or later and `curl.exe` for online downloads.
+
+| Platform | Install the editor and import the game | Install without importing |
+| --- | --- | --- |
+| Windows x64 | `.\scripts\windows\setup-godot.ps1` | `.\scripts\windows\setup-godot.ps1 -InstallOnly` |
+| Linux x86-64 | `./scripts/linux/setup-godot.sh --editor-only` | `./scripts/linux/setup-godot.sh --install-only` |
+
+Run one command from your row. Both options verify the local executables and replace missing or mismatched files from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Setup checks the ZIP against a pinned SHA-512 digest before extraction. Windows installs the editor and console executable in `.tools/windows/godot/4.8/`. Linux installs the editor in `.tools/linux/godot/4.8/`. Both platforms can share a checkout. Export templates are separate.
+
+For offline setup, put the original ZIP in a local directory and set `KO_ARCHIVES` before running setup. Use `$env:KO_ARCHIVES = "$HOME\Downloads"` in PowerShell with `Godot_v4.8-stable_win64.exe.zip`, or `export KO_ARCHIVES="$HOME/Downloads"` in Bash with `Godot_v4.8-stable_linux.x86_64.zip`. While set, missing archives cause an error. Clear the setting with `Remove-Item Env:KO_ARCHIVES` or `unset KO_ARCHIVES` to resume downloads.
+
 ## Windows automation
 
-From the checkout root in PowerShell, run the bundled editor and tests without installing Godot system-wide.
+From the checkout root in PowerShell, run the local editor and tests without installing Godot system-wide.
 
 ```powershell
+.\scripts\windows\setup-godot.ps1
 .\scripts\windows\test.ps1 -MovementOnly
 .\scripts\windows\godot.ps1 --editor
 ```
@@ -37,9 +51,9 @@ sudo apt-get update
 sudo apt-get install -y git bash coreutils grep sed diffutils ca-certificates curl unzip zip libfontconfig1
 ```
 
-Run the scripts as your normal user. To skip the editor download, follow the [bundled Linux editor guide](docs/agents/godot-linux.md) first. You can stop there for development and headless tests.
+Run the scripts as your normal user. For development and headless tests, follow the [Linux editor guide](docs/agents/godot-linux.md).
 
-For full verification and packaging, run the command below. Setup reuses the editor installed in `.tools/godot/4.8/`. It downloads missing components from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and verifies each downloaded archive against its pinned SHA-512 hash. The separate export template archive is approximately 1.3 GB.
+For full verification and packaging, run the command below. Setup reuses the editor installed in `.tools/linux/godot/4.8/`. It downloads missing components from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and verifies each downloaded archive against its pinned SHA-512 hash. The separate export template archive is approximately 1.3 GB.
 
 ```bash
 ./scripts/linux/verify-playtest.sh
@@ -72,9 +86,9 @@ KO_LOCAL_FONTS=1 ./scripts/linux/setup-godot.sh
 
 ### Installation and build outputs
 
-The scripts select the editor under `.tools/godot/4.8/` and keep Godot’s data, configuration and caches there. No PATH changes, temporary environment script or system Godot install are required. Rerun setup from a fresh checkout or after losing the tool directory. On a container, persist the checkout on a volume to reuse the installation.
+The scripts select the editor under `.tools/linux/godot/4.8/` and keep Godot’s data, configuration and caches there. No PATH changes, temporary environment script or system Godot install are required. Rerun setup from a fresh checkout or after losing the tool directory. On a container, persist the checkout on a volume to reuse the installation.
 
-If you have downloaded the original release archives already, set `KO_ARCHIVES` to the directory containing `Godot_v4.8-stable_linux.x86_64.zip` and `Godot_v4.8-stable_export_templates.tpz`. For example, run `KO_ARCHIVES="$HOME/Downloads" ./scripts/linux/setup-godot.sh`. Installed files are reused. To force a clean reinstall, move the version directory aside first.
+For a full [offline setup](#local-editor-setup), include `Godot_v4.8-stable_export_templates.tpz` alongside the editor ZIP and run `KO_ARCHIVES="$HOME/Downloads" ./scripts/linux/setup-godot.sh`.
 
 Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP contains the matching executable and PCK, play instructions, Godot licence notices and a build identifier. Rebuild after source changes. Share the whole ZIP. To check both ZIPs on Linux, run
 
@@ -188,7 +202,7 @@ git clone https://github.com/StanleyNeoh/kinetic-overcharge.git
 cd kinetic-overcharge
 ```
 
-The checkout includes Godot 4.8 Standard for [Linux x86-64](docs/agents/godot-linux.md) and [Windows x64](docs/agents/godot-windows.md). Follow the guide for your platform to open the project and run the movement checks without a system Godot installation.
+[Install the local editor](#local-editor-setup), then follow the [Linux x86-64](docs/agents/godot-linux.md) or [Windows x64](docs/agents/godot-windows.md) guide to open the project and run the movement checks.
 
 Import `game/project.godot` in the Godot Project Manager, open the project and press **F5**. For command-line use, put the Godot executable on your PATH as `godot`, or substitute its full path. Run these commands from the repository root.
 

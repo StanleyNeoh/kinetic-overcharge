@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 VERSION=4.8
-TOOLS="$ROOT/.tools/godot/$VERSION"
+TOOLS="$ROOT/.tools/linux/godot/$VERSION"
 GODOT="$TOOLS/godot"
 export XDG_DATA_HOME="$TOOLS/data"
 export XDG_CONFIG_HOME="$TOOLS/config"

@@ -1,6 +1,6 @@
 # Running from source
 
-For the bundled editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
+For the local editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
 
 In Windows PowerShell, use `.\scripts\windows\test.ps1` for movement, loopback and recovery checks, or `.\scripts\windows\test.ps1 -MovementOnly` to skip network sessions. Run `.\scripts\windows\test-offline.ps1` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd) in fresh profiles. Open the editor with `.\scripts\windows\godot.ps1 --editor`.
 

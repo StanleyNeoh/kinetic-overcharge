@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 source "$(dirname -- "$0")/common.sh"
-[[ $# == 0 || ( $# == 1 && $1 == --editor-only ) ]] || fail "Usage: $0 [--editor-only]"
+[[ $# == 0 || ( $# == 1 && ( $1 == --editor-only || $1 == --install-only ) ) ]] || fail "Usage: $0 [--editor-only|--install-only]"
 [[ $(uname -sm) == 'Linux x86_64' ]] || fail "Use Linux x86-64 or follow the manual setup in SETUP.md."
-require_commands unzip sha512sum mktemp install
+require_commands unzip sha256sum sha512sum mktemp install
 mkdir -p "$TOOLS"
 stage=$(mktemp -d "$TOOLS/install.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -38,13 +38,17 @@ fetch() {
     printf '%s  %s\n' "$sha" "$archive" | sha512sum --check - || fail "Checksum mismatch for $name"
 }
 
-if [[ ! -x $GODOT ]]; then
+editor_sha=282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a
+if [[ ! -f $GODOT ]] || ! echo "$editor_sha  $GODOT" | sha256sum --check --status; then
     fetch "$editor.zip" 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
     unzip -q "$archive" "$editor" -d "$stage"
     install -m 755 "$stage/$editor" "$GODOT"
+elif [[ ! -x $GODOT ]]; then
+    chmod +x "$GODOT"
 fi
 check_editor
 echo "Godot $VERSION ready at $GODOT"
+if [[ ${1:-} == --install-only ]]; then exit 0; fi
 if [[ ${1:-} != --editor-only ]]; then
     files=(linux_release.x86_64 windows_release_x86_64.exe windows_release_x86_64_console.exe)
     for file in "${files[@]}"; do
