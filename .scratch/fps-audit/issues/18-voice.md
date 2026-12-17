@@ -1,0 +1,23 @@
+# 18 · Give players control of voice and room coordination
+
+Status: needs-triage
+Claimed by: Unclaimed
+Resolution: Open
+
+P1 · Source review
+
+## Evidence and player impact
+
+Chat and voice are gated out of the lobby. During play there is push-to-talk and a speaker indicator. No per-peer playback mute is exposed in the roster. The Wind and Cues controls do not independently silence incoming voice. A team cannot coordinate a start inside the room through this interface.
+
+[Evidence](../frames/rematch.png) · [communications.gd:54](../../../game/communications.gd#L54) · [communications.gd:241](../../../game/communications.gd#L241) · [communications.gd:262](../../../game/communications.gd#L262) · [flight_panel.gd:185](../../../game/flight_panel.gd#L185)
+
+## Proposed change
+
+Make mute incoming voice and mute individual available before joining and during play. Provide an accessible ready or acknowledge control for private groups. Label team and match channels. Consider text-only lobby coordination before adding more voice surfaces.
+
+## Acceptance test
+
+In a local multi-peer test mute one peer, change channel, reconnect and leave. Check sender release on focus loss, no spill to spectators, and a visible mute indicator. Verify audibility separately with human listeners.
+
+## Comments

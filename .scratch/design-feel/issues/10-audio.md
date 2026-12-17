@@ -1,0 +1,21 @@
+# 10 · Separate voice, ambience and action cues
+
+Status: needs-triage
+Claimed by: Unclaimed
+Resolution: Open
+
+## Player impact and evidence
+
+The Wind control also drives ambience and gliding. Cues affects action sounds. Incoming chat creates players on the default output. Neither visible slider provides independent voice control. The synthesis list and menu handlers show no dedicated menu confirmation or error sound. This is a routing review only.
+
+[Reference frame](../frames/comfort.png) · [effects.gd:22](../../../game/effects.gd#L22) · [effects.gd:104](../../../game/effects.gd#L104) · [communications.gd:244](../../../game/communications.gd#L244) · [team_view.gd:87](../../../game/team_view.gd#L87)
+
+## Proposed change
+
+Provide master, effects, ambience and incoming voice controls with mute, preview and saved values. Add quiet, distinct accept, back and invalid cues with visual equivalents. Rate-limit navigation sounds. Preserve the existing landing, wing and speed layers.
+
+## Acceptance check
+
+Listen during fast traversal with voice and incoming missile cues. Verify each mute in isolation, complete silence at master zero, no mic monitoring and no repeated preview on held input. Test headphones and speakers.
+
+## Comments

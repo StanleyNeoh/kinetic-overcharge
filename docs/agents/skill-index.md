@@ -6,6 +6,12 @@ Choose the row that matches the problem and read the linked `SKILL.md`. Add anot
 
 ## Current prototype
 
+### FPS player experience
+
+Use [fps-game-design](../../.agents/skills/fps-game-design/SKILL.md) to design or audit the journey from Home through lobbies, mode selection, play, results and rematches. It also covers onboarding, settings, accessibility and missing features. Start a full review with the [FPS essentials checklist](../../.agents/skills/fps-game-design/references/fps-essentials-checklist.md).
+
+For a focused weapon or shot timing question, use [fps-shooter](../../.agents/skills/fps-shooter/SKILL.md). For a specific menu layout or controller focus problem, use [game-ui-ux](../../.agents/skills/game-ui-ux/SKILL.md).
+
 ### Movement, arena and network play
 
 | When to use | Skill | Start in |

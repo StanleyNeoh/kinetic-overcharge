@@ -1,0 +1,81 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SPAWN Overcharge lethal first tick 2/2
+SPAWN Vertigo lethal first tick 2/2
+SPAWN Freefall lethal first tick 2/2
+SPAWN Velocity lethal first tick 2/2
+SPAWN Rift lethal first tick 2/2
+SPAWN Reactor lethal first tick 2/2
+SPAWN Undertow lethal first tick 2/2
+SPAWN Avalanche lethal first tick 2/2
+SPAWN Orbit lethal first tick 2/2
+SPAWN Neon District lethal first tick 2/2
+CANNON 6.0 remaining HP 0.0
+CANNON 20.0 remaining HP 0.0
+CANNON 32.0 remaining HP 0.0
+CANNON 40.0 remaining HP 25.0
+CANNON 60.0 remaining HP -25.0
+CANNON 80.0 remaining HP 75.0
+CANNON 100.0 remaining HP 75.0
+CANNON 150.0 remaining HP 75.0
+STALL Hacker tracked after 10s true rate 0.0
+off axis 0.24 rad true
+one second off 0.2
+STALL Operator tracked after 10s true rate 0.0
+off axis 0.24 rad true
+one second off 0.2
+STALL Rogue tracked after 10s true rate 0.0
+off axis 0.24 rad true
+one second off 0.2
+NEXT ROUND live smoke charges=0 armor_cd=1798 recovery=238
+NEXT ROUND live beacon deadlines=[3303] tick=2405
+CTF timeout both held Draw
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 560.94 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2060
+
+End 1 result Ember wins kills=1 pending=0
+After rematch live timer=36000 view=KINETIC    /    RESULT      +      HOST open=true score=0
+End 2 result Ember wins kills=1 pending=0
+After rematch live timer=36000 view=KINETIC    /    RESULT      +      HOST open=true score=0
+End 3 result Ember wins kills=1 pending=0
+After rematch live timer=36000 view=KINETIC    /    RESULT      +      HOST open=true score=0
+End 4 result Ember wins kills=1 pending=0
+After rematch live timer=36000 view=KINETIC    /    RESULT      +      HOST open=true score=0
+TEAM pilots=2 host_us_per_tick=495 snapshot_bytes_per_60_ticks=0
+End 5 result Ember wins kills=1 pending=0
+After rematch live timer=36000 view=KINETIC    /    RESULT      +      HOST open=true score=0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Stall against moving bot: 0.0 m during lock, 0.0 m after
+DUEL Autocannon critical=false shots=1 ticks=49
+DUEL Autocannon critical=true shots=1 ticks=49
+DUEL Laser gun critical=false shots=9 ticks=41
+DUEL Laser gun critical=true shots=3 ticks=11
+DUEL Rocket launcher critical=false shots=2 ticks=34
+DUEL Rocket launcher critical=true shots=1 ticks=3
+DUEL Flamethrower critical=false shots=17 ticks=97
+DUEL Flamethrower critical=true shots=17 ticks=97
+DUEL Sniper critical=false shots=2 ticks=50
+DUEL Sniper critical=true shots=1 ticks=1
+DUEL Katana critical=false shots=2 ticks=20
+DUEL Katana critical=true shots=2 ticks=20
+AIRSHOT 16.0 m opener=45.0 follow-up=45.0 height=11.569110748291
+AIRSHOT 32.0 m opener=37.0 follow-up=45.0 height=12.5906828613281
+AIRSHOT 56.0 m opener=37.0 follow-up=45.0 height=11.7367590637207
+TEAM RULES 415 checks, 0 failures
+CADENCE frames=300 weapon=Laser gun shots=111 ticks=[0, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47]
+CADENCE frames=600 weapon=Laser gun shots=84 ticks=[0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66]
+CADENCE frames=900 weapon=Laser gun shots=85 ticks=[0, 6, 11, 16, 22, 27, 32, 38, 43, 48, 54, 59]
+CADENCE frames=1200 weapon=Laser gun shots=90 ticks=[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+CADENCE frames=1440 weapon=Laser gun shots=90 ticks=[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+CADENCE frames=2400 weapon=Laser gun shots=90 ticks=[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+FLAG contested return scorer team 0 score [1, 0]
+FLAG contested return scorer team 1 score [0, 0]
+SHIELD Laser HP 88.0
+SHIELD Sniper HP 15.0
+SHIELD Melee HP 100.0
+SHIELD Flame HP 94.0
+SHIELD Katana HP 45.0
+FROZEN shot 1 shooter HP 15.0
+SMOKE breaks lock true speed 0.00333333333333
+SMOKE team 0 blind ticks 60 friendly fire false
