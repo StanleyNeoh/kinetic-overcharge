@@ -10,7 +10,7 @@ var tuning := "baseline"
 const DT := 1.0/60
 const GRAVITY := 30.0
 const WALK_SPEED := 8.0
-const SPRINT_SPEED := 26.0
+const SPRINT_SPEED := 22.0
 const JUMP_SPEED := 18.0
 const STAMINA_MAX := 360
 const AIR_STRAFE_ACCEL := 32.0
@@ -23,8 +23,9 @@ const BOOST_COST := 16
 const BOOST_HEAL_DELAY := 0.55
 const SOFT_LIMIT := 180.0
 const MAX_SPEED := 400.0
-const ARMOR_DRAIN := 10.0
-const ARMOR_RESISTANCE := .70
+const ARMOR_COST := 30.0
+const ARMOR_DRAIN := 5.0
+const ARMOR_RESISTANCE := .80
 const HEAL_DELAY := 3.0
 const INVERT := 32
 const WALK := 64
@@ -39,10 +40,11 @@ const UTILITY := 8192
 const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
-const HELD_MASK := AUTO_FIRE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
+const DETONATE := 16384
+const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
-	"tool_equipped", "tethered", "anchor",
+	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks"]
 var axis := Vector3.FORWARD
 var deployed := false
@@ -56,17 +58,24 @@ var outside := 0.0
 var deaths := 0
 var stamina := STAMINA_MAX
 var rest_ticks := 0
+var wall_normal := Vector3.ZERO
+var wall_grace := 0.0
+var wall_exhausted := false
+var wall_running: bool:
+	get: return wall_normal != Vector3.ZERO and wall_grace <= 0.
 var sprinting := false
 var forward_blast := false
 var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var arena_id := 0
-enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY }
+enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, FRIENDLY_FIRE }
 var modifier_id: int = Modifier.STANDARD
 var gravity: float:
 	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
-var boost_cost: int:
-	get: return 0 if armored or modifier_id == Modifier.UNLIMITED_BOOST else BOOST_COST
+var boost_cost: float:
+	get: return 0.0 if modifier_id == Modifier.UNLIMITED_BOOST else damage_taken(BOOST_COST)
+var boost_lethal: bool:
+	get: return boost_cost > 0. and hp_after_armor_drain(hp) <= boost_cost
 var utility_only: bool:
 	get: return modifier_id == Modifier.GRAPPLE_ONLY
 var channels: Array = Arena.CHANNELS
@@ -81,6 +90,8 @@ var disabled := false
 var frozen := false
 # Preserve velocity in pilot time, including through a complete stop.
 var motion_rate := 1.
+var scoped := false
+const SCOPE_MOVE_SCALE := 0.6
 var motion_dt: float:
 	get: return DT*motion_rate
 var armored := false
@@ -104,17 +115,18 @@ var defer_motion := false
 var motion_pending := false
 var motion_flags := 0
 var rockets := []
-var rocket_ticks := []
+# A rocket lives for at most 180 ticks. Keep full magazines within the snapshot budget.
+var rocket_ticks := PackedByteArray()
 var tool_id := 0
 var tool_targets := []
 var tool_cue := ""
 var tool_blasts := []
 var is_operator := false
 
-func apply_tool_blast(origin: Vector3):
+func apply_tool_blast(origin: Vector3, push := 1.0):
 	if disabled or frozen:
 		return
-	var impulse := Utility.impulse(position - origin)
+	var impulse := Utility.impulse(position - origin) * push
 	velocity = (velocity + impulse).limit_length(MAX_SPEED)
 
 func _ready():
@@ -132,15 +144,19 @@ func snapshot() -> Array:
 	var values := []
 	for key in SERVER_STATE:
 		var value = get(key)
+		if value is PackedByteArray: value = value.duplicate()
 		values.append(value.duplicate(true) if value is Array else value)
 	return values
 
 func restore(values: Array):
 	for i in SERVER_STATE.size():
 		var value = values[i]
+		if value is PackedByteArray: value = value.duplicate()
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
+	wall_exhausted = false
+	_clear_wall()
 	hook_flying = false
 	hook_position = Vector3.ZERO
 	hook_velocity = Vector3.ZERO
@@ -156,6 +172,7 @@ func reset():
 	anchor_velocity = Vector3.ZERO
 	anchor_mobility = 0
 	tool_equipped = false
+	scoped = false
 	position = spawn
 	velocity = Vector3.ZERO
 	hp = 100
@@ -234,6 +251,9 @@ func pace(flags: int) -> float:
 		return 4.0
 	return SPRINT_SPEED if sprinting or (flags & SPRINT and stamina and not ground) else WALK_SPEED
 
+func damage_taken(amount: float) -> float:
+	return amount * (1.0 - ARMOR_RESISTANCE) if armored else amount
+
 func hp_after_armor_drain(before: float) -> float:
 	return maxf(1.,before-ARMOR_DRAIN*DT) if armored and before > 1. else before
 
@@ -259,9 +279,11 @@ func step(cmd: Array):
 	var basis_view := Basis(Vector3.UP,cmd[0])
 	var look := -(basis_view*Basis(Vector3.RIGHT,cmd[1])).z
 	var move: Vector2 = cmd[2]
+	if scoped: move *= SCOPE_MOVE_SCALE
 	var wish := basis_view*Vector3(move.x,0,move.y)
 	var brake := bool(flags & BRAKE)
 	var jumping := bool(flags & JUMP)
+	if not jumping or flags & PRESS or ground: wall_exhausted = false
 	shift = maxf(0,shift-motion_dt)
 	heal = maxf(0,heal-DT)
 	if armored and hp > 1:
@@ -307,10 +329,12 @@ func step(cmd: Array):
 		axis = look
 		wing_buffer = 0
 		shift = 0.15
+	if ground or deployed or tethered or flags & BOOST:
+		_clear_wall()
 	if not ground:
 		if deployed:
 			fly(look,wish,-basis_view.z,maxf(0,-move.y),bool(flags & LOCK),brake,toggle)
-		else:
+		elif takeoff or tethered or flags & BOOST or not _wall_step(wish,flags):
 			# Only cap speed along the input. Turning opens more room to accelerate.
 			var direction := wish.normalized()
 			var room := pace(flags) * wish.length() - velocity.dot(direction)
@@ -344,6 +368,52 @@ func step(cmd: Array):
 	if not defer_motion:
 		solve_tether()
 		finish_motion()
+
+func _clear_wall():
+	wall_normal = Vector3.ZERO
+	wall_grace = 0.
+
+func _wall_step(wish: Vector3, flags: int) -> bool:
+	# A quick release and re-press can arrive in the same physics tick.
+	if wall_normal != Vector3.ZERO and flags & PRESS:
+		velocity = velocity.slide(wall_normal) + wall_normal * 10.
+		velocity.y = maxf(velocity.y,11.)
+		jump_buffer = 0.
+		_clear_wall()
+		return true
+	if wall_grace > 0.:
+		wall_grace = maxf(0.,wall_grace-motion_dt)
+		if not wall_grace: _clear_wall()
+		return false
+
+	if wall_exhausted or not (flags & JUMP) or velocity.y < -9.:
+		if wall_running: wall_grace = .16
+		return false
+	if not wall_running and wish.is_zero_approx(): return false
+	var probe := -wall_normal if wall_running else wish.normalized()
+	var hit := ray(position,position+probe*.9)
+	if hit.is_empty() or absf(hit.normal.y) > .15:
+		if wall_running: wall_grace = .16
+		return false
+	var normal := Vector3(hit.normal.x,0.,hit.normal.z).normalized()
+	var along := Vector3.UP.cross(normal)
+	var speed := velocity.dot(along)
+	if wall_running:
+		wall_exhausted = absf(speed) < 6.
+		if normal.dot(wall_normal) < .95 or wish.dot(normal) > .2 or wall_exhausted:
+			wall_grace = .16
+			return false
+	else:
+		var approach := -velocity.dot(normal)
+		if wish.dot(normal) > -.2 or absf(speed) < 8.: return false
+		if approach < -1. or approach > 20.: return false
+		if normal.dot(position-hit.position) > .56: return false
+
+	# Both axes are horizontal. Friction limits the run without losing height.
+	wall_normal = normal
+	shift = 0.
+	velocity = along*move_toward(speed,0.,5.*motion_dt) - normal*1.5
+	return true
 
 func solve_tether():
 	if motion_pending and tethered:
@@ -384,6 +454,8 @@ func resolve_motion(flags: int):
 		if not hit:
 			break
 		var n := hit.get_normal()
+		if wall_running and absf(n.y) <= .15:
+			n = Vector3(n.x,0.,n.z).normalized()
 		if n.y <= 0.65:
 			worst = maxf(worst, -velocity.dot(n))
 		if n.y>0.65:
@@ -417,10 +489,11 @@ func resolve_motion(flags: int):
 		var support := ray(position,position+Vector3.DOWN*1.0)
 		if support and support.normal.y > .9999 and position.y-support.position.y < .92:
 			position.y = support.position.y+.901
+	if ground: _clear_wall()
 	if ground and not was_ground and not jumping:
 		velocity = velocity.limit_length(pace(flags))
 	if worst>10 and not safe and hp > 1:
-		hp = maxf(1, hp - impact(worst)*(1.-ARMOR_RESISTANCE if armored else 1.))
+		hp = maxf(1, hp - damage_taken(impact(worst)))
 		heal = HEAL_DELAY
 
 func try_vault(wish: Vector3):

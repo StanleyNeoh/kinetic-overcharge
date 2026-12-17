@@ -13,6 +13,7 @@ func _initialize():
 	for id in Mode.size():
 		session.modifier_id = id
 		session.offline("")
+		check(session.teams.settings.friendly == (id == Mode.FRIENDLY_FIRE),"friendly fire modifier")
 		p.position = Vector3(0,100,0)
 		p.ground = false
 		p.step([0.0,0.0,Vector2.ZERO,0])
@@ -34,6 +35,7 @@ func _initialize():
 		for body in session.roster.values(): check(body.modifier_id == id,"practice rule")
 		session.offline("")
 	session.modifier_id = Mode.LOW_GRAVITY
+	check(not session.teams.settings.friendly,"switching modifiers disables friendly fire")
 	p.arena_id = 8
 	check(p.gravity == 15,"orbit does not stack")
 	session.modifier_id = Mode.STANDARD

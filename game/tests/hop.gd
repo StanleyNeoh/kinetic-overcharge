@@ -59,7 +59,7 @@ func _initialize():
 	check(p.ground and p.hp == 100, "no fall damage")
 	p.step([0.0, 0.0, Vector2.ZERO, 0])
 	check(p.velocity.y > 0 and is_equal_approx(p.velocity.z, -8), "tap without hold takes off at normal pace")
-	for mode in [[0,8], [Pilot.SPRINT,26]]:
+	for mode in [[0,8], [Pilot.SPRINT,Pilot.SPRINT_SPEED]]:
 		p.reset()
 		for tick in 320:
 			p.step([0.0,0.0,Vector2.UP,Pilot.JUMP | mode[0]])

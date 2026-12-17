@@ -3,6 +3,33 @@ extends SceneTree
 const Combat = preload("res://team_combat.gd")
 const Shot = Combat.Shot
 
+class ShotProbe extends "res://flight_fx.gd":
+	var traces := 0
+	func tracer(_start: Vector3, _end: Vector3, _tint: Color, _alpha: float, _width: float):
+		traces += 1
+	func quad(_at: Vector3, _x: Vector3, _y: Vector3, _tint: Color, _alpha: float):
+		used += 1
+
+func check_flame_particles():
+	var fx := ShotProbe.new()
+	fx.camera = Camera3D.new()
+	fx.rays.resize(32)
+	var end := Vector3.FORWARD*12.
+	var event := {"shot":[1,Vector3.ZERO,end,"Flamethrower",false,false],
+		"at":end,"muzzle":Vector3.ZERO,"age":.1,"tint":Color.ORANGE}
+	for own in [true,false]:
+		event.own = own
+		for reduced in [true,false]:
+			fx.reduced = reduced
+			fx.used = 0
+			fx.discharge(event)
+			assert(fx.used > 0 and fx.traces == 0)
+	event.shot[Shot.KIND] = "Laser gun"
+	fx.discharge(event)
+	assert(fx.traces > 0)
+	fx.camera.free()
+	fx.free()
+
 func capture(label: String):
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
@@ -33,6 +60,7 @@ func check_edge_roll():
 	model.free()
 
 func _initialize():
+	check_flame_particles()
 	check_edge_roll()
 	await physics_frame
 	preload("res://billow.gdshader").get_shader_uniform_list()
@@ -41,6 +69,15 @@ func _initialize():
 	blast.free()
 	var game = preload("res://main.tscn").instantiate()
 	root.add_child(game)
+	var model = game.team_view.emitter
+	model.fit_weapon("Rocket launcher")
+	assert(model.casing[0].material_override.albedo_texture != null)
+	model.fit_weapon("Flamethrower")
+	assert(model.casing[0].material_override.albedo_texture == null)
+	game.team_view.scoped = true
+	assert(is_equal_approx(game.team_view.look_scale()*game.team_view.options.scope,.75))
+	game.team_view.scoped = false
+	assert(game.team_view.look_scale() == 1.)
 	game.set_physics_process(false)
 	var rocket = game.team_view.missile_model()
 	assert(rocket.get_child_count() == 4)
@@ -54,9 +91,9 @@ func _initialize():
 		var before := pilot.hp
 		pilot.step([0.,0.,Vector2.ZERO,0])
 		assert(not pilot.took_damage(before))
-	assert(is_equal_approx(pilot.hp,90.))
+	assert(is_equal_approx(pilot.hp,95.))
 	pilot.hp -= 1.
-	assert(pilot.took_damage(90.))
+	assert(pilot.took_damage(95.))
 	pilot.free()
 	for key in ["Flamethrower","Laser gun","fire"]:
 		var sample: AudioStreamWAV = game.sounds.synth(key)
@@ -90,6 +127,7 @@ func _initialize():
 	trigger.button_index = MOUSE_BUTTON_LEFT
 	game.team_view._input(trigger)
 	assert(game.team_view.charging)
+	for i in 24: game._physics_process(1./60.)
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	game._physics_process(1./60.)
@@ -189,7 +227,9 @@ func _initialize():
 			await process_frame
 		assert(game.team_state.contacts.size() == 2)
 		assert(game.team_view.beacons.size() == 1)
-		game.team_action("fire")
+		game.team_action("charge")
+		for i in 24: game._physics_process(1./60.)
+		game.team_action("release_charge")
 		for i in 5:
 			game._physics_process(1./60.)
 			await process_frame
@@ -236,7 +276,7 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("scope")
-		for i in 78:
+		for i in 168:
 			game._physics_process(1./60.)
 			await process_frame
 		assert(game.team_state.me.charge == 1)
@@ -324,7 +364,7 @@ func _initialize():
 		for i in 4:
 			game._physics_process(1./60.)
 			await process_frame
-		await capture("shotgun")
+		await capture("flame_base")
 		game.team_action("ability")
 		for i in 19:
 			game._physics_process(1./60.)

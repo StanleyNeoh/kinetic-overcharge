@@ -21,12 +21,30 @@ var attachment := Node3D.new()
 var cell := Node3D.new()
 var weapon := ""
 var stride := 0.0
-const Pilot = preload("res://pilot.gd")
 const RUBBER := Color("0a1020")
 const GOLD := Color("ff7234")
+var casing: Array[MeshInstance3D] = []
+var ceramic := StandardMaterial3D.new()
+var hazard := StandardMaterial3D.new()
+
+func build_hazard_paint():
+	var stripes := GradientTexture2D.new()
+	stripes.width = 512
+	stripes.height = 128
+	stripes.gradient = Gradient.new()
+	stripes.gradient.offsets = PackedFloat32Array([0.,.05,.58,.62,1.])
+	stripes.gradient.colors = PackedColorArray([Color("ffdb75"),Color("ff940f"),Color("d64b0a"),Color("151b29"),Color("151b29")])
+	stripes.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	stripes.fill_to = Vector2(.1,.05)
+	stripes.repeat = GradientTexture2D.REPEAT
+	hazard.albedo_texture = stripes
+	hazard.roughness = .56
+	hazard.metallic = .18
 
 func _init():
 	hide()
+	ceramic.albedo_color = Suit.IVORY
+	build_hazard_paint()
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	conduit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	add_child(coils)
@@ -36,13 +54,13 @@ func _init():
 	sleeve(self,-17,87,15,Suit.INK)
 	sleeve(self,-58,11,18,RUBBER)
 	sleeve(self,-58,3,18.4,conduit)
-	sleeve(self,-48,8,19,Suit.IVORY)
+	casing.append(sleeve(self,-48,8,19,ceramic))
 	sleeve(self,-43,2,18,GOLD)
 	sleeve(coils,-25,33,15.4,conduit)
 	for i in 5: sleeve(coils,-40+7*i,4,16.7,Suit.STEEL)
 	sleeve(self,-3,9,19,RUBBER)
 	sleeve(self,1,3,19.5,GOLD)
-	sleeve(self,17,25,20,Suit.IVORY)
+	casing.append(sleeve(self,17,25,20,ceramic))
 	sleeve(self,32,7,19,Suit.STEEL)
 	sleeve(self,39,8,18,Suit.INK)
 	sleeve(self,44,3,14,RUBBER)
@@ -55,7 +73,9 @@ func _init():
 		fins.append(fin)
 		fin.position.x = side*16
 		plate(fin,Vector3(0,3,-28),Vector3(7,15,54),Suit.INK)
-		plate(fin,Vector3(0,9,-30),Vector3(8,7,43),Suit.IVORY).rotation.z = -0.32*side
+		var panel := plate(fin,Vector3(0,9,-30),Vector3(8,7,43),ceramic)
+		panel.rotation.z = -0.32*side
+		casing.append(panel)
 		plate(fin,Vector3(0,11,-44),Vector3(7,5,3),conduit)
 		plate(fin,Vector3(4*side,3,-28),Vector3(1,3,36),conduit)
 		plate(self,Vector3(16*side,10,17),Vector3(7,12,23),Suit.STEEL).rotation.z = -0.55*side
@@ -123,7 +143,7 @@ func build_glove(side: int):
 	sleeve(arm,35,17,17.5,Suit.IVORY)
 	sleeve(arm,47,3,17.6,core)
 
-func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint):
+func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint) -> MeshInstance3D:
 	var shell := CylinderMesh.new()
 	shell.radial_segments = 12
 	shell.rings = 0
@@ -133,6 +153,7 @@ func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint):
 	var part := plate(parent,Vector3(0,0,z),Vector3.ONE,paint)
 	part.mesh = shell
 	part.rotation.x = PI/2
+	return part
 
 func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -151,6 +172,8 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 func fit_weapon(kind: String):
 	if kind == weapon: return
 	weapon = kind
+	for panel in casing:
+		panel.material_override = hazard if kind == "Rocket launcher" else ceramic
 	for part in get_children(): part.visible = (part == sword) == (kind == "Katana")
 	for part in attachment.get_children(): part.queue_free()
 	match kind:
@@ -175,20 +198,12 @@ func fit_weapon(kind: String):
 			sleeve(optic,-24,56,10,Suit.INK)
 			sleeve(optic,4,6,12,Suit.STEEL)
 			sleeve(optic,7,1,9,core)
-		"Shotgun":
-			for side in [-1,1]:
-				var tube := Node3D.new()
-				attachment.add_child(tube)
-				tube.position.x = side*10
-				var width := 10
-				sleeve(tube,-74,30,width,Suit.STEEL)
-				sleeve(tube,-86,4,width+.5,core)
 		"Rocket launcher":
 			var radius := 23
-			sleeve(attachment,-79,42,radius,Suit.STEEL)
+			sleeve(attachment,-79,42,radius,hazard)
 			for i in 3: sleeve(attachment,-62-13*i,4,radius+1,core)
 			sleeve(attachment,-104,13,radius+3,Suit.INK)
-			sleeve(attachment,-110,4,radius+4,Suit.IVORY)
+			sleeve(attachment,-110,4,radius+4,GOLD)
 		"Laser gun":
 			sleeve(attachment,-86,52,7,core)
 			for side in [-1,1]:
@@ -203,11 +218,11 @@ func fit_weapon(kind: String):
 var previous := {}
 
 func present(dt: float, info: Dictionary, options: Dictionary,
-		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int):
+		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int, boost_lethal: bool):
 	var next_weapon: String = info.get("weapon","")
 	var solo := info.is_empty()
 	if solo: info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
-	conduit.albedo_color = Color("ff6249") if hp <= Pilot.BOOST_COST else tint
+	conduit.albedo_color = Color("ff6249") if boost_lethal else tint
 	if next_weapon in ["Lightning","Flamethrower"]: conduit.albedo_color = Color("ffb62b")
 	if options.dim: conduit.albedo_color = conduit.albedo_color.darkened(0.35)
 	if not previous.is_empty():
@@ -223,6 +238,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var seat := sin(PI*clampf((progress-.74)/.16,0,1))
 	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
 	if next_weapon == "Laser gun": accent = Color("44ffdc")
+	if next_weapon == "Rocket launcher": accent = Color("ffcb48")
 	if next_weapon == "Katana": accent = Color("d78bff")
 	if info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
 	core.albedo_color = accent if (info.ammo and not loading) or progress > .56 else Color("ff644a")

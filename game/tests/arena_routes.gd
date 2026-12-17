@@ -134,14 +134,15 @@ func circuits(p: Pilot):
 		check(p.velocity.z>10, "sprint across bank")
 
 func cross_arena(p: Pilot, side: int, chain: bool):
+	const BOOST_INTERVAL := 75
 	p.reset()
 	p.position = Vector3(side*74, 0.903, side*133)
 	p.ground = true
 	var deaths := p.deaths
 	for tick in 720:
 		var flags := Pilot.SPRINT
-		# Pulse earlier to keep the four-boost route under five seconds at 26 m/s.
-		if tick % 80 == 0 and (chain or tick < 320): flags |= Pilot.BOOST
+		# Space four boosts across the crossing to stay under five seconds.
+		if tick % BOOST_INTERVAL == 0 and (chain or tick < 4*BOOST_INTERVAL): flags |= Pilot.BOOST
 		p.step([0.0 if side == 1 else PI, 0.0, Vector2.UP, flags])
 		if p.position.z*side <= -133:
 			var on_target := tick+1 >= 270 and tick+1 <= 300

@@ -217,8 +217,8 @@ Keep the initial impulse identical regardless of wing state. Compare retained sp
 - Hold jump to repeat jumps on landing. Only a held jump carries full tangential speed across touchdown.
 - Jumping towards a low, clearable obstacle automatically triggers a vault. Preserve entry momentum and keep the player in control.
 - Remove velocity into the surface on contact. Preserve tangential speed on a glancing wall pass.
-- Hold jump and move towards a suitable wall to initiate a wall run. Release jump to detach. Press jump again within a short grace period to wall jump. Passing close to a pillar alone must leave the player free to continue flying. Entry speed determines how long the run can last as gravity pulls the player down. Use no fixed timer.
-- Prototype wall jumps that redirect momentum away from the wall with less propulsion than a boost.
+- Hold jump and move towards a suitable wall to initiate a wall run. Release jump to detach. Press jump again within a short grace period to wall jump. Passing close to a pillar alone must leave the player free to continue flying. Hold the pilot at entry height. Friction reduces speed along the wall, so faster entries carry farther. Use no fixed timer.
+- Wall jumps push the pilot up and away from the wall while preserving forward momentum along it.
 - Allow immediate wing deployment after jumping, sliding off an edge, vaulting or leaving a wall run. Carry velocity into flight.
 
 ### Impact damage

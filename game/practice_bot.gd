@@ -76,6 +76,11 @@ func think(teams, id: int) -> Array:
 		if seen >= REACTION[difficulty] and not p.blind and not p.freeze and p.look.dot(aim.normalized()) > 0.999:
 			if not p.ammo[p.slot] and not p.reload:
 				teams.action(id,"reload",{})
+			elif p.role == "Hacker" and p.slot == 0:
+				if not p.charging and p.ammo[0]:
+					teams.action(id,"charge",{})
+				elif p.charging == teams.combat.charge_ticks("Autocannon") and not p.cooldown:
+					teams.action(id,"release_charge",{})
 			elif not p.cooldown and tick%19 == 0:
 				teams.action(id,"fire",{})
 			if seen%480 == 180:

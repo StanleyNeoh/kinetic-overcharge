@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Compact public event arrays, ordered by per-player sequence number.
-enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED, PELLETS }
+enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED }
 enum Damage { SEQ, POSITION, AMOUNT, CRITICAL, TARGET, MINI }
 enum Burst { SEQ, POSITION, KIND, TRAIL }
 const MAX_BURSTS := 8
@@ -13,31 +13,36 @@ var combat_tick := 0
 
 const Pilot = preload("res://pilot.gd")
 # Trial values in metres, HP and host ticks. Air and ground use the same profile.
+const FLAME_INTERVAL := 6
 const KITS := {
 	"Hacker":[
-		{"name":"Autocannon","reach":95,"power":55,"delay":30,"capacity":4,"reload":66},
-		{"name":"Laser gun","reach":36,"power":14,"delay":4,"capacity":28,"reload":54}],
+		{"name":"Autocannon","reach":95,"power":45,"delay":23,"capacity":4,"reload":66},
+		{"name":"Laser gun","reach":36,"power":12,"delay":4,"capacity":28,"reload":54}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
-		{"name":"Shotgun","reach":26,"power":90,"delay":12,"capacity":30,"reload":72}],
+		{"name":"Flamethrower","reach":12,"power":6,"delay":FLAME_INTERVAL,"capacity":1,"reload":0}],
 	"Rogue":[
-		{"name":"Sniper","reach":245,"power":95,"delay":48,"capacity":4,"reload":108},
-		{"name":"Katana","reach":4.2,"power":60,"delay":18,"capacity":1,"reload":0}],
+		{"name":"Sniper","reach":245,"power":85,"delay":48,"capacity":4,"reload":108},
+		{"name":"Katana","reach":4.2,"power":55,"delay":18,"capacity":1,"reload":0}],
 }
 const ARMOR_TICKS := 30*60
+const BURN_INTERVAL := 20 # Three ticks per second at 60 Hz.
+const BURN_TICKS := 10*60
+const BURN_DAMAGE := 1
 const ARMOR_COOLDOWN := 3*60
 const VENT_TICKS := 4*60
-const FLAME_RANGE := 12.0
-const CHARGE_TICKS := 39
+const CHARGE_TICKS := 24
+const SALVO_LOAD_TICKS := 24
+const SALVO_INTERVAL := 7
+const SALVO_LIMIT := 3
 const BLADE_TICKS := 30
 const FOLLOW_TICKS := 40
 const WAVE_HALF_WIDTH := 2.2
 const WAVE_SPEED := 90.
-const WAVE_DAMAGE := 65.
-const CHARGED_POWER := 95
-const SCOPE_TICKS := 90
+const WAVE_DAMAGE := 55.
+const SCOPE_TICKS := 180
 const CRITICAL_MULTIPLIER := 3.0
-const BLAST_RADIUS := {"Autocannon":3.5,"Charged":7.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":12.0,"Lightning":21.0}
+const BLAST_RADIUS := {"Charged":7.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":12.0,"Lightning":21.0}
 const LOCK_DOT := 0.94
 const MISSILE_SPEED := 64.0
 const MELEE_TICKS := 36
@@ -48,6 +53,11 @@ var players: Dictionary
 var settings: Dictionary
 var clouds := []
 const BEACON_RADIUS := 75.
+const BEACON_HOLD_TICKS := 15
+const BEACON_FULL_TICKS := 75
+const BEACON_MIN_SPEED := 8.0
+const BEACON_MAX_SPEED := 18.0
+const THROWN_BEACON_TICKS := 9*60
 const BEACON_GRACE := 5*60
 const BEACON_TICKS := 15*60
 const BEACON_RECHARGE := 15*60
@@ -74,12 +84,14 @@ func full_ammo(role: String) -> Array:
 # Sandbox only. Switching cancels the previous kit's actions without granting
 # a spawn, healing, clearing hostile effects or refilling spent magazines.
 func switch_role(p: Dictionary):
+	p.beacon_start = -1
 	p.magazines[p.role] = p.ammo
 	p.role = p.next
 	p.body.is_operator = p.role == "Operator"
 	p.ammo = p.magazines.get(p.role,full_ammo(p.role))
 	p.slot = 0
 	p.scoped = false
+	p.body.scoped = false
 	p.guard_held = false
 	p.blocking = false
 	p.dash = 0
@@ -89,6 +101,7 @@ func switch_role(p: Dictionary):
 	p.parry = 0
 	p.ready_target = 0
 	p.charging = 0
+	p.salvo = 0
 	p.reload = 0
 	p.casting = ""
 	p.windup = 0
@@ -109,6 +122,10 @@ func _vent(p: Dictionary, before_timers := true):
 	p.body.healing_blocked = true
 
 func spawn(p: Dictionary):
+	p.burn_until = 0
+	p.burn_owner = 0
+	p.beacon_start = -1
+	p.salvo = 0
 	for b in beacons: b.exposure.erase(p.id)
 	for timer in TIMERS:
 		if timer not in ["recovery","armor_cd"]:
@@ -144,6 +161,8 @@ func public_state(p: Dictionary) -> Dictionary:
 		state.blade = blade_state(p)
 	# Repeat recent events over a few unreliable snapshots. Never transmit idle traces.
 	if p.shot_ticks: state.shot = p.shot
+	if p.alive and p.burn_until > combat_tick:
+		state.burning = (p.burn_until-combat_tick)/60.
 	if p.bursts:
 		state.bursts = []
 		for entry in p.bursts: state.bursts.append(entry.event)
@@ -163,7 +182,11 @@ func charge_ticks(weapon: String) -> int:
 	match weapon:
 		"Katana": return BLADE_TICKS
 		"Sniper": return SCOPE_TICKS
+		"Rocket launcher": return SALVO_LOAD_TICKS * (SALVO_LIMIT-1)
 	return CHARGE_TICKS
+
+func salvo_size(p: Dictionary) -> int:
+	return mini(p.ammo[0],1 + floori(float(p.charging)/SALVO_LOAD_TICKS))
 
 func private_state(p: Dictionary) -> Dictionary:
 	var kit: Dictionary = KITS[p.role][p.slot]
@@ -188,13 +211,14 @@ func private_state(p: Dictionary) -> Dictionary:
 	var slots: int = MAX_BEACONS-p.beacon_ready.size()
 	var next_beacon: int = 0 if slots else p.beacon_ready.front()-combat_tick
 	return {"beacon_slots":slots,"blade":blade_state(p) if weapon == "Katana" else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":float(p.charging)/charge_ticks(weapon),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,"bolt_timer":p.bolt_timer/60.,
-		"melee_cd":p.melee_cd/60.0,
+		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"reload_duration":kit.reload/60.0,"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":(p.missile if p.role == "Operator" else (next_beacon if p.role == "Hacker" else 0))/60.0,
 		"cd2":(p.armor_cd if p.role == "Operator" else (p.redirect if p.role == "Rogue" else 0))/60.0,
 		"charges":p.charges,"recharge":p.recharge/60.0,"lightning":p.lightning if p.armor else 0,
 		"blind":p.blind/60.0,"warning":p.warning,"obscured":p.obscured.duplicate(),"smoked":p.smoked.duplicate(),
 		"hit":p.hit,"hit_seq":p.hit_seq,"amount":p.amount,"incoming":p.incoming,
 		"incoming_seq":p.incoming_seq,"received":p.received,"loss":p.loss,
+		"beacon_speed":_beacon_speed(p),
 		"beacon_recharge":(p.beacon_ready.front()-combat_tick)/60. if p.beacon_ready else 0.}
 
 func queue(p: Dictionary, command: String) -> String:
@@ -208,6 +232,7 @@ func queue(p: Dictionary, command: String) -> String:
 			p.melee_look = p.look
 		return ""
 	if command in ["slot_1","slot_2","swap"]:
+		p.beacon_start = -1
 		p.melee_buffer = 0
 		var current: int = p.commands.get("slot",p.slot)
 		p.commands.slot = 1-current if command == "swap" else int(command == "slot_2")
@@ -220,6 +245,18 @@ func queue(p: Dictionary, command: String) -> String:
 		return ""
 	if command in ["guard","unguard"]:
 		p.commands.guard = command == "guard"
+		return ""
+	if command == "cancel_beacon":
+		p.beacon_start = -1
+		return ""
+	if command in ["charge_beacon","throw_beacon"]:
+		if p.role != "Hacker" or p.commands.get("slot",p.slot) != 0: return "Select aerial beacon"
+		if not settings.abilities: return "Abilities off"
+		if command == "charge_beacon":
+			p.beacon_start = combat_tick
+		elif p.beacon_start >= 0:
+			p.commands.throw_beacon = p.look * _beacon_speed(p)
+			p.beacon_start = -1
 		return ""
 	if command not in ["charge","release_charge","cancel_charge","fire","detonate","reload","practice","ability1","ability2","lightning"]:
 		return "Unknown action"
@@ -236,6 +273,12 @@ func before():
 		var owner = players.get(b.owner)
 		if not owner or not owner.body or owner.team != b.team or combat_tick >= b.expires:
 			beacons.erase(b)
+		elif b.velocity != Vector3.ZERO:
+			var next: Vector3 = b.position + b.velocity * Pilot.DT
+			if owner.body.ray(b.position,next):
+				b.velocity = Vector3.ZERO
+			else:
+				b.position = next
 	for cloud in clouds.duplicate():
 		cloud.time -= 1
 		if cloud.has("decoy"): _move_decoy(cloud)
@@ -302,6 +345,7 @@ func before():
 	_projectiles()
 	for p in live:
 		_equipment(p)
+		p.body.scoped = p.scoped and not p.reload
 		p.ready_target = 0
 		if settings.abilities and not p.casting and not p.body.tool_equipped and not p.body.utility_only:
 			if p.role == "Hacker" and p.slot == 1:
@@ -309,9 +353,13 @@ func before():
 			elif p.role == "Operator" and not p.armor and p.slot == 0 and not p.missile:
 				p.ready_target = _target(p,"Lock",p.look)
 		p.commands.clear()
+	for q in live:
+		if q.burn_owner: q.body.healing_blocked = true
 
 func after():
 	for p in live:
+		# A successful boost extinguishes fire before damage due on this tick.
+		if p.burn_owner: _burn(p)
 		if p.body.tool_cue: _burst(p,p.start,p.body.tool_cue)
 		if p.body.boosted:
 			p.pulse_seq += 1
@@ -361,6 +409,8 @@ func _melee(p: Dictionary):
 
 func _equipment(p: Dictionary):
 	var kit: Dictionary = KITS[p.role][p.slot]
+	if p.body.tool_equipped or p.armor or p.commands.get("slot",p.slot) != p.slot or "reload" in p.commands:
+		p.salvo = 0
 	if p.body.tool_equipped:
 		p.scoped = false
 		p.charging = 0
@@ -376,21 +426,23 @@ func _equipment(p: Dictionary):
 		p.reload = 0
 		p.cooldown = maxi(12,p.cooldown)
 		return
-	if p.armor:
+	if p.armor or kit.name == "Flamethrower":
+		p.charging = 0
 		if not p.body.tool_equipped and "fire" in p.commands and not p.cooldown:
 			_flame(p,p.commands.fire)
 		return
 	# Resolve before movement so a near miss can burst at its current position.
 	if "detonate" in p.commands and kit.name == "Rocket launcher" and not p.body.tool_equipped and p.body.rockets:
-		var rocket: Array = p.body.rockets.pop_back()
-		var ticks: int = p.body.rocket_ticks.pop_back()
-		var tail := Pilot.Utility.rocket_tail(rocket[0],rocket[1],ticks)
-		p.body.apply_tool_blast(rocket[0])
-		_tool_blast(p,{"at":rocket[0],"tail":tail,"target":null,"critical":false,"direction":rocket[1].normalized()})
+		_detonate(p)
 	if p.body.tool_equipped and "fire" not in p.commands and "reload" not in p.commands:
 		return
 	var charged := false
-	if kit.name == "Sniper":
+	var rounds := 1
+	if p.salvo:
+		if p.cooldown: return
+		p.commands.fire = p.salvo_aim
+		rounds = p.salvo
+	elif kit.name == "Sniper":
 		p.scoped = p.commands.get("scope",p.scoped)
 		if not p.scoped or p.reload or "reload" in p.commands:
 			p.charging = 0
@@ -399,18 +451,21 @@ func _equipment(p: Dictionary):
 			charged = p.charging == SCOPE_TICKS
 	elif "cancel_charge" in p.commands or "reload" in p.commands or "fire" in p.commands:
 		p.charging = 0
-	elif kit.name in ["Autocannon","Katana"] and not p.body.tool_equipped and not p.blocking:
+	elif kit.name in ["Autocannon","Katana","Rocket launcher"] and not p.body.tool_equipped and not p.blocking:
 		if "charge" in p.commands and p.ammo[p.slot]:
 			p.reload = 0
 			p.charging = maxi(1,p.charging)
-		elif p.charging:
+		elif p.charging and (kit.name == "Katana" or "release_charge" not in p.commands):
 			p.charging = mini(charge_ticks(kit.name),p.charging+1)
 			if p.charging == 7 and "release_charge" not in p.commands:
 				_burst(p,p.start,"Charge")
 		if "release_charge" in p.commands and p.charging:
 			charged = p.charging == charge_ticks(kit.name)
+			if kit.name == "Rocket launcher": rounds = salvo_size(p)
 			p.commands.fire = p.commands.release_charge
 			p.charging = 0
+	if kit.name == "Autocannon" and not charged:
+		p.commands.erase("fire")
 	if kit.name == "Katana":
 		if p.guard_held or p.body.tool_equipped or "cancel_charge" in p.commands:
 			p.cut_buffer = 0
@@ -431,13 +486,19 @@ func _equipment(p: Dictionary):
 		if not p.ammo[p.slot]:
 			p.reload = kit.reload
 		p.charging = 0
-		p.cooldown = 23 if charged and kit.name == "Autocannon" else kit.delay
+		p.cooldown = kit.delay
 		var eye: Vector3 = p.start + Vector3.UP*0.6
 		if kit.name == "Rocket launcher":
-			if Pilot.Utility.launch(p.body,eye,p.commands.fire): _burst(p,eye,"Launch")
-			return
-		if kit.name == "Shotgun":
-			_scatter(p,eye,p.commands.fire,kit)
+			if not p.salvo: p.salvo_size = rounds
+			p.salvo = rounds-1
+			if p.salvo:
+				p.salvo_aim = p.commands.fire
+				p.cooldown = SALVO_INTERVAL
+			var muzzle := _rocket_spawn(p,eye,p.commands.fire)
+			if Pilot.Utility.launch(p.body,muzzle,p.commands.fire,p.salvo_size):
+				_burst(p,muzzle,"Launch")
+				if "detonate" in p.commands or "detonate_on_launch" in p.commands:
+					_detonate(p,true)
 			return
 		var end: Vector3 = eye + p.commands.fire*kit.reach
 		var wall: Dictionary = p.body.ray(eye,end)
@@ -455,55 +516,19 @@ func _equipment(p: Dictionary):
 				_damage(p,defender,0,false,true)
 				return
 			var amount: float = kit.power
-			if charged: amount = 100 if kit.name == "Sniper" else CHARGED_POWER
+			if charged and kit.name == "Sniper": amount = 100
 			var critical: bool = hit.point.y > hit.player.start.y + 0.64
 			_damage(p,hit.player,amount,critical)
 
 		if kit.name == "Autocannon" and (wall or hit):
 			var at: Vector3 = hit.point if hit else end-p.commands.fire*.04
-			var kind := "Charged" if charged else "Autocannon"
-			var radius: float = BLAST_RADIUS[kind]
-			_burst(p,at,kind)
+			var radius: float = BLAST_RADIUS.Charged
+			_burst(p,at,"Charged")
 			for q in live:
 				if q == p or q == hit.get("player") or (q.team == p.team and not settings.friendly): continue
 				var distance: float = at.distance_to(q.start)
 				if distance <= radius and p.body.ray(at,q.start).is_empty():
 					_damage(p,q,roundf(22-12*distance/radius))
-
-# One center pellet and two staggered rings. Send the actual endpoints to every viewer.
-func _scatter(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary):
-	var side := cut_axis(aim,0)
-	var ends := PackedVector3Array()
-	var hits := {}
-	var center_hit := false
-	for i in 9:
-		var offset := 0. if i == 0 else (.065 if i <= 4 else .17)
-		var angle := (i-1)*PI/2. + (PI/4. if i > 4 else 0.)
-		var direction := (aim + side.rotated(aim,angle)*offset).normalized()
-		var end: Vector3 = eye + direction*kit.reach
-		var wall: Dictionary = p.body.ray(eye,end)
-		if wall: end = wall.position
-		var hit := _trace(p,eye,end)
-		ends.append(hit.get("point",end))
-		if i == 0: center_hit = not hit.is_empty() or not wall.is_empty()
-		if not hit: continue
-		var q: Dictionary = hit.player
-		if not hits.has(q.id): hits[q.id] = Vector2.ZERO
-		var amount: float = kit.power/9.*clampf(1.3-eye.distance_to(hit.point)/27,0.35,1)
-		if hit.point.y > q.start.y + .64: hits[q.id].y += amount
-		else: hits[q.id].x += amount
-	p.shot_seq += 1
-	p.shot_ticks = 10
-	p.shot = [p.shot_seq,eye,ends[0],kit.name,center_hit,false,ends.slice(1)]
-	for id in hits:
-		var q: Dictionary = players[id]
-		var damage: Vector2 = hits[id]
-		if q.blocking and q.look.dot(-aim) >= .5:
-			q.parry = 10
-			_blade_arc(q,q.look,"Parry",1.25)
-			_damage(p,q,0,false,true)
-		else:
-			_damage(p,q,damage.y,damage.y > 0,false,damage.x)
 
 static func cut_axis(aim: Vector3, cut: int) -> Vector3:
 	var side := aim.cross(Vector3.UP)
@@ -536,7 +561,7 @@ func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
 		var delta: Vector3 = q.start-p.start
 		if delta.length() > reach or delta.normalized().dot(aim) < .5: continue
 		if p.body.ray(p.start,q.start).is_empty():
-			_damage(p,q,115. if charged else kit.power)
+			_damage(p,q,105. if charged else kit.power)
 			struck[q.id] = true
 	if charged:
 		_launch(p,"Wave",p.start+Vector3.UP*.6,aim*WAVE_SPEED,60)
@@ -554,7 +579,7 @@ func _dash_hits(p: Dictionary):
 		var at: Vector3 = q.start.lerp(q.body.position,t)
 		if p.body.ray(p.start.lerp(p.body.position,t),at): continue
 		p.dash_hits[q.id] = true
-		_damage(p,q,80.)
+		_damage(p,q,70.)
 		_burst(p,at,"Slice")
 
 func _bolt(p: Dictionary, aim: Vector3) -> bool:
@@ -567,20 +592,35 @@ func _bolt(p: Dictionary, aim: Vector3) -> bool:
 	return true
 
 func _flame(p: Dictionary, aim: Vector3):
-	p.cooldown = 4
+	var flame: Dictionary = KITS.Operator[1]
+	p.cooldown = flame.delay
 	var origin: Vector3 = p.start+Vector3.UP*0.6
-	var end := origin+aim*FLAME_RANGE
+	var end: Vector3 = origin+aim*flame.reach
 	var wall: Dictionary = p.body.ray(origin,end)
 	if wall: end = wall.position
 	p.shot_seq += 1
-	p.shot_ticks = 7
+	p.shot_ticks = flame.delay
 	p.shot = [p.shot_seq,origin,end,"Flamethrower",false,false]
 	for q in live:
 		if p == q or (p.team == q.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-origin
 		var depth := delta.dot(aim)
-		if depth > 0 and depth <= FLAME_RANGE and (delta-aim*depth).length() < .85+depth*.22 and p.body.ray(origin,q.start).is_empty():
-			_damage(p,q,20)
+		if depth > 0 and depth <= flame.reach and (delta-aim*depth).length() < .85+depth*.22 and p.body.ray(origin,q.start).is_empty():
+			_damage(p,q,flame.power)
+			q.burn_owner = p.id
+			q.burn_until = combat_tick+BURN_TICKS
+
+func _burn(q: Dictionary):
+	var elapsed: int = BURN_TICKS-(q.burn_until-combat_tick)
+	var source: Dictionary = players.get(q.burn_owner,{})
+	var extinguished: bool = q.body.boosted or source.is_empty() or q.body.hp <= 0 or (source.team == q.team and not settings.friendly)
+	if not extinguished and elapsed <= BURN_TICKS:
+		if elapsed > 0 and elapsed % BURN_INTERVAL == 0:
+			_damage(source,q,BURN_DAMAGE,false,false,true)
+		if elapsed < BURN_TICKS: return
+	q.burn_owner = 0
+	q.burn_until = 0
+	q.body.healing_blocked = q.recovery > 0 or q.armor > 0
 
 func _trace(p: Dictionary, start: Vector3, end: Vector3) -> Dictionary:
 	var hit := {}
@@ -656,29 +696,29 @@ func _projectiles():
 								var falloff := smoothstep(6,BLAST_RADIUS.Lightning,orb.position.distance_to(q.start))
 								_damage(p,q,95-roundf(falloff*50))
 
-func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, body_damage := 0.):
+func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false):
 	if q.body.hp <= 0:
 		return
 	var mini_crit := false
-	if not blocked and not critical and p.role == "Hacker" and p.team != q.team:
+	if not burning and not blocked and not critical and p.role == "Hacker" and p.team != q.team:
 		for b in beacons:
-			if b.owner == p.id and b.exposure.get(q.id,0) > BEACON_GRACE and _in_range(b,q):
+			if _mini_crit_ready(b,p,q):
 				mini_crit = true
 				break
 	var kind := "CRITICAL" if critical else ("MINI CRIT" if mini_crit else "HIT")
+	if burning: kind = "BURN"
 	if blocked:
 		kind = "PROTECTED"
 		amount = 0
 	else:
 		if critical: amount *= CRITICAL_MULTIPLIER
 		elif mini_crit: amount *= 2.
-		amount += body_damage
-		if q.armor: amount *= 1.-Pilot.ARMOR_RESISTANCE
+		amount = q.body.damage_taken(amount)
 		q.body.hp -= amount
 		q.body.heal = Pilot.HEAL_DELAY
 		if q.body.hp <= 0:
 			q.attacker = p.id
-	q.incoming = q.start.direction_to(p.start)
+	q.incoming = Vector3.ZERO if burning else q.start.direction_to(p.start)
 	q.incoming_seq += 1
 	q.received = kind
 	q.loss = amount
@@ -716,8 +756,9 @@ func _abilities(p: Dictionary):
 		"Operator":
 			if second and p.armor:
 				_vent(p,false)
-			elif second and not p.armor_cd and p.body.hp > 1:
+			elif second and not p.armor_cd and p.body.hp >= Pilot.ARMOR_COST:
 				_burst(p,p.start,"Armor")
+				p.body.hp = maxf(1.,p.body.hp-Pilot.ARMOR_COST)
 				p.armor = ARMOR_TICKS
 				p.reload = 0
 				p.cooldown = 0
@@ -736,8 +777,8 @@ func _abilities(p: Dictionary):
 					p.casting = "Stall"
 					p.target = id
 					p.acquisition = p.commands.ability2
-			elif first:
-				_beacon(p)
+			elif first or "throw_beacon" in p.commands:
+				_beacon(p,p.commands.get("throw_beacon",Vector3.ZERO))
 
 func _deploy_smoke(p: Dictionary):
 	_burst(p,p.start,"Smoke")
@@ -798,7 +839,14 @@ func _decoy_jump(decoy: Dictionary, age: int):
 	decoy.deploy_at = age+DECOY_JUMP
 	decoy.velocity.y = Pilot.JUMP_SPEED
 
-func _beacon(p: Dictionary):
+func _beacon_speed(p: Dictionary) -> float:
+	if p.beacon_start < 0: return 0.
+	var held: int = combat_tick - p.beacon_start
+	if held < BEACON_HOLD_TICKS: return 0.
+	var charge := inverse_lerp(BEACON_HOLD_TICKS,BEACON_FULL_TICKS,mini(held,BEACON_FULL_TICKS))
+	return lerpf(BEACON_MIN_SPEED,BEACON_MAX_SPEED,charge)
+
+func _beacon(p: Dictionary, velocity: Vector3):
 	if p.beacon_ready.size() >= MAX_BEACONS: return
 	var owned := beacons.filter(func(b): return b.owner == p.id)
 	if owned.size() >= MAX_BEACONS: beacons.erase(owned.front())
@@ -806,13 +854,17 @@ func _beacon(p: Dictionary):
 	var position: Vector3 = p.start+Vector3.UP*18.
 	var roof: Dictionary = p.body.ray(p.start,position)
 	if roof: position = roof.position.lerp(p.start,.12)
-	beacons.append({"owner":p.id,"team":p.team,"position":position,"expires":combat_tick+BEACON_TICKS,"exposure":{}})
+	var lifetime := BEACON_TICKS if velocity == Vector3.ZERO else THROWN_BEACON_TICKS
+	beacons.append({"owner":p.id,"team":p.team,"position":position,"velocity":velocity,"expires":combat_tick+lifetime,"exposure":{}})
 	_burst(p,position,"Beacon")
 
 # Resolve the scan against the current authoritative positions, including altitude.
 # A contact conveys position only. It never grants weapon locks or target visibility.
 func _in_range(b: Dictionary, q: Dictionary) -> bool:
 	return b.position.distance_squared_to(q.body.position) <= BEACON_RADIUS*BEACON_RADIUS
+
+func _mini_crit_ready(b: Dictionary, hacker: Dictionary, target: Dictionary) -> bool:
+	return hacker.role == "Hacker" and b.owner == hacker.id and b.exposure.get(target.id,0) > BEACON_GRACE and _in_range(b,target)
 
 # Count once per simulation tick, independently for each beacon and target.
 func _update_exposure():
@@ -825,6 +877,7 @@ func _update_exposure():
 
 func scan_state(viewer: Dictionary) -> Dictionary:
 	var contacts := []
+	var amplified := []
 	var exposure := -1
 	var sources := []
 	for b in beacons:
@@ -835,8 +888,9 @@ func scan_state(viewer: Dictionary) -> Dictionary:
 			if not q.alive or not q.body or q.team == b.team: continue
 			if not _in_range(b,q): continue
 			if viewer.team == b.team and q.id not in contacts: contacts.append(q.id)
+			if q.id not in amplified and _mini_crit_ready(b,viewer,q): amplified.append(q.id)
 			if q.id == viewer.id: exposure = maxi(exposure,b.exposure.get(q.id,0))
-	var state := {"beacons":sources,"contacts":contacts,"scanned":exposure >= 0}
+	var state := {"beacons":sources,"contacts":contacts,"amplified":amplified,"scanned":exposure >= 0}
 	if exposure >= 0:
 		state.mini_crit_in = clampi(BEACON_GRACE+1-exposure,0,BEACON_GRACE)/60.
 	return state
@@ -962,17 +1016,37 @@ func _contact(a: Dictionary, b: Dictionary):
 		if a.body.hp > 1:
 			_damage(b,a,minf(amount,a.body.hp-1))
 
+func _rocket_spawn(p: Dictionary, eye: Vector3, aim: Vector3) -> Vector3:
+	var muzzle := eye + aim * 1.0
+	var wall: Dictionary = p.body.ray(eye,muzzle)
+	if wall:
+		muzzle = eye + aim * maxf(0.,eye.distance_to(wall.position)-.04)
+	# Keep point-blank targets in the projectile's first collision sweep.
+	for q in live:
+		if q == p or q.body.disabled: continue
+		var contact := Pilot.Utility.capsule_contact(eye,muzzle,q.start)
+		if contact.is_finite(): muzzle = contact
+	return muzzle
+
+func _detonate(p: Dictionary, on_launch := false):
+	var rocket: Array = p.body.rockets.pop_back()
+	var ticks: int = p.body.rocket_ticks[-1]
+	p.body.rocket_ticks.remove_at(p.body.rocket_ticks.size()-1)
+	_tool_blast(p,Pilot.Utility.explode(p.body,rocket,ticks,rocket[0],null,false,on_launch))
+
 func _tool_blast(p: Dictionary, blast: Dictionary):
 	_burst(p,blast.at,"Rocket",PackedVector3Array([blast.tail]))
 	var origin: Vector3 = blast.at
 	for q in live:
-		if p.id == q.id or (p.team == q.team and not settings.friendly) or q.body.hp <= 0: continue
+		if q.body.hp <= 0 or (p != q and p.team == q.team and not settings.friendly): continue
 		var direct: bool = blast.target == q.body
 		if not direct and p.body.ray(origin,q.body.position): continue
-		if settings.knockback and not q.shield:
+		# The firing pilot already predicted the impulse in apply_tool_blast.
+		if p != q and settings.knockback and not q.shield:
 			var impulse: Vector3 = blast.direction*32. if direct else Pilot.Utility.impulse(q.body.position-origin)
-			if not impulse.is_zero_approx(): _push(p,q,impulse)
+			if not impulse.is_zero_approx(): _push(p,q,impulse*blast.push)
 		var damage := Pilot.Utility.damage(blast,q.body)
+		if p == q: damage = roundf(damage*Pilot.Utility.SELF_DAMAGE_SCALE)
 		if damage > 0: _damage(p,q,damage,direct and blast.critical,q.shield>0)
 
 func _push(p: Dictionary, q: Dictionary, impulse: Vector3):

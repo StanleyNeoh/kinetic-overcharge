@@ -77,6 +77,7 @@ func join(id: int, body: Pilot, token: String) -> String:
 				return "Slot in use"
 			for other in players.values():
 				if other.cause == p.id: other.cause = id
+				if other.burn_owner == p.id: other.burn_owner = id
 			players.erase(p.id)
 			p.body = body
 			p.id = id

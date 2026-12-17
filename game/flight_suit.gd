@@ -19,7 +19,8 @@ var outline := ShaderMaterial.new()
 var panels := []
 var stride := 0.0
 var spread := 0.0
-var outlines := false
+var highlight := ShaderMaterial.new()
+var overlay: Material
 var pulse_seq := 0
 var redirect_seq := 0
 var flare := 0.0
@@ -31,6 +32,7 @@ func _init(data: Dictionary):
 	pulse_seq = data.pulse_seq
 	redirect_seq = data.redirect_seq
 	outline.shader = preload("res://rim.gdshader")
+	highlight.shader = preload("res://beacon_outline.gdshader")
 	outline.set_shader_parameter("team", COLORS[team])
 	seams.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	seams.albedo_color = COLORS[team]
@@ -206,10 +208,11 @@ static func edge_roll(direction: Vector3, motion: Dictionary) -> float:
 	var local: Vector3 = Quaternion(Vector3.UP,direction).inverse()*motion.tangent
 	return lerp_angle(READY_ROLL,atan2(local.z,-local.x)+PI*motion.flip,motion.weight)
 
-func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool):
-	if outlines != show_outline:
-		outlines = show_outline
-		for panel in panels: panel.material_overlay = outline if outlines else null
+func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
+	var paint: Material = highlight if amplified else (outline if show_outline else null)
+	if overlay != paint:
+		overlay = paint
+		for panel in panels: panel.material_overlay = overlay
 	if p.freeze > 0 or position.distance_to(p.position)>5: position = p.position
 	position = position.lerp(p.position,1-exp(-32*dt))
 	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))

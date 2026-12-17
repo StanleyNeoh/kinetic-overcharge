@@ -12,7 +12,7 @@ const CAP := 1024
 const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
-const TINT = {"Charged":Color("71ffe1"),"Autocannon":AMBER,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Laser gun":Color("44ffdc"),"Flamethrower":Color("ff7c26"),"Shotgun":Color("ff7543"),
+const TINT = {"Charged":Color("71ffe1"),"Autocannon":AMBER,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Laser gun":Color("44ffdc"),"Flamethrower":Color("ff7c26"),
 	"Sniper":VIOLET,"Lightning":Color("9c94ff"),"Missile":AMBER,
 	"Stall":VIOLET,"Strike":Color.WHITE}
 const MARK_LIMIT := 128
@@ -84,11 +84,9 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		gunshot.emit("Charged" if charged else p.shot[Shot.KIND],p.shot[Shot.ORIGIN],own)
 		if not obscured:
 			var kind: String = p.shot[Shot.KIND]
-			if is_inside_tree() and kind in ["Shotgun","Sniper","Laser gun","Autocannon"]:
+			if is_inside_tree() and kind in ["Sniper","Laser gun","Autocannon"]:
 				if p.shot[Shot.HIT]: _bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
-				if p.shot.size() > Shot.PELLETS:
-					for end in p.shot[Shot.PELLETS]: _bullet_mark(p.shot[Shot.ORIGIN],end)
-			var size := 2.1 if kind in ["Autocannon","Sniper","Shotgun"] else 1.3
+			var size := 2.1 if kind in ["Autocannon","Sniper"] else 1.3
 			add_event(p.shot[Shot.END],Color("71ffe1") if charged else TINT.get(kind,ICE),2.5 if charged else size,p.shot,own)
 	for burst in p.get("bursts",[]):
 		if burst[Burst.SEQ] <= prev.burst: continue
@@ -260,9 +258,18 @@ func discharge(e: Dictionary):
 		# Freeze each origin, including shots fired through the sniper scope.
 		e.muzzle = muzzle
 	var muzzle: Vector3 = e.muzzle
-	var lifetime := .48 if kind == "Sniper" else (.22 if kind in ["Laser gun","Flamethrower"] else .36)
+	if kind == "Flamethrower":
+		for i in (5 if reduced else 13):
+			var t := minf(1.,age*3.6+i*.017)
+			var pos := muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i)%32]*t*1.8
+			var heat := Color("fff8a6").lerp(Color("ff4b12"),t)
+			var intensity := 1.-smoothstep(.68,1.,t)
+			glow(pos,.035+1.05*t,heat,.34*intensity*smoothstep(.04,.28,t))
+			if not reduced: streak(pos,pos-aim*(.22+t*.72),.04+t*.15,heat,.62*intensity)
+		return
+	var lifetime := .48 if kind == "Sniper" else (.22 if kind == "Laser gun" else .36)
 	var tail := 1.-smoothstep(.045,lifetime,age)
-	var width := .045 if kind in ["Laser gun","Flamethrower"] else .078
+	var width := .045 if kind == "Laser gun" else .078
 	if e.own and not reduced and muzzle.distance_to(e.at)>2.:
 		# Split the nearby part so the feathered core remains visible in perspective.
 		var dir := muzzle.direction_to(e.at)
@@ -273,23 +280,11 @@ func discharge(e: Dictionary):
 		tracer(far,e.at,e.tint,tail,width)
 	else:
 		tracer(muzzle,e.at,e.tint,tail,width)
-	if kind == "Shotgun" and shot.size() > Shot.PELLETS and age < .16:
-		for end in shot[Shot.PELLETS]:
-			tracer(muzzle,end,e.tint,.52*(1.-age/.16),.021)
-	if shot[Shot.KIND] == "Laser gun":
+	if kind == "Laser gun":
 		var beam := 1.-smoothstep(.07,.15,age)
 		streak(muzzle,e.at,.13,e.tint,.38*beam)
 		streak(muzzle,e.at,.06,Color.WHITE,beam)
 		glow(e.at,.52,e.tint,beam)
-		return
-	if shot[Shot.KIND] == "Flamethrower":
-		for i in (5 if reduced else 13):
-			var t := minf(1.,age*3.6+i*.017)
-			var pos := muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i)%32]*t*1.8
-			var heat := Color("fff8a6").lerp(Color("ff4b12"),t)
-			var intensity := 1.-smoothstep(.68,1.,t)
-			glow(pos,.035+1.05*t,heat,.34*intensity*smoothstep(.04,.28,t))
-			if not reduced: streak(pos,pos-aim*(.22+t*.72),.04+t*.15,heat,.62*intensity)
 		return
 	if age > .09: return
 	var size: float = e.size*(.26 if e.own else .53)
@@ -303,6 +298,18 @@ func discharge(e: Dictionary):
 		var p := muzzle.lerp(tip,(.018+age*.42)*i)+ray*size*(.14+age)
 		glow(p+Vector3.UP*age*.32,size*(.15+age*.8),e.tint.lerp(Color("a9bcd2"),1.-fade),.35*(1.-age/.24))
 		streak(muzzle,p+ray*size*.44,.019*size,Color.WHITE,fade)
+
+func embers(at: Vector3, remaining: float):
+	if not active or camera.position.distance_squared_to(at)>22500: return
+	var fade := smoothstep(0.,.3,remaining)
+	var phase := 0. if reduced else Time.get_ticks_msec()*.002
+	for i in (4 if reduced else 12):
+		var t := fposmod(phase+i*.37,1.)
+		var radial := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)*.36
+		var pos := at+radial+Vector3.UP*(t*1.35-.55)
+		var heat := Color("ff5c15").lerp(Color("ffd359"),t)
+		glow(pos,.32*(1.-t)+.09,heat,fade*(1.-t)*.9)
+		if not reduced: streak(pos,pos+Vector3.UP*.085,.033,heat,fade)
 
 func armor_field(at: Vector3, time: float):
 	if not active or camera.position.distance_squared_to(at)>22500: return

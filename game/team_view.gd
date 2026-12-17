@@ -34,6 +34,7 @@ var melee_delay := 0.0
 var active := false
 var aim_latched := false
 var scoped := false
+var beacon_pressed := false
 var emitter := preload("res://flight_emitter.gd").new()
 var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
@@ -43,6 +44,9 @@ const Billow = preload("res://billow.gd")
 var banks := Node3D.new()
 var climate := -1
 var fx := preload("res://flight_fx.gd").new()
+
+func look_scale() -> float:
+	return 0.75 / options.scope if scoped else 1.0
 
 func setup(main):
 	game = main
@@ -111,6 +115,7 @@ func clear():
 	popups.clear()
 	last_damage = 0
 	critical_marker = 0
+	beacon_pressed = false
 	charging = false
 	guarding = false
 	for model in decoys.values(): model.queue_free()
@@ -146,6 +151,9 @@ func katana() -> bool:
 	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon","") == "Katana"
 
 func cancel_charge():
+	if beacon_pressed:
+		beacon_pressed = false
+		game.team_action("cancel_beacon")
 	if guarding:
 		guarding = false
 		game.team_action("unguard")
@@ -177,9 +185,16 @@ func strike():
 	melee_delay = MELEE_RECOVERY
 
 func overcharged() -> bool:
-	return active and game.team_state.get("me",{}).get("weapon","") == "Flamethrower"
+	return active and game.pilot.armored
 
 func _input(event: InputEvent):
+	if beacon_pressed and event.is_action_released("ability"):
+		beacon_pressed = false
+		if active and not (game.chat.editing or game.spectating or game.menu or open) and game.equipped_slot == 1 and game.team_state.me.weapon == "Autocannon":
+			game.team_action("throw_beacon")
+		else:
+			game.team_action("cancel_beacon")
+		return
 	if event.is_action_released("fire"): fire_held = false
 	if game == null or game.chat.editing: return
 	if game.spectating and not game.menu and not open:
@@ -244,11 +259,14 @@ func _input(event: InputEvent):
 		aim_latched = not aim_latched
 	if not active: return
 	var action := ""
-	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Autocannon"]:
+	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Autocannon","Rocket launcher"]:
 		if guarding: return
 		action = "charge"
 		charging = true
 		fire_held = false
+	elif event.is_action_pressed("ability") and game.team_state.me.weapon == "Autocannon":
+		beacon_pressed = true
+		action = "charge_beacon"
 	elif event.is_action_pressed("ability"): action = "ability"
 	elif event.is_action_pressed("reload") or event.is_action_pressed("reset") and game.bindings.using_pad: action = "reload"
 	elif event.is_action_pressed("fire"):
@@ -378,20 +396,21 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Autocannon","Katana"]: charging = false
+	if not mine.alive or info.weapon not in ["Autocannon","Katana","Rocket launcher"]: charging = false
+	if not mine.alive or info.weapon != "Autocannon": beacon_pressed = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not scoped and not paused and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
 	shot_delay -= dt
-	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.weapon != "Shotgun" and (info.cooldown<=0 or info.weapon in ["Laser gun","Flamethrower"]) and info.reload<=0 and info.ammo>0:
+	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.weapon != "Flamethrower" and (info.cooldown<=0 or info.weapon == "Laser gun") and info.reload<=0 and info.ammo>0:
 		game.team_action("fire")
 		shot_delay = 0.04
 	marker = maxf(0,marker-dt)
 	injury = maxf(0,injury-dt)
 	if not last.is_empty():
 		if info.hit_seq > last.hit_seq:
-			game.sounds.play("CRITICAL" if info.hit == "MINI CRIT" else info.hit)
+			game.sounds.play({"MINI CRIT":"CRITICAL","BURN":"HIT"}.get(info.hit,info.hit))
 			marker = 0.46
 		if info.incoming_seq > last.incoming_seq:
 			game.sounds.play("PROTECTED" if info.received=="PROTECTED" else "impact")
@@ -421,8 +440,13 @@ func refresh(dt: float):
 			suit.hide()
 		var occluded: bool = suit.visible and not game.pilot.ray(game.camera.position,p.position).is_empty()
 		var opacity: float = 1.0 if p.team == mine.team else state.outlines.get(key,0.0)
+		suit.outline.set_shader_parameter("enemy",p.team != mine.team)
 		suit.outline.set_shader_parameter("opacity",opacity)
-		suit.pose(p,dt,occluded and opacity > 0 and not options.reduced and key not in info.obscured and not info.blind,options.dim)
+		var clear_view: bool = suit.visible and key not in info.obscured and not info.blind
+		var amplified: bool = clear_view and not occluded and key in state.amplified
+		suit.pose(p,dt,clear_view and occluded and opacity > 0 and not options.reduced,options.dim,amplified)
+		if clear_view and not occluded and p.has("burning"):
+			fx.embers(suit.position,p.burning)
 		if p.armor > 0 and suit.visible and not occluded and key not in info.obscured:
 			fx.armor_field(suit.position,p.armor)
 		if p.pulse_seq > suit.pulse_seq:
@@ -574,7 +598,7 @@ func present_emitter(dt: float, info: Dictionary):
 	var pilot = game.pilot
 	if game.equipped_slot == 3:
 		info = {"slot":3,"reload":0,"weapon":"","strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
-	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp if pilot.boost_cost else INF,pilot.velocity,game.equipped_slot)
+	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot,pilot.boost_lethal)
 
 func front_boost() -> bool:
 	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast

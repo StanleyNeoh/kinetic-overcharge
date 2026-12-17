@@ -45,6 +45,7 @@ func _initialize():
 	for i in 10: await physics_frame
 	if configure:
 		assert(session.bindings.layout.boost == KEY_Q)
+		assert(session.bindings.layout.wings == KEY_CTRL and session.bindings.layout.sprint == KEY_SHIFT)
 		key(KEY_L)
 		assert(Input.is_action_pressed("jump"))
 		key(KEY_L, false)
@@ -81,7 +82,11 @@ func _initialize():
 		key(KEY_Q, false)
 		key(KEY_D, false)
 		key(KEY_SHIFT)
+		for i in 2: await physics_frame
+		assert(not pilot.deployed)
 		key(KEY_SHIFT, false)
+		key(KEY_CTRL)
+		key(KEY_CTRL, false)
 		for i in 4: await physics_frame
 		assert(pilot.deployed)
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
@@ -100,12 +105,12 @@ func _initialize():
 		assert(session.input_frame()[3] & session.Pilot.BRAKE)
 		key(KEY_S, false)
 		session.pitch = 0.5
-		key(KEY_CTRL)
+		key(KEY_SHIFT)
 		assert(not session.input_frame()[3] & session.Pilot.BRAKE)
 		assert(not session.bindings.layout.has("slide"))
 		key(KEY_Q)
 		key(KEY_Q,false)
-		key(KEY_CTRL, false)
+		key(KEY_SHIFT, false)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.z < 0 and not pilot.forward_blast)
 		var before_clicks: float = pilot.hp
@@ -116,8 +121,8 @@ func _initialize():
 		assert(pilot.hp == before_clicks - 32)
 		for i in 2:
 			for j in 10: await physics_frame
-			key(KEY_SHIFT)
-			key(KEY_SHIFT, false)
+			key(KEY_CTRL)
+			key(KEY_CTRL, false)
 			for j in 2: await physics_frame
 			assert(pilot.deployed == (i == 1))
 		assert(session.input_frame()[3] & session.Pilot.LOCK)
@@ -201,8 +206,8 @@ func _initialize():
 		key(KEY_K)
 		for i in 3: await physics_frame
 		assert(pilot.velocity.z < -10)
-		key(KEY_SHIFT)
-		key(KEY_SHIFT, false)
+		key(KEY_CTRL)
+		key(KEY_CTRL, false)
 		for i in 3: await physics_frame
 		session.yaw = 0.8
 		assert(session.input_frame()[3] & session.Pilot.LOCK)

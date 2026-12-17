@@ -4,8 +4,11 @@ const MAX_PULSES := 9
 const PULSE_SPEED := 120.0
 const PULSE_TICKS := 180
 const RADIUS := 13.0
-const DAMAGE_RADIUS := 6.0
-const ROCKET_DAMAGE := 50
+const DAMAGE_RADIUS := 15.0
+const ROCKET_DAMAGE := 45
+const SELF_DAMAGE_SCALE := 0.25
+# Per rocket, indexed by the original number of rounds loaded.
+const ROCKET_PUSH := [0.,1.,.35,.2]
 const ROCKET_DELAY := 30
 const MAGAZINE := 6
 const RELOAD_TICKS := 90
@@ -36,12 +39,12 @@ static func step(p, flags: int, look: Vector3):
 		p.reel_speed = 0.0
 
 # Only the Operator primary weapon can spawn a rocket.
-static func launch(p, origin: Vector3, aim: Vector3) -> bool:
+static func launch(p, origin: Vector3, aim: Vector3, rounds := 1) -> bool:
 	if not p.is_operator: return false
 	if p.rockets.size() >= MAX_PULSES:
 		p.rockets.pop_front()
-		p.rocket_ticks.pop_front()
-	p.rockets.append([origin,aim*PULSE_SPEED])
+		p.rocket_ticks.remove_at(0)
+	p.rockets.append([origin,aim*PULSE_SPEED,rounds])
 	p.rocket_ticks.append(PULSE_TICKS)
 	return true
 
@@ -49,7 +52,7 @@ static func damage(blast: Dictionary, target) -> float:
 	if blast.target == target:
 		return ROCKET_DAMAGE
 	var distance: float = blast.at.distance_to(target.position)
-	return roundf(45-30*distance/DAMAGE_RADIUS) if distance <= DAMAGE_RADIUS else 0.
+	return roundf(40.*maxf(0.,1.-distance/DAMAGE_RADIUS))
 
 static func advance_hook(p):
 	var origin: Vector3 = p.hook_position
@@ -104,6 +107,14 @@ static func capsule_contact(start: Vector3, end: Vector3, center: Vector3) -> Ve
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
 	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
 
+static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, critical := false, on_launch := false) -> Dictionary:
+	var push: float = ROCKET_PUSH[rocket[2]]
+	var direction: Vector3 = rocket[1].normalized()
+	# Launch recoil follows aim so eye height never pushes a level shot downward.
+	p.apply_tool_blast(p.position+direction if on_launch else at,push)
+	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
+		"critical":critical,"direction":direction,"push":push}
+
 static func advance_pulses(p):
 	for i in range(p.rockets.size() - 1, -1, -1):
 		var pulse: Array = p.rockets[i]
@@ -126,8 +137,7 @@ static func advance_pulses(p):
 		p.rocket_ticks[i] -= 1
 		if collided:
 			var critical: bool = direct != null and end.y > direct.position.y+.64
-			p.tool_blasts.append({"at":end,"tail":rocket_tail(start,pulse[1],p.rocket_ticks[i]+1),"target":direct,"critical":critical,"direction":pulse[1].normalized()})
-			p.apply_tool_blast(end)
+			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
 		if collided or p.rocket_ticks[i] <= 0:
 			p.rockets.remove_at(i)
 			p.rocket_ticks.remove_at(i)

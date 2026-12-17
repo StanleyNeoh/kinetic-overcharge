@@ -18,11 +18,11 @@ const MODES := {
 }
 const PROFILE := {
 	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","Scan 75 m for 15 s. Mini-crits after 5 s.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
-	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Toggle armor. Resist 70%, drain 10 HP/s.",Color("ff9656")],
+	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Halve HP. Resist 80%, drain 5 HP/s.",Color("ff9656")],
 	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
-const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only"]
+const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Friendly fire"]
 var game
 var kit
 var stage := Control.new()
@@ -296,8 +296,8 @@ func deploy():
 	var profile: Array = PROFILE[kit.role]
 	profile_note.text = profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
-	keys.text = "%s %s %s %s     Move\n\n%s     Hold to hop or free look in flight\n\n%s     Sprint  /  tap in air for wings\n\n%s     Boost      %s     Walk\n\n%s     Fire      %s     Aim      %s     Reload"%[
-		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("wings"),key("boost"),key("walk"),key("fire"),key("aim"),key("reload")]
+	keys.text = "%s %s %s %s     Move\n\n%s     Hop / wall run / free look in flight\n\n%s     Sprint      %s     Toggle wings\n\n%s     Boost      %s     Walk\n\n%s     Fire      %s     Aim      %s     Reload"%[
+		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("sprint"),key("wings"),key("boost"),key("walk"),key("fire"),key("aim"),key("reload")]
 	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
 	class_brief(profile)
 	briefing_note.text = "Preparing arena…"

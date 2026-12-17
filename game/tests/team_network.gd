@@ -56,7 +56,7 @@ func _initialize():
 			quit(1)
 			return
 	remote.team_view.aim_latched = true
-	for i in 140:
+	for i in 230:
 		await physics_frame
 		if remote.team_state.me.charge == 1: break
 	if remote.team_state.me.charge != 1:
@@ -77,18 +77,27 @@ func _initialize():
 		origins[game.multiplayer.get_unique_id()] = game.pilot.position
 		game.yaw = wrapf(game.yaw + (i-3.5)*0.055,-PI,PI)
 		game.pitch = 0.05+i*0.02
+	# Wait for host confirmation before starting the timed movement segment.
+	for game in games:
+		if game.team_state.me.weapon == "Autocannon": game.team_action("charge")
+	for i in 90:
+		await physics_frame
+		if games.all(func(g): return g.team_state.me.weapon != "Autocannon" or g.team_state.me.charge == 1): break
 	Input.action_press("forward")
 	for slot in 2:
 		if slot:
 			for game in games: game.team_action("swap")
-			for i in 70: await physics_frame
-		for game in games: game.team_action("fire")
+			for i in 100:
+				await physics_frame
+				if games.all(func(g): return g.team_state.me.slot == slot and g.team_state.me.cooldown <= 0): break
+		for game in games:
+			game.team_action("release_charge" if game.team_state.me.weapon == "Autocannon" else "fire")
 		for i in 60:
 			await physics_frame
-			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon == "Katana" or g.team_state.me.ammo < g.team_state.me.capacity)): break
+			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana","Flamethrower"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
-			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon!="Katana"):
+			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon not in ["Katana","Flamethrower"]):
 				print("Loadout replication failed ", me.weapon," ",me.ammo)
 				quit(1)
 				return
@@ -109,12 +118,16 @@ func _initialize():
 		if host.teams.players[key].team != host.teams.players[hacker_id].team:
 			contact_id = key
 			break
+	hacker.team_view.select_slot(1)
+	hacker.team_action("charge_beacon")
+	for i in 90:
+		await physics_frame
+		if hacker.team_state.me.beacon_speed >= 10.: break
+	# Start the target's fall after charging so it stays in sight for Stall.
 	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,35,0)
 	host.roster[contact_id].velocity = Vector3.ZERO
-	# Avoid collapsing distinct presses into one host tick on a busy loopback.
-	hacker.team_view.select_slot(1)
 	for count in range(1,4):
-		hacker.team_action("ability")
+		hacker.team_action("throw_beacon" if count == 1 else "ability")
 		for j in 45:
 			await physics_frame
 			if host.teams.combat.beacons.size() >= count: break
@@ -131,6 +144,10 @@ func _initialize():
 			return
 		if state.beacons.size() != 3 or state.beacons[0].own != (game == hacker) or (contact_id in state.contacts) != own_team or (not own_team and not state.contacts.is_empty()):
 			printerr("Beacon visibility failed ",state.beacons.size()," ",state.contacts)
+			quit(1)
+			return
+		if state.beacons[0].time > 9. or state.beacons[2].time <= 9.:
+			printerr("Thrown and placed beacon lifetimes failed to replicate")
 			quit(1)
 			return
 	print("TEAM_BEACONS three per Hacker synchronized on eight clients")

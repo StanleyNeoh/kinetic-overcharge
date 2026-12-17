@@ -16,6 +16,8 @@ var modifier_id := 0:
 	set(value):
 		if value < 0 or value >= Pilot.Modifier.size(): return
 		var was_locked := pilot.utility_only
+		if value == Pilot.Modifier.FRIENDLY_FIRE or modifier_id == Pilot.Modifier.FRIENDLY_FIRE:
+			teams.settings.friendly = value == Pilot.Modifier.FRIENDLY_FIRE
 		modifier_id = value
 		pilot.modifier_id = value
 		if pilot.utility_only: equipped_slot = 3
@@ -312,11 +314,11 @@ func _unhandled_input(event: InputEvent):
 	if equipped_slot == 3:
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
-	if event.is_action_pressed("wings") and (bindings.using_pad or not pilot.ground):
+	if event.is_action_pressed("wings") and (event is InputEventJoypadButton or not pilot.ground):
 		pending_flight |= Pilot.WING
 	if event is InputEventMouseMotion:
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
-		if team_view.scoped: scale_factor /= team_view.options.scope
+		scale_factor *= team_view.look_scale()
 		yaw = wrapf(yaw-event.relative.x*scale_factor,-PI,PI)
 		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
@@ -350,7 +352,7 @@ func input_frame() -> Array:
 		return [yaw,pitch,Vector2.ZERO,0]
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
-	if team_view.scoped: turn /= team_view.options.scope
+	turn *= team_view.look_scale()
 	yaw = wrapf(yaw - turn.x,-PI,PI)
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
@@ -361,12 +363,15 @@ func input_frame() -> Array:
 	var glide := pilot.deployed and not bindings.using_pad
 	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
 	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
-	if equipped_slot == 2 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") == "Shotgun":
+	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") == "Flamethrower":
 		flags |= Pilot.AUTO_FIRE
+	if team_view.launcher() and Input.is_action_pressed("aim"):
+		flags |= Pilot.DETONATE
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
-	if pilot.ground and Input.is_action_pressed("wings"): flags |= Pilot.SPRINT
+	if pilot.ground and (Input.is_action_pressed("sprint") or (bindings.using_pad and Input.is_action_pressed("wings"))):
+		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
 		flags |= Pilot.BRAKE
 		move = Vector2(Input.get_axis("left","right"), -Input.get_action_strength("forward")).limit_length()
@@ -623,8 +628,12 @@ func step_roster(cmd: Array, commands := {}):
 		for id in roster:
 			if id not in teams.players or commands.has(id): continue
 			var p: Dictionary = teams.players[id]
-			if p.role != "Operator" or p.slot != 1 or p.armor or p.reload or p.cooldown > 1: continue
+			if p.role != "Operator": continue
 			var flags: int = cmd[3] if id == 1 else inbox[id].held[3]
+			if p.slot == 0 and not p.armor:
+				if flags & Pilot.DETONATE and not flags & Pilot.UTILITY: p.commands.detonate_on_launch = true
+				continue
+			if p.reload or p.cooldown > 1: continue
 			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
 				teams.action(id,"fire",{})
 		teams.before_tick()
@@ -776,6 +785,7 @@ func offline(reason: String):
 	equip(inventory.role)
 	if team_view: team_view.clear()
 	teams.clear()
+	teams.settings.friendly = modifier_id == Pilot.Modifier.FRIENDLY_FIRE
 	team_state.clear()
 	last_team_tick = -1
 	assembling_tick = -1

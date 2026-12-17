@@ -29,10 +29,34 @@ func _initialize():
 	check(game.solo and not game.connected and game.team_view.suits.size() == 2,"two offline targets")
 	check(not game.arena.gates[0].visible,"gates hidden")
 	var target = game.teams.players[2]
-	game.team_action("fire")
-	advance(25)
-	check(target.body.hp == 45,"primary hits starting target")
-	game.team_action("ability")
+	game.team_action("charge")
+	advance(24)
+	game.team_action("release_charge")
+	advance(1)
+	check(target.body.hp == 55,"primary hits starting target")
+	var ability := InputEventAction.new()
+	ability.action = "ability"
+	ability.pressed = true
+	game.team_view._input(ability)
+	ability.pressed = false
+	game.team_view._input(ability)
+	advance(1)
+	check(game.teams.combat.beacons.size() == 1 and game.teams.combat.beacons[0].velocity == Vector3.ZERO,"tap places a stationary beacon")
+	ability.pressed = true
+	game.team_view._input(ability)
+	advance(45)
+	check(game.team_state.me.beacon_speed == 13.,"half charge previews 13 m/s")
+	check(game.team_state.me.beacon_slots == 2,"holding reserves no beacon")
+	var yaw: float = game.yaw
+	var pitch: float = game.pitch
+	game.yaw = -PI/2
+	game.pitch = 0.
+	ability.pressed = false
+	game.team_view._input(ability)
+	game.yaw = yaw
+	game.pitch = pitch
+	advance(1)
+	check(game.team_state.me.beacon_slots == 1 and game.teams.combat.beacons.back().velocity.is_equal_approx(Vector3.RIGHT*13),"throw uses release direction")
 	game.team_view.select_slot(2)
 	advance(1)
 	game.team_action("ability")
@@ -43,7 +67,7 @@ func _initialize():
 	game.team_action("ability")
 	game.team_action("fire")
 	advance(25)
-	check(2 in game.team_state.contacts and target.body.hp == 31,"laser hits for normal damage during beacon grace")
+	check(2 in game.team_state.contacts and target.body.hp == 43,"laser hits for normal damage during beacon grace")
 	for i in 5:
 		game.team_action("fire")
 		advance(6)
@@ -87,16 +111,25 @@ func _initialize():
 	game.team_action("class",{"role":"Operator"})
 	game.team_view.select_slot(2)
 	advance(15)
+	check(game.team_state.me.weapon == "Flamethrower" and not game.team_view.overcharged(),"slot two flame works outside Overcharge")
+	var shots: int = game.teams.players[1].shot_seq
 	game.team_view.fire_held = true
 	Input.action_press("fire")
 	advance(60)
-	check(game.team_state.me.ammo == 25,"five automatic shots in one second")
-	advance(289)
-	check(game.team_state.me.ammo == 0 and game.team_state.me.reload > 0,"30 shells trigger automatic reload")
+	check(game.teams.players[1].shot_seq == shots+10 and not game.team_state.me.reload,"one second of sustained flame")
 	Input.action_release("fire")
 	game.team_view.fire_held = false
-	advance(90)
-	check(game.team_state.me.ammo == 30,"release stops fire after reload")
+	advance(15)
+	check(game.teams.players[1].shot_seq == shots+10,"release stops flame")
+	game.team_view.select_slot(1)
+	advance(15)
+	Input.action_press("aim")
+	game.team_action("charge")
+	advance(25)
+	game.team_action("release_charge")
+	advance(9)
+	Input.action_release("aim")
+	check(game.pilot.rockets.is_empty() and game.pilot.hp == 82 and game.team_state.me.ammo == 4,"holding aim detonates both salvo rockets on launch")
 	game.toggle_training()
 	game.restart_practice()
 	check(not game.pilot.safe and game.teams.settings.impact,"restart preserves training impact preference")

@@ -70,7 +70,7 @@ func ability(kind: String, at: Vector3, own: bool):
 	if own and kind not in ["Strike","Stall","Lightning","Rocket"]: play(kind)
 	else: spatial(kind,at)
 
-const FIRE_PITCH := {"Charged":.51,"Autocannon":.73,"Sniper":.58,"Shotgun":.81}
+const FIRE_PITCH := {"Charged":.51,"Autocannon":.73,"Sniper":.58}
 
 func gunshot(kind: String, at: Vector3, own: bool):
 	if kind in ["Laser gun","Flamethrower"]:

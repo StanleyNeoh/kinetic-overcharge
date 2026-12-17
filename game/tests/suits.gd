@@ -32,7 +32,10 @@ func _initialize():
 			suit.pose(p,1.,true,false)
 			for panel in suit.panels:
 				assert(panel.material_overlay == suit.outline)
+			suit.pose(p,1.,false,false,true)
+			for panel in suit.panels: assert(panel.material_overlay == suit.highlight)
 			suit.pose(p,1.,false,false)
+			for panel in suit.panels: assert(panel.material_overlay == null)
 			assert(suit.spine.transform.is_finite())
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw

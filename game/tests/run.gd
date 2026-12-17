@@ -20,7 +20,7 @@ func _initialize():
 	for i in 5: p.step(neutral)
 	check(p.ground,"spawn grounded")
 	var grounded := p.snapshot()
-	for mode in [[0,8],[Pilot.SPRINT,26],[Pilot.WALK,4]]:
+	for mode in [[0,8],[Pilot.SPRINT,22],[Pilot.WALK,4]]:
 		p.restore(grounded)
 		p.position = Vector3(0,.901,42)
 		for tick in 25: p.step([0.0,0.0,Vector2.UP,mode[0]])
@@ -94,6 +94,7 @@ func _initialize():
 	p.step(neutral)
 	check(p.deaths==0 and p.ground and p.hp==100,"safe landing")
 	await check_surfaces(p)
+	await check_wall_run(p)
 	if "--check-failure" in OS.get_cmdline_user_args(): check(false,"runner self-test")
 	print("COMPLETE ", checks, " checks, ",failed," failures")
 	quit(1 if failed else 0)
@@ -157,6 +158,47 @@ func surface(center: Vector3, size: Vector3, tilt := 0.0):
 	body.position = center
 	body.rotation.x = tilt
 	root.add_child(body)
+
+func check_wall_run(p: Pilot):
+	surface(Vector3(60,85,0),Vector3(1,40,140))
+	await physics_frame
+	p.reset()
+	p.position = Vector3(59.08,85,30)
+	p.velocity = Vector3.FORWARD*18.
+	var start := p.snapshot()
+	var steer := Vector2(1,-1).normalized()
+	var run := [0.,0.,steer,Pilot.JUMP]
+	p.step([0.,0.,steer,0])
+	check(not p.wall_running,"wall requires held jump")
+	p.restore(start)
+	p.step([0.,0.,Vector2.UP,Pilot.JUMP])
+	check(not p.wall_running,"passing beside a wall stays free")
+	p.restore(start)
+	for vertical in [-6.,12.]:
+		p.restore(start)
+		p.velocity.y = vertical
+		for i in 20: p.step(run)
+		check(p.wall_running and is_zero_approx(p.velocity.y) and absf(p.position.y-85.) < .001 and p.position.z < 25.,"level wall run from rising or falling entry")
+	var attached := p.snapshot()
+	p.step([0.,0.,steer,Pilot.PRESS|Pilot.JUMP])
+	p.step(run)
+	check(not p.wall_running and p.velocity.x < -9. and p.velocity.y > 10.,"quick jump clears the wall even while steering into it")
+	p.restore(attached)
+	p.step([0.,0.,Vector2.ZERO,0])
+	check(not p.wall_running and p.wall_grace > 0. and p.velocity.y < 0.,"release restores gravity")
+	p.step([0.,0.,Vector2.ZERO,Pilot.PRESS|Pilot.JUMP])
+	check(p.velocity.x < -9. and p.velocity.y > 10. and p.velocity.z < -15.,"wall jump preserves forward speed")
+	p.restore(attached)
+	check(p.wall_running,"wall state restored")
+	p.step([0.,0.,Vector2.ZERO,Pilot.WING])
+	check(p.deployed and not p.wall_running and p.velocity.z < -15.,"immediate flight off wall")
+	for speed in [8.,18.]:
+		p.restore(start)
+		p.velocity = Vector3.FORWARD*speed
+		for i in 35: p.step(run)
+		check(p.wall_running == (speed > 8.),"entry speed affects duration")
+		for i in (130 if speed > 8. else 20): p.step(run)
+		check(not p.wall_running and p.velocity.y < 0.,"friction ends wall run and falling resumes")
 
 func check_surfaces(p: Pilot):
 	surface(Vector3(1,70,0),Vector3(1,48,90))
@@ -227,8 +269,8 @@ func check_surfaces(p: Pilot):
 	for tick in 10: p.step([0.0,0.0,Vector2.LEFT,0])
 	check(p.position.x<contact.x and p.position.z<contact.z-2,"escape glancing contact")
 	p.restore(approach)
-	for i in 12: p.step([0.,0.,Vector2.RIGHT,Pilot.JUMP])
-	check(p.velocity.y < -4 and p.position.y < 79.7 and p.velocity.z < -15,"holding jump against a wall leaves gravity active")
+	for i in 12: p.step([0.,0.,Vector2.UP,Pilot.JUMP])
+	check(p.velocity.y < -4 and p.position.y < 79.7 and p.velocity.z < -15,"holding jump without steering into a wall leaves gravity active")
 	p.step(neutral)
 	p.step(jump)
 	check(p.velocity.y < 0 and absf(p.velocity.x) < 1,"pressing jump beside a wall cannot launch the pilot")

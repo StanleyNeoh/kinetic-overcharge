@@ -7,7 +7,7 @@ const FILE := "user://controls.cfg"
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
 	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK,
-	"wings": KEY_SHIFT, "boost": KEY_Q,
+	"sprint": KEY_SHIFT, "wings": KEY_CTRL, "boost": KEY_Q,
 	"ability": KEY_E, "reload": KEY_R,
 	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"practice": KEY_P, "push_to_talk": KEY_V, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
 }
 const TITLES := {
-	"wings":"Sprint / tap wings", "free_look":"Hold free look", "jump":"Jump / free look",
+	"wings":"Toggle wings", "free_look":"Hold free look", "jump":"Jump / free look",
 	"back":"Back / glide brake", "aim":"Zoom",
 	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
@@ -102,15 +102,18 @@ func surface(color: Color, padding: int, border := Color.TRANSPARENT) -> StyleBo
 
 func keyboard_layout(config: ConfigFile) -> Dictionary:
 	# Earlier versions saved every default, even if only one action changed.
-	if config.has_section_key("options", "tool_slots"):
+	if config.has_section_key("keys", "sprint"):
 		return load_bindings(config, "keys", DEFAULTS)
 	var old := {"boost":KEY_V, "field_of_view":KEY_F}
-	if config.has_section_key("options", "context_keys"):
+	if config.has_section_key("options", "tool_slots"):
+		old = {}
+	elif config.has_section_key("options", "context_keys"):
 		old = {"boost":-MOUSE_BUTTON_RIGHT, "aim":KEY_Z}
 	elif config.has_section_key("options", "toggle_steering"):
 		old = {"boost":KEY_SHIFT, "wings":KEY_V,
 			"aim":-MOUSE_BUTTON_RIGHT, "lightning":-MOUSE_BUTTON_MIDDLE}
-	old.reset = KEY_R
+	if not old.has("wings"): old.wings = KEY_SHIFT
+	if not config.has_section_key("options", "tool_slots"): old.reset = KEY_R
 	var saved := {}
 	for action in DEFAULTS:
 		var code = config.get_value("keys", action, 0)
@@ -387,7 +390,7 @@ func close():
 
 func help_keys() -> Array:
 	var rows := []
-	for group in ["forward left back right", "jump", "wings", "walk", "back",
+	for group in ["forward left back right", "jump", "sprint wings", "walk", "back",
 			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()
 		for action in group.split(" "):

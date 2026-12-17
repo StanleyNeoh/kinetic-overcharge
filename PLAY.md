@@ -16,7 +16,7 @@ A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves t
 
 ### Solo training
 
-Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the shotgun for Armor Overcharge, then right-click to throw a lightning grenade. See the [class abilities](#class-abilities) below.
+Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then right-click to throw a lightning grenade. See the [class abilities](#class-abilities) below.
 
 Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
 
@@ -66,8 +66,9 @@ Select **Modifier** in the lobby before launch. The host chooses one rule for ev
 | Unlimited boost | **Q** costs no health and leaves healing uninterrupted. |
 | Permanent wings | Wings open automatically in the air. |
 | Grapple only | Everyone stays in slot 3 with the grapple. |
+| Friendly fire | Teammates can damage each other. Your own rocket splash hurts you with any modifier. |
 
-Both tool restrictions disable weapon fire and class abilities. Melee remains available in teams. Your saved loadout returns after leaving.
+Grapple only disables weapon fire and class abilities. Melee remains available in teams. Your saved loadout returns after leaving.
 
 ## Play with friends
 
@@ -88,18 +89,19 @@ If joining fails, check that the host is still in the room, compare revisions in
 
 ## First flight
 
-Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release both Shift and Space. Look slightly up, press **Q** to boost and tap **Shift** in the air to open your wings. Aim at the lime gate to steer. Hold **Space** to look around freely and release to resume steering. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
+Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release Space. Look slightly up, press **Q** to boost and tap **Ctrl** in the air to open your wings. Aim at the lime gate to steer. Hold **Space** to look around freely and release to resume steering. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
 **W** steers during a glide without adding thrust. Dive to gain speed, then pull up gently. Climbing spends that speed. Aim up and press **Q** for an initial climb. Keep pointing up and you’ll stall as lift and steering fade. Let the glide tip into a descent, then steer down to rebuild speed before pulling up. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
-With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (26 m/s). A normal jump rises about 5.3 m. A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
+With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (22 m/s). A normal jump rises about 5.3 m. A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
 
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
 | Hold Shift / Caps Lock on the ground | Sprint / slow walk |
 | Space | Jump, hold to bunny hop or vault low cover |
-| Tap Shift in the air | Open or close wings. Release sprint first |
+| Tap Ctrl in the air | Open or close wings, even while holding Shift |
+| Hold Space and steer into a wall | Keep your height while running along the wall with wings folded. Friction slows you down until you drop. Approach at speed and at an angle. Release Space to detach, then tap it again within 0.16 seconds to jump away |
 | Hold Space while gliding | Free look. Release to restore wing lock |
 | Q | Boost toward the crosshair with any slot equipped |
 | 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Solo training, Bot match and online teams |
@@ -119,7 +121,7 @@ Old defaults migrate and custom bindings can carry over. Check **Esc > Settings 
 
 Press **3** in any mode to equip the grappling hook. Every class uses it.
 
-- **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds six rockets and fires every half second. The sixth shot starts a 1.5-second reload. Press **R** to reload early. Nearby pilots are pushed by the blast. Your own rockets push you without hurting you.
+- **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds six rockets. Emptying it starts a 1.5-second reload. Press **R** to reload early. Your own rocket splash deals up to 10 damage per rocket. Fire a single rocket for the strongest jump.
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
@@ -149,12 +151,10 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 | Weapon | Body hits | Headshots |
 | --- | ---: | ---: |
-| Autocannon | 2 | 1 |
-| Autocannon, fully charged | 2 | 1 |
-| Laser gun (Hacker slot 2) | 8 | 3 |
-| Rocket launcher, direct (Operator slot 1) | 2 | 1 |
-| Shotgun (Operator slot 2, close range) | 2 | 1 |
-| Flamethrower | 5 ticks | No bonus |
+| Autocannon, fully charged | 3 | 1 |
+| Laser gun (Hacker slot 2) | 9 | 3 |
+| Rocket launcher, direct (Operator slot 1) | 3 | 1 |
+| Flamethrower (Operator slot 2) | 17 direct ticks | No bonus |
 | Lightning grenade | 2 to 3 | No bonus |
 | Sniper | 2 | 1 |
 | Sniper, fully charged | 1 | 1 |
@@ -163,7 +163,13 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 2 | No bonus |
 | Dash slash | 2 | No bonus |
 
-Tap **left-click** to fire the Autocannon, or hold for 0.65 seconds and release for a charged shot. A fully charged shot deals 95 body damage and doubles the blast radius from 3.5 m to 7 m. Hold fire with the Operator shotgun for five shots per second from a 30-shell magazine. Each shell fires nine pellets in a wide cone. Each pellet can hit a different target and loses damage beyond about 8 m. The Autocannon holds four rounds, hits for 55 and splashes nearby pilots within 3.5 m. Operator rockets travel at 120 m/s, hit for 50 and splash within 6 m. Left-click to launch and right-click to detonate your newest airborne rocket, even during reload. Airbursts deal splash damage and apply knockback. Hold fire to sustain the laser. The Rogue sniper deals 95 on a body hit and 285 on a headshot. Stay scoped for 1.5 seconds until **Full power** appears, then fire to deal 100 body damage. Shooting or leaving the scope resets the charge.
+**Hacker** — Hold left-click for 0.4 seconds and release to fire the Autocannon. An early release cancels the shot. Each of its four rounds deals 45 damage with a 7 m splash radius. Hold fire with the laser for 12 damage per hit.
+
+**Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. A direct hit deals 45 damage. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
+
+Hold fire in slot 2 for a 12 m flame cone with unlimited fuel. It deals 6 damage ten times a second, enough to take down an unprotected 100 HP target 1.6 seconds after the first hit. Afterburn deals 1 damage three times per second for 10 seconds (30 damage total) and pauses healing. When **ON FIRE** appears, boost (**Q** by default) to extinguish the flames. The usual boost cost applies. Further hits refresh the timer without stacking the burn.
+
+**Rogue** — The sniper deals 85 body damage. Stay scoped for 3 seconds for a 100-damage shot. Scoping slows movement and turning. Shooting or leaving the scope resets the charge.
 
 Empty magazines reload automatically. Press **R** for an early reload. Switch slots to cancel, or fire during a partial reload to spend a remaining round.
 
@@ -173,26 +179,26 @@ In Solo training or team matches, choose **1** or **2**, then press **E** to use
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
-| Hacker | Deploy an aerial beacon above you | Track a scanned opponent to slow and freeze them |
-| Operator | Hold aim for half a second to launch a lethal homing missile. Ready again after seven seconds. | Toggle armor with **E**. It reduces damage by 70%, drains 10 HP per second and gives free boosts. Turn it off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
+| Hacker | Tap to place an aerial beacon or hold and release to throw | Track a scanned opponent to slow and freeze them |
+| Operator | Hold aim for half a second to launch a lethal homing missile. Ready again after seven seconds. | Toggle armor with **E**. Activation requires 30 HP and costs 30 HP. At exactly 30 HP, you keep your last HP and armor shuts down immediately. Armor drains 5 HP per second and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
 | Rogue | Sniper deploys smoke and a moving decoy | Katana dashes through enemies |
 
-**Hacker** can keep three aerial beacons active. Equip the Autocannon and press **E** to place one overhead. Each scans a 75 m radius for 15 seconds. Each charge returns when its beacon expires. Both teams see the range. A warning tells opponents when they are scanned.
+**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead for 15 seconds. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons scan for 9 seconds and stop at solid cover. Both types scan a 75 m radius and recharge in 15 seconds. Both teams see the range. A warning tells opponents when they are scanned.
 
 For **Stall**, switch to the laser gun, aim at an opponent inside any friendly scan and tap **E** once. You can release the key immediately. Once locked, you can drift about 15 degrees off target. Keep the opponent in sight for five seconds to freeze them in place. Maintain tracking to hold the freeze.
 
 Looking away, cover, smoke or leaving the scan breaks the lock and starts recovery. Aim at the opponent and press **E** again to restart tracking. A half-stalled pilot recovers in 2.5 seconds and a frozen pilot in five. Momentum returns gradually. You can still look around and fire. Armor Overcharge clears Stall immediately.
 
-The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading outline through cover. Allied beacons independently reveal live positions through walls and smoke. Hackers also get arrows to scanned enemies.
+The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading amber outline through cover. Allied beacons independently reveal live positions through walls and smoke. Hackers also get arrows to scanned enemies.
 
-After an enemy stays inside **one of your beacons** for more than five uninterrupted seconds, your body hits against them become mini-crits. Their HUD counts down and warns when mini-crits are active. Leaving that beacon resets its timer. Overlapping beacons count independently. A laser hit deals 28 damage and an Autocannon body hit deals 110. Overlapping scans never stack. Headshots still deal triple damage.
+After an enemy stays inside **one of your beacons** for more than five uninterrupted seconds, your body hits against them deal double damage. Look for the red outline and **2×** marker. Their HUD counts down and warns them when the bonus activates. Leaving that beacon resets its timer. Overlapping beacons count independently and never stack. A laser hit deals 24 damage and an Autocannon body hit deals 90. Headshots still deal triple damage.
 
 **Rogue** shares three charges between both skills. One charge returns every three seconds.
 
 - **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. It blocks sight and lock-on for everyone else. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
-- **Katana + E** spends one charge. Dash toward your crosshair, dealing 80 damage once to each enemy you pass during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s. Your outline disappears for four seconds. Enemies can still see you directly.
-- **Katana left-click** cuts for 60 damage within 4.2 m. Hold for 0.5 seconds and release to deal 115 within 6.5 m and launch a 90 m energy wave along the cut. It deals 65 damage to each additional enemy it passes and stops at walls. Consecutive cuts alternate direction across four angles. Tap up to 0.1 seconds before recovery ends to queue the next cut.
-- **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser, sniper and shotgun shots. Explosives, flames, melee and attacks from behind still hit.
+- **Katana + E** spends one charge. Dash toward your crosshair, dealing 70 damage once to each enemy you pass during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s. Your outline disappears for four seconds. Enemies can still see you directly.
+- **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 90 m energy wave along the cut. It deals 55 damage to each additional enemy it passes and stops at walls. Consecutive cuts alternate direction across four angles. Tap up to 0.1 seconds before recovery ends to queue the next cut.
+- **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser and sniper shots. Explosives, flames, melee and attacks from behind still hit.
 
 ## Exploring the arena
 

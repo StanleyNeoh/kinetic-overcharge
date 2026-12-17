@@ -25,14 +25,10 @@ func _initialize():
 	fx.active = true
 	await physics_frame
 	await physics_frame
-	var pellets := PackedVector3Array()
-	for i in 8:
-		var angle := i*PI/2.+(PI/4. if i >= 4 else 0.)
-		pellets.append(Vector3(-1,0,0)+Vector3.RIGHT.rotated(Vector3.FORWARD,angle)*(.85 if i >= 4 else .325))
-	var state := {"shot":[1,Vector3(-1,0,5),Vector3(-1,0,0),"Shotgun",true,false,pellets],
+	var state := {"shot":[1,Vector3(-1,0,5),Vector3(-1,0,0),"Sniper",true,false],
 		"bursts":[[1,Vector3(1,0,.04),"Rocket"],[2,Vector3(0,0,4),"Rocket"]]}
 	for i in 2: fx.combat(1,state,false,false)
-	assert(fx.marks.size() == 10)
+	assert(fx.marks.size() == 2)
 	assert(fx.marks.back().burn)
 	for m in fx.marks: assert(is_equal_approx(m.at.z,.009))
 	if DisplayServer.get_name() != "headless":

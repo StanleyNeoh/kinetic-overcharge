@@ -79,7 +79,9 @@ func _initialize():
 	check(guest.team_state.me.weapon == "Flamethrower" and observer.team_state.players[id].armor>29,"armor kit and remote state")
 	check(guest.team_state.me.lightning == 1,"Operator follow-up")
 	guest.team_action("slot_1")
-	for i in 8: await send()
+	for i in 30:
+		await send()
+		if guest.team_state.me.slot == 0: break
 	check(guest.team_state.me.slot == 0 and guest.team_state.me.weapon == "Flamethrower","Direct slot replicated")
 	guest.team_action("ability")
 	guest.team_action("slot_1")
@@ -95,7 +97,7 @@ func _initialize():
 		if observer.team_state.get("players",{}).get(id,{}).has("pulses"): seen = true
 	check(seen,"Observer pulse")
 	check(host.teams.players[1].cause == id,"Impact attribution")
-	check(host.pilot.velocity.length() > 13 and host.pilot.hp == 50,"Rocket pushes and deals 50 damage")
+	check(host.pilot.velocity.length() > 13 and host.pilot.hp == 55,"Rocket pushes and deals 45 damage")
 	check(guest.pilot.rockets.is_empty(),"Predicted pulse clears on impact")
 	check(guest.team_state.me.ammo == 5 and host.teams.players[id].ammo[0] == 5,"Operator magazine agrees with host")
 	for i in 10: await send()
@@ -125,13 +127,20 @@ func _initialize():
 	observer.offline("")
 	for i in 15: await send()
 	check(not remote.tethered and not guest.pilot.tethered,"Disconnect detaches")
+	line_up(remote)
+	remote.hp = 100.
+	for i in 10: await send(Pilot.DETONATE)
+	guest.team_action("fire")
+	for i in 6: await send(Pilot.DETONATE)
+	check(remote.rockets.is_empty() and remote.hp == 91. and remote.velocity.z > 30. and host.teams.players[id].ammo[0] == 3,"held detonation pushes guest backward at launch")
 	guest.team_action("slot_2")
 	for i in 25: await send()
+	var first: int = host.teams.players[id].shot_seq
 	for i in 60: await send(Pilot.AUTO_FIRE)
 	for i in 15: await send()
-	check(guest.team_state.me.ammo == 25 and host.teams.players[id].ammo[1] == 25,"one second of held fire consumes five shells on guest and host")
+	check(guest.team_state.me.weapon == "Flamethrower" and host.teams.players[id].shot_seq >= first+9 and not guest.team_state.me.reload,"guest sustains flame on host without reload")
 	for i in Pilot.Utility.MAX_PULSES:
-		remote.rockets.append([Vector3.ZERO,Vector3.FORWARD])
+		remote.rockets.append([Vector3.ZERO,Vector3.FORWARD,3])
 		remote.rocket_ticks.append(60)
 	check(var_to_bytes(remote.snapshot()).size() < 950,"Pilot snapshot budget")
 	print("TOOL NETWORK failures=",failures)
