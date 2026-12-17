@@ -1,5 +1,6 @@
 /game/.godot/
 /game/addons/webrtc_native/lib/~*.dll
+/game/addons/webrtc_native/lib/~*.dll~*.TMP
 /build/
 /.tools/
 /vendored/
