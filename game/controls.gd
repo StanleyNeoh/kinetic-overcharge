@@ -13,9 +13,10 @@ const DEFAULTS := {
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
 	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
 	"slot_1": KEY_1, "slot_2": KEY_2, "slot_3": KEY_3,
-	"practice": KEY_P, "push_to_talk": KEY_V, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
+	"practice": KEY_P, "push_to_talk": KEY_V, "match_voice": KEY_B, "fullscreen": KEY_F11, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
 }
 const TITLES := {
+	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
 	"wings":"Toggle wings", "free_look":"Hold free look", "jump":"Jump / free look",
 	"back":"Back / glide brake", "aim":"Zoom",
 	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",

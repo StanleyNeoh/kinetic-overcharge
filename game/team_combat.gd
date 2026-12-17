@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Compact public event arrays, ordered by per-player sequence number.
-enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED }
+enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED, PELLETS, IMPACTS }
 enum Damage { SEQ, POSITION, AMOUNT, CRITICAL, TARGET, BEACON_MULTIPLIER }
 enum Burst { SEQ, POSITION, KIND, TRAIL }
 const MAX_BURSTS := 8
@@ -18,7 +18,7 @@ const BLUE_REACH := 24
 const BLUE_POWER := 15
 const KITS := {
 	"Hacker":[
-		{"name":"Autocannon","reach":95,"power":55,"tap_power":25,"delay":15,"capacity":6,"reload":66},
+		{"name":"Autocannon","reach":95,"charged_reach":180,"power":25,"delay":15,"capacity":6,"reload":66},
 		{"name":"Laser gun","reach":36,"power":12,"delay":4,"capacity":28,"reload":54}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
@@ -33,7 +33,7 @@ const BURN_TICKS := 10*60
 const BURN_DAMAGE := 1
 const ARMOR_COOLDOWN := 30*60
 const VENT_TICKS := 4*60
-const CHARGE_TICKS := 24
+const CHARGE_TICKS := 48
 const SALVO_LOAD_TICKS := 24
 const SALVO_INTERVAL := 7
 const SALVO_LIMIT := 3
@@ -44,7 +44,7 @@ const WAVE_SPEED := 90.
 const WAVE_DAMAGE := 55.
 const SCOPE_TICKS := 180
 const CRITICAL_MULTIPLIER := 3.0
-const BLAST_RADIUS := {"Charged":7.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
+const BLAST_RADIUS := {"Charged":3.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
 const LOCK_DOT := cos(deg_to_rad(25.))
 const TRACK_DOT := cos(deg_to_rad(35.))
 const LOCK_TICKS := 12
@@ -60,12 +60,13 @@ const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind",
 var players: Dictionary
 var settings: Dictionary
 var clouds := []
-const BEACON_RADIUS := 75.
+const BEACON_RADIUS := 90.
 const BEACON_HOLD_TICKS := 15
 const BEACON_FULL_TICKS := 75
 const BEACON_MIN_SPEED := 8.0
-const BEACON_MAX_SPEED := 18.0
+const BEACON_MAX_SPEED := 63.0
 const BEACON_HP := 45
+const BEACON_REVEAL := 5*60
 const BEACON_DOUBLE := 5*60
 const BEACON_TRIPLE := 15*60
 const BEACON_TICKS := 30*60
@@ -74,7 +75,7 @@ const DECOY_LIFE := 240
 const DECOY_RUN := 45
 const DECOY_JUMP := 12
 const STALL_FULL := 5*60
-const STALL_RADIUS := .38
+const STALL_RADIUS := .50
 const STALL_CHEST_OFFSET := Vector3.DOWN*.30
 const STALL_TRACK := .965
 const MAX_BEACONS := 3
@@ -522,6 +523,9 @@ func _equipment(p: Dictionary):
 				if "detonate" in p.commands or "detonate_on_launch" in p.commands:
 					_detonate(p,true)
 			return
+		if kit.name == "Autocannon":
+			_cannon(p,eye,p.commands.fire,kit,charged)
+			return
 		var end: Vector3 = eye + p.commands.fire*kit.reach
 		var wall: Dictionary = p.body.ray(eye,end)
 		if wall:
@@ -533,7 +537,7 @@ func _equipment(p: Dictionary):
 		p.shot_seq += 1
 		p.shot_ticks = 10
 		p.shot = [p.shot_seq,eye,hit.get("point",end),kit.name,not hit.is_empty() or not wall.is_empty(),charged]
-		var amount: float = kit.tap_power if kit.name == "Autocannon" and not charged else kit.power
+		var amount: float = kit.power
 		if hit.has("beacon"):
 			_damage_beacon(p,hit.beacon,amount)
 		elif hit:
@@ -547,19 +551,56 @@ func _equipment(p: Dictionary):
 			var critical: bool = hit.point.y > hit.player.start.y + 0.64 - hit.player.body.stance_drop
 			_damage(p,hit.player,amount,critical)
 
-		if kit.name == "Autocannon" and charged and (wall or hit):
-			var at: Vector3 = hit.point if hit else end-p.commands.fire*.04
-			var radius: float = BLAST_RADIUS.Charged
-			_burst(p,at,"Charged")
-			for b in beacons.duplicate():
-				var distance: float = at.distance_to(b.position)
-				if b != hit.get("beacon") and distance <= radius and not p.body.ray(at,b.position):
-					_damage_beacon(p,b,roundf(22-12*distance/radius))
-			for q in live:
-				if q == p or q == hit.get("player") or (q.team == p.team and not settings.friendly): continue
-				var distance: float = at.distance_to(q.start)
-				if distance <= radius and p.body.ray(at,q.start).is_empty():
-					_damage(p,q,roundf(22-12*distance/radius))
+func _cannon(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool):
+	# A fixed cross keeps the centre shot accurate and spread reproducible.
+	var side := aim.cross(Vector3.UP).normalized()
+	if side.is_zero_approx(): side = Vector3.RIGHT
+	var pellets := PackedVector3Array()
+	var struck := false
+	var impacts := 0
+	for i in (5 if charged else 1):
+		var direction := aim
+		if i:
+			direction = (aim+side.rotated(aim,(i-1)*PI*.5)*tan(deg_to_rad(.65))).normalized()
+		var end: Vector3 = eye+direction*(kit.charged_reach if charged else kit.reach)
+		var wall: Dictionary = p.body.ray(eye,end)
+		if wall: end = wall.position
+		var hit := _trace(p,eye,end)
+		var at: Vector3 = hit.get("point",end)
+		pellets.append(at)
+		if not wall and not hit: continue
+		impacts |= 1 << i
+		var amount: float = kit.power
+		if hit.has("player"):
+			var q: Dictionary = hit.player
+			struck = true
+			if q.blocking and q.look.dot(-direction) >= .5:
+				q.parry = 10
+				_blade_arc(q,q.look,"Parry",1.25)
+				_damage(p,q,0,false,true)
+				continue
+			_damage(p,q,amount,at.y > q.start.y+.64-q.body.stance_drop)
+		elif hit.has("beacon"):
+			_damage_beacon(p,hit.beacon,amount)
+		_cannon_blast(p,at-direction*.04,hit)
+	p.shot_seq += 1
+	p.shot_ticks = 10
+	p.shot = [p.shot_seq,eye,pellets[0],kit.name,bool(impacts & 1),charged,pellets,impacts]
+	if p.has("range_stats"):
+		p.range_stats.shots += 1
+		if struck: p.range_stats.hits += 1
+
+func _cannon_blast(p: Dictionary, at: Vector3, hit: Dictionary):
+	const SPLASH := 12.
+	var radius: float = BLAST_RADIUS.Charged
+	for b in beacons.duplicate():
+		if b == hit.get("beacon") or b.team == p.team: continue
+		var amount := roundf(SPLASH*(1.-at.distance_to(b.position)/radius))
+		if amount > 0 and not p.body.ray(at,b.position): _damage_beacon(p,b,amount)
+	for q in live:
+		if q == p or q == hit.get("player") or (q.team == p.team and not settings.friendly): continue
+		var amount := roundf(SPLASH*(1.-at.distance_to(q.start)/radius))
+		if amount > 0 and not p.body.ray(at,q.start): _damage(p,q,amount)
 
 static func cut_axis(aim: Vector3, cut: int) -> Vector3:
 	var side := aim.cross(Vector3.UP)
@@ -941,7 +982,7 @@ func _beacon(p: Dictionary, velocity: Vector3):
 	var roof: Dictionary = p.body.ray(p.start,position)
 	if roof: position = roof.position.lerp(p.start,.12)
 	beacons.append({"owner":p.id,"team":p.team,"position":position,"velocity":velocity,
-		"hp":BEACON_HP,"expires":combat_tick+BEACON_TICKS,"exposure":{}})
+		"hp":BEACON_HP,"expires":combat_tick+BEACON_TICKS,"exposure":{},"discovery":{}})
 	_burst(p,position,"Beacon")
 
 # Resolve the scan against the current authoritative positions, including altitude.
@@ -962,6 +1003,12 @@ func _beacon_multiplier(ticks: int) -> float:
 func _update_exposure():
 	for b in beacons:
 		for q in players.values():
+			# A learned position survives exit. Only incomplete discoveries reset.
+			if b.discovery.get(q.id,0) < BEACON_REVEAL:
+				if q.alive and q.body and b.position.distance_squared_to(q.body.position) <= BEACON_RADIUS*BEACON_RADIUS:
+					b.discovery[q.id] = b.discovery.get(q.id,-1)+1
+				else:
+					b.discovery.erase(q.id)
 			if q.alive and q.body and q.team != b.team and _in_range(b,q):
 				# Entry is elapsed time zero.
 				b.exposure[q.id] = mini(BEACON_TRIPLE,b.exposure.get(q.id,-1)+1)
@@ -975,6 +1022,7 @@ func scan_state(viewer: Dictionary) -> Dictionary:
 	var sources := []
 	for b in beacons:
 		sources.append({"team":b.team,"position":b.position,"radius":BEACON_RADIUS,"hp":b.hp,
+			"revealed":b.discovery.get(viewer.get("id",0),0) >= BEACON_REVEAL,
 			"own":b.owner == viewer.get("id",0),"time":(b.expires-combat_tick)/60.})
 		if viewer.is_empty(): continue
 		for q in players.values():
@@ -1028,7 +1076,7 @@ func _stall_target(p: Dictionary, look: Vector3) -> int:
 		var pair := Geometry3D.get_closest_points_between_segments(eye,end,head,head+STALL_CHEST_OFFSET)
 		var depth := eye.distance_to(pair[0])
 		if depth <= 0 or depth >= nearest: continue
-		if pair[0].distance_squared_to(pair[1]) > STALL_RADIUS*STALL_RADIUS: continue
+		if pair[0].distance_squared_to(pair[1]) >= STALL_RADIUS*STALL_RADIUS: continue
 		if _can_stall(p,q) and not p.body.ray(eye,pair[0]):
 			nearest = depth
 			target = q.id

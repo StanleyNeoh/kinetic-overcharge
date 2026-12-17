@@ -26,7 +26,7 @@ Open [Practice → Training](PLAY.md#training) for Free World, three timed drill
 
 ## Start a room
 
-Choose **Create lobby** to set the mode, arena and [modifier](PLAY.md#private-room-modifiers). Add bots to either team or use **Invite friends** and share the code privately. Guests choose **Join lobby** and start as spectators. Pick a team and class, then have the host choose **Launch game**. Hold **V** for team voice, press **Y** for team text or **Enter** for match chat. See [room setup and privacy](SETUP.md#room-codes).
+Choose **Create lobby** to set the mode, arena and [modifier](PLAY.md#private-room-modifiers). Add bots to either team or use **Invite friends** and share the code privately. Guests choose **Join lobby** and start as spectators. Pick a team and class, then have the host choose **Launch game**. Set your callsign in **Settings** and press **F11** for fullscreen. Hold **V** for team voice or **B** for match voice, including spectators. Press **Y** for team text or **Enter** for match chat. See [room setup and privacy](SETUP.md#room-codes).
 
 Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** before a third pilot joins. Choose Hacker, Operator or Rogue and try Last Team Standing or Elimination. See [controls and match rules](PLAY.md).
 

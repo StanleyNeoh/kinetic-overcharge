@@ -194,6 +194,11 @@ static func swing(p, reel: bool):
 		p.anchor_velocity = Vector3.ZERO if target.frozen else target.velocity
 		p.anchor_mobility = mobility(target, radial)
 	var remaining: float = maxf(0.0, p.rope_length - MIN_LENGTH)
+	# Ease the winch under lateral load. Late reeling on a tight arc
+	# gives less leverage than building momentum on a wider approach.
+	var transverse: float = (p.velocity-p.anchor_velocity).slide(radial).length()
+	var load_factor := smoothstep(0.4,2.5,transverse/maxf(p.rope_length,1.))
+	var winch_speed := REEL_SPEED*lerpf(1.,.25,load_factor*smoothstep(0.,1.,1.-remaining/32.))
 	var previous: float = p.reel_speed
 	p.reel_speed = 0.0
 	if reel and remaining > 0:
@@ -201,7 +206,7 @@ static func swing(p, reel: bool):
 		# Reserve enough distance to brake over subsequent fixed steps.
 		var steps := ceilf(sqrt(2.0 * remaining / (ramp * p.motion_dt) + 0.25) - 0.5)
 		var safe_speed: float = remaining / (steps * p.motion_dt) + ramp * (steps - 1) * 0.5
-		p.reel_speed = minf(minf(REEL_SPEED, previous + ramp), safe_speed)
+		p.reel_speed = minf(minf(maxf(winch_speed,previous-ramp), previous + ramp), safe_speed)
 		if remaining <= ramp * p.motion_dt:
 			p.reel_speed = remaining / p.motion_dt
 			p.rope_length = MIN_LENGTH

@@ -20,6 +20,14 @@ func _initialize():
 			await physics_frame
 			if guest.in_lobby: break
 		assert(guest.in_lobby and guest.spectating)
+	ally.settings.open()
+	ally.settings.callsign.text = "Falcon"
+	ally.settings.close()
+	enemy.rename_pilot.rpc_id(1,"Falcon")
+	for frame in 6: await physics_frame
+	var ally_name: String = viewer.pilot_names[ally.multiplayer.get_unique_id()]
+	assert(ally_name.begins_with("Falcon") and viewer.pilot_names[enemy.multiplayer.get_unique_id()] != ally_name)
+	assert(host.pilot_names == viewer.pilot_names)
 	enemy.team_action("team",{"team":1})
 	ally.team_action("team",{"team":0})
 	for frame in 15: await physics_frame
@@ -58,6 +66,14 @@ func _initialize():
 	assert(host.chat.voice_until.values().front() > burst_start + 320)
 	assert(ally.chat.voice_until.values().front() > burst_start + 320)
 	assert(enemy.chat.streams.is_empty() and viewer.chat.streams.is_empty())
+	viewer.chat.begin_voice.rpc_id(1,raw,false)
+	host.chat.relay_voice(1,raw,false)
+	for frame in 60:
+		await physics_frame
+		if enemy.chat.streams.size() == 2 and viewer.chat.streams.size() == 1: break
+	assert(enemy.chat.streams.size() == 2 and viewer.chat.streams.size() == 1)
+	assert(host.chat.streams.has(viewer.multiplayer.get_unique_id()))
+	assert("Falcon" in host.chat.lines[0])
 	host.chat.open(true)
 	assert(host.chat.editing and host.input_frame()[3] == 0)
 	host.team_action("lobby")

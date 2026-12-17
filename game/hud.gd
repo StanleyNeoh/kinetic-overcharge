@@ -54,12 +54,16 @@ func _draw():
 		return
 	if game.spectating:
 		var state: Dictionary = game.team_state
-		var label := "SPECTATING    /    #%02d    /    Fire to cycle"%view.follow_slot if view.follow_slot else "SPECTATING    /    Waiting for pilots"
+		var label := "SPECTATING    /    Waiting for pilots"
+		for id in state.get("players",{}):
+			if view.follow_slot and state.players[id].slot_id == view.follow_slot:
+				label = "SPECTATING    /    %s    /    Fire to cycle"%game.pilot_name(id,view.follow_slot)
+				break
 		caption(Vector2(x/2,y-56),label,L,17)
 		if state.get("result",""): caption(Vector2(x/2,55),state.result,L,22)
 		elif state.get("active",false):
 			var score: Array = state.effective if state.settings.mode == "lts" else state.wins
-			caption(Vector2(x/2,55),"TEAM 1    %d    /    %d    TEAM 2"%score,W,18)
+			caption(Vector2(x/2,55),"%s    %d    /    %d    %s"%[game.TeamMatch.TEAM_NAMES[0].to_upper(),score[0],score[1],game.TeamMatch.TEAM_NAMES[1].to_upper()],W,18)
 		elif state.has("race"): standings(x)
 		return
 	var minimal: bool = view.options.minimal
@@ -233,9 +237,12 @@ func standings(x: float):
 			var id = order[i]
 			var run: Dictionary = runs[id]
 			var me: bool = id == multiplayer.get_unique_id()
-			var who := "YOU" if me else "#%02d"%game.team_state.players[id].slot_id
+			var who: String = "YOU" if me else game.pilot_name(id,game.team_state.players[id].slot_id).left(9)
 			var time := "%.2f s"%(run.best/60.0) if run.best else "--"
-			word(Vector2(x-250,138+23*i),"%s             %02d               %s"%[who,run.gate,time],14,L if me else W,true)
+			var row_y := 138+23*i
+			word(Vector2(x-250,row_y),who,14,L if me else W,true)
+			word(Vector2(x-156,row_y),"%02d"%run.gate,14,L if me else W,true)
+			word(Vector2(x-91,row_y),time,14,L if me else W,true)
 
 func trial_info():
 	var x := size.x
@@ -317,7 +324,7 @@ func combat_keys():
 		lines[4] = [key("menu"),"Menu / restart" if game.practice_mode == "solo" else "Menu"]
 		lines[5] = [key("help"),"Hide keys"]
 	elif game.chat.in_game():
-		lines[4] = [key("push_to_talk")+" / "+key("team_chat")+" / "+key("match_chat"),"Voice / Team / All"]
+		lines[4] = [key("push_to_talk")+" / "+key("match_voice"),"Team / Match voice"]
 	elif game.practice_mode == "bots" or game.team_state.get("phase","") != "sandbox":
 		lines[4] = [key("menu"),"Pause match"]
 	elif game.practice_mode == "solo":
@@ -458,13 +465,13 @@ func match_info(state: Dictionary, view):
 	elif game.tutorial: game.tutorial.draw_guide(self)
 	else: caption(Vector2(x,39),title,L,19)
 	var roster_prompt := key("menu")+"   Menu" if game.bindings.using_pad else "Tab   Roster"
-	if not game.tutorial and not game.training: caption(Vector2(x,75),"TEAM %d   /   %s    •    %s"%[mine.team+1,mine.role.to_upper(),roster_prompt],W)
+	if not game.tutorial and not game.training: caption(Vector2(x,75),"%s   /   %s    •    %s"%[game.TeamMatch.TEAM_NAMES[mine.team].to_upper(),mine.role.to_upper(),roster_prompt],W)
 	for team in (0 if game.tutorial or game.training else 2):
 		var base := Vector2(26 if team==0 else size.x-363,23)
 		var tint: Color = SUIT.COLORS[team]
 		draw_rect(Rect2(base,Vector2(337,69)),BG)
 		symbol(base+Vector2(23,22),team)
-		var score := "TEAM %d    /    "%(team+1)
+		var score: String = game.TeamMatch.TEAM_NAMES[team].to_upper()+"    /    "
 		var detail := "%d alive    •    %d reserved    •    %d available"%[state.living[team],state.reserved[team],state.pool[team]]
 		if state.phase=="sandbox":
 			score += "%d alive"%state.living[team]
@@ -532,7 +539,7 @@ func match_info(state: Dictionary, view):
 				pos.y = center.y-radius
 				caption(pos-Vector2(0,17),key("ability")+"   /   "+skill+" READY",L,14)
 				pos.y -= 30
-		var tag := "      %d   /   %s"%( [p.slot_id,p.role] )
+		var tag := "      %s   /   %s"%[game.pilot_name(other,p.slot_id),p.role]
 		if game.practice_mode == "solo": tag += "  TARGET"
 		if p.armor>0: tag += "  ARMOR"
 		elif p.freeze>0: tag += "  FROZEN"
@@ -643,11 +650,12 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
+		elif info.weapon == "Autocannon" and info.charge == 1: status = "RELEASE   /   LASER SPREAD"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard: status = "DEFLECTED" if info.blade.parry else "BLOCKING"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%info.cooldown
-		elif info.weapon == "Autocannon": status = key("fire")+"   TAP / HOLD TO CHARGE"
+		elif info.weapon == "Autocannon": status = key("fire")+"   TAP / HOLD FOR SPREAD"
 		elif info.weapon == "Rocket launcher": status = key("fire")+"   TAP / HOLD FOR SALVO"
 		elif info.weapon == "Katana": status = key("fire")+"   TAP / HOLD TO CHARGE"
 		elif info.weapon == "Sniper": status = key("aim")+"   SCOPE TO CHARGE"

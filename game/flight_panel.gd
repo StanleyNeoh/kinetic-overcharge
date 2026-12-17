@@ -1,4 +1,4 @@
-﻿extends PanelContainer
+extends PanelContainer
 
 const ICE = Color("52f8ff")
 const LIME = Color("ccff47")
@@ -87,7 +87,7 @@ func setup(owner_view):
 	stats.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var teams := row(pilots)
 	for t in 2:
-		team_buttons.append(button(teams,["1   /   Delta","2   /   Square"][t],game.team_action.bind("team",{"team":t})))
+		team_buttons.append(button(teams,game.TeamMatch.TEAM_NAMES[t],game.team_action.bind("team",{"team":t})))
 	var roles := row(pilots)
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
@@ -181,7 +181,7 @@ func refresh():
 	start.text = "Rematch" if phase == "result" else "Start match"
 	var players: Dictionary = state.get("players",{})
 	var mine: Dictionary = players.get(id,{})
-	roster.text = "TEAM  /  ID     CLASS\n"
+	roster.text = "TEAM  /  PILOT    CLASS\n"
 	stats.text = "K  /  D       STATE\n"
 	if players.is_empty(): roster.text += "\nWaiting for a private room"
 	for p_id in players:
@@ -192,7 +192,7 @@ func refresh():
 		var status := "YOU" if id==p_id else ""
 		if not p.online: status = "%ds"%ceili(p.grace)
 		elif not p.alive: status = "%.1fs"%p.respawn if p.respawn>0 else "OUT"
-		roster.text += "   %d    /   %02d     %s\n"%[p.team+1,p.slot_id,p.role]
+		roster.text += "%s / %s  %s\n"%[game.TeamMatch.TEAM_NAMES[p.team],game.pilot_name(p_id,p.slot_id).left(12),p.role]
 		stats.text += "%d  /  %d        %s\n"%[p.kills,p.deaths,status]
 	if mine and mine.next != mine.role: roster.text += "Next   /   "+mine.next
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox" or game.practice_mode != ""

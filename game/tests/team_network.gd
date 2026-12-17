@@ -112,7 +112,7 @@ func _initialize():
 	print("TEAM_PLAY moving=8 loadouts=6")
 	var hacker = games[3]
 	var hacker_id = hacker.multiplayer.get_unique_id()
-	# The spawn decks are 192 m apart. Place an opponent inside the 75 m sphere.
+	# The spawn decks are 192 m apart. Place an opponent inside the 90 m sphere.
 	var contact_id: int = 0
 	for key in host.teams.players:
 		if host.teams.players[key].team != host.teams.players[hacker_id].team:

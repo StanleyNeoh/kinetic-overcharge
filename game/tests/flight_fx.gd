@@ -53,12 +53,17 @@ func check_beacon_markers(game):
 	# One exposed core and two behind the same wall at different distances.
 	for sample in [[-10,3,-25,team],[8,3,-25,1-team],[68,15,-120,team]]:
 		var at: Vector3 = game.camera.to_global(Vector3(sample[0],sample[1],sample[2]))
-		sources.append({"position":at,"team":sample[3],"hp":45,"time":20.,"radius":75.,"own":false})
+		sources.append({"position":at,"team":sample[3],"hp":45,"time":20.,"radius":90.,"revealed":false,"own":false})
 	game.team_view.options.reduced = true
 	await process_frame
 	await process_frame
 	var views: Array = game.team_view.beacons
 	assert(views.size() == 3)
+	assert(not views[0].lines.visible and not views[1].outline.visible)
+	for source in sources: source.revealed = true
+	await process_frame
+	await process_frame
+	assert(views[0].lines.visible and views[1].outline.visible)
 	assert(views[0].marker.get_shader_parameter("tint") != views[1].marker.get_shader_parameter("tint"))
 	await capture("beacon_cover")
 	sources.clear()
@@ -191,6 +196,12 @@ func _initialize():
 	assert(game.team_state.me.blind > 0)
 	await process_frame
 	await capture("inside")
+	var smoke_start: Vector3 = game.pilot.position
+	game.pilot.position.x += .8
+	game._physics_process(1./60.)
+	await process_frame
+	await capture("inside_strafe")
+	game.pilot.position = smoke_start
 	game.teams.combat.clouds[0].team = 0
 	game.teams.combat.clouds[0].position = Vector3(4,1,22)
 	for i in 62: game._physics_process(1./60.)
@@ -215,9 +226,10 @@ func _initialize():
 	game.team_action("class",{"role":"Hacker"})
 	game.team_view.select_slot(1)
 	assert(game.team_state.me.ammo == 5)
+	game.yaw = .25
 	trigger.pressed = true
 	game.team_view._input(trigger)
-	for i in 39: game._physics_process(1./60.)
+	for i in 49: game._physics_process(1./60.)
 	assert(game.team_state.me.charge == 1 and game.team_state.me.ammo == 5)
 	trigger.pressed = false
 	game.team_view._input(trigger)
@@ -265,13 +277,15 @@ func _initialize():
 			await process_frame
 		assert(game.team_state.contacts.size() == 2)
 		assert(game.team_view.beacons.size() == 1)
+		game.yaw = .25
 		game.team_action("charge")
-		for i in 24: game._physics_process(1./60.)
+		for i in 48: game._physics_process(1./60.)
 		game.team_action("release_charge")
 		for i in 5:
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("beacon")
+		game.yaw = 0.
 		game.team_view.select_slot(2)
 		game.yaw = .4
 		for i in 38:
@@ -561,7 +575,8 @@ func check_packet_size(game):
 	for id in state.players:
 		var p: Dictionary = state.players[id]
 		var end: Vector3 = p.position+Vector3.FORWARD.rotated(Vector3.UP,id*.5)*75
-		p.shot = [id,p.position,end,"Autocannon",true]
+		var beams := PackedVector3Array([end,end+Vector3.UP,end+Vector3.DOWN,end+Vector3.LEFT,end+Vector3.RIGHT])
+		p.shot = [id,p.position,end,"Autocannon",true,true,beams,31]
 		p.bursts = []
 		for i in Combat.MAX_BURSTS:
 			p.bursts.append([id+i,end+Vector3.UP*i,"Rocket"])

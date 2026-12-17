@@ -41,6 +41,7 @@ func _initialize():
 	test_hook()
 	test_players()
 	test_tension()
+	test_winch()
 	print("UTILITY failures=", failures)
 	quit(1 if failures else 0)
 
@@ -99,6 +100,9 @@ func test_hook():
 	check(p.rope_length == length, "reel pauses")
 	p.safe = true
 	for i in 25:
+		tick(HOOK | Pilot.REEL)
+	check(p.rope_length > 1, "tight fast arc slows the winch")
+	for i in 65:
 		tick(HOOK | Pilot.REEL)
 	check(p.rope_length == 1, "resume to minimum")
 	p.rope_length = 0.8
@@ -216,3 +220,31 @@ func test_tension():
 	p.restore(snapshot)
 	tick(HOOK | Pilot.REEL)
 	check(p.snapshot() == predicted and other == target.snapshot(), "replay only moves local pilot")
+
+func test_winch():
+	# Same approach, different anchor offset and entry speed.
+	for speed in [50.,120.,180.]:
+		for radius in [12.,36.,72.]:
+			p.reset()
+			p.position = Vector3(0,100,0)
+			p.anchor = p.position+Vector3.RIGHT*radius
+			p.anchor_mobility = 0.
+			p.anchor_velocity = Vector3.ZERO
+			p.rope_length = radius
+			p.tethered = true
+			p.velocity = Vector3.FORWARD*speed
+			var peak := 0.
+			var boosts := 0
+			for frame in 300:
+				if p.rope_length <= 1. or not p.tethered: break
+				var flags := HOOK | Pilot.REEL
+				if speed == 180. and radius == 72. and p.rope_length < 24. and boosts < 6:
+					flags |= Pilot.BOOST | Pilot.REAR
+					boosts += 1
+				var v := p.velocity.normalized()
+				p.step([atan2(-v.x,-v.z),asin(v.y),Vector2.ZERO,flags])
+				peak = maxf(peak,p.velocity.length())
+			if speed == 180. and radius == 72.:
+				check(peak > 370. and p.velocity.length() < peak*.8,"timed release beats holding the winch")
+			print("SWING ",speed," radius=",radius," peak=",peak," end=",p.velocity.length())
+			check(peak <= Pilot.MAX_SPEED,"existing global limit")

@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-24"
+const VERSION = "ko-25"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -170,7 +170,7 @@ func _ready():
 		add_child(team_view)
 		team_view.setup(self)
 	multiplayer.connected_to_server.connect(func():
-		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key(),inventory.role))
+		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key(),inventory.role,settings.callsign.text))
 	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
 	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
 	multiplayer.peer_connected.connect(func(id):
@@ -281,6 +281,10 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if not dedicated and not bindings.visible and event.is_action_pressed("fullscreen") and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		settings.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if tutorial and tutorial.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -829,6 +833,8 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	pilot_names.clear()
+	rename_after.clear()
 	if training:
 		modifier_id = training.saved_modifier
 		arena_id = training.saved_arena
@@ -1008,6 +1014,49 @@ func host():
 	show_menu(false)
 	tell("Hosting on UDP 39125")
 
+var pilot_names := {}
+var rename_after := {}
+
+func pilot_name(id: int, slot: int) -> String:
+	if id > 2147483647: return "Bot %d"%(id-2147483647)
+	return pilot_names.get(id,"Pilot %02d"%slot)
+
+func assign_name(id: int, requested: String):
+	var clean := ""
+	for ch in requested.left(16):
+		var code := ch.unicode_at(0)
+		if code < 32 or (code >= 127 and code <= 159): continue
+		if (code >= 0x200b and code <= 0x200f) or (code >= 0x2028 and code <= 0x202e) or (code >= 0x2060 and code <= 0x206f): continue
+		clean += ch
+	clean = clean.strip_edges()
+	var taken := []
+	for peer in pilot_names:
+		if peer != id: taken.append(pilot_names[peer].to_lower())
+	var base := clean if clean else "Pilot"
+	var index := 1
+	if not clean: clean = "Pilot 01"
+	while clean.to_lower() in taken:
+		index += 1
+		clean = base+" %02d"%index
+	pilot_names[id] = clean
+	for peer in inbox:
+		if can_send(peer): sync_names.rpc_id(peer,pilot_names)
+	if in_lobby and not dedicated: panel.refresh_roster()
+
+@rpc("authority","call_remote","reliable")
+func sync_names(names: Dictionary):
+	pilot_names = names
+	if in_lobby: panel.refresh_roster()
+
+@rpc("any_peer","call_remote","reliable")
+func rename_pilot(requested: String):
+	if not multiplayer.is_server(): return
+	var id := multiplayer.get_remote_sender_id()
+	var now := Time.get_ticks_msec()
+	if id not in inbox or now < rename_after.get(id,0): return
+	rename_after[id] = now+500
+	assign_name(id,requested)
+
 func begin_host():
 	solo = false
 	connected = true
@@ -1018,6 +1067,7 @@ func begin_host():
 		pilot.tool_id = 1
 		hunter = 1
 		teams.join(1,pilot,"host")
+		assign_name(1,settings.callsign.text)
 		teams.players[1].next = inventory.role
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
@@ -1052,7 +1102,7 @@ func join_room():
 	tell("Connecting...")
 
 @rpc("any_peer","call_remote","reliable")
-func register(version: String, supplied: String, token := "", role := "Hacker"):
+func register(version: String, supplied: String, token := "", role := "Hacker", callsign := ""):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
 	if pending.get(id,0)<=0 or not can_send(id): return
@@ -1092,6 +1142,7 @@ func register(version: String, supplied: String, token := "", role := "Hacker"):
 	body.tool_id = id
 	inbox[id] = Stream.new()
 	if id in roster and not hunter in roster: hunter = id
+	assign_name(id,callsign)
 	welcome.rpc_id(id,body.spawn,body.tuning,body.safe,arena_id,modifier_id)
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
@@ -1134,6 +1185,8 @@ func flush_departures():
 	if connected and in_lobby and multiplayer.is_server(): publish_lobby()
 
 func depart(id: int):
+	pilot_names.erase(id)
+	rename_after.erase(id)
 	if rtc and rtc.hosting and rtc.connections.has(id): rtc.drop.call_deferred(id)
 	pending.erase(id)
 	# ENet may already have closed other peers in the same poll. Let every
@@ -1574,6 +1627,10 @@ func show_lobby(config: Dictionary, manager: bool):
 	lobby_manager = manager
 	notice = 0
 	if hangar: hangar.hide()
+	if settings.editing and panel.lobby_card.visible:
+		panel.refresh()
+		panel.refresh_roster()
+		return
 	settings.editing = false
 	settings.hide()
 	if bindings.visible: bindings.close()
@@ -1585,6 +1642,8 @@ func show_lobby(config: Dictionary, manager: bool):
 @rpc("authority","call_remote","reliable")
 func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
 	if not connected: return
+	if bindings.visible: bindings.close()
+	if settings.editing: settings.close()
 	in_lobby = false
 	round_tick = tick
 	last_team_tick = tick

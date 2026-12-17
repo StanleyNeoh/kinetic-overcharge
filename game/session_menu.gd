@@ -232,6 +232,8 @@ func setup(main):
 
 func cell(table: GridContainer, words: String, width: int, tint: Color):
 	var label := text(table,words,13,tint)
+	label.tooltip_text = words
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.custom_minimum_size = Vector2(width,32)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
@@ -255,7 +257,7 @@ func bot_options(table: GridContainer, id: int):
 		popup.add_radio_check_item(Bot.LEVELS[i],10+i)
 		popup.set_item_checked(popup.item_count-1,i == game.bot_levels[id])
 	popup.add_separator()
-	popup.add_item("Move to Team %d"%(2-game.lobby_teams[id]),20)
+	popup.add_item("Move to "+game.TeamMatch.TEAM_NAMES[1-game.lobby_teams[id]],20)
 	popup.add_item("Remove bot",21)
 	popup.id_pressed.connect(func(choice):
 		var data := {"id":id}
@@ -274,8 +276,8 @@ func refresh_roster():
 	var humans := {}
 	for id in game.lobby_roles:
 		if id in game.bot_levels: continue
-		humans[id] = "You" if id == mine else "Pilot %d"%(humans.size()+1)
-		if game.lobby_teams[id] == -1: watching.append(humans[id])
+		humans[id] = game.pilot_name(id,humans.size()+1)
+		if game.lobby_teams[id] == -1: watching.append(humans[id]+(" (You)" if id == mine else ""))
 	observers.text = "SPECTATORS    /    "+(",  ".join(watching) if watching else "None")
 	side_buttons[2].disabled = game.spectating
 	for side in 2:
@@ -284,23 +286,23 @@ func refresh_roster():
 			table.remove_child(child)
 			child.queue_free()
 		var count: int = game.lobby_teams.values().count(side)
-		team_titles[side].text = "TEAM %d    /    %d"%[side+1,count] if versus else ("PILOTS" if side == 0 else "")
+		team_titles[side].text = "%s    /    %d"%[game.TeamMatch.TEAM_NAMES[side].to_upper(),count] if versus else ("PILOTS" if side == 0 else "")
 		bot_rows[side].visible = game.lobby_manager and versus
 		bot_rows[side].disabled = count >= game.lobby_capacity
 		side_buttons[side].visible = versus or side == 0
-		side_buttons[side].text = "Join Team %d"%(side+1) if versus else ("Play" if game.spectating else "Playing")
+		side_buttons[side].text = "Join "+game.TeamMatch.TEAM_NAMES[side] if versus else ("Play" if game.spectating else "Playing")
 		side_buttons[side].disabled = (game.lobby_teams[mine] == side or count >= game.lobby_capacity) if versus else not game.spectating
 		if not versus and side == 1 and count == 0: continue
-		cell(table,"PILOT",68,DIM)
-		cell(table,"CLASS",76,DIM)
-		cell(table,"DIFFICULTY" if versus else "",85,DIM)
+		cell(table,"PILOT",122,DIM)
+		cell(table,"CLASS",66,DIM)
+		cell(table,"LEVEL" if versus else "",61,DIM)
 		cell(table,"",36,DIM)
 		for id in game.lobby_roles:
 			if game.lobby_teams[id] != side: continue
 			var bot: bool = id in game.bot_levels
-			cell(table,"Bot %d"%(id-2147483647) if bot else humans[id],68,LIME if id == mine else WHITE)
-			cell(table,game.lobby_roles[id],76,WHITE)
-			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("-" if versus else ""),85,DIM)
+			cell(table,"Bot %d"%(id-2147483647) if bot else humans[id],122,LIME if id == mine else WHITE)
+			cell(table,game.lobby_roles[id],66,WHITE)
+			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("You" if id == mine else ""),61,DIM)
 			if bot and game.lobby_manager: bot_options(table,id)
 			else: cell(table,"",36,DIM)
 	if menus.has(focus): menus[focus].grab_focus()
@@ -382,7 +384,7 @@ func refresh():
 	lobby_note.visible = game.in_lobby
 	lobby_button.visible = not game.in_lobby and game.can_manage()
 	resume.visible = not game.in_lobby
-	controls.visible = not game.in_lobby
+	controls.visible = true
 	teams.visible = game.connected and not game.in_lobby
 	share.visible = game.can_share_room_code()
 	if share.visible: share.text = "Copy code    /    "+game.room
@@ -401,7 +403,7 @@ func refresh():
 		heading.text = "ROOM LOBBY"
 		online.text = "%d %s    /    %s"%[game.lobby_size,"PILOT" if game.lobby_size == 1 else "PILOTS","HOST" if game.lobby_manager else "GUEST"]
 		lobby_note.text = "Choose a mode and arena for everyone in the room." if game.lobby_manager else "The host is choosing the next game."
-		lobby_note.text += "\n\n" + ("Spectating" if game.spectating else ("Playing on Team %d"%(game.lobby_teams[multiplayer.get_unique_id()]+1) if game.lobby_mode in game.BOT_MODES else "Playing"))
+		lobby_note.text += "\n\n" + ("Spectating" if game.spectating else ("Playing on "+game.TeamMatch.TEAM_NAMES[game.lobby_teams[multiplayer.get_unique_id()]] if game.lobby_mode in game.BOT_MODES else "Playing"))
 		modifier.disabled = not game.lobby_manager
 		modifier.select(game.modifier_id)
 		lobby_mode.disabled = not game.lobby_manager
@@ -436,7 +438,7 @@ func refresh():
 		if not status.text:
 			status.text = Hangar.MODES[game.lobby_mode][1] if game.lobby_manager else "Waiting for the host to launch the game."
 			if competitive and missing:
-				status.text = "Team %d needs a pilot. "%missing + ("Add a bot or invite a friend." if game.lobby_manager else "Choose a team to play.")
+				status.text = game.TeamMatch.TEAM_NAMES[missing-1]+" needs a pilot. " + ("Add a bot or invite a friend." if game.lobby_manager else "Choose a team to play.")
 			elif pilots == 0: status.text = "Select Play to enter the game."
 			elif game.lobby_mode == "pursuit":
 				if pilots > 2: status.text = "Pursuit has two seats. Extra pilots must spectate."

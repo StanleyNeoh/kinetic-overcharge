@@ -38,12 +38,16 @@ func _initialize():
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	advance(1)
-	check(target.body.hp == 75 and game.team_state.me.ammo == 5,"quick mouse tap fires one non-explosive round")
+	check(target.body.hp == 75 and game.team_state.me.ammo == 5,"quick mouse tap fires one explosive round")
 	game.team_action("charge")
-	advance(24)
+	advance(48)
 	game.team_action("release_charge")
 	advance(1)
-	check(target.body.hp == 20,"charged shot after a tap deals 55 damage")
+	check(target.body.hp < 75 and game.team_state.players[1].shot[Combat.Shot.PELLETS].size() == 5,"charged spread hits target")
+	game.start_practice(false)
+	advance(10)
+	target = game.teams.players[2]
+	target.body.hp = 20
 	var ability := InputEventAction.new()
 	ability.action = "ability"
 	ability.pressed = true
@@ -55,7 +59,7 @@ func _initialize():
 	ability.pressed = true
 	game.team_view._input(ability)
 	advance(45)
-	check(game.team_state.me.beacon_speed == 13.,"half charge previews 13 m/s")
+	check(game.team_state.me.beacon_speed == 35.5,"half charge previews 35.5 m/s")
 	check(game.team_state.me.beacon_slots == 2,"holding reserves no beacon")
 	var yaw: float = game.yaw
 	var pitch: float = game.pitch
@@ -66,7 +70,7 @@ func _initialize():
 	game.yaw = yaw
 	game.pitch = pitch
 	advance(1)
-	check(game.team_state.me.beacon_slots == 1 and game.teams.combat.beacons.back().velocity.is_equal_approx(Vector3.RIGHT*13),"throw uses release direction")
+	check(game.team_state.me.beacon_slots == 1 and game.teams.combat.beacons.back().velocity.is_equal_approx(Vector3.RIGHT*35.5),"throw uses release direction")
 	game.team_view.select_slot(2)
 	advance(1)
 	game.pitch = 0.

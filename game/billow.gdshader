@@ -65,6 +65,10 @@ void fragment() {
 	float core = length(local_eye+nearest*ray);
 	const float boundary = 1.0 / 1.17;
 	ALPHA = hostile ? max(opacity,1.-smoothstep(boundary,boundary+.02,core)) : opacity;
+	if (hostile && length(local_eye) < boundary) {
+		// Keep nearby floor and wall motion visible even under overlapping clouds.
+		ALPHA *= smoothstep(3.0, 4.0, scene);
+	}
 	if (own_smoke) {
 		float inside = 1.-smoothstep(.76,1.,length(local_eye));
 		float peripheral = smoothstep(.12,.60,length(SCREEN_UV-.5));

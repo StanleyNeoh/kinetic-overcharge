@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TEAM_NAMES := ["Volt","Ember"]
 const Pilot = preload("res://pilot.gd")
 const HOST_ACTIONS := ["sandbox","settings","start","rematch","pursuit"]
 const DEFAULTS := {
@@ -316,14 +317,14 @@ func _resolve():
 	timer = 0
 	var winner := int(score[1]>score[0])
 	var tie: bool = score[0] == score[1]
-	result = "Draw" if tie else "Team %d wins" % (winner+1)
+	result = "Draw" if tie else TEAM_NAMES[winner]+" wins"
 	if settings.mode == "elimination" and counts.size.min() > 0:
 		if not tie:
 			wins[winner] += 1
 		if wins.max() < 5:
 			phase = "break"
 			timer = 300
-			result = "Replay tied round" if tie else "Team %d wins round" % (winner+1)
+			result = "Replay tied round" if tie else TEAM_NAMES[winner]+" wins round"
 	for p in players.values():
 		if p.body:
 			p.body.disabled = true

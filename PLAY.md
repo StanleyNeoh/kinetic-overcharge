@@ -58,7 +58,7 @@ The five combat time trials require **three eliminations per section**. Follow t
 
 ### Bot match
 
-Choose **Create lobby** and a team mode. Team 1 is on the left and Team 2 on the right. Select **+ Add bot** under either team. For 2v2, add one ally and two opponents. Open the three-dot menu on a bot to change its class, difficulty or team, or remove it. Easy, Normal and Hard affect reaction time, aim and tracking.
+Choose **Create lobby** and a team mode. Volt is on the left and Ember on the right. Select **+ Add bot** under either team. For 2v2, add one ally and two opponents. Open the three-dot menu on a bot to change its class, difficulty or team, or remove it. Easy, Normal and Hard affect reaction time, aim and tracking.
 
 Choose **Launch game** when both sides have pilots. Select **Spectate** to watch a match, including a bots-only game. Press Fire to cycle between living pilots.
 
@@ -91,7 +91,7 @@ On a controller, use **RT** to boost forward and **LT** to boost backward in eve
 
 In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
-Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
+Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Use **F11** or **Settings > Graphics > Display** to toggle fullscreen. Change your callsign under **Settings > Pilot** from home or the lobby. Both settings persist between sessions. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
 **Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Quit to Home** leaves the session and ends it for everyone if you host.
 
@@ -121,7 +121,7 @@ Use the same steps on any network. Everyone needs Internet access for room setup
 
 ### Chat during play
 
-Hold **V** to talk to your team. Release it to stop transmitting. Voice uses the default microphone and requires system microphone permission. Press **Y** for team text or **Enter** for match text. Type a message and press **Enter** to send or **Esc** to cancel. Match chat includes spectators. Voice and team text are available only to players on the same team in team modes. The host relays communications. Change the keys in **Settings > Controls**.
+Hold **V** to talk to your team or **B** for the entire match, including opponents and spectators. Release the key to stop transmitting. Voice uses the default microphone and requires system microphone permission. Press **Y** for team text or **Enter** for match text. Type a message and press **Enter** to send or **Esc** to cancel. Match chat includes spectators. Team voice and team text are available only to players on the same team in team modes. The host relays communications. Change the keys in **Settings > Controls**.
 
 **Keep the code private.** Anyone with it can try to join. Hide it in screenshots and streams. Room setup uses PeerJS Cloud for signaling and Cloudflare STUN to find a direct connection. The game can also try Metered Open Relay. These services and other players may see network addresses.
 
@@ -162,7 +162,7 @@ Old defaults migrate and custom bindings can carry over. Check **Esc > Settings 
 Press **3** in any mode to equip the grappling hook. Every class uses it.
 
 - **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds six rockets. Emptying it starts a 1.5-second reload. Press **R** to reload early. Your own rocket splash deals up to 10 damage per rocket. Fire a single rocket for the strongest jump.
-- **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
+- **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach. The winch slows during tight, fast turns. Enter on a wide arc and release near peak speed to carry momentum.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
 - **Melee** — With the grapple in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In combat modes a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Try it on a target in Training. Pursuit stays unarmed.
@@ -192,7 +192,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Weapon | Body hits | Headshots |
 | --- | ---: | ---: |
 | Autocannon, tap | 4 | 2 |
-| Autocannon, fully charged | 2 | 1 |
+| Autocannon, fully charged (full spread) | 1 | 1 |
 | Laser gun (Hacker slot 2) | 9 | 3 |
 | Rocket launcher, direct against grounded pilots | 3 | 1 |
 | Rocket launcher, direct against airborne pilots | 2 | 1 |
@@ -206,7 +206,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 2 | No bonus |
 | Dash slash | 2 | No bonus |
 
-**Hacker** — Tap left-click to fire a non-explosive Autocannon round for 25 damage. Four body hits take down a 100 HP pilot. Hold for 0.4 seconds and release to deal 55 damage with a 7 m splash radius. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
+**Hacker** — Tap left-click for a single explosive Autocannon shot up to 95 m. Hold for **0.8 seconds** and release a tight spread of five instant beams up to **180 m**. Each beam has the same 25 body damage and 3 m explosion as a tap shot. Splash deals up to 12 damage to nearby targets and falls off with distance. A direct hit skips its own splash. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
@@ -230,11 +230,11 @@ In Training or team matches, choose **1** or **2**, then press **E** to use that
 
 For a guided follow-up, press **E** during rocket recovery and track the target for 0.2 seconds. A direct missile hit deals **45 damage** even in midair. Splash falls from 30 to zero at 8 m. Missiles lead moving targets at 78 m/s and turn up to 210° per second. Hostile beacons break guidance and cut speed to 19.5 m/s inside the field. Cover and enemy smoke also break tracking. Unguided missiles fly straight and explode on impact, so step out of their path. A lock interrupted before launch costs no ammo and lets you retry after 0.25 seconds. Reloading or changing weapons cancels the lock.
 
-**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons stop at solid cover. Both types scan a 75 m radius for **30 seconds** and cut enemy homing missile speed by 75% inside the field. Each charge returns after 15 seconds. Deploying a fourth beacon replaces your oldest.
+**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 63 m/s at 1.25 seconds. Thrown beacons stop at solid cover. Both types scan a 90 m radius for **30 seconds** and cut enemy homing missile speed by 75% inside the field. Each charge returns after 15 seconds. Deploying a fourth beacon replaces your oldest.
 
-**Look for the ring around the beacon core.** Cyan marks allied beacons and orange marks enemy beacons. The ring stays visible through walls, but shots still need a clear path. Spectators see Team 1 in cyan and Team 2 in orange.
+**Find the beacon.** Beacons stay off the minimap. Spend five continuous seconds inside a field to reveal its outline and core marker through walls. Once revealed, they stay visible to you even after you leave, until that beacon disappears. Before discovery, leaving resets the timer. You can always see and shoot a core in clear sight. Cyan marks allied beacons and orange marks enemy beacons. Spectators see Volt pilots in cyan and Ember pilots in orange.
 
-**Shoot the glowing core** to destroy an enemy beacon. It has 45 HP. One charged Autocannon hit, one direct rocket, one sniper shot or four laser hits will destroy it. Friendly shots pass through.
+**Shoot the glowing core** to destroy an enemy beacon. It has 45 HP. Two Autocannon rounds or two hits from one charged spread, one direct rocket, one sniper shot or four laser hits will destroy it. Friendly shots pass through.
 
 For **Stall**, switch to the laser gun and aim at an enemy inside a friendly beacon field. An amber **AIM HERE** box marks their upper chest and head as your crosshair approaches. When the box turns green, tap **E** to freeze them instantly. The target area moves down when they crouch and shrinks on screen with distance. Once the freeze starts, keep tracking the target within about 15 degrees to hold it.
 
@@ -246,10 +246,10 @@ Your body hits deal **1.5×** damage as soon as an enemy enters your beacon, **2
 
 **Rogue** shares three charges between both skills. One charge returns every three seconds.
 
-- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. It blocks sight and lock-on for everyone else. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
+- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. Other pilots can still see nearby floor markings and walls inside the cloud. Smoke conceals distant objects and blocks lock-on. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
 - **Katana + E** spends one charge. Dash toward your crosshair, dealing 70 damage once to each enemy you pass during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s. Your outline disappears for four seconds. Enemies can still see you directly.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 90 m energy wave along the cut. It deals 55 damage to each additional enemy it passes and stops at walls. Consecutive cuts alternate direction across four angles. Tap up to 0.1 seconds before recovery ends to queue the next cut.
-- **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser and sniper shots. Explosives, flames, melee and attacks from behind still hit.
+- **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser and sniper shots. Splash damage, flames, melee and attacks from behind still hit.
 
 ## Exploring the arena
 

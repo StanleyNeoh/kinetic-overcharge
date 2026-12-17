@@ -65,13 +65,6 @@ func _draw():
 				var tint := ALLY if team == i else FOE
 				draw_rect(Rect2(base-Vector2.ONE*7,Vector2.ONE*14),tint,false,2)
 				if not state.carriers[i]: draw_circle(base,3,tint)
-		for b in state.beacons:
-			var tint := ALLY if b.team == team else FOE
-			var point := project(b.position)
-			draw_circle(point,b.radius*ratio,Color(tint,.085))
-			draw_arc(point,b.radius*ratio,0,TAU,80,Color(tint,.82),1.7,true)
-			draw_circle(point,6,INK)
-			draw_arc(point,5,0,TAU,18,tint,2,true)
 		for key in state.players:
 			var p: Dictionary = state.players[key]
 			if key == id or not p.online or not p.alive or not p.has("position"): continue

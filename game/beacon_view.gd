@@ -1,6 +1,7 @@
 extends Node3D
 
 # One static line mesh per beacon. The shell stays visible across cover.
+var outline := MeshInstance3D.new()
 var lines := MeshInstance3D.new()
 var field := StandardMaterial3D.new()
 var lamp := StandardMaterial3D.new()
@@ -33,7 +34,6 @@ func _init():
 	lines.material_override = field
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
-	var outline := MeshInstance3D.new()
 	outline.mesh = QuadMesh.new()
 	outline.extra_cull_margin = 3.
 	outline.ignore_occlusion_culling = true
@@ -71,7 +71,9 @@ func present(data: Dictionary, friendly: bool, reduced: bool):
 		marker.set_shader_parameter("tint",tint)
 		lamp.albedo_color = tint
 	field.albedo_color = Color(tint,.32 if reduced else .56)
-	health.visible = data.hp < preload("res://team_combat.gd").BEACON_HP
+	outline.visible = data.get("revealed",false)
+	lines.visible = outline.visible
+	health.visible = outline.visible and data.hp < preload("res://team_combat.gd").BEACON_HP
 	if health.visible:
 		health.text = "%d HP"%data.hp
 		health.modulate = tint

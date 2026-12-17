@@ -2,6 +2,10 @@ extends PanelContainer
 
 const PATH := "user://graphics.cfg"
 var game
+var callsign := LineEdit.new()
+var saved_name := ""
+var window_rect := Rect2i()
+const GRAPHICS := ["msaa","fps","scale","fullscreen"]
 var choices := {}
 var back: Button
 var editing := false
@@ -20,6 +24,14 @@ func setup(main):
 	var cards = panel.row(page)
 	var graphics = panel.card(cards,"GRAPHICS",panel.LIME)
 	var play = panel.card(cards,"PILOT",panel.ICE)
+	option(graphics,"fullscreen","Display",["Windowed","Fullscreen"])
+	var name_row = panel.row(play)
+	panel.text(name_row,"Callsign",17).custom_minimum_size.x = 210
+	name_row.add_child(callsign)
+	callsign.max_length = 16
+	callsign.placeholder_text = "Pilot"
+	callsign.custom_minimum_size = Vector2(206,42)
+	callsign.text_submitted.connect(func(_value): back.grab_focus())
 	option(graphics,"msaa","Anti-aliasing",["Off","2x MSAA","4x MSAA","8x MSAA"])
 	option(graphics,"fps","Frame limit",["Unlimited","60 FPS","120 FPS","144 FPS"])
 	option(graphics,"scale","3D resolution",["100%","85%","70%"])
@@ -33,10 +45,13 @@ func setup(main):
 	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
-	for key in ["msaa","fps","scale"]:
+	callsign.text = str(cfg.get_value("pilot","name",""))
+	saved_name = callsign.text
+	for key in GRAPHICS:
 		var value = cfg.get_value("graphics",key,2 if key == "msaa" else 0)
 		if value is int: choices[key].select(clampi(value,0,choices[key].item_count-1))
 	apply_graphics()
+	if choices.fullscreen.selected: apply_display()
 
 func option(parent, key: String, title: String, items: Array):
 	var line = game.panel.row(parent)
@@ -52,9 +67,37 @@ func option(parent, key: String, title: String, items: Array):
 			game.team_view.persist()
 		else:
 			apply_graphics()
-			var cfg := ConfigFile.new()
-			for field in ["msaa","fps","scale"]: cfg.set_value("graphics",field,choices[field].selected)
-			if cfg.save(PATH) != OK: game.tell("Could not save graphics settings"))
+			if key == "fullscreen": apply_display()
+			save_settings())
+
+func save_settings():
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	for field in GRAPHICS: cfg.set_value("graphics",field,choices[field].selected)
+	if saved_name != callsign.text:
+		saved_name = callsign.text
+		cfg.set_value("pilot","name",saved_name)
+		if game.connected:
+			if multiplayer.is_server(): game.assign_name(1,callsign.text)
+			elif game.can_send(1): game.rename_pilot.rpc_id(1,callsign.text)
+	if cfg.save(PATH) != OK: game.tell("Could not save settings")
+
+func toggle_fullscreen():
+	choices.fullscreen.select(1-choices.fullscreen.selected)
+	apply_display()
+	save_settings()
+
+func apply_display():
+	if DisplayServer.get_name() == "headless": return
+	var window := get_window()
+	if choices.fullscreen.selected:
+		window_rect = Rect2i(window.position,window.size)
+		window.mode = Window.MODE_FULLSCREEN
+	else:
+		window.mode = Window.MODE_WINDOWED
+		if window_rect.has_area():
+			window.size = window_rect.size
+			window.position = window_rect.position
 
 func apply_graphics():
 	get_viewport().msaa_3d = choices.msaa.selected
@@ -74,6 +117,7 @@ func open():
 	back.grab_focus()
 
 func close():
+	save_settings()
 	hide()
 	editing = false
 	if from_home:
