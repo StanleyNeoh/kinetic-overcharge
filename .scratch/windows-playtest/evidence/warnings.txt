@@ -1,0 +1,4 @@
+internet.log Internet invite loopback passed
+internet.log WARNING: rtc::impl::SctpTransport::sendReset@741: SCTP reset stream 3 failed, errno=2
+public_room.log PASS public RTC room
+public_room.log WARNING: rtc::impl::SctpTransport::sendReset@741: SCTP reset stream 3 failed, errno=2

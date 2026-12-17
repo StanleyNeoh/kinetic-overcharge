@@ -16,9 +16,10 @@ const MODES := {
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
 	"join":["Join lobby","Type or paste the 8-character code from your host."]
 }
+const Pilot = preload("res://pilot.gd")
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","Scan 75 m for 15 s. Mini-crits after 5 s.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
-	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Halve HP. Resist 80%, drain 5 HP/s.",Color("ff9656")],
+	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","75 m scan for 15 s. After 5 continuous seconds in one scan, your body hits deal double damage.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
+	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Requires and costs %d HP. Resist %d%% damage. Drain %d HP/s."%[Pilot.ARMOR_COST,Pilot.ARMOR_RESISTANCE*100,Pilot.ARMOR_DRAIN],Color("ff9656")],
 	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
@@ -121,7 +122,10 @@ func setup(main):
 	code.placeholder_text = "Room code"
 	code.max_length = 32
 	code.text_submitted.connect(func(_value): deploy())
-	code.text_changed.connect(func(_value): summary.text = MODES.join[1])
+	code.text_changed.connect(func(_value):
+		summary.position.y = 423
+		summary.text = MODES.join[1]
+		summary.add_theme_color_override("font_color",DIM))
 	place(choices,code,48,486,324,52)
 	launch = button(choices,"",48,570,324,54,deploy,21)
 	highlight(launch,true)
@@ -204,7 +208,13 @@ func home():
 
 func select_mode(id: String):
 	mode = id
-	for entry in modes: highlight(modes[entry],mode == entry)
+	for entry in modes:
+		var selected: bool = mode == entry
+		modes[entry].add_theme_stylebox_override("normal",game.panel.surface(Color("273f53") if selected else Color("192d45"),6,LIME if selected else Color.TRANSPARENT))
+		for color in ["font_color","font_focus_color"]:
+			modes[entry].add_theme_color_override(color,LIME if selected else WHITE)
+	summary.position.y = 423 if mode == "join" else 376
+	summary.add_theme_color_override("font_color",DIM)
 	summary.text = MODES[id][1]
 	code.visible = mode == "join"
 	if code.visible: code.grab_focus()
@@ -226,7 +236,7 @@ func select_role(role: String):
 	update_inventory()
 
 func key(action: String) -> String:
-	return game.bindings.describe(game.bindings.layout[action])
+	return game.bindings.prompt(action)
 
 func update_inventory():
 	game.equip(kit.role)
@@ -246,7 +256,8 @@ func build_brief():
 	profile_note = label(brief,"",907,16,325,16,DIM)
 	heading.add_theme_font_override("font",display_font)
 	label(brief,"FLIGHT CONTROLS",48,110,324,17,ORANGE,true)
-	keys = label(brief,"",48,163,340,17,WHITE)
+	keys = label(brief,"",48,151,340,16,WHITE)
+	keys.add_theme_constant_override("line_spacing",4)
 	briefing_note = label(brief,"",48,460,324,17,DIM)
 	room_label = label(brief,"",48,507,208,24,LIME,true)
 	copy_code = button(brief,"Copy code",258,502,114,46,copy_room_code,17)
@@ -263,9 +274,9 @@ func build_brief():
 
 func class_brief(profile: Array):
 	ability_heading.text = "CLASS ABILITIES"
-	keys.text += "\n\n%s     Ability"%key("ability")
+	keys.text += "\n%s     Ability"%key("ability")
 	if mode == "solo": keys.text += "      %s     Classes"%key("menu")
-	else: keys.text += "      Tab     Teams"
+	else: keys.text += "      %s     Menu"%key("menu") if game.bindings.using_pad else "      Tab     Teams"
 	for i in 2:
 		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),profile[i*2+1]]
 		abilities[i*2+1].text = profile[i*2+2]
@@ -286,7 +297,9 @@ func deploy():
 	if mode == "join":
 		var normalized := preload("res://rtc_room.gd").public_code(code.text)
 		if normalized.is_empty():
-			summary.text = "Check the code. Enter 8 letters or digits."
+			summary.position.y = 448
+			summary.add_theme_color_override("font_color",ORANGE)
+			summary.text = "!   Use 8 letters or numbers."
 			code.grab_focus()
 			code.select_all()
 			return
@@ -296,8 +309,13 @@ func deploy():
 	var profile: Array = PROFILE[kit.role]
 	profile_note.text = profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
-	keys.text = "%s %s %s %s     Move\n\n%s     Hop / wall run / free look in flight\n\n%s     Sprint      %s     Toggle wings\n\n%s     Boost      %s     Walk\n\n%s     Fire      %s     Aim      %s     Reload"%[
-		key("forward"),key("left"),key("back"),key("right"),key("jump"),key("sprint"),key("wings"),key("boost"),key("walk"),key("fire"),key("aim"),key("reload")]
+	var pad: bool = game.bindings.using_pad
+	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
+	var secondary := "Detonate" if kit.role == "Operator" else "Zoom"
+	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
+	keys.text += (key("free_look") if pad else key("jump"))+"     Free look in flight\n"
+	keys.text += key("wings")+"     Sprint / wings\n" if pad else key("sprint")+"     Sprint      "+key("wings")+"     Toggle wings\n"
+	keys.text += "%s     Boost      %s     Walk\n%s     Fire      %s     %s\n%s     Reload"%[key("boost"),key("walk"),key("fire"),key("aim"),secondary,key("reload")]
 	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
 	class_brief(profile)
 	briefing_note.text = "Preparing arena…"
@@ -311,7 +329,7 @@ func deploy():
 	if mode == "solo":
 		game.offline("")
 		game.start_practice(false)
-		ready_to_play("Impact damage starts off. Press %s to restart."%key("reset"))
+		ready_to_play("Impacts off. Restart from the %s menu."%key("menu") if pad else "Impacts off. Press %s to restart."%key("reset"))
 	else:
 		game.code.text = code.text
 		briefing_note.text = "Joining room..."
@@ -319,7 +337,9 @@ func deploy():
 
 func failed(reason: String):
 	game.go_home()
+	summary.position.y = 386
 	summary.text = reason
+	summary.add_theme_color_override("font_color",ORANGE)
 	if mode == "join":
 		code.grab_focus()
 		code.select_all()

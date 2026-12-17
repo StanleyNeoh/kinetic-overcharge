@@ -5,7 +5,7 @@ signal guest_left(id: int)
 signal assigned
 signal progress(message: String)
 
-const OFFLINE_NOTICE := "Room service offline. New players cannot join."
+const OFFLINE_NOTICE := "Room service offline. Reconnecting to accept new players..."
 
 const Invite = preload("res://internet_invite.gd")
 const EXCHANGE_MS := 120000
@@ -25,6 +25,7 @@ var peer := WebRTCMultiplayerPeer.new()
 var socket := WebSocketPeer.new()
 var connections := {}
 var negotiating := {}
+var relay_candidates := {}
 var capacity := 7
 var hosting: bool
 var code: String
@@ -163,31 +164,61 @@ func channels_open(id: int) -> bool:
 	return true
 
 func close():
+	# Request data-channel shutdown while the SCTP transport is still available.
+	var drain := connections.keys().any(channels_open)
+	for id in connections: close_channels(id)
 	if broker: broker.close()
 	socket.close()
 	socket.poll()
-	peer.close()
-	for conn in connections.values(): conn.close()
+	var retiring := connections.values()
 	connections.clear()
+	negotiating.clear()
+	relay_candidates.clear()
+	var tree := Engine.get_main_loop() as SceneTree
+	if drain and tree and tree.root and tree.root.is_inside_tree():
+		# Native SCTP resets are asynchronous. Keep only the old transport alive
+		# while a returning player can immediately create a new session.
+		tree.create_timer(0.12,true,false,true).timeout.connect(finish_close.bind(peer,retiring))
+	else:
+		finish_close(peer,retiring)
+
+static func finish_close(transport: WebRTCMultiplayerPeer, retiring: Array):
+	transport.close()
+	for conn in retiring: conn.close()
+
+func close_channels(id: int):
+	if not peer.has_peer(id): return
+	for channel: WebRTCDataChannel in peer.get_peer(id).channels:
+		if channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN: channel.close()
 
 func poll() -> String:
 	if broker:
 		var error := broker.poll(capacity)
 		if error:
-			if not connections.keys().any(channels_open): return error
-			broker.close(false)
-			if hosting: progress.emit(OFFLINE_NOTICE)
+			if hosting and not deadline:
+				var announce := not broker.offline
+				broker.retry_host()
+				for id in negotiating.keys():
+					if not channels_open(id): drop(id,false)
+				if announce: progress.emit(OFFLINE_NOTICE)
+			elif connections.keys().any(channels_open):
+				broker.close(false)
+			else: return error
 	elif manual:
 		poll_exchange()
 	else:
 		poll_socket()
 	if deadline and Time.get_ticks_msec() > deadline:
+		if public_room and not hosting and connections.has(1) and not relay_candidates.has(1):
+			return "No direct link or relay. Try another network or configure TURN."
 		if public_room: return "Connection timed out. Check the room code and network."
 		return "WebRTC timed out. Check server and ICE."
 	for id in negotiating.keys():
 		if channels_open(id):
 			negotiating.erase(id)
 		elif Time.get_ticks_msec() > negotiating[id]:
+			if hosting and public_room and not relay_candidates.has(id):
+				progress.emit("Pilot connection timed out. No TURN relay available.")
 			drop(id)
 	return failure
 
@@ -214,6 +245,7 @@ func send(packet: Dictionary):
 		failure = "Signaling send failed"
 
 func drop(id: int, notify := true):
+	relay_candidates.erase(id)
 	if manual and (pending_id == id or negotiating.has(id)):
 		if pending_id == id: clear_exchange()
 		if notify:
@@ -222,6 +254,7 @@ func drop(id: int, notify := true):
 	if not connections.has(id): return
 	var conn: WebRTCPeerConnection = connections[id]
 	connections.erase(id)
+	close_channels(id)
 	if peer.has_peer(id): peer.remove_peer(id)
 	conn.close()
 	if broker: broker.drop(id,notify)
@@ -300,6 +333,7 @@ func description(kind: String, sdp: String, id: int):
 		send({"type":kind, "sdp":sdp, "id":id})
 
 func candidate(media: String, index: int, value: String, id: int):
+	if connections.has(id) and " typ relay" in value: relay_candidates[id] = true
 	if manual:
 		if pending_id == id and value and outgoing.ice.size() < Invite.MAX_ICE:
 			outgoing.ice.append([media,index,value])

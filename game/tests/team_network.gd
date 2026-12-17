@@ -241,7 +241,9 @@ func _initialize():
 		quit(1)
 		return
 	print("TEAM_NETWORK eight pilots passed dedicated=",host.dedicated," webrtc=",rtc)
-	for game in games: game.offline("")
+	for game in games:
+		if game != host: game.offline("")
+	for i in 10: await physics_frame
 	host.offline("")
 	for i in 10: await physics_frame
 	quit(0)

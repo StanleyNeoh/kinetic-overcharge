@@ -186,8 +186,8 @@ func tool_info(p):
 			cd = 0.
 		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
 		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
-	var footer := "Esc   /   Settings"
-	if game.trial_index >= 0: footer = "Esc   /   Settings   /   Restart trial"
+	var footer := key("menu")+"   /   Settings"
+	if game.trial_index >= 0: footer += "   /   Restart trial"
 	word(at+Vector2(15,height-12),footer,13,DIM)
 
 func course_info(minimal: bool):
@@ -215,6 +215,9 @@ func course_info(minimal: bool):
 		marker(game.opponent.position,A.ICE,"P2")
 	if game.notice<=0:
 		var shortcut := "Esc   Menu & class     /     Tab   Settings" if game.solo else "Esc   Menu & class     /     Tab   Teams & settings"
+		if game.bindings.using_pad: shortcut = key("menu")+"   Menu"
+		if game.tag and not game.have_other:
+			shortcut = "Warm-up   /   Return to lobby to invite a friend" if game.local_room else "Waiting for a second pilot"
 		caption(Vector2(x/2,51),shortcut,L)
 
 func standings(x: float):
@@ -254,7 +257,7 @@ func trial_info():
 		var result := "NEW BEST" if game.trial_record else "FINISH"
 		if assisted: result = "ASSISTED FINISH"
 		caption(Vector2(x/2,123),"%s    /    %.2f s" % [result,game.clock],L,22)
-		caption(Vector2(x/2,162),retry+"   Retry     /     Esc   Menu")
+		caption(Vector2(x/2,162),retry+"   Retry     /     "+key("menu")+"   Menu")
 	else:
 		var goal: Vector3 = points[game.gate]
 		var previous: Vector3 = game.arena.start_point if game.gate == 0 else points[game.gate-1]
@@ -285,12 +288,19 @@ func course_keys():
 		labels[9] = "Match chat" if game.chat.in_game() else "Training (assisted)"
 	if game.equipped_slot == 3:
 		labels[7] = "Hook / reel"
+	if game.bindings.using_pad:
+		keys = game.bindings.help_keys()
+		labels[1] = "Jump / hold to hop"
+		labels[6] = "D-pad slots"
+		labels[8] = "Retry trial" if game.trial_index >= 0 else "Reset"
+		labels[9] = "Free look"
+		labels[10] = "Help / menu"
 	for i in keys.size():
 		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
 		word(Vector2(216,y-349+i*19),labels[i],13,W)
 
 func key(action: String) -> String:
-	return game.bindings.describe(game.bindings.layout[action])
+	return game.bindings.prompt(action)
 
 func combat_keys():
 	var at := Vector2(26,size.y-281)
@@ -300,12 +310,16 @@ func combat_keys():
 		[key("slot_1")+" / "+key("slot_2")+" / "+key("slot_3"),"Slots / wheel"],
 		[key("reload")+" / "+key("ability"),"Reload / Melee" if game.equipped_slot == 3 else "Reload / Ability"],
 		[key("boost"),"Forward boost"],[key("practice"),"Practice hit"],["Tab  /  "+key("help"),"Roster  /  Hide keys"]]
-	if game.chat.in_game():
+	if game.bindings.using_pad:
+		lines[1] = [key("slot_1")+"/"+key("slot_2")+"/"+key("slot_3"),"Slots"]
+		lines[4] = [key("menu"),"Menu / restart" if game.practice_mode == "solo" else "Menu"]
+		lines[5] = [key("help"),"Hide keys"]
+	elif game.chat.in_game():
 		lines[4] = [key("push_to_talk")+" / "+key("team_chat")+" / "+key("match_chat"),"Voice / Team / All"]
-	elif game.practice_mode == "bots":
-		lines[4] = ["Esc","Pause match"]
+	elif game.practice_mode == "bots" or game.team_state.get("phase","") != "sandbox":
+		lines[4] = [key("menu"),"Pause match"]
 	elif game.practice_mode == "solo":
-		lines[4] = ["Esc" if game.bindings.using_pad else key("reset"),"Reset training"]
+		lines[4] = [key("reset"),"Reset training"]
 	if game.equipped_slot == 3:
 		lines[0][1] = "Hook / reel"
 		lines[2] = [key("ability"),"Melee"]
@@ -396,7 +410,8 @@ func match_info(state: Dictionary, view):
 	if game.practice_mode == "bots": title = "BOTS    /    " + title
 	if state.phase=="sudden": title = "SUDDEN DEATH"
 	caption(Vector2(x,39),title,L,19)
-	caption(Vector2(x,75),"TEAM %d   /   %s    •    Tab   Roster"%[mine.team+1,mine.role.to_upper()],W)
+	var roster_prompt := key("menu")+"   Menu" if game.bindings.using_pad else "Tab   Roster"
+	caption(Vector2(x,75),"TEAM %d   /   %s    •    %s"%[mine.team+1,mine.role.to_upper(),roster_prompt],W)
 	for team in 2:
 		var base := Vector2(26 if team==0 else size.x-363,23)
 		var tint: Color = SUIT.COLORS[team]
@@ -406,13 +421,13 @@ func match_info(state: Dictionary, view):
 		var detail := "%d alive    •    %d reserved    •    %d available"%[state.living[team],state.reserved[team],state.pool[team]]
 		if state.phase=="sandbox":
 			score += "%d alive"%state.living[team]
-			detail = "Practice   /   Unlimited returns"
+			detail = "Practice   /   Unlimited respawns"
 		elif state.settings.mode == "ctf":
 			score += "%d / 3 captures"%state.wins[team]
 			detail = "Flag at base" if not state.carriers[team] else "Flag stolen"
 			if state.carriers[team] == multiplayer.get_unique_id():
 				detail = "Carrying flag   /   Return to base"
-		elif mode=="LTS": score += "%d effective lives"%state.effective[team]
+		elif mode=="LTS": score += "%d team lives"%state.effective[team]
 		else:
 			score += "%d rounds won"%state.wins[team]
 			detail = "%d alive    /    First to five"%state.living[team]
@@ -420,6 +435,7 @@ func match_info(state: Dictionary, view):
 		word(base+Vector2(17,55),detail,15,W)
 	if mine.alive: scan_arrows(state,mine)
 	var labels: Array[Rect2] = []
+	var distant := []
 	for other in view.suits:
 		if not other in state.players or other in info.obscured: continue
 		var suit = view.suits[other]
@@ -468,6 +484,11 @@ func match_info(state: Dictionary, view):
 		var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
 		var hp: Vector2 = info.health.get(other,Vector2.ZERO)
 		var show_health: bool = mine.alive and hp.y > 0 and game.pilot.ray(game.camera.position,suit.position).is_empty()
+		if not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:
+			var group := distant.find_custom(func(item): return item.at.distance_to(pos)<55)
+			if group >= 0: distant[group].count += 1
+			else: distant.append({"at":pos,"count":1,"label":tag.strip_edges(),"team":p.team})
+			continue
 		if show_health:
 			bounds.position.y -= 20
 			bounds.size.y += 20
@@ -486,6 +507,11 @@ func match_info(state: Dictionary, view):
 			word(at+Vector2(span+16,15),"%d HP"%int(hp.x),12,Color(W,hp.y),true)
 		caption(pos,tag,SUIT.COLORS[p.team],13)
 		symbol(pos-Vector2(width/2-5,0),p.team)
+	for group in distant:
+		var text: String = group.label if group.count == 1 else "%d enemies"%group.count
+		var at: Vector2 = group.at
+		if labels.any(func(rect): return rect.grow(24).has_point(at)): continue
+		caption(at,text,SUIT.COLORS[group.team],13)
 	if state.phase in ["result","break"]:
 		caption(Vector2(x,y*0.33),state.result,L,24)
 		caption(Vector2(x,y*0.33+42),"Tab   /   Rematch" if state.phase=="result" else "Tab   /   Change class     %.1fs"%state.timer)

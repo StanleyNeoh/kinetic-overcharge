@@ -284,10 +284,11 @@ func refresh_roster():
 		var count: int = game.lobby_teams.values().count(side)
 		team_titles[side].text = "TEAM %d    /    %d"%[side+1,count] if versus else ("PILOTS" if side == 0 else "")
 		bot_rows[side].visible = game.lobby_manager and versus
-		bot_rows[side].disabled = count >= 4
+		bot_rows[side].disabled = count >= game.lobby_capacity
 		side_buttons[side].visible = versus or side == 0
-		side_buttons[side].text = "Join Team %d"%(side+1) if versus else "Play"
-		side_buttons[side].disabled = game.lobby_teams[mine] == side if versus else not game.spectating
+		side_buttons[side].text = "Join Team %d"%(side+1) if versus else ("Play" if game.spectating else "Playing")
+		side_buttons[side].disabled = (game.lobby_teams[mine] == side or count >= game.lobby_capacity) if versus else not game.spectating
+		if not versus and side == 1 and count == 0: continue
 		cell(table,"PILOT",68,DIM)
 		cell(table,"CLASS",76,DIM)
 		cell(table,"DIFFICULTY" if versus else "",85,DIM)
@@ -297,7 +298,7 @@ func refresh_roster():
 			var bot: bool = id in game.bot_levels
 			cell(table,"Bot %d"%(id-2147483647) if bot else humans[id],68,LIME if id == mine else WHITE)
 			cell(table,game.lobby_roles[id],76,WHITE)
-			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else "-",85,DIM)
+			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("-" if versus else ""),85,DIM)
 			if bot and game.lobby_manager: bot_options(table,id)
 			else: cell(table,"",36,DIM)
 	if menus.has(focus): menus[focus].grab_focus()
@@ -387,6 +388,8 @@ func refresh():
 	for detail in [description,equipment,abilities,class_status]: detail.visible = not game.in_lobby
 	side_row.visible = game.in_lobby
 	invite.visible = game.in_lobby and game.local_room
+	invite.disabled = game.local_room and game.rtc != null
+	invite.text = "Creating room..." if invite.disabled else "Invite friends"
 	trial_card.visible = trial
 	if game.in_lobby:
 		heading.text = "ROOM LOBBY"
@@ -419,8 +422,19 @@ func refresh():
 		course_pick.select(game.lobby_course)
 		lobby_arena.select(game.lobby_map)
 		launch.visible = game.lobby_manager
+		var seats: Array = game.lobby_teams.values()
+		var competitive: bool = game.lobby_mode in ["lts","elimination","ctf"]
+		var missing := 1 if not seats.has(0) else (2 if not seats.has(1) else 0)
+		var pilots := seats.count(0)+seats.count(1)
+		launch.disabled = invite.disabled or pilots == 0 or (competitive and missing != 0) or (game.lobby_mode == "pursuit" and pilots > 2)
 		if not status.text:
 			status.text = Hangar.MODES[game.lobby_mode][1] if game.lobby_manager else "Waiting for the host to launch the game."
+			if competitive and missing:
+				status.text = "Team %d needs a pilot. "%missing + ("Add a bot or invite a friend." if game.lobby_manager else "Choose a team to play.")
+			elif pilots == 0: status.text = "Select Play to enter the game."
+			elif game.lobby_mode == "pursuit":
+				if pilots > 2: status.text = "Pursuit has two seats. Extra pilots must spectate."
+				elif pilots == 1: status.text = "Solo warm-up. Invite a friend before launching to play a chase."
 		active = false
 	if trial:
 		var i: int = game.trial_index

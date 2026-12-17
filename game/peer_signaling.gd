@@ -15,12 +15,21 @@ var next_id := 2
 var heartbeat := 0
 var failure := ""
 var offline := false
+var retry_at := 0
+var retry_delay := 1000
+var reconnect_deadline := 0
 
 func open(create: bool, code: String) -> String:
 	key = code.to_utf8_buffer()
 	host = "koh-" + ("ko-room-v1-" + code).sha256_text().left(32)
 	local = host if create else "kog-" + random_token()
 	if not create: routes[1] = [host,random_token()]
+	return connect_service()
+
+func connect_service() -> String:
+	socket = WebSocketPeer.new()
+	failure = ""
+	heartbeat = 0
 	var base := OS.get_environment("KO_PEER_SERVER")
 	if base.is_empty(): base = CLOUD
 	var url := base + "/peerjs?key=peerjs&id=" + local + "&token=" + random_token()
@@ -57,14 +66,31 @@ func drop(id: int, notify: bool):
 	routes.erase(id)
 
 func close(notify := true):
+	retry_at = 0
+	reconnect_deadline = 0
 	if notify and not offline and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		for id in routes.keys(): drop(id,true)
 	socket.close()
 	socket.poll()
 	offline = true
 
+func retry_host():
+	# Keep existing route IDs so new guests cannot collide with active peers.
+	close(false)
+	retry_at = Time.get_ticks_msec() + retry_delay
+	retry_delay = mini(retry_delay * 2,30000)
+
 func poll(capacity: int) -> String:
-	if offline: return ""
+	if offline:
+		var now := Time.get_ticks_msec()
+		if retry_at:
+			if now < retry_at: return ""
+			retry_at = 0
+			reconnect_deadline = now + 10000
+			var error := connect_service()
+			if error: return error
+		elif not reconnect_deadline: return ""
+		elif now >= reconnect_deadline: return SERVICE_ERROR
 	socket.poll()
 	match socket.get_ready_state():
 		WebSocketPeer.STATE_CONNECTING: return ""
@@ -85,6 +111,9 @@ func accept(message: Dictionary, capacity: int):
 	var src = message.get("src")
 	match message.get("type"):
 		"OPEN":
+			offline = false
+			reconnect_deadline = 0
+			retry_delay = 1000
 			if local == host: received.emit({"type":"ready"})
 			else: send({"type":"join","id":1})
 			return

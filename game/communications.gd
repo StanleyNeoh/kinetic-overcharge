@@ -20,6 +20,7 @@ var mic := AudioStreamPlayer.new()
 var capture := AudioEffectCapture.new()
 var capture_bus := ""
 var transmitting := false
+var first_frame := true
 var held := false
 
 func setup(main):
@@ -160,6 +161,7 @@ func setup_capture():
 
 func start_mic():
 	setup_capture()
+	first_frame = true
 	capture.clear_buffer()
 	mic.play()
 	transmitting = true
@@ -191,7 +193,15 @@ func transmit():
 	while capture.get_frames_available() >= count:
 		var raw := encode(capture.get_buffer(count))
 		if multiplayer.is_server(): relay_voice(1,raw)
-		elif game.can_send(1): submit_voice.rpc_id(1,raw)
+		elif game.can_send(1):
+			if first_frame: begin_voice.rpc_id(1,raw)
+			else: submit_voice.rpc_id(1,raw)
+		first_frame = false
+
+# Protect the onset of a talk burst without retransmitting the continuous stream.
+@rpc("any_peer","call_remote","reliable")
+func begin_voice(raw: PackedByteArray):
+	if multiplayer.is_server(): relay_voice(multiplayer.get_remote_sender_id(),raw)
 
 @rpc("any_peer","call_remote","unreliable")
 func submit_voice(raw: PackedByteArray):
@@ -200,6 +210,7 @@ func submit_voice(raw: PackedByteArray):
 func relay_voice(sender: int, raw: PackedByteArray):
 	if raw.size() != FRAMES*2 or not game.roster.has(sender): return
 	var now := Time.get_ticks_msec()
+	var opening := not voice_budget.has(sender) or now - int(voice_budget[sender]) > 320
 	var next: int = maxi(now-120,voice_budget.get(sender,0))
 	if next > now: return
 	voice_budget[sender] = next+20
@@ -207,7 +218,13 @@ func relay_voice(sender: int, raw: PackedByteArray):
 	for id in recipients(sender,true):
 		if id == sender: continue
 		if id == 1: receive_voice(slot,raw)
+		elif opening: open_voice.rpc_id(id,slot,raw)
 		else: receive_voice.rpc_id(id,slot,raw)
+
+@rpc("authority","call_remote","reliable")
+func open_voice(slot: int, raw: PackedByteArray):
+	# A later datagram may have arrived before a retransmitted opening frame.
+	if not voice_until.has(slot): receive_voice(slot,raw)
 
 @rpc("authority","call_remote","unreliable")
 func receive_voice(slot: int, raw: PackedByteArray):

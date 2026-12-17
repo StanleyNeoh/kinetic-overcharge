@@ -14,6 +14,12 @@ func run():
 	if ok:
 		ok = await exchange(second)
 		ok = ok and host.channels_open(guest.peer.get_unique_id())
+	# Leave the transport alive until the channel resets can reach the host.
+	for client in [guest,second]:
+		client.close_channels(1)
+	for frame in 5:
+		await physics_frame
+		host.peer.poll()
 	host.close()
 	guest.close()
 	second.close()

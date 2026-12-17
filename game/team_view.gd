@@ -272,8 +272,6 @@ func _input(event: InputEvent):
 	elif event.is_action_pressed("fire"):
 		action = "fire"
 		fire_held = true
-	elif event.is_action_pressed("rear_blast"): action = "ability1"
-	elif event.is_action_pressed("forward_blast"): action = "ability2"
 	elif event.is_action_pressed("practice"): action = "practice"
 	if action != "":
 		if action in ["fire","reload"]: charging = false

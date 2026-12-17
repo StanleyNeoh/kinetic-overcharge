@@ -4,6 +4,8 @@ Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC libra
 
 Choose **Create lobby**, **Join lobby** or **Solo training** at Home. Choose your default class.
 
+If **Invite friends** fails, your lobby stays local. Retry when the connection returns. If the room service drops during a match, the host automatically reconnects and the copy button returns when the code is ready. If you lose your connection to the host, select **Join lobby** again using the code left in the field. The host must still have the room open.
+
 ## Choose an arena
 
 Choose **Create lobby** to play locally or invite friends. Choose a mode, map and modifier in Room settings. Time trial offers three courses on Overcharge, one on each of the other nine arenas and two dedicated tracks.
@@ -50,6 +52,10 @@ Choose **Create lobby**, select **Time trial**, pick an arena and course, then c
 Press **Backspace** to retry. Local runs also support **Esc > Restart trial** and **T** for assisted checkpoint recovery. Assisted runs and modifiers cannot set records. Personal bests persist locally for each course and movement preset. The host can choose **Esc > Return to lobby** to change courses.
 
 ## In the arena
+
+On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint or toggle wings and **LB** for free look. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Solo training from its menu. Change bindings in **Settings → Controls → Gamepad**.
+
+In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
 Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 

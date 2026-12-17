@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-22"
+const VERSION = "ko-23"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -49,6 +49,7 @@ var practice_tuning := "baseline"
 var solo := true
 var practice_mode := ""
 var bots := {}
+var parked_bots := []
 var dedicated := false
 var connected := false
 var room := ""
@@ -133,6 +134,7 @@ var in_lobby := false
 var lobby_mode := "sandbox"
 var lobby_map := 0
 var lobby_size := 0
+var lobby_capacity := 4
 var lobby_manager := false
 var round_tick := 0
 var active_role := ""
@@ -379,7 +381,7 @@ func input_frame() -> Array:
 	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
 	for action in controls:
 		if action == "jump" and glide: continue
-		if pilot.team_mode and action in ["reset","rear_blast","forward_blast"]: continue
+		if pilot.team_mode and action == "reset": continue
 		# Releasing Confirm on Resume must not also trigger Jump.
 		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue
 		if Input.is_action_just_pressed(action):
@@ -508,6 +510,9 @@ func _physics_process(_dt):
 	if rtc:
 		var failure := rtc.poll()
 		if failure:
+			if local_room:
+				cancel_invite(failure)
+				return
 			return_to_menu(failure)
 			return
 	if in_lobby:
@@ -754,7 +759,11 @@ func chase_pulse(at: Vector3):
 	if connected and not pilot.team_mode: team_view.pulse(at,Color("ff915d"))
 
 func return_to_menu(reason: String):
-	if hangar and hangar.visible:
+	if hangar and (hangar.visible or (rtc and not rtc.hosting and hangar.mode == "join")):
+		if pad_keyboard.visible: pad_keyboard.finish(false)
+		settings.editing = false
+		settings.hide()
+		if bindings.visible: bindings.close()
 		hangar.failed(reason)
 		return
 	offline(reason)
@@ -778,6 +787,7 @@ func offline(reason: String):
 	round_tick = 0
 	practice_mode = ""
 	bots.clear()
+	parked_bots.clear()
 	pending_boosts.clear()
 	pending_flight = 0
 	if trial_index >= 0: best = 0
@@ -883,12 +893,7 @@ func start_rtc(create: bool, signal_url := ""):
 	if failure:
 		return_to_menu(failure)
 		return
-	rtc.waiting.connect(room_ready)
-	rtc.progress.connect(room_progress)
-	rtc.guest_left.connect(depart)
-	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
-	room = rtc.code
-	code.text = room
+	bind_rtc()
 	solo = false
 	if create:
 		multiplayer.multiplayer_peer = rtc.peer
@@ -896,7 +901,19 @@ func start_rtc(create: bool, signal_url := ""):
 	show_menu(false)
 	tell("Creating room..." if create else "Joining room...")
 
+func bind_rtc():
+	rtc.waiting.connect(room_ready)
+	rtc.progress.connect(room_progress)
+	rtc.guest_left.connect(depart)
+	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
+	room = rtc.code
+	code.text = room
+
 func room_ready():
+	if local_room:
+		# The local lobby and the new WebRTC server both assign the host ID 1.
+		multiplayer.multiplayer_peer = rtc.peer
+		local_room = false
 	print("WebRTC room ready")
 	if hangar and hangar.brief.is_visible_in_tree():
 		hangar.ready_to_play("Share this code with friends.")
@@ -1034,14 +1051,24 @@ func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int
 	if rtc: rtc.deadline = 0
 	tell("Connected")
 
+var lobby_refresh_pending := false
+
+func flush_departures():
+	lobby_refresh_pending = false
+	if connected and in_lobby and multiplayer.is_server(): publish_lobby()
+
 func depart(id: int):
 	if rtc and rtc.hosting and rtc.connections.has(id): rtc.drop.call_deferred(id)
 	pending.erase(id)
+	# ENet may already have closed other peers in the same poll. Let every
+	# departure remove its inbox before sending the remaining pilots a roster.
+	if in_lobby and not lobby_refresh_pending and (id in spectators or id in roster):
+		lobby_refresh_pending = true
+		flush_departures.call_deferred()
 	if id in spectators:
 		spectators[id].body.queue_free()
 		spectators.erase(id)
 		inbox.erase(id)
-		if in_lobby: publish_lobby()
 	if id in roster:
 		race.erase(id)
 		teams.leave(id)
@@ -1053,7 +1080,6 @@ func depart(id: int):
 		touching = false
 		if roster.size(): hunter = roster.keys()[0]
 		tell("Pilot left")
-		if in_lobby: publish_lobby()
 
 @rpc("any_peer","call_remote","unreliable_ordered")
 func submit(tick: int, batch: Array):
@@ -1254,27 +1280,30 @@ func create_lobby():
 	team_action("lobby")
 	team_action("select_room",{"mode":"lts","map":arena_id})
 
-func invite():
-	if not local_room or not in_lobby: return
-	var mode := lobby_mode
-	var map := lobby_map
-	var course := lobby_course
-	var saved_bots := []
+func bot_setup() -> Array:
+	var setup := []
 	for id in bots:
-		saved_bots.append([teams.players[id].team,teams.players[id].next,bots[id].difficulty])
-	var side: int = lobby_teams[1]
-	var rule := modifier_id
+		setup.append([teams.players[id].team,teams.players[id].next,bots[id].difficulty])
+	return setup
+
+func invite():
+	if not local_room or not in_lobby or rtc: return
+	rtc_endpoint = room_service
+	rtc = RtcRoom.new()
+	var failure := rtc.open(true,room_service,"")
+	if failure:
+		cancel_invite(failure)
+		return
+	bind_rtc()
+	tell("Creating room...")
+	panel.refresh()
+
+func cancel_invite(reason: String):
+	stop_rtc()
+	room = ""
 	code.text = ""
-	start_rtc(true,room_service)
-	if not connected: return
-	modifier_id = rule
-	team_action("lobby")
-	lobby_mode = mode
-	lobby_map = map
-	lobby_course = course
-	choose_side(1,side)
-	for bot in saved_bots: add_bot(bot[0],bot[1],bot[2])
-	publish_lobby()
+	tell(reason+" Lobby kept. Retry Invite friends.")
+	panel.refresh()
 
 func choose_side(id: int, side: int) -> String:
 	if side not in [-1,0,1]: return "Invalid team"
@@ -1375,12 +1404,20 @@ func room_action(action: String, data: Dictionary) -> String:
 		if not rule is int or rule < 0 or rule >= Pilot.Modifier.size(): return "Invalid modifier"
 		modifier_id = rule
 		lobby_course = index
-		if data.mode not in BOT_MODES:
+		if data.mode not in BOT_MODES and not bots.is_empty():
+			parked_bots = bot_setup()
 			for id in bots.keys(): remove_bot(id)
 		lobby_mode = data.mode
+		if lobby_mode in BOT_MODES and not parked_bots.is_empty():
+			var skipped := 0
+			for bot in parked_bots:
+				if add_bot(bot[0],bot[1],bot[2]): skipped += 1
+			parked_bots.clear()
+			if skipped: tell("Some bot slots are now occupied by pilots.")
 		lobby_map = data.map
 		publish_lobby()
 		return ""
+	if local_room and rtc: return "Waiting for room service"
 	if roster.is_empty(): return "Join a team or add bots to launch"
 	if hunter not in roster: hunter = roster.keys()[0]
 	# Preserve explicit lobby assignments, including uneven teams.
@@ -1433,7 +1470,7 @@ func publish_lobby():
 	var levels := {}
 	for id in bots: levels[id] = bots[id].difficulty
 	var config := {"mode":lobby_mode,"map":lobby_map,"course":lobby_course,"modifier":modifier_id,
-		"levels":levels,"roles":roles,"teams":sides}
+		"levels":levels,"roles":roles,"teams":sides,"capacity":teams.settings.size}
 	for id in inbox:
 		if can_send(id): show_lobby.rpc_id(id,config,manages(id))
 	if not dedicated: show_lobby(config,true)
@@ -1446,6 +1483,7 @@ func show_lobby(config: Dictionary, manager: bool):
 		team_view.clear()
 	in_lobby = true
 	lobby_mode = config.mode
+	lobby_capacity = config.capacity
 	lobby_map = config.map
 	lobby_size = config.roles.size()
 	lobby_course = config.course

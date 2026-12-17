@@ -36,7 +36,16 @@ foreach ($target in $targets) {
         $artifact = Get-Item -LiteralPath $file
         if (!$artifact.Length) { throw "Empty export: $file" }
     }
-    Invoke-GodotCheck "smoke-$folder" @('--main-pack',$pack,'--quit-after','120')
+    # The editor requires the Windows debug extension even for a release PCK.
+    $smoke = Join-Path $root 'build\smoke-editor'
+    [void][IO.Directory]::CreateDirectory($smoke)
+    $originalEditor = $editor
+    try {
+        Copy-Item -LiteralPath $editor -Destination $smoke -Force
+        Copy-Item -LiteralPath "$game\addons\webrtc_native\lib\libwebrtc_native.windows.template_debug.x86_64.dll" -Destination $smoke -Force
+        $editor = Join-Path $smoke (Split-Path -Leaf $originalEditor)
+        Invoke-GodotCheck "smoke-$folder" @('--main-pack',$pack,'--quit-after','120')
+    } finally { $editor = $originalEditor }
     Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $output -Force
     Move-Item -LiteralPath $exe,$pack,$runtime -Destination $output -Force
     if (![IO.Directory]::GetFileSystemEntries($stage).Length) { [IO.Directory]::Delete($stage) }

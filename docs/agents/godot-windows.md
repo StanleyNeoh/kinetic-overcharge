@@ -10,6 +10,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\windows\test.ps1 -MovementOnly` | Check movement, course, boosts, simulated packet loss, both tuning presets and arena routes without opening a port. |
 | `.\scripts\windows\test-offline.ps1` | Check class practice, 2v2 bots, timed routes and records using isolated profiles. |
 | `.\scripts\windows\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |
+| `.\scripts\windows\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
 | `.\scripts\windows\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
 

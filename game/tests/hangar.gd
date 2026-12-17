@@ -185,6 +185,8 @@ func _initialize():
 	ui.launch.pressed.emit()
 	for tick in 4: await process_frame
 	await capture("solo-brief")
+	assert(not ui.keys.get_global_rect().intersects(ui.briefing_note.get_global_rect()))
+	assert("30 HP" in ui.PROFILE.Operator[4])
 	ui.enter.pressed.emit()
 	assert(game.practice_mode == "solo" and game.solo and not game.connected)
 	for tick in 5: await physics_frame
@@ -216,7 +218,18 @@ func _initialize():
 	game.go_home()
 	ui.modes.create.pressed.emit()
 	ui.launch.pressed.emit()
+	assert(panel.launch.disabled)
+	for i in 4: panel.bot_rows[1].pressed.emit()
+	assert(panel.side_buttons[1].disabled and panel.bot_rows[1].disabled)
+	for id in game.bots.keys(): game.team_action("edit_bot",{"id":id,"remove":true})
+	assert(not panel.side_buttons[1].disabled)
 	for i in 3: panel.bot_rows[1-i%2].pressed.emit()
+	assert(not panel.launch.disabled)
+	var before = game.bot_setup()
+	game.team_action("select_room",{"mode":"trial","map":0})
+	game.team_action("select_room",{"mode":"pursuit","map":0})
+	game.team_action("select_room",{"mode":"lts","map":0})
+	assert(game.bot_setup() == before)
 	assert(game.lobby_size == 4)
 	panel.launch.pressed.emit()
 	for tick in 30: await physics_frame

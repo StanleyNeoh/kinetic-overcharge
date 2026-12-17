@@ -95,15 +95,20 @@ func _initialize():
 	assert(not session.menu)
 	for i in 3: await physics_frame
 	assert(session.pilot.velocity.y < 1)
-	# In class modes the triggers activate abilities. Check Stall, then
-	# exercise movement boosts and reset on the Hub Circuit start ramp.
+	# Slots and abilities use the D-pad. Triggers always boost.
 	assert(session.practice_mode == "solo")
 	session.team_action("ability1")
 	await physics_frame
-	axis(JOY_AXIS_TRIGGER_LEFT,1)
+	tap(JOY_BUTTON_DPAD_UP)
+	for i in 3: await physics_frame
+	assert(session.equipped_slot == 2)
+	tap(JOY_BUTTON_DPAD_DOWN)
 	for i in 40: await physics_frame
 	assert(session.teams.players[2].slow > 0)
-	axis(JOY_AXIS_TRIGGER_LEFT,0)
+	axis(JOY_AXIS_TRIGGER_RIGHT,1)
+	for i in 4: await physics_frame
+	assert(session.pilot.hp == 84 and session.pilot.velocity.length() > 10)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
 	tap(JOY_BUTTON_START)
 	activate("Quit to Home")
 	activate(session.hangar.modes.create.text)
@@ -144,7 +149,7 @@ func _initialize():
 	tap(JOY_BUTTON_A)
 	await process_frame
 	activate("Jump")
-	tap(JOY_BUTTON_X)
+	tap(JOY_BUTTON_MISC1)
 	activate("Turn 360°/s")
 	activate("Dead zone 20%")
 	activate("Save")
@@ -154,7 +159,7 @@ func _initialize():
 	await physics_frame
 	tap(JOY_BUTTON_Y)
 	for i in 10: await physics_frame
-	button(JOY_BUTTON_X)
+	button(JOY_BUTTON_MISC1)
 	axis(JOY_AXIS_RIGHT_X,0.23)
 	for i in 3: await physics_frame
 	assert(session.pilot.velocity.y > 4 and absf(session.yaw) < 0.01)

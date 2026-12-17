@@ -23,9 +23,12 @@ func setup(main):
 	option(graphics,"msaa","Anti-aliasing",["Off","2x MSAA","4x MSAA","8x MSAA"])
 	option(graphics,"fps","Frame limit",["Unlimited","60 FPS","120 FPS","144 FPS"])
 	option(graphics,"scale","3D resolution",["100%","85%","70%"])
-	option(play,"fov","Field of view",["70°","78°","85°","95°","105°"])
+	var angles := []
+	for degree in range(60,111): angles.append("%d°"%degree)
+	option(play,"fov","Field of view",angles)
 	option(play,"reduced","Reduced effects",["Off","On"])
 	panel.button(play,"Controls",func(): hide(); game.bindings.open())
+	panel.text(play,"In game, press Tab for Comfort settings.\nAdjust audio, zoom, flashes and HUD.",15)
 	back = panel.button(page,"Done",close,true)
 	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
 	var cfg := ConfigFile.new()
@@ -45,7 +48,7 @@ func option(parent, key: String, title: String, items: Array):
 	choices[key] = pick
 	pick.item_selected.connect(func(index):
 		if key in ["fov","reduced"]:
-			game.team_view.options[key] = [70,78,85,95,105][index] if key == "fov" else bool(index)
+			game.team_view.options[key] = 60+index if key == "fov" else bool(index)
 			game.team_view.persist()
 		else:
 			apply_graphics()
@@ -64,7 +67,7 @@ func open():
 	game.panel.hide()
 	if game.hangar: game.hangar.hide()
 	var opts: Dictionary = game.team_view.options
-	choices.fov.select([70,78,85,95,105].find(opts.fov))
+	choices.fov.select(clampi(opts.fov-60,0,50))
 	choices.fov.text = str(opts.fov)+"°"
 	choices.reduced.select(int(opts.reduced))
 	show()

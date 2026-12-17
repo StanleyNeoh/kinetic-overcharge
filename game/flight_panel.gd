@@ -20,6 +20,9 @@ var pilot_buttons := []
 var team_buttons := []
 var sandbox := Button.new()
 var pursuit := Button.new()
+var rules: VBoxContainer
+var comfort_title: Label
+var switch_hint := Label.new()
 
 func style(tint: Color, border := 0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -89,8 +92,8 @@ func setup(owner_view):
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
 	label(pilots,"Hacker     Aerial beacon  /  Stall\nOperator   Lock-on  /  Overcharge\nRogue       Smoke  /  Dash slash",15,DIM)
-	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME)
-	var rules := column(columns,"02   /   MATCH RULES",326)
+	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME,switch_hint)
+	rules = column(columns,"02   /   MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
 	values.mode = host.back()
 	for key in ["size","respawns","duration"]:
@@ -106,6 +109,7 @@ func setup(owner_view):
 		values[key] = button(rules,"",change.bind(key,1))
 		host.append(values[key])
 	var settings_box := column(columns,"03   /   COMFORT",288)
+	comfort_title = settings_box.get_child(0)
 	for key in ["fov","scope","wind","cues"]:
 		var line := row(settings_box)
 		button(line,"−",adjust.bind(key,-1))
@@ -159,6 +163,12 @@ func refresh():
 	var phase: String = state.get("phase","pursuit")
 	var editable: bool = manage and phase in ["sandbox","result"]
 	title.text = "KINETIC    /    %s      +      %s" % [phase.to_upper(), "HOST" if manage else ("SOLO" if game.solo else "GUEST")]
+	rules.visible = game.practice_mode != "solo"
+	comfort_title.text = "03   /   COMFORT" if rules.visible else "02   /   COMFORT"
+	switch_hint.visible = rules.visible
+	for button_node in [pursuit,sandbox,start]: button_node.visible = rules.visible
+	for button_node in team_buttons: button_node.visible = rules.visible
+	if not rules.visible: title.text = "KINETIC    /    SOLO TRAINING"
 	hint.text = "Esc → Home for online play." if game.solo else (
 		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Use Tab to return to play.")
 	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
@@ -195,7 +205,9 @@ func refresh():
 		match key:
 			"mode": values[key].text = MODES[v]
 			"size": values[key].text = "%d  vs  %d"%[v,v]
-			"respawns": values[key].text = "%d returns per pilot"%v if settings.mode=="lts" else ("Unlimited returns" if settings.mode=="ctf" else "No respawns")
+			"respawns":
+				values[key].text = "Unlimited respawns" if settings.mode=="ctf" else "No respawns"
+				if settings.mode=="lts": values[key].text = "1 respawn per pilot" if v == 1 else "%d respawns per pilot"%v
 			"duration": values[key].text = "Timer    %02d:%02d"%[int(v/60),int(v)%60]
 			_: values[key].text = OPTIONS[key] + ("    /    ON" if v else "    /    OFF")
 	var opts: Dictionary = view.options

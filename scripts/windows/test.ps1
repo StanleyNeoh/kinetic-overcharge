@@ -51,10 +51,20 @@ function Invoke-LoopbackCheck {
 
 if ($WebRTCOnly) {
     $previousIce = $env:KO_ICE_SERVERS
+    $previousProfile = $env:APPDATA
     try {
+        $env:APPDATA = Join-Path $root ("build\room-checks\" + [guid]::NewGuid().ToString("N"))
+        [void][IO.Directory]::CreateDirectory($env:APPDATA)
         $env:KO_ICE_SERVERS = $null
         Invoke-LoopbackCheck -WebRTC
-    } finally { $env:KO_ICE_SERVERS = $previousIce }
+        Invoke-GodotCheck 'public-room' @('--script','res://tests/public_room.gd') 'PASS public RTC room'
+        Invoke-GodotCheck 'room-recovery' @('--script','res://tests/room_recovery.gd') 'ROOM RECOVERY OK'
+        Invoke-GodotCheck 'room-session' @('--script','res://tests/room_session.gd','--','--interrupt-signaling') 'RTC SESSION PASS live=false elapsed_ms=[1-9][0-9]*'
+        Invoke-GodotCheck 'room-chat' @('--script','res://tests/communications.gd','--','--webrtc-test') 'COMMUNICATIONS OK'
+    } finally {
+        $env:KO_ICE_SERVERS = $previousIce
+        $env:APPDATA = $previousProfile
+    }
     return
 }
 

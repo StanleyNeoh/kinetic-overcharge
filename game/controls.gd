@@ -34,6 +34,9 @@ const PAD := {
 	"ui_cancel":100+JOY_BUTTON_B, "ui_up":100+JOY_BUTTON_DPAD_UP,
 	"ui_down":100+JOY_BUTTON_DPAD_DOWN, "ui_left":100+JOY_BUTTON_DPAD_LEFT,
 	"ui_right":100+JOY_BUTTON_DPAD_RIGHT,
+	"fire":100+JOY_BUTTON_X, "aim":100+JOY_BUTTON_RIGHT_STICK,
+	"slot_1":100+JOY_BUTTON_DPAD_LEFT, "slot_2":100+JOY_BUTTON_DPAD_UP,
+	"slot_3":100+JOY_BUTTON_DPAD_RIGHT, "ability":100+JOY_BUTTON_DPAD_DOWN,
 }
 var pad := PAD.duplicate()
 var sensitivity := 360.0
@@ -82,7 +85,14 @@ func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> 
 				return standard.duplicate()
 		elif not valid_binding(code):
 			return standard.duplicate()
-		if not conflict(loaded, action, code).is_empty(): return standard.duplicate()
+		if not conflict(loaded, action, code).is_empty():
+			if device != "pad" or config.has_section_key(device,action): return standard.duplicate()
+			# Older layouts could bind a button now used for combat.
+			for candidate in PAD.values():
+				if candidate >= 100 and conflict(loaded,action,candidate).is_empty():
+					code = candidate
+					break
+			if not conflict(loaded,action,code).is_empty(): return standard.duplicate()
 		loaded[action] = code
 	return loaded
 
@@ -178,11 +188,12 @@ func _ready():
 		title.text = "CONTROLS    /    " + ("KEYBOARD AND MOUSE" if grid.visible else "GAMEPAD"))
 	box.add_child(pad_grid)
 	pad_grid.hide()
-	pad_grid.columns = 4
+	pad_grid.columns = 6
 	for action in PAD:
-		add_button(pad_grid, action.capitalize(), listen.bind(action))
+		var title_text: String = {"reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","wings":"Sprint / wings"}.get(action,action.capitalize())
+		add_button(pad_grid, title_text, listen.bind(action))
 		var value := Label.new()
-		value.custom_minimum_size.x = 160
+		value.custom_minimum_size.x = 115
 		pad_grid.add_child(value)
 		pad_labels[action] = value
 	pad_grid.add_child(turn)
@@ -388,7 +399,20 @@ func close():
 	hide()
 	closed.emit()
 
+func prompt(action: String) -> String:
+	if using_pad:
+		var mapped: String = {"boost":"rear_blast","reload":"reset","sprint":"wings"}.get(action,action)
+		if pad.has(mapped):
+			var name_text := describe_pad(pad[mapped])
+			if name_text.begins_with("D-pad "): return name_text.trim_prefix("D-pad ").capitalize()
+			return name_text.trim_suffix(" +")
+	return describe(layout[action])
+
 func help_keys() -> Array:
+	if using_pad:
+		return ["Left stick",prompt("jump"),prompt("wings"),prompt("walk"),prompt("air_brake"),
+			prompt("boost"),"%s / %s / %s"%[prompt("slot_1"),prompt("slot_2"),prompt("slot_3")],
+			prompt("fire")+" / "+prompt("aim"),prompt("reset"),prompt("free_look"),prompt("help")+" / "+prompt("menu")]
 	var rows := []
 	for group in ["forward left back right", "jump", "sprint wings", "walk", "back",
 			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:

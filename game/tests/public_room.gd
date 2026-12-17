@@ -14,6 +14,10 @@ var heartbeat := false
 var missing_checked := false
 var sent := false
 var warning := ""
+var closing := false
+var reject_open := false
+var relay_only := false
+var relayed_candidates := 0
 
 func _initialize():
 	if live:
@@ -24,8 +28,9 @@ func _initialize():
 		var defaults := Room.new()
 		defaults.public_room = true
 		if defaults.configure(true,""): return finish("Cannot prepare public room")
-		if defaults.connection_options(1800000000).iceServers[1].username != "1800003600" \
-				or defaults.connection_options(1800007200).iceServers[1].username != "1800010800":
+		var ice = preload("res://public_ice.gd")
+		if defaults.connection_options(1800000000).iceServers != ice.servers(1800000000) \
+				or defaults.connection_options(1800007200).iceServers != ice.servers(1800007200):
 			return finish("Late joins need fresh TURN credentials")
 		defaults.close()
 		OS.set_environment("KO_ICE_SERVERS","[]")
@@ -44,6 +49,7 @@ func _initialize():
 		return finish("Ignored ICE override")
 
 func _process(_delta):
+	if closing: return false
 	if not live: relay()
 	for room in rooms:
 		var error := room.poll()
@@ -88,6 +94,8 @@ func _process(_delta):
 	return false
 
 func relay():
+	for id in routes.keys():
+		if routes[id].get_ready_state() != WebSocketPeer.STATE_OPEN: routes.erase(id)
 	if server.is_connection_available():
 		var incoming := WebSocketPeer.new()
 		incoming.accept_stream(server.take_connection())
@@ -101,14 +109,21 @@ func relay():
 			if not url.contains("/peerjs?key=peerjs&") or url.contains(rooms[0].code):
 				return finish("Unexpected PeerJS URL")
 			routes[id] = socket
-			socket.send_text('{"type":"OPEN"}')
+			socket.send_text('{"type":"ERROR"}' if reject_open else '{"type":"OPEN"}')
 		while socket.get_available_packet_count():
 			var packet = JSON.parse_string(socket.get_packet().get_string_from_utf8())
 			if packet.type == "HEARTBEAT":
 				heartbeat = true
 				continue
 			packet.src = id
-			if routes.has(packet.dst):
+			if relay_only:
+				# Route only TURN candidates, without changing the signed payload.
+				if packet.type == "CANDIDATE":
+					if not " typ relay" in packet.payload.candidate.candidate: continue
+					relayed_candidates += 1
+				elif "a=candidate:" in packet.payload.sdp.sdp:
+					return finish("Unexpected inline ICE")
+			if routes.has(packet.dst) and routes[packet.dst].get_ready_state() == WebSocketPeer.STATE_OPEN:
 				if packet.type == "OFFER":
 					var forged := packet.duplicate(true) as Dictionary
 					forged.src = "kog-" + "a".repeat(32)
@@ -118,9 +133,19 @@ func relay():
 				socket.send_text(JSON.stringify({"type":"EXPIRE","src":packet.dst}))
 
 func finish(error: String):
+	if closing: return false
+	closing = true
+	shutdown.call_deferred(error)
+	return false
+
+func shutdown(error: String):
+	for room in rooms:
+		if not room.hosting: room.close_channels(1)
+	for frame in 5:
+		await physics_frame
+		if rooms and rooms[0].hosting: rooms[0].peer.poll()
 	for room in rooms: room.close()
 	for socket in sockets: socket.close()
 	server.stop()
 	print("FAIL " + error if error else "PASS public RTC room")
 	quit(1 if error else 0)
-	return true

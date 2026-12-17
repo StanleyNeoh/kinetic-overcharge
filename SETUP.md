@@ -153,6 +153,22 @@ Treat the code as private. Keep it out of logs, screenshots and public chat. The
 
 Two local WebRTC peers exchanged test data through a connection negotiated with PeerJS Cloud. The TURN checks on UDP ports 80 and 443 timed out. Relay traffic and play across separate networks remain unverified.
 
+### Optional private TURN relay
+
+The public relay returned no candidate in the Windows playtest. To use a private UDP relay, put a file named `turn.json` in the Godot user data folder on each client. On Windows the folder is `%APPDATA%\Godot\app_userdata\Kinetic Overcharge`. On Linux it defaults to `~/.local/share/godot/app_userdata/Kinetic Overcharge`.
+
+```json
+[{"urls":["turn:relay.example.org:3478"],"username":"temporary-user","credential":"temporary-password"}]
+```
+
+Replace the example values with short-lived TURN credentials. Keep this file out of the ZIP and source control. The game reads it when each public connection starts. It keeps Cloudflare STUN and replaces the public TURN list. An explicit `KO_ICE_SERVERS` value takes precedence. Invalid files produce a warning and use the public defaults.
+
+Run the opt-in check with `.\scripts\windows\godot.ps1 --headless --script res://tests/relay.gd`. It uses only the private file, exchanges only relay candidates and requires a ping and reply. A passing local check still leaves the two-network trial open.
+
+To check gameplay through a relay, run `.\scripts\windows\godot.ps1 --headless --script res://tests/room_session.gd '--' --relay-only` using an isolated profile with the same private file. The local signaling fixture only forwards relay candidates. The test checks movement, a role swap, rejoining and a map change. It saves a test loadout in the selected profile.
+
+If the room service is unavailable during an invite, the lobby stays local and you can try **Invite friends** again. After a room is published, a signaling outage hides the code while the host reconnects. Existing WebRTC sessions can continue. If a guest loses their game connection, the join screen keeps the previous code for a retry.
+
 ### Verify a session across networks
 
 Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](.scratch/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
