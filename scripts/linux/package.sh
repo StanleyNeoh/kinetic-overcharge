@@ -5,6 +5,8 @@ prepare_package() {
         PATH="$ROOT/.tools/linux/zip/usr/bin:$PATH"
     fi
     require_commands zip unzip sha256sum sed
+    arch=x86_64
+    if [[ $platform == macos ]]; then arch=universal; fi
     version=""
     archive="KineticOvercharge-$platform.zip"
     destination="$BUILD"
@@ -12,7 +14,7 @@ prepare_package() {
         version=$(sed -nE 's/^config\/version="([0-9]+\.[0-9]+\.[0-9]+)"\r?$/\1/p' "$ROOT/game/project.godot")
         [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Set config/version in game/project.godot to a version such as "1.0.0".'
         destination="$BUILD/releases"
-        archive="KineticOvercharge-v$version-$platform-x86_64.zip"
+        archive="KineticOvercharge-v$version-$platform-$arch.zip"
     fi
 }
 
@@ -27,18 +29,24 @@ package_build() {
         "$ROOT/.scratch/private-playtest/trial.md" > "$stage/trial.md"
     revision=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
     if [[ -n ${version:-} ]]; then
-        printf 'Kinetic Overcharge v%s\n%s x86-64\nGodot %s\nRevision %s\n' \
-            "$version" "$platform" "$("$GODOT" --headless --version)" "$revision" > "$stage/BUILD.txt"
+        printf 'Kinetic Overcharge v%s\n%s %s\nGodot %s\nRevision %s\n' \
+            "$version" "$platform" "${arch/_/-}" "$("$GODOT" --headless --version)" "$revision" > "$stage/BUILD.txt"
     else
-        printf 'Kinetic Overcharge • %s x86-64\nGodot %s\nRevision %s\n' "$platform" "$VERSION" "$revision" > "$stage/BUILD.txt"
+        printf 'Kinetic Overcharge • %s %s\nGodot %s\nRevision %s\n' "$platform" "${arch/_/-}" "$VERSION" "$revision" > "$stage/BUILD.txt"
     fi
     (
         cd "$stage"
-        files=("$exe" "$pack" "$runtime" LICENSE.* PLAY.md trial.md Godot-Licenses.txt BUILD.txt)
+        files=(LICENSE.* PLAY.md trial.md Godot-Licenses.txt BUILD.txt)
+        if [[ $platform == macos ]]; then
+            cp "$exe" "$archive"
+        else
+            files+=("$exe" "$pack" "$runtime")
+        fi
         zip -q "$archive" "${files[@]}"
         unzip -tq "$archive"
         sha256sum "$archive" > "$archive.sha256"
         mkdir -p "$BUILD/$platform" "$destination"
+        if [[ $platform == macos ]]; then mv -f "$exe" "$BUILD/$platform/"; fi
         for file in "${files[@]}"; do mv -f "$file" "$BUILD/$platform/"; done
         mv -f "$archive" "$archive.sha256" "$destination/"
     )

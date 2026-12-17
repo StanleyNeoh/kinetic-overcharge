@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-[Game version](game/project.godot) · Godot 4.8 Standard · Windows and Linux x86-64 · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
+[Game version](game/project.godot) · Godot 4.8 Standard · Windows and Linux x86-64, macOS universal · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Playtest backlog](.scratch/private-playtest/README.md)
 
@@ -32,7 +32,7 @@ Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** b
 
 ## Create a release ZIP
 
-Run `.\scripts\windows\release.ps1` in PowerShell or `bash scripts/linux/release.sh` in Bash. Append `both` to build both platforms. Find versioned ZIPs and SHA-256 checksums in `build/releases/`. See [release setup and versioning](SETUP.md#versioned-releases).
+Run `.\scripts\windows\release.ps1` in PowerShell or `bash scripts/linux/release.sh` in Bash. Append `macos` for Apple silicon and Intel Macs, `both` for Windows and Linux or `all` for all three. Find versioned ZIPs and SHA-256 checksums in `build/releases/`. See [release setup and versioning](SETUP.md#versioned-releases).
 
 ## Test and build on Windows or Linux
 

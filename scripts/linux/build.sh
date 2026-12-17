@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 source "$(dirname -- "$0")/common.sh"
 if [[ $# == 0 || $1 == --release ]]; then set -- linux "$@"; fi
-[[ $# == 1 || ( $# == 2 && $2 == --release ) ]] || fail "Usage: $0 [windows|linux|both] [--release]"
+[[ $# == 1 || ( $# == 2 && $2 == --release ) ]] || fail "Usage: $0 [windows|linux|macos|both|all] [--release]"
 platform=${1,,}
 case "$platform" in
+    all)
+        shift
+        bash "$ROOT/scripts/linux/build.sh" both "$@"
+        exec bash "$ROOT/scripts/linux/build.sh" macos "$@"
+        ;;
+    macos) preset=macOS; ext=zip; template=macos.zip ;;
     both)
         shift
         bash "$ROOT/scripts/linux/build.sh" windows "$@"
@@ -24,16 +30,20 @@ pack=KineticOvercharge.pck
 logs="$BUILD/logs/$platform"
 mkdir -p "$logs"
 run_checked "$logs/export.log" "$GODOT" --headless --path "$ROOT/game" --export-release "$preset" "$stage/$exe"
-[[ -s $stage/$exe && -s $stage/$pack ]] || fail "Missing executable or PCK"
-runtime="libwebrtc_native.$platform.template_release.x86_64.$lib"
-[[ -s $stage/$runtime ]] || fail "Missing $runtime"
+if [[ $platform == macos ]]; then
+    run_checked "$logs/check.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/scripts/shared/check_macos.gd" -- "$stage/$exe" "$stage/$pack"
+else
+    [[ -s $stage/$exe && -s $stage/$pack ]] || fail "Missing executable or PCK"
+    runtime="libwebrtc_native.$platform.template_release.x86_64.$lib"
+    [[ -s $stage/$runtime ]] || fail "Missing $runtime"
+fi
 cp "$ROOT/game/addons/webrtc_native"/LICENSE.* "$stage/"
 if [[ $platform == linux ]]; then
     chmod +x "$stage/$exe"
     run_checked "$logs/smoke.log" "$stage/$exe" --headless --quit-after 120
 else
     # The Linux editor needs its own debug extension beside the executable.
-    # Keep both out of the Windows archive.
+    # Keep both out of cross-platform archives.
     mkdir "$stage/smoke"
     cp "$GODOT" "$stage/smoke/godot"
     cp "$ROOT/game/addons/webrtc_native/lib/libwebrtc_native.linux.template_debug.x86_64.so" "$stage/smoke/"

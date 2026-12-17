@@ -16,5 +16,6 @@ Expect version `4.8.stable.official.6b1d9928d`. Each command must exit with code
 
 - Run `./scripts/linux/test.sh` to include loopback tests with UDP 39125 free.
 - Run `bash scripts/linux/release.sh both` for [versioned release ZIPs](../../SETUP.md#versioned-releases) after full setup. Omit `both` for Linux alone.
+- Run `bash scripts/linux/release.sh macos` for a [universal Mac playtest build](../../SETUP.md#macos-playtest-builds). Use `all` for Windows, Linux and macOS.
 - On a desktop, run `./scripts/linux/godot.sh --editor` to edit or `./scripts/linux/godot.sh` to play.
 - For [desktop builds](../../SETUP.md#linux-automation), run `./scripts/linux/verify-playtest.sh`. Full setup reuses the installed editor and obtains missing export templates separately.

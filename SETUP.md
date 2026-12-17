@@ -5,7 +5,7 @@
 | Starting point | Instructions |
 | --- | --- |
 | Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
-| Linux VPS or development container | [Install Godot, test and package both platforms](#linux-automation) |
+| Linux VPS or development container | [Install Godot, test and package desktop builds](#linux-automation) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
 | Play with friends | [Host or join with a room code](#room-codes) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
@@ -22,7 +22,7 @@ Git ignores `.tools/`. From the repository root, close Godot and run the setup c
 | Windows x64 | `.\scripts\windows\setup-godot.ps1 -EditorOnly` | `.\scripts\windows\setup-godot.ps1 -InstallOnly` |
 | Linux x86-64 | `./scripts/linux/setup-godot.sh --editor-only` | `./scripts/linux/setup-godot.sh --install-only` |
 
-Run one command from your row. Both options verify the local executables and replace missing or mismatched files from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Setup checks the ZIP against a pinned SHA-512 digest before extraction. Windows installs the editor and console executable in `.tools/windows/godot/4.8/`. Linux installs the editor in `.tools/linux/godot/4.8/`. Both platforms can share a checkout. For both desktop templates and the editor, run setup without flags. The template archive is about 1.3 GB.
+Run one command from your row. Both options verify the local executables and replace missing or mismatched files from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Setup checks the ZIP against a pinned SHA-512 digest before extraction. Windows installs the editor and console executable in `.tools/windows/godot/4.8/`. Linux installs the editor in `.tools/linux/godot/4.8/`. Both platforms can share a checkout. For all three desktop templates and the editor, run setup without flags. The template archive is about 1.3 GB.
 
 For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside the editor ZIP. For editor-only setup, put the original ZIP in a local directory and set `KO_ARCHIVES` before running setup. Use `$env:KO_ARCHIVES = "$HOME\Downloads"` in PowerShell with `Godot_v4.8-stable_win64.exe.zip`, or `export KO_ARCHIVES="$HOME/Downloads"` in Bash with `Godot_v4.8-stable_linux.x86_64.zip`. While set, missing archives cause an error. Clear the setting with `Remove-Item Env:KO_ARCHIVES` or `unset KO_ARCHIVES` to resume downloads.
 
@@ -30,18 +30,26 @@ For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside t
 
 Set `config/version="1.0.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
 
-On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and both desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/linux/setup-godot.sh` with no flags. Then choose one command from the repository root.
+On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and all three desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/linux/setup-godot.sh` with no flags. Then choose one command from the repository root.
 
 | Target | Windows PowerShell | Linux Bash |
 | --- | --- | --- |
 | Current platform | `.\scripts\windows\release.ps1` | `bash scripts/linux/release.sh` |
 | Windows | `.\scripts\windows\release.ps1 windows` | `bash scripts/linux/release.sh windows` |
 | Linux | `.\scripts\windows\release.ps1 linux` | `bash scripts/linux/release.sh linux` |
-| Both | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` |
+| macOS universal | `.\scripts\windows\release.ps1 macos` | `bash scripts/linux/release.sh macos` |
+| All three | `.\scripts\windows\release.ps1 all` | `bash scripts/linux/release.sh all` |
+| Windows and Linux | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` |
 
 Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.0.0 produces `build/releases/KineticOvercharge-v1.0.0-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
 
 Share the ZIP and its checksum. Extract the whole archive, including the PCK, WebRTC runtime, licenses, player guide, trial sheet and `BUILD.txt`. Check the game version and revision before playing together. Use the pair from one `both` run, since separate exports can produce different PCK hashes. Git must be on PATH to include a revision. The scripts do not tag or publish releases.
+
+### macOS playtest builds
+
+The universal release is `build/releases/KineticOvercharge-v1.0.0-macos-universal.zip` for version 1.0.0. The build checks the Apple silicon and Intel binaries, WebRTC framework and microphone description, then runs the bundled PCK in the host editor. The existing `check-packages` and `verify-playtest` commands cover the Windows and Linux pair.
+
+On a Mac, extract the ZIP with Finder. Run `codesign --verify --deep --strict --verbose "Kinetic Overcharge.app"` in the extracted folder. Launch the app, try a time trial, join a WebRTC room and test voice chat with microphone access enabled. These native checks are separate from the cross-build. The preset uses [Godot ad hoc signing](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html). Public distribution requires separate Developer ID signing and notarization for Gatekeeper.
 
 ## Desktop commands
 
@@ -58,7 +66,7 @@ Run one command at a time from the repository root. For the complete automated c
 | `.\scripts\windows\test-signal.ps1` | `bash scripts/linux/test-signal.sh` | Exercise the local WebSocket signaling server, including invalid requests and eight guests. |
 | `.\scripts\windows\test-webrtc.ps1` | `bash scripts/linux/test-webrtc.sh` | Run two local peers, signaling interruption, rejoin, room changes and communications. |
 | `.\scripts\windows\test-team-network.ps1` | `bash scripts/linux/test-team-network.sh` | Check eight pilots on ENet and WebRTC with player hosts and dedicated servers. |
-| `.\scripts\windows\build.ps1` | `bash scripts/linux/build.sh` | Export the host platform. Append `both` for both targets. |
+| `.\scripts\windows\build.ps1` | `bash scripts/linux/build.sh` | Export the host platform. Append `macos` for Mac, `both` for Windows and Linux or `all` for all three. |
 | `.\scripts\windows\build-windows.ps1` | `bash scripts/linux/build-windows.sh` | Export and smoke-test Windows. |
 | `.\scripts\windows\build-linux.ps1` | `bash scripts/linux/build-linux.sh` | Export and smoke-test Linux. |
 | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` | Produce both versioned ZIPs and SHA-256 files. |
@@ -173,6 +181,7 @@ Use a new destination folder for each build to avoid mixing versions. If the rep
 
 The desktop archive includes the runtime. You only need Godot to edit or export the project.
 
+- **macOS universal** — Extract with Finder and open `Kinetic Overcharge.app`. See [Mac verification](#macos-playtest-builds).
 - **Windows x86-64** — Extract the entire Windows ZIP and run `KineticOvercharge.exe`. The PowerShell example above already does this.
 - **Linux x86-64 desktop** — Extract the Linux ZIP, open a terminal in the extracted directory and run the following.
 
@@ -264,12 +273,13 @@ On Windows, run `.\scripts\windows\setup-godot.ps1` for the matching [export tem
 For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 
 ```bash
-mkdir -p build/windows build/linux
+mkdir -p build/windows build/linux build/macos
 godot --headless --path game --export-release "Windows Desktop" ../build/windows/KineticOvercharge.exe
 godot --headless --path game --export-release Linux ../build/linux/KineticOvercharge.x86_64
+godot --headless --path game --export-release macOS ../build/macos/KineticOvercharge.zip
 ```
 
-In PowerShell, create the folders with `New-Item -ItemType Directory -Force build/windows, build/linux`, then run the same Godot commands. Godot resolves these output paths relative to the project inside `game/`. The commands create executable and PCK pairs. They do not create ZIP archives. Keep platform outputs separate because the PCK filenames match.
+In PowerShell, create the folders with `New-Item -ItemType Directory -Force build/windows, build/linux, build/macos`, then run the same Godot commands. Godot resolves these output paths relative to the project inside `game/`. Windows and Linux produce executable and PCK pairs. macOS produces a ZIP containing the app. Keep platform outputs separate because the PCK filenames match.
 
 ## Contents and rollback
 

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Windows','Linux','Both')]
+    [ValidateSet('Windows','Linux','Both','macOS','All')]
     [string]$Platform = 'Windows'
 )
 

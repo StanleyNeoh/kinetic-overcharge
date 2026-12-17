@@ -4,7 +4,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 
 | Command | Purpose |
 | --- | --- |
-| `.\scripts\windows\setup-godot.ps1` | Run first on a fresh checkout. Install the editor and both desktop templates, then import the game. Use `-EditorOnly` to skip templates. |
+| `.\scripts\windows\setup-godot.ps1` | Run first on a fresh checkout. Install the editor and all three desktop templates, then import the game. Use `-EditorOnly` to skip templates. |
 | `.\scripts\windows\setup-godot.ps1 -InstallOnly` | Only install or verify the editor and console executable. See [offline setup](../../SETUP.md#local-editor-setup). |
 | `.\scripts\windows\godot.ps1 --editor` | Open the editor. Omit `--editor` to play. |
 | `.\scripts\windows\godot.ps1 --headless --version` | Print the installed version. |
@@ -14,6 +14,8 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\windows\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
 | `.\scripts\windows\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
+| `.\scripts\windows\build.ps1 -Platform macOS` | Export the universal app ZIP under `build/macos/` and test its PCK. Use `All` for all three targets. |
+| `.\scripts\windows\release.ps1 macos` | Package the [Mac playtest build](../../SETUP.md#macos-playtest-builds) with notices and a checksum. |
 | `.\scripts\windows\release.ps1 both` | Build [versioned release ZIPs](../../SETUP.md#versioned-releases). Omit `both` for Windows alone. |
 
 Quote the argument separator in PowerShell to pass it through to Godot. For example, run `.\scripts\windows\godot.ps1 '--' --tuning=quick` to play with the Quick preset.

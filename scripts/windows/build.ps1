@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Windows','Linux','Both')]
+    [ValidateSet('Windows','Linux','Both','macOS','All')]
     [string]$Platform = 'Windows',
     [switch]$Release
 )
@@ -7,11 +7,14 @@ param(
 . "$PSScriptRoot\common.ps1"
 $templates = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
 $targets = @(
-    if ($Platform -ne 'Linux') {
+    if ($Platform -in 'Windows','Both','All') {
         @{ Folder = 'windows'; Preset = 'Windows Desktop'; Extension = 'exe'; Template = 'windows_release_x86_64.exe' }
     }
-    if ($Platform -ne 'Windows') {
+    if ($Platform -in 'Linux','Both','All') {
         @{ Folder = 'linux'; Preset = 'Linux'; Extension = 'x86_64'; Template = 'linux_release.x86_64' }
+    }
+    if ($Platform -in 'macOS','All') {
+        @{ Folder = 'macos'; Preset = 'macOS'; Extension = 'zip'; Template = 'macos.zip' }
     }
 )
 $localData = Join-Path $tools 'data'
@@ -34,9 +37,15 @@ function Export-DesktopBuild($target) {
     $exe = Join-Path $stage "KineticOvercharge.$($target.Extension)"
     $pack = Join-Path $stage 'KineticOvercharge.pck'
     Invoke-GodotCheck "export-$folder" @('--export-release',$target.Preset,$exe)
-    $suffix = if ($folder -eq 'windows') { 'dll' } else { 'so' }
-    $runtime = Join-Path $stage "libwebrtc_native.$folder.template_release.x86_64.$suffix"
-    foreach ($file in $exe,$pack,$runtime) {
+    if ($folder -eq 'macos') {
+        Invoke-GodotCheck 'check-macos' @('--script',"$root\scripts\shared\check_macos.gd",'--',$exe,$pack)
+        $files = @($exe)
+    } else {
+        $suffix = if ($folder -eq 'windows') { 'dll' } else { 'so' }
+        $runtime = Join-Path $stage "libwebrtc_native.$folder.template_release.x86_64.$suffix"
+        $files = @($exe,$pack,$runtime)
+    }
+    foreach ($file in $files) {
         $artifact = Get-Item -LiteralPath $file
         if (!$artifact.Length) { throw "Empty export: $file" }
     }
@@ -51,12 +60,13 @@ function Export-DesktopBuild($target) {
         Invoke-GodotCheck "smoke-$folder" @('--main-pack',$pack,'--quit-after','120')
     } finally { $editor = $originalEditor }
     if ($Release) {
-        New-ReleaseArchive -Folder $folder -Files @($exe,$pack,$runtime) -Version $version
+        New-ReleaseArchive -Folder $folder -Files $files -Version $version
     }
     Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $output -Force
-    Move-Item -LiteralPath $exe,$pack,$runtime -Destination $output -Force
+    if ($folder -eq 'macos') { Remove-Item -LiteralPath $pack }
+    Move-Item -LiteralPath $files -Destination $output -Force
     if (![IO.Directory]::GetFileSystemEntries($stage).Length) { [IO.Directory]::Delete($stage) }
-    Write-Host "Exported $folder executable, PCK, WebRTC runtime and notices to $output"
+    Write-Host "Exported $folder game and notices to $output"
 }
 
 # An open editor locks Godot's temporary WebRTC DLL. Import and export a
