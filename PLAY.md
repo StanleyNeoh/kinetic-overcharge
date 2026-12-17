@@ -4,7 +4,7 @@ Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC libra
 
 The Mac playtest build is ad hoc signed and unnotarized. macOS may block it on first launch. Verify the ZIP checksum and source before using **System Settings → Privacy & Security → Open Anyway**.
 
-Choose **Create lobby**, **Join lobby** or **Solo training** at Home. Choose your default class.
+Choose **Create lobby**, **Join lobby**, **Solo training** or **Training range** at Home. The range equips the class and slot for each drill automatically.
 
 If **Invite friends** fails, your lobby stays local. Retry when the connection returns. If the room service drops during a match, the host automatically reconnects and the copy button returns when the code is ready. If you lose your connection to the host, select **Join lobby** again using the code left in the field. The host must still have the room open.
 
@@ -18,9 +18,26 @@ In **Join lobby**, the host chooses the map. Your own choice returns when you le
 
 A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves the session. Only **Quit** at Home closes the game.
 
+### Training range
+
+Select **Training range → Choose chapter**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
+
+| Chapter | Practice |
+| --- | --- |
+| Ground school | Crouch, sprint, bunny hop, vault, air strafe, wall run, wall jump and recover health |
+| Flight school | Boost, stack pulses, ride the launch channel, deploy wings, free look, brake, dive and fold |
+| Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
+| Hacker | Tap or charge the Autocannon, reload, track with the laser, place or throw a beacon, freeze a target and destroy a core |
+| Operator | Fire rockets and salvos, detonate midair, land an airshot, lock a missile, burn a target, activate armor and chain a launch into a lock |
+| Rogue | Fire a quick or scoped shot, deploy smoke and a decoy, chain slashes, charge a heavy cut, send a wave, deflect and dash |
+
+Select **Receive attack** on a combat drill to face the bot in first person. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. For example, in **Operator → Homing missile**, press **E** as the Rogue to deploy smoke when the lock warning appears. In **Launch and lock**, tap **E** as Hacker to jam and slow the missile, then sidestep. In **Hacker → Place a beacon**, press **E** as Rogue to hide from the scan. The range tracks these demonstrations separately. Taking damage is optional.
+
+Press **Esc** or controller **Start** to pause, restart, change drills, switch sides or return to the hangar. Keyboard shortcuts are **Backspace** to replay, **F** to swap sides when available and **N** to continue. During defense, **N** skips to the next incoming demonstration. Rebinding F or N to another action takes priority over that shortcut.
+
 ### Solo training
 
-Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then right-click to throw a lightning grenade. See the [class abilities](#class-abilities) below.
+Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
 
 Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
 
@@ -106,9 +123,9 @@ With wings folded, hold **Space** through each landing to bunny hop. Only a held
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
-| Hold Shift / Caps Lock on the ground | Sprint / slow walk |
+| Hold Shift / Left Ctrl on the ground | Sprint / crouch for precise movement at 4 m/s. Crouching lowers your view and hitbox by 0.5 m. Release to stand when there is room |
 | Space | Jump, hold to bunny hop or vault low cover |
-| Tap Ctrl in the air | Open or close wings, even while holding Shift |
+| Tap Ctrl in the air | Open or close wings, even while holding Shift. If you jumped from a crouch, release Ctrl and tap again |
 | Hold Space and steer into a wall | Keep your height while running along the wall with wings folded. Friction slows you down until you drop. Approach at speed and at an angle. Release Space to detach, then tap it again within 0.16 seconds to jump away |
 | Hold Space while gliding | Free look. Release to restore wing lock |
 | Q | Boost toward the crosshair with any slot equipped |
@@ -162,9 +179,11 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Autocannon, tap | 4 | 2 |
 | Autocannon, fully charged | 2 | 1 |
 | Laser gun (Hacker slot 2) | 9 | 3 |
-| Rocket launcher, direct (Operator slot 1) | 3 | 1 |
+| Rocket launcher, direct against grounded pilots | 3 | 1 |
+| Rocket launcher, direct against airborne pilots | 2 | 1 |
+| Homing missile, direct at any altitude | 3 | No bonus |
 | Flamethrower (Operator slot 2) | 17 direct ticks | No bonus |
-| Lightning grenade | 2 to 3 | No bonus |
+| Blue flame during Overcharge | 7 direct ticks | No bonus |
 | Sniper | 2 | 1 |
 | Sniper, fully charged | 1 | 1 |
 | Katana | 2 | No bonus |
@@ -174,9 +193,9 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 **Hacker** — Tap left-click to fire a non-explosive Autocannon round for 25 damage. Four body hits take down a 100 HP pilot. Hold for 0.4 seconds and release to deal 55 damage with a 7 m splash radius. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
 
-**Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. A direct hit deals 45 damage. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
+**Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
-Hold fire in slot 2 for a 12 m flame cone with unlimited fuel. It deals 6 damage ten times a second, enough to take down an unprotected 100 HP target 1.6 seconds after the first hit. Afterburn deals 1 damage three times per second for 10 seconds (30 damage total) and pauses healing. When **ON FIRE** appears, boost (**Q** by default) to extinguish the flames. The usual boost cost applies. Further hits refresh the timer without stacking the burn.
+Hold fire in slot 2 for a 12 m flame cone. A 40-unit tank lasts four seconds. Reload with **R** or empty the tank to start a 1.5-second reload. It deals 6 damage ten times a second, enough to take down an unprotected 100 HP target 1.6 seconds after the first hit. Afterburn deals 1 damage three times per second for 10 seconds (30 damage total) and pauses healing. When **ON FIRE** appears, boost (**Q** by default) to extinguish the flames. The usual boost cost applies. Further hits refresh the timer without stacking the burn.
 
 **Rogue** — The sniper deals 85 body damage. Stay scoped for 3 seconds for a 100-damage shot. Scoping slows movement and turning. Shooting or leaving the scope resets the charge.
 
@@ -184,23 +203,29 @@ Empty magazines reload automatically. Press **R** for an early reload. Switch sl
 
 ## Class abilities
 
-In Solo training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green **E** brackets appear over a valid Stall or missile target. Keep aiming through the lock. During Armor Overcharge, hold left-click for a 12 m flame cone and right-click to throw a lightning grenade in either weapon slot. Press **E** to end armor. You start with two and recover one per second up to two. They deal 95 damage within 6 m, falling to 45 at 21 m. Right-click toggles zoom by default. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
+In Solo training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For Stall, aim at the upper chest or head. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Both modes share one tank. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
-| Hacker | Tap to place an aerial beacon or hold and release to throw | Track a scanned opponent to slow and freeze them |
-| Operator | Hold aim for half a second to launch a homing missile. It deals 45 damage, flies at 46 m/s and turns up to 105° per second. Ready again after four seconds. | Toggle armor with **E**. Activation requires 30 HP and costs 30 HP. At exactly 30 HP, you keep your last HP and armor shuts down immediately. Armor drains 5 HP per second and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
+| Hacker | Tap to place an aerial beacon or hold and release to throw | Aim at a scanned enemy's upper chest or head and tap **E** to freeze them instantly |
+| Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Toggle armor with **E**. Activation requires at least 30 HP and sets you to **10 HP**. Armor has no passive drain and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP or after 30 seconds. The 30-second cooldown and four-second healing pause begin together |
 | Rogue | Sniper deploys smoke and a moving decoy | Katana dashes through enemies |
 
-**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons stop at solid cover. Both types scan a 75 m radius for **30 seconds** and halve enemy homing missile speed inside the field. Each charge returns after 15 seconds. Deploying a fourth beacon replaces your oldest.
+**Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
+
+For a guided follow-up, press **E** during rocket recovery and track the target for 0.2 seconds. A direct missile hit deals **45 damage** even in midair. Splash falls from 30 to zero at 8 m. Missiles lead moving targets at 78 m/s and turn up to 210° per second. Hostile beacons break guidance and cut speed to 19.5 m/s inside the field. Cover and enemy smoke also break tracking. Unguided missiles fly straight and explode on impact, so step out of their path. A lock interrupted before launch costs no ammo and lets you retry after 0.25 seconds. Reloading or changing weapons cancels the lock.
+
+**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons stop at solid cover. Both types scan a 75 m radius for **30 seconds** and cut enemy homing missile speed by 75% inside the field. Each charge returns after 15 seconds. Deploying a fourth beacon replaces your oldest.
+
+**Look for the ring around the beacon core.** Cyan marks allied beacons and orange marks enemy beacons. The ring stays visible through walls, but shots still need a clear path. Spectators see Team 1 in cyan and Team 2 in orange.
 
 **Shoot the glowing core** to destroy an enemy beacon. It has 45 HP. One charged Autocannon hit, one direct rocket, one sniper shot or four laser hits will destroy it. Friendly shots pass through.
 
-For **Stall**, switch to the laser gun, aim at an opponent inside any friendly scan and tap **E** once. You can release the key immediately. Once locked, you can drift about 15 degrees off target. Keep the opponent in sight for five seconds to freeze them in place. Maintain tracking to hold the freeze.
+For **Stall**, switch to the laser gun and aim at an enemy inside a friendly beacon field. An amber **AIM HERE** box marks their upper chest and head as your crosshair approaches. When the box turns green, tap **E** to freeze them instantly. The target area moves down when they crouch and shrinks on screen with distance. Once the freeze starts, keep tracking the target within about 15 degrees to hold it.
 
-Looking away, cover, smoke or leaving the scan breaks the lock and starts recovery. Aim at the opponent and press **E** again to restart tracking. A half-stalled pilot recovers in 2.5 seconds and a frozen pilot in five. Momentum returns gradually. You can still look around and fire. Armor Overcharge clears Stall immediately.
+Looking away, cover, smoke or leaving the scan breaks the lock and starts recovery. A fresh upper-body lock is required to freeze them again. Momentum returns gradually over five seconds. You can still look around and fire. Armor Overcharge clears Stall immediately.
 
-The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading amber outline through cover. Allied beacons independently reveal live positions through walls and smoke. Hackers also get arrows to scanned enemies.
+The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading amber outline through cover. Allied beacons reveal live positions through walls. Pilots inside smoke disappear from scans and their damage multiplier resets. Hackers also get arrows to scanned enemies.
 
 Your body hits deal **1.5×** damage as soon as an enemy enters your beacon, **2×** after 5 continuous seconds and **3×** after 15 seconds. A laser hit deals 18, 24 or 36 damage respectively. Your red target marker shows the multiplier. The enemy sees a warning near the center of the screen and a tint unless reduced flashes are enabled. Leaving a beacon resets its timer. Only your strongest active bonus applies. Headshots stay at 3×.
 

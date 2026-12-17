@@ -13,7 +13,7 @@ const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
 const TINT = {"Charged":Color("71ffe1"),"Autocannon":AMBER,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Laser gun":Color("44ffdc"),"Flamethrower":Color("ff7c26"),
-	"Sniper":VIOLET,"Lightning":Color("9c94ff"),"Missile":AMBER,
+	"Sniper":VIOLET,"Missile":AMBER,
 	"Stall":VIOLET,"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
@@ -81,13 +81,14 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 	if p.has("shot") and p.shot[Shot.SEQ] > prev.shot:
 		prev.shot = p.shot[Shot.SEQ]
 		var charged: bool = p.shot.size() > Shot.CHARGED and p.shot[Shot.CHARGED]
-		gunshot.emit("Charged" if charged else p.shot[Shot.KIND],p.shot[Shot.ORIGIN],own)
+		var kind: String = p.shot[Shot.KIND]
+		var charged_cannon := charged and kind == "Autocannon"
+		gunshot.emit("Charged" if charged_cannon else kind,p.shot[Shot.ORIGIN],own)
 		if not obscured:
-			var kind: String = p.shot[Shot.KIND]
 			if is_inside_tree() and kind in ["Sniper","Laser gun","Autocannon"]:
 				if p.shot[Shot.HIT]: _bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
 			var size := 2.1 if kind in ["Autocannon","Sniper"] else 1.3
-			add_event(p.shot[Shot.END],Color("71ffe1") if charged else TINT.get(kind,ICE),2.5 if charged else size,p.shot,own)
+			add_event(p.shot[Shot.END],TINT.Charged if charged_cannon else TINT.get(kind,ICE),2.5 if charged_cannon else size,p.shot,own)
 	for burst in p.get("bursts",[]):
 		if burst[Burst.SEQ] <= prev.burst: continue
 		prev.burst = burst[Burst.SEQ]
@@ -99,7 +100,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 			continue
 		if kind in preload("res://effects.gd").ABILITY_CUES:
 			ability_cue.emit(kind,at,own)
-		if kind in ["Lock","Stall charge","Beacon","Charge","Smoke","Bolt","Launch"]:
+		if kind in ["Lock","Stall charge","Beacon","Charge","Smoke","Launch"]:
 			continue
 		if kind in ["Armor","Redirect","Vent"]:
 			if own or not obscured:
@@ -108,10 +109,9 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		if kind in preload("res://team_combat.gd").BLAST_RADIUS:
 			explosion.emit(burst[Burst.POSITION],kind)
 			if is_inside_tree(): _scorch(at,kind)
-		if not obscured or kind in ["Lightning","Missile","Rocket"]:
+		if not obscured or kind in ["Missile","Rocket"]:
 			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Autocannon" else 3.)
 			if kind in ["Slash","Heavy slash"]: events.back().blade = true
-			if kind == "Lightning": events.back().storm = true
 			if not obscured and burst.size() > Burst.TRAIL: events.back().trail = burst[Burst.TRAIL]
 	seen[id] = prev
 
@@ -199,16 +199,6 @@ func streak(start: Vector3, end: Vector3, width: float, tint: Color, alpha: floa
 	var cross := axis.cross(start-camera.position).normalized()
 	quad(start+axis,cross*width,axis,tint,alpha)
 
-func arc(start: Vector3, end: Vector3, seed_index: int, width: float, alpha: float):
-	var prev := start
-	var segments := 3 if reduced else 6
-	for i in range(1,segments+1):
-		var next := start.lerp(end,float(i)/segments)
-		if i < segments: next += rays[(seed_index+i)%32]*width*5
-		streak(prev,next,width*2.6,Color("6266ff"),alpha*.74)
-		streak(prev,next,width,ICE,alpha)
-		prev = next
-
 func exhaust(at: Vector3, velocity: Vector3, tint: Color):
 	if not active or camera.position.distance_squared_to(at)>22500: return
 	var back := -velocity.normalized()
@@ -259,13 +249,25 @@ func discharge(e: Dictionary):
 		e.muzzle = muzzle
 	var muzzle: Vector3 = e.muzzle
 	if kind == "Flamethrower":
+		var blue: bool = shot.size() > Shot.CHARGED and shot[Shot.CHARGED]
+		var core := Color("65eaff") if blue else Color("fff8a6")
+		var edge := Color("164bff") if blue else Color("ff4b12")
 		for i in (5 if reduced else 13):
 			var t := minf(1.,age*3.6+i*.017)
-			var pos := muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i)%32]*t*1.8
-			var heat := Color("fff8a6").lerp(Color("ff4b12"),t)
+			var pos := muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i)%32]*t*(3.8 if blue else 1.8)
+			var heat := core.lerp(edge,t)
 			var intensity := 1.-smoothstep(.68,1.,t)
-			glow(pos,.035+1.05*t,heat,.34*intensity*smoothstep(.04,.28,t))
+			glow(pos,.035+(2.2 if blue else 1.05)*t,heat,(.52 if blue else .34)*intensity*smoothstep(.04,.28,t))
 			if not reduced: streak(pos,pos-aim*(.22+t*.72),.04+t*.15,heat,.62*intensity)
+		if blue and not reduced and age < .18:
+			var strength := 1.-smoothstep(.07,.18,age)
+			var last := muzzle
+			for i in range(1,13):
+				var t := pow(i/12.,1.6)
+				var spark: Vector3 = muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i*7)%32]*sin(t*PI)*1.4
+				streak(last,spark,.17,edge,.48*strength)
+				streak(last,spark,.058,core.lerp(Color.WHITE,.55),strength)
+				last = spark
 		return
 	var lifetime := .48 if kind == "Sniper" else (.22 if kind == "Laser gun" else .36)
 	var tail := 1.-smoothstep(.045,lifetime,age)
@@ -322,32 +324,6 @@ func armor_field(at: Vector3, time: float):
 			streak(center+radial,center+radial.rotated(Vector3.UP,.61),.047,gold,.97)
 			if i%2 == 0: glow(center+radial,.34,gold,.68)
 
-func storm(e: Dictionary):
-	var t: float = e.age
-	var at: Vector3 = e.at
-	var fade := 1.-smoothstep(.42,1.5,t)
-	if t < .68:
-		var intensity := 1.-smoothstep(.28,.68,t)
-		var seed_index := 0 if reduced else floori(t*16)
-		var base := at
-		for i in 6:
-			var next := at+Vector3.UP*(i+1)*(i+1)*6.+rays[(i+seed_index)%32]*2.2
-			arc(base,next,3*i+seed_index,.31,intensity)
-			if i<3 and not reduced: arc(next,base+rays[i+9]*10.,i,.12,intensity*.8)
-			base = next
-	var rise := 1.-exp(-3.7*(t+.02))
-	var cap := at+Vector3.UP*rise*12.
-	for i in 10:
-		glow(at.lerp(cap,i*.1),2.7+rise,Color("756aa3"),fade*.8)
-	for i in (10 if reduced else 22):
-		var angle := i*TAU/22 if not reduced else i*TAU/10
-		var edge := Vector3.RIGHT.rotated(Vector3.UP,angle)*rise*7.
-		var pos := cap+edge+rays[i]*1.7
-		glow(pos,5.2*rise,Color("49415e"),fade)
-		glow(pos-Vector3.UP*1.7,3.2*rise,Color("a19afa"),fade*.76)
-		if i%4 == 0 and t<.65: arc(pos,at+edge*1.7,i,.115,fade)
-	glow(cap,8.*rise,Color("86819d"),fade)
-
 func impact(e: Dictionary):
 	var at: Vector3 = e.at
 	var age: float = e.age
@@ -382,10 +358,9 @@ func finish(dt: float):
 						path_tracer(e.trail.slice(0,count),tip,e.tint,1.-e.age/.36)
 				else:
 					path_tracer(e.trail,e.at,e.tint,1.-e.age/.36)
-			if e.has("storm"): storm(e)
-			elif not e.has("blade") and (not e.shot or e.shot[Shot.HIT]): impact(e)
+			if not e.has("blade") and (not e.shot or e.shot[Shot.HIT]): impact(e)
 		e.age += dt
-		if e.age >= (1.5 if e.has("storm") else .55): events.remove_at(i)
+		if e.age >= .55: events.remove_at(i)
 	if camera: _draw_marks(dt)
 	if used or multimesh.visible_instance_count:
 		multimesh.visible_instance_count = used

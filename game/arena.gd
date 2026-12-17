@@ -31,6 +31,7 @@ const ROUTES = [
 ]
 const Catalog = preload("res://arena_catalog.gd")
 var arena_id := 0
+var training_range := false
 var custom := {}
 var route := CLASSIC
 var points: Array = GATES
@@ -116,6 +117,7 @@ func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
 	return crossing.distance_to(center) < radius
 
 func course(course_id := CLASSIC):
+	if training_range: return
 	if not gates.is_empty() and route == course_id: return
 	for gate in gates:
 		gate.hide()
@@ -176,6 +178,9 @@ func _ready():
 	sun.light_energy = 0.36 if arena_id == Catalog.AVALANCHE else 0.52
 	add_child(sun)
 
+	if training_range:
+		preload("res://range_map.gd").build(self)
+		return
 	if arena_id != Catalog.OVERCHARGE:
 		var builder := Catalog.builder(arena_id)
 		custom = builder.trial(arena_id)

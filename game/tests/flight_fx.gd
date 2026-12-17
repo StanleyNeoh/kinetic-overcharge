@@ -4,10 +4,12 @@ const Combat = preload("res://team_combat.gd")
 const Shot = Combat.Shot
 
 class ShotProbe extends "res://flight_fx.gd":
+	var particle_color: Color
 	var traces := 0
 	func tracer(_start: Vector3, _end: Vector3, _tint: Color, _alpha: float, _width: float):
 		traces += 1
 	func quad(_at: Vector3, _x: Vector3, _y: Vector3, _tint: Color, _alpha: float):
+		particle_color = _tint
 		used += 1
 
 func check_flame_particles():
@@ -21,9 +23,13 @@ func check_flame_particles():
 		event.own = own
 		for reduced in [true,false]:
 			fx.reduced = reduced
-			fx.used = 0
-			fx.discharge(event)
-			assert(fx.used > 0 and fx.traces == 0)
+			for blue in [false,true]:
+				event.shot[Shot.CHARGED] = blue
+				fx.used = 0
+				fx.discharge(event)
+				assert(fx.used > 0 and fx.traces == 0)
+				assert(fx.used == (5 if reduced else (50 if blue else 26)))
+				assert((fx.particle_color.b > fx.particle_color.r) == blue)
 	event.shot[Shot.KIND] = "Laser gun"
 	fx.discharge(event)
 	assert(fx.traces > 0)
@@ -34,6 +40,33 @@ func capture(label: String):
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://fx_"+label+".png")
+
+func check_beacon_markers(game):
+	var wall := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(6,5,.3)
+	wall.mesh = box
+	game.camera.add_child(wall)
+	wall.position = Vector3(4,1,-10)
+	var team: int = game.team_state.players[1].team
+	var sources: Array = game.team_state.beacons
+	# One exposed core and two behind the same wall at different distances.
+	for sample in [[-10,3,-25,team],[8,3,-25,1-team],[68,15,-120,team]]:
+		var at: Vector3 = game.camera.to_global(Vector3(sample[0],sample[1],sample[2]))
+		sources.append({"position":at,"team":sample[3],"hp":45,"time":20.,"radius":75.,"own":false})
+	game.team_view.options.reduced = true
+	await process_frame
+	await process_frame
+	var views: Array = game.team_view.beacons
+	assert(views.size() == 3)
+	assert(views[0].marker.get_shader_parameter("tint") != views[1].marker.get_shader_parameter("tint"))
+	await capture("beacon_cover")
+	sources.clear()
+	wall.queue_free()
+	game.team_view.options.reduced = false
+	await process_frame
+	await process_frame
+	assert(views.is_empty())
 
 func check_edge_roll():
 	const Suit = preload("res://flight_suit.gd")
@@ -57,6 +90,10 @@ func check_edge_roll():
 				var roll := Suit.edge_roll(direction,motion)
 				var edge := Quaternion(Vector3.UP,direction)*Vector3.LEFT.rotated(Vector3.UP,roll)
 				assert(edge.dot(motion.tangent) > .9)
+		pilot.blade.swing = 0.
+		model.pose(pilot,1./60.,false,false)
+		assert(model.spine.rotation.is_zero_approx())
+
 	model.free()
 
 func _initialize():
@@ -91,9 +128,9 @@ func _initialize():
 		var before := pilot.hp
 		pilot.step([0.,0.,Vector2.ZERO,0])
 		assert(not pilot.took_damage(before))
-	assert(is_equal_approx(pilot.hp,95.))
+	assert(is_equal_approx(pilot.hp,100.))
 	pilot.hp -= 1.
-	assert(pilot.took_damage(95.))
+	assert(pilot.took_damage(100.))
 	pilot.free()
 	for key in ["Flamethrower","Laser gun","fire"]:
 		var sample: AudioStreamWAV = game.sounds.synth(key)
@@ -203,6 +240,7 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("ready")
+		await check_beacon_markers(game)
 		# Preview each victim warning without advancing the practice match.
 		game.team_state.scanned = true
 		for factor in [1.5,2.,3.]:
@@ -235,6 +273,33 @@ func _initialize():
 			await process_frame
 		await capture("beacon")
 		game.team_view.select_slot(2)
+		game.yaw = .4
+		for i in 38:
+			game._physics_process(1./60.)
+			await process_frame
+		var state: Dictionary = game.team_state
+		assert(not game.hud.stall_hint(state,game.team_view,state.players[1]))
+		game.yaw = 0.
+		game.pitch = -.085
+		for i in 4:
+			game._physics_process(1./60.)
+			await process_frame
+		state = game.team_state
+		assert(not state.me.ready_target and game.hud.stall_hint(state,game.team_view,state.players[1]) == 2)
+		await capture("stall_hint")
+		game.pitch = -.035
+		for i in 4:
+			game._physics_process(1./60.)
+			await process_frame
+		assert(game.team_state.me.ready_target == 2)
+		await capture("stall_ready")
+		var camera: Camera3D = game.camera
+		var near_size: Vector2 = game.hud.stall_bounds(camera.to_global(Vector3.FORWARD*12.)).size
+		assert(near_size.y > near_size.x)
+		for distance in [12.,24.,48.,72.]:
+			var extent: Vector2 = game.hud.stall_bounds(camera.to_global(Vector3.FORWARD*distance)).size
+			assert(extent.distance_to(near_size*12./distance) < .02)
+			print("Stall box at ",distance," m: ",extent," px")
 		for i in 90:
 			if i == 0: game.team_action("ability")
 			game._physics_process(1./60.)
@@ -353,7 +418,7 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		game.team_action("ability")
-		for i in 15:
+		for i in 6:
 			game._physics_process(1./60.)
 			await process_frame
 		assert(game.team_state.players[1].casting == "Lock")
@@ -379,27 +444,46 @@ func _initialize():
 		for i in 18:
 			game._physics_process(1./60.)
 			await process_frame
-		var grenade := InputEventMouseButton.new()
-		grenade.button_index = MOUSE_BUTTON_RIGHT
-		grenade.pressed = true
-		game.team_view._input(grenade)
-		for i in 150:
-			game._physics_process(1./60.)
-			await process_frame
-			if game.team_view.fx.events.any(func(e): return e.has("storm")): break
-		assert(game.team_view.fx.events.any(func(e): return e.has("storm")))
-		for i in 14:
-			game._physics_process(1./60.)
-			await process_frame
-		await capture("storm")
+		var secondary := InputEventMouseButton.new()
+		secondary.button_index = MOUSE_BUTTON_RIGHT
+		secondary.pressed = true
+		game.team_view._input(secondary)
+		game._physics_process(1./60.)
+		assert(game.teams.combat.orbs.is_empty())
 		assert(not game.team_view.aim_latched and game.sounds.hums.has(1))
 		var off := InputEventAction.new()
 		off.action = "ability"
 		off.pressed = true
 		game.team_view._input(off)
 		game._physics_process(1./60.)
-		for i in 20: await process_frame
-		assert(not game.sounds.hums.has(1) and not game.pilot.armored)
+		assert(not game.pilot.armored)
+		# The audio fade uses elapsed seconds, independent of rendering FPS.
+		await create_timer(.5).timeout
+		assert(not game.sounds.hums.has(1))
+		game.restart_practice()
+		game.team_action("class",{"role":"Operator"})
+		game.team_view.select_slot(1)
+		game.yaw = 0.
+		game.pitch = -atan2(1.5,12.)
+		for i in 16: game._physics_process(1./60.)
+		game.team_action("charge")
+		game.team_action("release_charge")
+		for i in 10: game._physics_process(1./60.)
+		game.pitch = .25
+		game.team_action("ability")
+		for i in 6:
+			game._physics_process(1./60.)
+			await process_frame
+		assert(game.teams.players[1].casting == "Lock")
+		await capture("airshot_lock")
+		for i in 24:
+			game._physics_process(1./60.)
+			await process_frame
+			if game.teams.players[2].body.hp == 10: break
+		assert(game.teams.players[2].body.hp == 10 and not game.team_state.me.airshot_hit)
+		game.hud.queue_redraw()
+		await process_frame
+		await capture("airshot_hit")
 		game.offline("")
 		game.begin_host()
 		game.team_action("lobby")
@@ -413,25 +497,19 @@ func _initialize():
 	quit()
 
 func check_bursts(game) -> bool:
-	# Survive the first bolt so the second hits the same target.
-	game.teams.players[2].body.hp = 100
 	game.team_action("class",{"role":"Operator"})
 	game.team_view.select_slot(2)
-	for i in 3:
-		game.team_action("ability" if not i else "lightning")
-		game._physics_process(1./60.)
+	game.team_action("ability")
+	game._physics_process(1./60.)
 	var armored: Dictionary = game.team_state.players[1]
-	var late: Dictionary
-	for i in 80:
-		game._physics_process(1./60.)
-		if i == 11: late = game.team_state.players[1]
-		if game.team_state.players[1].get("bursts",[]).any(func(e): return e[Combat.Burst.KIND] == "Lightning"): break
+	game.team_action("ability")
+	game._physics_process(1./60.)
 	var first: Dictionary = game.team_state.players[1]
-	for i in 2: game._physics_process(1./60.)
+	for i in 12: game._physics_process(1./60.)
 	var next: Dictionary = game.team_state.players[1]
 	var fx = preload("res://flight_fx.gd").new()
 	fx.active = true
-	# One guest snapshot spans both detonations. Repeat it and replay the older one.
+	# One guest snapshot spans activation and vent. Replay it and the older one.
 	fx.combat(1,armored,true,false)
 	var cues := []
 	fx.ability_cue.connect(func(kind,at,own): cues.append([kind,at,own]))
@@ -443,7 +521,7 @@ func check_bursts(game) -> bool:
 	remote.shot = [41,Vector3.ZERO,Vector3.ONE,"Laser gun",true]
 	fx.combat(2,remote,false,true)
 	assert(shots == [["Laser gun",Vector3.ONE,false]])
-	assert(cues.size() == 3 and cues[0][0] == "Armor" and cues[1][0] == "Bolt" and cues[2][0] == "Bolt")
+	assert(cues.size() == 1 and cues[0][0] == "Armor")
 	for cue in game.sounds.ABILITY_CUES:
 		var clip = game.sounds.synth(cue)
 		assert(clip.data.count(0) < clip.data.size()*.95)
@@ -453,16 +531,16 @@ func check_bursts(game) -> bool:
 	fx.combat(1,first,true,false)
 	var observed: int = fx.events.size() - before
 	fx.free()
-	if observed != 2:
-		printerr("Expected two Lightning bursts, saw ",observed)
+	if observed != 1:
+		printerr("Expected one vent burst, saw ",observed)
 		return false
 	for i in 12: game._physics_process(1./60.)
 	var delayed = preload("res://flight_fx.gd").new()
 	delayed.active = true
 	var received := []
 	delayed.ability_cue.connect(func(kind,at,own): received.append(kind))
-	for repeat in 2: delayed.combat(1,late if late else first,true,false)
-	assert(received.count("Armor") == 1 and received.count("Bolt") == 2)
+	for repeat in 2: delayed.combat(1,next,true,false)
+	assert(received == ["Armor","Vent"])
 	delayed.free()
 	for i in Combat.BURST_TICKS: game._physics_process(1./60.)
 	if game.team_state.players[1].has("bursts"):
@@ -486,7 +564,7 @@ func check_packet_size(game):
 		p.shot = [id,p.position,end,"Autocannon",true]
 		p.bursts = []
 		for i in Combat.MAX_BURSTS:
-			p.bursts.append([id+i,end+Vector3.UP*i,"Lightning"])
+			p.bursts.append([id+i,end+Vector3.UP*i,"Rocket"])
 	var after := var_to_bytes(state).compress(game.CODEC).size()
 	print("8 pilots, compressed bytes before/after simultaneous effects ",before," / ",after)
 	assert(after < game.PART_BYTES*game.MAX_PARTS)

@@ -20,11 +20,11 @@ func _initialize():
 	for i in 5: p.step(neutral)
 	check(p.ground,"spawn grounded")
 	var grounded := p.snapshot()
-	for mode in [[0,8],[Pilot.SPRINT,22],[Pilot.WALK,4]]:
+	for mode in [[0,8],[Pilot.SPRINT,22],[Pilot.CROUCH,4]]:
 		p.restore(grounded)
 		p.position = Vector3(0,.901,42)
 		for tick in 25: p.step([0.0,0.0,Vector2.UP,mode[0]])
-		check(is_equal_approx(-p.velocity.z,mode[1]), "run, sprint and walk")
+		check(is_equal_approx(-p.velocity.z,mode[1]), "run, sprint and crouch")
 	p.restore(grounded)
 	p.step([0.0,0.0,Vector2.ZERO,Pilot.JUMP|Pilot.PRESS])
 	check(not p.ground and p.velocity.y>0,"jump")

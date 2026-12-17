@@ -102,6 +102,7 @@ func _initialize():
 	tap(JOY_BUTTON_DPAD_UP)
 	for i in 3: await physics_frame
 	assert(session.equipped_slot == 2)
+	session.pitch = 0.
 	tap(JOY_BUTTON_DPAD_DOWN)
 	for i in 40: await physics_frame
 	assert(session.teams.players[2].slow > 0)

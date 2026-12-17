@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Combat = preload("res://team_combat.gd")
+
 var game
 var checks := 0
 var failures := 0
@@ -67,9 +69,11 @@ func _initialize():
 	check(game.team_state.me.beacon_slots == 1 and game.teams.combat.beacons.back().velocity.is_equal_approx(Vector3.RIGHT*13),"throw uses release direction")
 	game.team_view.select_slot(2)
 	advance(1)
+	game.pitch = 0.
 	game.team_action("ability")
 	advance(10)
-	check(target.slow == 10,"stall")
+	check(target.body.frozen,"instant Stall")
+	game.pitch = pitch
 	game.team_view.select_slot(2)
 	advance(13)
 	game.team_action("ability")
@@ -86,14 +90,15 @@ func _initialize():
 	advance(13)
 	check(game.team_state.me.slot == 0 and game.equipped_slot == 1,"primary on class change")
 	game.team_action("ability")
-	advance(31)
-	check(game.teams.combat.orbs.size() == 1,"missile lock")
+	advance(13)
+	check(game.teams.combat.orbs.size() == 1 and game.team_state.me.ammo == 5,"missile uses one rocket")
 	game.team_view.select_slot(2)
 	game.team_action("ability")
+	advance(13)
+	game.team_action("fire")
 	advance(1)
-	game.team_action("lightning")
-	advance(1)
-	check(game.pilot.armored and game.team_state.me.lightning == 1,"armor and lightning")
+	var flame: Array = game.team_state.players[1].get("shot",[])
+	check(game.pilot.armored and flame.size() > Combat.Shot.CHARGED and flame[Combat.Shot.CHARGED],"armor fires blue flames")
 	game.team_action("class",{"role":"Rogue"})
 	game.team_action("ability")
 	advance(1)
@@ -142,6 +147,20 @@ func _initialize():
 	game.restart_practice()
 	check(not game.pilot.safe and game.teams.settings.impact,"restart preserves training impact preference")
 	check(game.team_state.clouds.is_empty() and game.pilot.hp == 100,"clean restart")
+	game.team_action("class",{"role":"Operator"})
+	game.team_view.select_slot(1)
+	game.yaw = 0.
+	game.pitch = -atan2(1.5,12.)
+	advance(16)
+	var dummy = game.teams.players[2]
+	game.team_action("charge")
+	game.team_action("release_charge")
+	advance(10)
+	check(game.team_state.me.ready_target == 2 and dummy.body.velocity.y > 15,"foot rocket opens practice airshot")
+	game.pitch = .25
+	game.team_action("ability")
+	advance(30)
+	check(dummy.body.hp == 10 and not game.team_state.me.airshot_hit and game.team_state.me.ammo == 4,"practice missile hits airborne pilot with two rounds")
 	game.offline("")
 	game.start_practice(true)
 	var enemy = game.teams.players[2]

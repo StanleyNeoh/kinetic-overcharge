@@ -28,7 +28,7 @@ For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside t
 
 ## Versioned releases
 
-Set `config/version="1.0.1"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
+Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
 
 Write release notes in `changelog/<version>/README.md` using the same version number without the `v` prefix. Link the new folder from the [changelog index](CHANGELOG.md).
 
@@ -43,13 +43,13 @@ On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and al
 | All three | `.\scripts\windows\release.ps1 all` | `bash scripts/linux/release.sh all` |
 | Windows and Linux | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` |
 
-Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.0.1 produces `build/releases/KineticOvercharge-v1.0.1-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
+Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.1.0 produces `build/releases/KineticOvercharge-v1.1.0-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
 
 Share the ZIP and its checksum. Extract the whole archive, including the PCK, WebRTC runtime, licenses, player guide, trial sheet and `BUILD.txt`. Check the game version and revision before playing together. Use the pair from one `both` run, since separate exports can produce different PCK hashes. Git must be on PATH to include a revision. The scripts do not tag or publish releases.
 
 ### macOS playtest builds
 
-The universal release is `build/releases/KineticOvercharge-v1.0.1-macos-universal.zip` for version 1.0.1. The build checks the Apple silicon and Intel binaries, WebRTC framework and microphone description, then runs the bundled PCK in the host editor. The existing `check-packages` and `verify-playtest` commands cover the Windows and Linux pair.
+The universal release is `build/releases/KineticOvercharge-v1.1.0-macos-universal.zip` for version 1.1.0. The build checks the Apple silicon and Intel binaries, WebRTC framework and microphone description, then runs the bundled PCK in the host editor. The existing `check-packages` and `verify-playtest` commands cover the Windows and Linux pair.
 
 On a Mac, extract the ZIP with Finder. Run `codesign --verify --deep --strict --verbose "Kinetic Overcharge.app"` in the extracted folder. Launch the app, try a time trial, join a WebRTC room and test voice chat with microphone access enabled. These native checks are separate from the cross-build. The preset uses [Godot ad hoc signing](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html). Public distribution requires separate Developer ID signing and notarization for Gatekeeper.
 
@@ -135,10 +135,10 @@ For a full [offline setup](#local-editor-setup), include `Godot_v4.8-stable_expo
 Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP contains the matching executable and PCK, play instructions, Godot licence notices and a build identifier. Rebuild after source changes. Share the whole ZIP. To check both ZIPs on Linux, run
 
 ```bash
-(cd build/releases && sha256sum -c KineticOvercharge-v1.0.1-*.zip.sha256)
+(cd build/releases && sha256sum -c KineticOvercharge-v1.1.0-*.zip.sha256)
 ```
 
-Replace `v1.0.1` with your version. On Windows, compare `Get-FileHash .\KineticOvercharge-v1.0.1-windows-x86_64.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
+Replace `v1.1.0` with your version. On Windows, compare `Get-FileHash .\KineticOvercharge-v1.1.0-windows-x86_64.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
 For native Windows verification, launch the extracted executable on Windows, select **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
@@ -170,7 +170,7 @@ On your **Windows PC**, open PowerShell. Use the ZIP name from the listing. Repl
 $Server = "username@your-vps-host"
 $Repo = "/config/workspace/projects/kinetic-overcharge"
 Set-Location "$HOME\Downloads"
-$Zip = "KineticOvercharge-v1.0.1-windows-x86_64.zip"
+$Zip = "KineticOvercharge-v1.1.0-windows-x86_64.zip"
 scp "${Server}:${Repo}/build/releases/$Zip" .
 Expand-Archive $Zip -DestinationPath .\KineticOvercharge
 Set-Location .\KineticOvercharge

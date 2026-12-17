@@ -223,7 +223,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var solo := info.is_empty()
 	if solo: info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
 	conduit.albedo_color = Color("ff6249") if boost_lethal else tint
-	if next_weapon in ["Lightning","Flamethrower"]: conduit.albedo_color = Color("ffb62b")
+	if next_weapon == "Flamethrower": conduit.albedo_color = Color("ffb62b")
 	if options.dim: conduit.albedo_color = conduit.albedo_color.darkened(0.35)
 	if not previous.is_empty():
 		if previous.slot != info.slot or previous.get("weapon","") != next_weapon:

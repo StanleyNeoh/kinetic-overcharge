@@ -6,7 +6,7 @@ const FILE := "user://controls.cfg"
 # Positive values are keyboard codes, negative values are mouse buttons.
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
-	"jump": KEY_SPACE, "walk": KEY_CAPSLOCK,
+	"jump": KEY_SPACE, "crouch": KEY_CTRL,
 	"sprint": KEY_SHIFT, "wings": KEY_CTRL, "boost": KEY_Q,
 	"ability": KEY_E, "reload": KEY_R,
 	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
@@ -25,7 +25,7 @@ const TITLES := {
 const PAD := {
 	"forward":-2, "back":2, "left":-1, "right":1,
 	"look_up":-4, "look_down":4, "look_left":-3, "look_right":3,
-	"jump":100+JOY_BUTTON_A, "walk":100+JOY_BUTTON_LEFT_STICK,
+	"jump":100+JOY_BUTTON_A, "crouch":100+JOY_BUTTON_LEFT_STICK,
 	"air_brake":100+JOY_BUTTON_B,
 	"wings":100+JOY_BUTTON_RIGHT_SHOULDER, "free_look":100+JOY_BUTTON_LEFT_SHOULDER,
 	"rear_blast":6, "forward_blast":5,
@@ -43,6 +43,7 @@ var sensitivity := 360.0
 var dead_zone := 0.2
 var layout := DEFAULTS.duplicate()
 var using_pad := false
+var left_ctrl := false
 var mouse_speed := 100
 var invert_mouse := false
 var speed_draft := 100
@@ -67,6 +68,7 @@ var zone: int
 func conflict(bindings: Dictionary, action: String, code: int) -> String:
 	for other in bindings:
 		if other == action or bindings[other] != code: continue
+		if code == KEY_CTRL and action in ["crouch","wings"] and other in ["crouch","wings"]: continue
 		if action != "menu" and other != "menu" and action.begins_with("ui_") != other.begins_with("ui_"): continue
 		return other
 	return ""
@@ -111,6 +113,12 @@ func surface(color: Color, padding: int, border := Color.TRANSPARENT) -> StyleBo
 	return style
 
 func keyboard_layout(config: ConfigFile) -> Dictionary:
+	if not config.has_section_key("keys","crouch"):
+		var previous = config.get_value("keys","walk",KEY_CAPSLOCK)
+		var taken := false
+		for action in DEFAULTS:
+			if action != "wings" and config.get_value("keys",action,0) == KEY_CTRL: taken = true
+		config.set_value("keys","crouch",KEY_CTRL if previous == KEY_CAPSLOCK and not taken else previous)
 	# Earlier versions saved every default, even if only one action changed.
 	if config.has_section_key("keys", "sprint"):
 		return load_bindings(config, "keys", DEFAULTS)
@@ -121,7 +129,7 @@ func keyboard_layout(config: ConfigFile) -> Dictionary:
 		old = {"boost":-MOUSE_BUTTON_RIGHT, "aim":KEY_Z}
 	elif config.has_section_key("options", "toggle_steering"):
 		old = {"boost":KEY_SHIFT, "wings":KEY_V,
-			"aim":-MOUSE_BUTTON_RIGHT, "lightning":-MOUSE_BUTTON_MIDDLE}
+			"aim":-MOUSE_BUTTON_RIGHT}
 	if not old.has("wings"): old.wings = KEY_SHIFT
 	if not config.has_section_key("options", "tool_slots"): old.reset = KEY_R
 	var saved := {}
@@ -147,6 +155,8 @@ func _ready():
 	hide()
 	var config := ConfigFile.new()
 	if config.load(FILE) == OK:
+		if config.has_section_key("pad","walk") and not config.has_section_key("pad","crouch"):
+			config.set_value("pad","crouch",config.get_value("pad","walk"))
 		pad = load_bindings(config, "pad", PAD)
 		layout = keyboard_layout(config)
 		var speed = config.get_value("options","mouse_speed",100)
@@ -254,6 +264,8 @@ func apply_layout():
 	for action in layout:
 		if not InputMap.has_action(action): InputMap.add_action(action)
 		InputMap.action_erase_events(action)
+		# Godot matches both Ctrl keys in InputMap even when location is set.
+		if action == "crouch" and layout[action] == KEY_CTRL: continue
 		if layout[action] > 0:
 			var key := InputEventKey.new()
 			key.keycode = layout[action]
@@ -310,7 +322,7 @@ func refresh():
 		return
 	speed_option.text = "Mouse speed %d%%" % speed_draft
 	for action in draft:
-		labels[action].text = describe(draft[action])
+		labels[action].text = binding_name(action,draft[action])
 	hint.text = "Select an action, then press a key or mouse button. Esc cancels."
 
 func listen(action: String):
@@ -323,7 +335,15 @@ func listen(action: String):
 func steering_active() -> bool:
 	return not Input.is_action_pressed("free_look" if using_pad else "jump")
 
+func crouch_active() -> bool:
+	return Input.is_action_pressed("crouch") or (layout.crouch == KEY_CTRL and left_ctrl)
+
+func _notification(what: int):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: left_ctrl = false
+
 func _input(event: InputEvent):
+	if event is InputEventKey and event.keycode == KEY_CTRL and event.location != KEY_LOCATION_RIGHT:
+		left_ctrl = event.pressed
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > dead_zone):
 		using_pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
@@ -399,6 +419,9 @@ func close():
 	hide()
 	closed.emit()
 
+func binding_name(action: String, code: int) -> String:
+	return "L Ctrl" if action == "crouch" and code == KEY_CTRL else describe(code)
+
 func prompt(action: String) -> String:
 	if using_pad:
 		var mapped: String = {"boost":"rear_blast","reload":"reset","sprint":"wings"}.get(action,action)
@@ -406,19 +429,19 @@ func prompt(action: String) -> String:
 			var name_text := describe_pad(pad[mapped])
 			if name_text.begins_with("D-pad "): return name_text.trim_prefix("D-pad ").capitalize()
 			return name_text.trim_suffix(" +")
-	return describe(layout[action])
+	return binding_name(action,layout[action])
 
 func help_keys() -> Array:
 	if using_pad:
-		return ["Left stick",prompt("jump"),prompt("wings"),prompt("walk"),prompt("air_brake"),
+		return ["Left stick",prompt("jump"),prompt("wings"),prompt("crouch"),prompt("air_brake"),
 			prompt("boost"),"%s / %s / %s"%[prompt("slot_1"),prompt("slot_2"),prompt("slot_3")],
 			prompt("fire")+" / "+prompt("aim"),prompt("reset"),prompt("free_look"),prompt("help")+" / "+prompt("menu")]
 	var rows := []
-	for group in ["forward left back right", "jump", "sprint wings", "walk", "back",
+	for group in ["forward left back right", "jump", "sprint wings", "crouch", "back",
 			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()
 		for action in group.split(" "):
-			names.append(describe(layout[action]))
+			names.append(prompt(action))
 		rows.append(" / ".join(names))
 	return rows
 

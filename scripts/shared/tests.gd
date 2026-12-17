@@ -30,6 +30,8 @@ func _initialize():
             "team-network": teams()
             "offline":
                 test("practice", "OFFLINE COMPLETE [1-9][0-9]* checks, 0 failures")
+                profile("training-range")
+                test("training_range", "TRAINING RANGE failures=0")
                 profile("trials")
                 test("trials", "TRIALS failures=0")
             "controls":
@@ -143,6 +145,7 @@ func test(job: String, marker: String, script := "", args := []):
     run(job, ["--script","res://tests/" + path + ".gd","--"] + args, marker)
 
 func movement():
+    test("crouch", "CROUCH failures=0")
     test("movement", "COMPLETE [1-9][0-9]* checks, 0 failures", "run")
     for key in ["course","boost","hop","loss"]:
         test(key, key.to_upper() + " failures=0")

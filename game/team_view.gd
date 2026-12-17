@@ -1,4 +1,4 @@
-﻿extends Node
+extends Node
 
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
@@ -60,7 +60,7 @@ func setup(main):
 	fx.ability_cue.connect(func(kind, _at, own):
 		if own and kind == "Launch" and game.equipped_slot == 1: emitter.kick = 1.)
 	fx.explosion.connect(func(at: Vector3, kind: String):
-		pulse(at,fx.TINT.get(kind,fx.ICE),false,8. if kind == "Lightning" else preload("res://team_combat.gd").BLAST_RADIUS[kind]))
+		pulse(at,fx.TINT.get(kind,fx.ICE),false,preload("res://team_combat.gd").BLAST_RADIUS[kind]))
 	haze.mesh = QuadMesh.new()
 	haze.mesh.size = Vector2(2,2)
 	haze.material_override = ShaderMaterial.new()
@@ -237,7 +237,6 @@ func _input(event: InputEvent):
 			return
 		if game.equipped_slot != 3 and event.is_action_pressed("aim"):
 			get_viewport().set_input_as_handled()
-			game.team_action("lightning")
 			return
 	if game.equipped_slot == 3:
 		if event.is_action_pressed("ability"):
@@ -365,6 +364,8 @@ func refresh(dt: float):
 		emitter.hide()
 		observe(roster,{"alive":false,"team":-1})
 		present_observed_pilots(state,dt)
+		# Spectators use the scoreboard colors for teams 1 and 2.
+		present_beacons(state.get("beacons",[]),0)
 		return
 	if state.has("race"): present_observed_pilots(state,dt)
 	var utility: bool = game.equipped_slot == 3
@@ -454,19 +455,22 @@ func refresh(dt: float):
 		if p.redirect_seq > suit.redirect_seq:
 			suit.redirect_seq = p.redirect_seq
 			if not options.reduced and key not in info.obscured: trail(p.position,p.velocity)
-	while beacons.size() > state.beacons.size(): beacons.pop_back().queue_free()
-	for i in state.beacons.size():
-		if i == beacons.size():
-			var beacon := preload("res://beacon_view.gd").new()
-			beacons.append(beacon)
-			add_child(beacon)
-		var data: Dictionary = state.beacons[i]
-		beacons[i].present(data,data.team == mine.team,options.reduced or options.dim)
+	present_beacons(state.beacons,mine.team)
 	present_decoys(state.clouds,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
 	haze.visible = info.blind>0
 	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(info.blind,0,1))
+
+func present_beacons(sources: Array, team: int):
+	while beacons.size() > sources.size(): beacons.pop_back().queue_free()
+	for i in sources.size():
+		if i == beacons.size():
+			var beacon := preload("res://beacon_view.gd").new()
+			beacons.append(beacon)
+			add_child(beacon)
+		var data: Dictionary = sources[i]
+		beacons[i].present(data,data.team == team,options.reduced or options.dim)
 
 func damage_feedback(info: Dictionary, dt: float):
 	critical_marker = maxf(0,critical_marker-dt)
@@ -656,10 +660,10 @@ func observe(players: Dictionary, mine: Dictionary):
 		if cycle or not available.has(follow_slot):
 			follow_slot = slots[(slots.find(follow_slot)+1)%slots.size()]
 		var target: Dictionary = available[follow_slot]
-		game.camera.position = target.position + Vector3.UP*0.6
+		game.camera.position = target.position + Vector3.UP*(.6 - (game.Pilot.CROUCH_DROP if target.get("crouched",false) else 0.))
 		game.camera.rotation = Vector3(target.get("pitch",-0.16),target.yaw,0)
 	cycle = false
 
 func restore_camera():
-	game.camera.position = game.pilot.position + Vector3.UP*0.6
+	game.camera.position = game.pilot.position + game.pilot.eye_offset
 	game.camera.rotation = Vector3(game.pitch,game.yaw,0)

@@ -1,5 +1,5 @@
-﻿extends Node3D
-# All moving parts are visual children. The authoritative capsule never changes.
+extends Node3D
+# The suit follows the pilot's replicated stance. Collision lives on the pilot.
 const CLOTH = Color("514986")
 const HEM = Color("8178bd")
 const STEEL = Color("445471")
@@ -12,6 +12,8 @@ var sword: Node3D
 var steel: Node3D
 var spine := Node3D.new()
 var legs := []
+var knees := []
+var boots := []
 var arms := []
 var wings := []
 var seams := StandardMaterial3D.new()
@@ -83,13 +85,14 @@ func _init(data: Dictionary):
 			plate(arm,Vector3(0,0.04,0),Vector3(0.24,0.055,0.26),COLORS[team],s*0.22)
 			plate(arm,Vector3(0,-0.37,-0.125),Vector3(0.18,0.2,0.36),IVORY).rotation.x = -0.25
 		var leg := joint(spine,legs,Vector3((.18 if heavy else .145)*s,-.105,0))
-		if heavy:
-			leg.scale = Vector3(1.35,1.06,1.3)
-			plate(leg,Vector3(0,-.34,-.12),Vector3(.24,.19,.21),STEEL)
+		if heavy: leg.scale = Vector3(1.35,1.06,1.3)
 		plate(leg,Vector3(0,-0.185,0),Vector3(0.24,0.38,0.27),STEEL)
-		plate(leg,Vector3(0,-0.49,0),Vector3(0.215,0.41,0.25),INK)
-		plate(leg,Vector3(0,-0.45,-0.06),Vector3(0.22,0.32,0.23),IVORY)
-		plate(leg,Vector3(0,-0.7,-0.05),Vector3(0.23,0.17,0.37),STEEL)
+		var knee := joint(leg,knees,Vector3(0,-.35,0))
+		if heavy: plate(knee,Vector3(0,.01,-.12),Vector3(.24,.19,.21),STEEL)
+		plate(knee,Vector3(0,-.14,0),Vector3(.215,.41,.25),INK)
+		plate(knee,Vector3(0,-.10,-.06),Vector3(.22,.32,.23),IVORY)
+		var ankle := joint(knee,boots,Vector3(0,-.35,0))
+		plate(ankle,Vector3(0,0,-.05),Vector3(.23,.17,.37),STEEL)
 		var wing := joint(spine,wings,Vector3(0.16*s,0.31,0.32))
 		plate(wing,Vector3(s*0.4,0,0),Vector3(0.88,0.13,0.18),INK)
 		for j in 3:
@@ -222,13 +225,17 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*stride_weight
 	if not frozen or not p.deployed:
 		spread = move_toward(spread,float(p.deployed),dt*6)
-	spine.position.y = sin(stride*2)*0.03*stride_weight
-	spine.rotation.y = 0.
-	spine.rotation.x = (-0.77*spread-0.12*stride_weight)
+	var low: bool = p.get("crouched",false)
+	spine.position.y = sin(stride*2)*0.03*stride_weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
+	# Start from neutral on every axis so diagonal cuts cannot accumulate roll.
+	spine.rotation = Vector3(-.77*spread-.12*stride_weight,0,0)
+
 	for i in 2:
 		var s := -1 if i == 0 else 1
 		var swing := sin(stride)*stride_weight*s
-		legs[i].rotation.x = swing*0.62
+		legs[i].rotation.x = 1.23+swing*.25 if low else swing*.62
+		knees[i].rotation.x = -2.46 if low else 0.
+		boots[i].rotation.x = 1.23 if low else 0.
 		arms[i].rotation = Vector3(0.31-swing*0.39,0,s*(0.87 if frozen else 0.22))
 		wings[i].rotation.z = s*lerpf(-1.49,0.21,spread)
 		if not frozen:

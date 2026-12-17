@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-23"
+const VERSION = "ko-24"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -48,6 +48,7 @@ var notice := 0.0
 var practice_tuning := "baseline"
 var solo := true
 var practice_mode := ""
+var tutorial
 var bots := {}
 var parked_bots := []
 var dedicated := false
@@ -82,6 +83,7 @@ func chase_event(kind: String, slot: int, ticks: int):
 	if events.size() > 256: events.pop_front()
 
 var remote_wings := false
+var remote_crouched := false
 var remote_yaw := 0.0
 var headings := {}
 var last_deaths := 0
@@ -150,7 +152,7 @@ func _ready():
 	camera.fov = 78
 	camera.near = 0.05
 	camera.far = 3300
-	camera.position = pilot.position+Vector3.UP*0.6
+	camera.position = pilot.position+pilot.eye_offset
 	camera.rotation.x = pitch
 	add_child(opponent)
 	add_child(tool_view)
@@ -258,6 +260,9 @@ func setup_menu():
 	chat.setup(self)
 
 func show_menu(open: bool):
+	if tutorial:
+		tutorial.pause(open)
+		return
 	if hangar and hangar.visible:
 		menu = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -273,6 +278,9 @@ func tell(words: String):
 	print(words)
 
 func _input(event: InputEvent):
+	if tutorial and tutorial.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if chat.handle(event): return
 	if settings.visible: return
 	if in_lobby: return
@@ -325,7 +333,7 @@ func _unhandled_input(event: InputEvent):
 		pitch = clampf(pitch-event.relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
 		restart_practice()
-	if event.is_action_pressed("training") and (solo or local_room) and practice_mode != "bots":
+	if event.is_action_pressed("training") and (solo or local_room) and practice_mode != "bots" and not tutorial:
 		toggle_training()
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and trial_index < 0 and not pilot.team_mode:
 		var swap := event.is_action_pressed("swap")
@@ -378,7 +386,7 @@ func input_frame() -> Array:
 		flags |= Pilot.BRAKE
 		move = Vector2(Input.get_axis("left","right"), -Input.get_action_strength("forward")).limit_length()
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
-	if Input.is_action_pressed("walk"): flags |= Pilot.WALK
+	if pilot.ground and bindings.crouch_active(): flags |= Pilot.CROUCH
 	for action in controls:
 		if action == "jump" and glide: continue
 		if pilot.team_mode and action == "reset": continue
@@ -538,9 +546,11 @@ func _physics_process(_dt):
 			return
 		var commands := {}
 		for id in bots:
-			commands[id] = bots[id].think(teams,id)
+			commands[id] = tutorial.bot(id) if tutorial else bots[id].think(teams,id)
+		if tutorial: tutorial.drill.before_tick()
 		step_roster(cmd,commands)
 		apply_team_state(view_for(1))
+		if tutorial: tutorial.observe(cmd)
 	elif solo:
 		if not menu:
 			pilot.step(cmd)
@@ -574,12 +584,13 @@ func _physics_process(_dt):
 		if pilot.took_damage(old_hp) or deaths != pilot.deaths: sounds.play("impact")
 		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if ((solo and not menu) or connected) and not (connected and not local_room and trial_index >= 0) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
-		camera.position = pilot.position+Vector3.UP*0.6
+		camera.position = pilot.position+pilot.eye_offset
 		camera.rotation = Vector3(pitch,yaw,0)
 		opponent.visible = have_other
 		opponent.rotation.y = remote_yaw
 		for i in 2: opponent.get_child(i).visible = remote_wings
-		opponent.position = opponent.position.lerp(other_pos,0.32)
+		opponent.scale.y = (1.8-Pilot.CROUCH_DROP)/1.8 if remote_crouched else 1.
+		opponent.position = opponent.position.lerp(other_pos-Vector3.UP*(Pilot.CROUCH_DROP*.5 if remote_crouched else 0.),0.32)
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
@@ -591,6 +602,16 @@ func toggle_training():
 	else:
 		pilot.safe = not pilot.safe
 	tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
+
+func start_tutorial():
+	offline("")
+	arena.free()
+	arena = Arena.new()
+	arena.training_range = true
+	add_child(arena)
+	tutorial = preload("res://training_range.gd").new()
+	hud.add_child(tutorial)
+	tutorial.setup(self)
 
 func start_practice(fight: bool):
 	practice_mode = "bots" if fight else "solo"
@@ -742,12 +763,13 @@ func host_tick(cmd: Array):
 			if id==1: continue
 			var remote = other(id)
 			if not can_send(id): continue
-			sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0))
+			sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0),remote.crouched if remote else false)
 	if not dedicated and not spectating:
 		have_other = roster.size()==2
 		if have_other:
 			other_pos = other(1).position
 			remote_wings = other(1).deployed
+			remote_crouched = other(1).crouched
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
 
 @rpc("authority","call_remote","unreliable")
@@ -772,6 +794,16 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	if tutorial:
+		modifier_id = tutorial.saved_modifier
+		tutorial.hide()
+		tutorial.queue_free()
+		tutorial = null
+		arena.free()
+		arena = Arena.new()
+		arena.arena_id = arena_id
+		add_child(arena)
+		configure_pilot(pilot)
 	chat.reset()
 	local_room = false
 	race.clear()
@@ -1095,12 +1127,13 @@ func submit(tick: int, batch: Array):
 		teams.aim(id,cmd[0],cmd[1])
 
 @rpc("authority","call_remote","unreliable_ordered")
-func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float):
+func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float, crouched: bool):
 	if not connected or in_lobby or tick < round_tick: return
 	prediction.reconcile(pilot,tick,values)
 	have_other = present
 	other_pos = pos
 	remote_wings = wings
+	remote_crouched = crouched
 	remote_yaw = facing
 	tag = tagging
 	hunter = leader
@@ -1184,7 +1217,7 @@ func view_for(id: int) -> Dictionary:
 		var body: Pilot = roster[key]
 		if key != id: ToolView.describe(body,state.players[key])
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
-			"ground":body.ground,"axis":body.axis,
+			"ground":body.ground,"crouched":body.crouched,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),
 			"pitch":asin(clampf(teams.players[key].look.y,-1,1))})
 	return state

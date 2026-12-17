@@ -1,6 +1,6 @@
-﻿extends Node
+extends Node
 
-const ABILITY_CUES := ["Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Lightning","Redirect","Smoke","Bolt","Launch","Lock","Stall charge",
+const ABILITY_CUES := ["Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock","Stall charge",
 	"Beacon","Stall","Strike","Charge","Grapple"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
@@ -67,7 +67,7 @@ func armor_mix(state: Dictionary, local_id: int, dt: float):
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
-	if own and kind not in ["Strike","Stall","Lightning","Rocket"]: play(kind)
+	if own and kind not in ["Strike","Stall","Rocket"]: play(kind)
 	else: spatial(kind,at)
 
 const FIRE_PITCH := {"Charged":.51,"Autocannon":.73,"Sniper":.58}
@@ -155,7 +155,6 @@ func synth(key: String) -> AudioStreamWAV:
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
 			"Redirect": value = (low*1.6+sin(TAU*(540*t-495*t*t))*.43)*exp(-7*t)
 			"Smoke": value = (low*1.5+noise*.18+sin(TAU*64*t)*exp(-20*t))*exp(-4*t)
-			"Bolt": value = tanh(low*1.2*pow(cos(92*t),4)+sin(TAU*(1460*t-1340*t*t))*.8)*exp(-9*t)
 			"Launch": value = tanh(low*3+sin(TAU*(80*t+270*t*t))*.6)*exp(-5*t)
 			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)
 			"Stall charge": value = sin(TAU*(460*t+580*t*t))*pow(cos(15*t),4)*.34*exp(-3*t)
@@ -168,7 +167,6 @@ func synth(key: String) -> AudioStreamWAV:
 				value = .085*sin(TAU*76*t)+.032*sin(TAU*114*t)+.014*sin(TAU*152*t)
 			"Vent": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
 			"Rocket": value = tanh(low*4+sin(TAU*(120*t-90*t*t)))*exp(-7*t)
-			"Lightning": value = tanh((noise*.5+low*1.4)*pow(cos(42*t),6)+sin(TAU*86*t)*.5)*exp(-5*t)
 			"Laser gun":
 				value = (sin(TAU*300*t)+sin(TAU*600*t)*.18)*.135
 			"Flamethrower":

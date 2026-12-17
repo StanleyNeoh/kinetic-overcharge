@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Shot = preload("res://team_combat.gd").Shot
 const Pilot = preload("res://pilot.gd")
 var failures := 0
 var host
@@ -74,10 +75,10 @@ func _initialize():
 	guest.team_action("slot_2")
 	guest.team_action("ability")
 	for i in 10: await send()
-	guest.team_action("lightning")
-	for i in 10: await send()
+	var before_flame: int = host.teams.players[id].shot_seq
+	for i in 20: await send(Pilot.AUTO_FIRE)
 	check(guest.team_state.me.weapon == "Flamethrower" and observer.team_state.players[id].armor>29,"armor kit and remote state")
-	check(guest.team_state.me.lightning == 1,"Operator follow-up")
+	check(host.teams.players[id].shot_seq > before_flame and observer.team_state.players[id].get("shot",[]).size() > Shot.CHARGED and observer.team_state.players[id].shot[Shot.CHARGED],"observer receives Overcharge flame")
 	guest.team_action("slot_1")
 	for i in 30:
 		await send()
@@ -97,12 +98,13 @@ func _initialize():
 		if observer.team_state.get("players",{}).get(id,{}).has("pulses"): seen = true
 	check(seen,"Observer pulse")
 	check(host.teams.players[1].cause == id,"Impact attribution")
-	check(host.pilot.velocity.length() > 13 and host.pilot.hp == 55,"Rocket pushes and deals 45 damage")
+	check(host.pilot.velocity.length() > 13 and host.pilot.hp == 10,"Airshot pushes and deals 90 damage")
 	check(guest.pilot.rockets.is_empty(),"Predicted pulse clears on impact")
 	check(guest.team_state.me.ammo == 5 and host.teams.players[id].ammo[0] == 5,"Operator magazine agrees with host")
 	for i in 10: await send()
 	line_up(remote)
 	host.pilot.position = Vector3(3,100,-8)
+	host.pilot.hp = 100.
 	var before: float = host.pilot.hp
 	guest.team_action("fire")
 	for i in 4: await send()

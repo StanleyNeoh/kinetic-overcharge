@@ -360,7 +360,7 @@ func update_sightings():
 			continue
 		var seen: Dictionary = sightings.get(viewer.id,{})
 		sightings[viewer.id] = seen
-		var eye: Vector3 = viewer.body.position + Vector3.UP*0.6
+		var eye: Vector3 = viewer.body.position + viewer.body.eye_offset
 		for target in players.values():
 			if target.team == viewer.team or not target.body or not target.alive:
 				seen.erase(target.id)

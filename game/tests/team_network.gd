@@ -94,10 +94,10 @@ func _initialize():
 			game.team_action("release_charge" if game.team_state.me.weapon == "Autocannon" else "fire")
 		for i in 60:
 			await physics_frame
-			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana","Flamethrower"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
+			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon == "Katana" or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
-			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon not in ["Katana","Flamethrower"]):
+			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon != "Katana"):
 				print("Loadout replication failed ", me.weapon," ",me.ammo)
 				quit(1)
 				return
@@ -152,19 +152,23 @@ func _initialize():
 			quit(1)
 			return
 	print("TEAM_BEACONS three per Hacker synchronized on eight clients")
-	host.roster[contact_id].velocity = Vector3.UP * 15
+	var contact = host.roster[contact_id]
+	var head_test_position: Vector3 = contact.position
 	hacker.team_view.select_slot(2)
-	# Allow the last client to receive the threshold snapshot while aim is held.
+	# Keep the head stationary while the reliable ability press is in transit.
 	for i in 60:
-		var aim: Vector3 = host.roster[hacker_id].position.direction_to(host.roster[contact_id].position)
+		if not contact.frozen:
+			contact.position = head_test_position
+			contact.velocity = Vector3.ZERO
+		var aim: Vector3 = host.roster[hacker_id].position.direction_to(contact.position)
 		hacker.yaw = atan2(-aim.x,-aim.z)
 		hacker.pitch = asin(aim.y)
 		if i == 8: hacker.team_action("ability")
 		await physics_frame
-		if i >= 35 and games.all(func(g): return g.team_state.players[contact_id].tracked and g.team_state.players[contact_id].slow >= .05): break
+		if i >= 35 and games.all(func(g): return g.team_state.players[contact_id].freeze): break
 	for game in games:
 		var target: Dictionary = game.team_state.players[contact_id]
-		if not target.tracked or target.slow < .05 or target.freeze:
+		if not target.tracked or target.slow != 1. or not target.freeze:
 			printerr("Stall replication failed ",target.slow)
 			quit(1)
 			return
@@ -172,7 +176,7 @@ func _initialize():
 			printerr("Stall missing from movement prediction")
 			quit(1)
 			return
-	print("TEAM_STALL tracking and slowdown synchronized on eight clients")
+	print("TEAM_STALL instant freeze synchronized on eight clients")
 	remote.pitch = .6
 	remote.team_action("charge")
 	for i in 60:

@@ -23,12 +23,15 @@ const BOOST_COST := 16
 const BOOST_HEAL_DELAY := 0.55
 const SOFT_LIMIT := 180.0
 const MAX_SPEED := 400.0
-const ARMOR_COST := 30.0
-const ARMOR_DRAIN := 5.0
+const ARMOR_MIN_HP := 30.
+const ARMOR_HP := 10.
+
 const ARMOR_RESISTANCE := .80
 const HEAL_DELAY := 3.0
 const INVERT := 32
-const WALK := 64
+const CROUCH := 64
+const CROUCH_DROP := .5
+const CROUCH_SPEED := 4.
 const RESET := 128
 const PRESS := 256
 const AUTO_FIRE := 512
@@ -41,11 +44,24 @@ const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
 const DETONATE := 16384
-const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | WALK
+const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | CROUCH
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
-	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks"]
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched"]
+var collider: CollisionShape3D
+var crouched := false:
+	set(value):
+		if crouched == value: return
+		crouched = value
+		if collider:
+			# Keep the foot position and the network origin fixed as the head drops.
+			collider.shape.height = 1.8 - stance_drop
+			collider.position.y = -.5 * stance_drop
+var stance_drop: float:
+	get: return CROUCH_DROP if crouched else 0.
+var eye_offset: Vector3:
+	get: return Vector3.UP * (.6 - stance_drop)
 var axis := Vector3.FORWARD
 var deployed := false
 var shift := 0.0
@@ -75,7 +91,7 @@ var gravity: float:
 var boost_cost: float:
 	get: return 0.0 if modifier_id == Modifier.UNLIMITED_BOOST else damage_taken(BOOST_COST)
 var boost_lethal: bool:
-	get: return boost_cost > 0. and hp_after_armor_drain(hp) <= boost_cost
+	get: return boost_cost > 0. and hp <= boost_cost
 var utility_only: bool:
 	get: return modifier_id == Modifier.GRAPPLE_ONLY
 var channels: Array = Arena.CHANNELS
@@ -133,12 +149,12 @@ func apply_tool_blast(origin: Vector3, push := 1.0):
 func _ready():
 	collision_layer = 2
 	collision_mask = 1
-	var hit := CollisionShape3D.new()
+	collider = CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.8
 	capsule.radius = 0.38
-	hit.shape = capsule
-	add_child(hit)
+	collider.shape = capsule
+	add_child(collider)
 	reset()
 
 func snapshot() -> Array:
@@ -156,6 +172,7 @@ func restore(values: Array):
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
+	crouched = false
 	wall_exhausted = false
 	_clear_wall()
 	hook_flying = false
@@ -248,18 +265,14 @@ func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
 func pace(flags: int) -> float:
-	if flags & WALK:
-		return 4.0
+	if crouched: return CROUCH_SPEED
 	return SPRINT_SPEED if sprinting or (flags & SPRINT and stamina and not ground) else WALK_SPEED
 
 func damage_taken(amount: float) -> float:
 	return amount * (1.0 - ARMOR_RESISTANCE) if armored else amount
 
-func hp_after_armor_drain(before: float) -> float:
-	return maxf(1.,before-ARMOR_DRAIN*DT) if armored and before > 1. else before
-
 func took_damage(before: float) -> bool:
-	return hp < hp_after_armor_drain(before)
+	return hp < before
 
 func step(cmd: Array):
 	motion_pending = false
@@ -287,9 +300,8 @@ func step(cmd: Array):
 	if not jumping or flags & PRESS or ground: wall_exhausted = false
 	shift = maxf(0,shift-motion_dt)
 	heal = maxf(0,heal-DT)
-	if armored and hp > 1:
-		hp = hp_after_armor_drain(hp)
-	elif hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
+	if not armored and hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
+
 		hp = minf(100,hp+25*DT)
 	if frozen:
 		return
@@ -300,7 +312,11 @@ func step(cmd: Array):
 	if flags & INVERT:
 		forward_blast = not forward_blast
 	var takeoff := ground and (jumping or jump_buffer>0)
-	sprinting = ground and not takeoff and bool(flags & SPRINT) and not flags & WALK and wish.length_squared() > .01 and stamina > 0 and (sprinting or stamina >= 60)
+	if ground and flags & CROUCH and not takeoff:
+		crouched = true
+	elif crouched and not test_move(global_transform,Vector3.UP*CROUCH_DROP):
+		crouched = false
+	sprinting = ground and not takeoff and bool(flags & SPRINT) and not crouched and wish.length_squared() > .01 and stamina > 0 and (sprinting or stamina >= 60)
 	if sprinting:
 		stamina -= 1
 		rest_ticks = 30 if stamina else 60

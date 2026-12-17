@@ -7,6 +7,7 @@ const INK := Color("081321")
 const ORANGE := Color("ff7845")
 const MODES := {
 	"solo":["Solo training","Try your class abilities on two practice targets. Switch classes at any time."],
+	"range":["Training range","Learn movement and combat in guided chapters. Swap sides to face the bot's attacks."],
 	"create":["Create lobby","Choose a mode and map, add bots or invite friends with a room code."],
 	"ctf":["Capture the flag","Steal their flag and bring it home while yours is safe. First to three wins."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
@@ -18,8 +19,8 @@ const MODES := {
 }
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Halves missile speed. Body hits deal 1.5× damage, 2× at 5 s and 3× at 15 s.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
-	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Requires and costs %d HP. Resist %d%% damage. Drain %d HP/s."%[Pilot.ARMOR_COST,Pilot.ARMOR_RESISTANCE*100,Pilot.ARMOR_DRAIN],Color("ff9656")],
+	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Jams missiles, slows them 75%. Body hits deal 1.5× damage, 2× at 5 s and 3× at 15 s.","Stall","Aim at a scanned enemy's chest or head. Track to hold.",Color("54ebff")],
+	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","Requires %d HP. Sets HP to %d. Resist %d%% damage. Vent to reload."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
 	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
@@ -112,10 +113,10 @@ func setup(main):
 	button(choices,"Settings",983,24,135,39,game.settings.open)
 	button(choices,"Quit",1126,24,106,39,get_tree().quit)
 	label(choices,"01     /     PLAY",48,105,340,15,ORANGE,true)
-	for id in ["create","join","solo"]:
+	for id in ["create","join","solo","range"]:
 		var n := modes.size()
-		var y := 143+n*68
-		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,56,select_mode.bind(id),17)
+		var y := 143+n*56
+		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,48,select_mode.bind(id),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		modes[id] = row
 	summary = label(choices,"",48,376,322,17,DIM)
@@ -220,6 +221,7 @@ func select_mode(id: String):
 	if code.visible: code.grab_focus()
 	launch.text = "CREATE LOBBY   >"
 	if mode == "solo": launch.text = "START TRAINING   >"
+	if mode == "range": launch.text = "CHOOSE CHAPTER   >"
 	if mode == "join": launch.text = "JOIN LOBBY   >"
 
 static func record_text(best: float) -> String:
@@ -290,6 +292,10 @@ func copy_room_code():
 	briefing_note.text = game.message
 
 func deploy():
+	if mode == "range":
+		hide()
+		game.start_tutorial()
+		return
 	if mode == "create":
 		hide()
 		game.create_lobby()
@@ -315,7 +321,7 @@ func deploy():
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += (key("free_look") if pad else key("jump"))+"     Free look in flight\n"
 	keys.text += key("wings")+"     Sprint / wings\n" if pad else key("sprint")+"     Sprint      "+key("wings")+"     Toggle wings\n"
-	keys.text += "%s     Boost      %s     Walk\n%s     Fire      %s     %s\n%s     Reload"%[key("boost"),key("walk"),key("fire"),key("aim"),secondary,key("reload")]
+	keys.text += "%s     Boost      %s     Crouch\n%s     Fire      %s     %s\n%s     Reload"%[key("boost"),key("crouch"),key("fire"),key("aim"),secondary,key("reload")]
 	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
 	class_brief(profile)
 	briefing_note.text = "Preparing arena…"

@@ -7,4 +7,4 @@ Build speed by diving, wall running and boosting. Deploy your wings to glide, th
 - **Class combat.** Scan enemies and interrupt flight as a Hacker, fire rocket salvos and activate armor as an Operator, or combine smoke decoys, sniper shots and katana strikes as a Rogue.
 - **Desktop builds.** Play on Windows or Linux x86-64 with keyboard and mouse or a controller.
 
-[All versions](../../CHANGELOG.md) · [Next version](../1.0.1/README.md)
+[All versions](../../CHANGELOG.md) · [Next version](../1.1.0/README.md)

@@ -25,7 +25,7 @@ static func step(p, flags: int, look: Vector3):
 			else:
 				p.tool_cue = "Grapple"
 				p.hook_flying = true
-				p.hook_position = p.position + Vector3.UP*.6
+				p.hook_position = p.position + p.eye_offset
 				p.hook_velocity = look*HOOK_SPEED
 				p.hook_ticks = HOOK_TICKS
 		if flags & p.RELEASE_TOOL:
@@ -66,7 +66,7 @@ static func advance_hook(p):
 	for target in p.tool_targets:
 		if target == p or target.disabled or not target.tool_id or target.hp <= 0:
 			continue
-		var hit := capsule_contact(origin, end, target.position)
+		var hit := capsule_contact(origin, end, target.position,target.stance_drop)
 		if hit.is_finite() and not p.ray(origin, target.position):
 			end = hit
 			p.anchor_id = target.tool_id
@@ -100,10 +100,10 @@ static func follow_target(p):
 	p.reel_speed = 0.0
 	return null
 
-static func capsule_contact(start: Vector3, end: Vector3, center: Vector3) -> Vector3:
+static func capsule_contact(start: Vector3, end: Vector3, center: Vector3, drop := 0.) -> Vector3:
 	var half_axis := Vector3.UP * 0.52
 	var pair := Geometry3D.get_closest_points_between_segments(start, end,
-		center - half_axis, center + half_axis)
+		center - half_axis, center + half_axis - Vector3.UP*drop)
 	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 else Vector3.INF
 
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
@@ -138,7 +138,7 @@ static func advance_pulses(p):
 		for target in p.tool_targets:
 			if target == p or target.disabled:
 				continue
-			var contact := capsule_contact(start, end, target.position)
+			var contact := capsule_contact(start, end, target.position,target.stance_drop)
 			if contact.is_finite():
 				end = contact
 				direct = target
@@ -153,7 +153,7 @@ static func advance_pulses(p):
 				collided = true
 		p.rocket_ticks[i] -= 1
 		if collided:
-			var critical: bool = direct != null and end.y > direct.position.y+.64
+			var critical: bool = direct != null and end.y > direct.position.y+.64-direct.stance_drop
 			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
 			if beacon: p.tool_blasts.back().beacon = beacon
 		if collided or p.rocket_ticks[i] <= 0:

@@ -51,7 +51,7 @@ func present(dt: float, pilot, eye: Vector3, yaw: float):
 		step.x *= 0.058
 		step.z *= 0.31
 		var lift := maxf(0,cos(phase)*side)*stride.length()*0.178
-		var ankle := Vector3(side*0.214,-1.391+lift,0.035)+step
+		var ankle := Vector3(side*0.214,-1.391+lift+pilot.stance_drop,0.035)+step
 		ankle = ankle.lerp(Vector3(side*0.239,-1.31+side*0.09,-0.01+side*0.075-tuck*0.129),airborne)
 		# Two equal links with a forward, slightly outward knee pole.
 		var axis := hip.direction_to(ankle)

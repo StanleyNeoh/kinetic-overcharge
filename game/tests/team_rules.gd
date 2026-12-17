@@ -17,7 +17,7 @@ func fire_weapon():
 
 func _initialize():
 	await process_frame
-	for test in [roster, decoy_takeoff, moving_bot_stall, flags_and_sight, beacons, beacon_defense, stall_time, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, grenade_radius, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
+	for test in [roster, decoy_takeoff, moving_bot_stall, flags_and_sight, beacons, beacon_defense, stall_time, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -170,15 +170,15 @@ func beacon_defense() -> bool:
 	teams.action(1,"ability1",{})
 	combat_ticks(1)
 	var core: Dictionary = combat.beacons.front()
-	var missile := {"position":bodies[2].position,"velocity":Vector3.FORWARD*46.,"team":hacker.team}
-	combat._steer_missile(missile,missile.position+Vector3.RIGHT)
-	check(is_equal_approx(missile.velocity.length(),46.) and is_equal_approx(rad_to_deg(Vector3.FORWARD.angle_to(missile.velocity)),1.75),"friendly field preserves speed and limited turn")
+	var missile := {"position":bodies[2].position,"velocity":Vector3.FORWARD*78.,"team":hacker.team}
+	combat._steer_missile(missile,{"body":rival.body,"start":missile.position+Vector3.RIGHT,"freeze":0})
+	check(is_equal_approx(missile.velocity.length(),78.) and is_equal_approx(rad_to_deg(Vector3.FORWARD.angle_to(missile.velocity)),3.5),"friendly field preserves speed and limited turn")
 	missile.team = rival.team
-	combat._steer_missile(missile,core.position)
-	check(is_equal_approx(missile.velocity.length(),23.),"hostile field halves missile speed")
+	combat._steer_missile(missile,hacker)
+	check(is_equal_approx(missile.velocity.length(),19.5) and missile.target == 0,"hostile field jams and quarters missile speed")
 	missile.position += Vector3.UP*80.
-	combat._steer_missile(missile,core.position)
-	check(is_equal_approx(missile.velocity.length(),46.),"missile recovers outside field")
+	combat._steer_missile(missile,hacker)
+	check(is_equal_approx(missile.velocity.length(),78.),"missile recovers outside field")
 	combat._damage_beacon(hacker,core,100.)
 	check(core.hp == 45,"friendly damage ignored")
 	rival.slot = 1
@@ -391,7 +391,7 @@ func shot_counts() -> bool:
 	combat_ticks(14)
 	tap_autocannon()
 	check(teams.players[1].ammo[0] == 0 and teams.players[1].reload > 0,"sixth tap starts automatic reload")
-	for spec in [["Hacker",0,2,1],["Hacker",1,9,3],["Operator",0,3,1],["Operator",1,17,17],["Rogue",0,2,1],["Rogue",1,2,2]]:
+	for spec in [["Hacker",0,2,1],["Hacker",1,9,3],["Operator",0,2,1],["Operator",1,17,17],["Rogue",0,2,1],["Rogue",1,2,2]]:
 		for critical in [false,true]:
 			teams.action(1,"sandbox",{})
 			teams.action(1,"class",{"role":spec[0]})
@@ -490,7 +490,7 @@ func rockets() -> bool:
 	tick()
 	check(bodies[1].rockets.size() == 1 and bodies[2].hp == 100,"rocket travel time")
 	tick({},2)
-	check(bodies[2].hp == 55 and bodies[2].velocity.z < -25,"rocket damage plus push")
+	check(bodies[2].hp == 10 and bodies[2].velocity.z < -25 and teams.state_for(1).me.airshot_hit,"direct rocket doubles damage in midair and pushes")
 	check(bodies[1].hp < 100 and bodies[1].velocity.z > 10,"rocket splash hurts and pushes shooter with friendly fire off")
 	var single_push: float = bodies[1].velocity.z
 	teams.action(1,"sandbox",{})
@@ -498,7 +498,7 @@ func rockets() -> bool:
 	bodies[2].position = Vector3(0,80,-5)
 	Pilot.Utility.launch(bodies[1],bodies[1].position+Vector3.UP*.6+Vector3.FORWARD,Vector3.FORWARD,3)
 	tick({},3)
-	check(bodies[2].hp == 55 and is_equal_approx(bodies[2].velocity.z,-6.4),"salvo keeps damage and reduces direct push")
+	check(bodies[2].hp == 10 and is_equal_approx(bodies[2].velocity.z,-6.4),"salvo keeps damage and reduces direct push")
 	check(is_equal_approx(bodies[1].velocity.z,single_push*.2),"salvo reduces shooter recoil")
 	enter(3)
 	for enabled in [false,true]:
@@ -570,50 +570,56 @@ func armor_kit() -> bool:
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})
 	tick()
-	check(p.armor == 1800 and p.lightning == 2 and bodies[2].hp == 100,"30 s armor and limited flame range")
-	check(is_equal_approx(p.body.hp,70.-5.*Pilot.DT),"activation costs 30 HP before drain")
-	bodies[2].position.z = -8
-	for i in 17:
-		combat_ticks(5)
+	check(p.armor == 1800 and bodies[2].hp == 85,"blue flame reaches beyond 12 m and hits for 15")
+	check(p.body.hp == 10 and p.ammo[1] == 39,"activation sets 10 HP and consumes shared fuel on fire")
+	bodies[2].position.z = -25.
+	combat_ticks(5)
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(bodies[2].hp == 85 and is_equal_approx(p.shot[1].distance_to(p.shot[2]),24.),"blue flames stop at 24 m")
+	p.slot = 0
+	p.ammo[1] = 1
+	combat_ticks(5)
+	teams.action(1,"fire",{})
+	tick()
+	var seq: int = p.shot_seq
+	for i in 100:
+		teams.action(1,"reload",{})
 		teams.action(1,"fire",{})
-		tick()
-		check((bodies[2].hp == 94-6*i if i < 16 else not teams.players[2].alive),"flame tick "+str(i))
+		combat_ticks(1)
+	check(p.shot_seq == seq and not p.reload and not teams.state_for(1).me.ammo and p.ammo[0] == 6,"empty armor cannot reload or spend launcher ammo")
+	p.slot = 1
+
+	check(p.shot[teams.combat.Shot.CHARGED],"Overcharge marks blue flames at firing time")
 	teams.action(1,"lightning",{})
 	tick()
-	teams.action(1,"lightning",{})
-	tick()
-	check(p.lightning == 0 and p.bolt_timer == 59,"two charges, independent regeneration")
-	tick({},58)
-	check(p.lightning == 0,"no early refill")
-	tick()
-	check(p.lightning == 1,"one charge after one second")
-	tick({},60)
-	check(p.lightning == 2 and p.bolt_timer == 0,"second charge caps at two")
+	check(teams.combat.orbs.is_empty(),"retired grenade command cannot spawn a projectile")
 	teams.action(1,"ability",{})
 	tick()
-	check(not p.armor and p.recovery == 240 and teams.state_for(1).me.cd2 == 3.,"manual armor shutdown starts cooldown")
-	p.body.hp = 61.
-	for i in 179:
+	check(not p.armor and p.recovery == 240 and teams.state_for(1).me.cd2 == 30.,"manual armor shutdown starts 30 second cooldown")
+	check(p.reload == 90,"shutdown starts empty tank reload")
+	p.body.hp = 100.
+	for i in 1799:
 		p.body.position = Vector3(0,80,0)
 		p.body.velocity = Vector3.ZERO
 		teams.action(1,"ability",{})
 		tick()
-	check(not p.armor and p.armor_cd == 1,"cannot bypass three second cooldown")
-	check(p.body.hp == 61.,"cooldown attempts have no health cost")
+	check(not p.armor and p.armor_cd == 1,"cannot bypass 30 second cooldown")
+	check(p.body.hp == 100.,"cooldown attempts have no health cost")
 	teams.action(1,"ability",{})
 	tick()
-	check(p.armor == 1800 and teams.state_for(1).me.cd2 == 0,"reactivate exactly after three seconds")
-	check(is_equal_approx(p.body.hp,31.-5.*Pilot.DT),"reactivation costs another 30 HP")
+	check(p.armor == 1800 and teams.state_for(1).me.cd2 == 0,"reactivate exactly after 30 seconds")
+	check(p.body.hp == 10 and p.ammo[1] == 40,"reactivation with refilled tank")
 	p.body.hp = 80.
 	tick({},60)
-	check(is_equal_approx(p.body.hp,75.),"five HP per second")
+	check(p.body.hp == 80,"no armor drain")
 	teams.combat._damage(teams.players[2],p,50.)
-	check(is_equal_approx(p.body.hp,65.),"80 percent damage resistance")
+	check(is_equal_approx(p.body.hp,70.),"80 percent damage resistance")
 	check(is_equal_approx(p.body.boost_cost,3.2),"armor reduces boost cost by 80 percent")
 	bodies[2].position = p.body.position + Vector3.RIGHT*4
 	bodies[2].velocity = Vector3.ZERO
 	tick({2:Pilot.BOOST})
-	check(is_equal_approx(p.body.hp,65.-9.-5.*Pilot.DT),"armor reduces incoming boost pulse to 9 damage")
+	check(is_equal_approx(p.body.hp,61.),"armor reduces incoming boost pulse to 9 damage")
 	check(is_equal_approx(p.body.damage_taken(Pilot.impact(400)),1.6),"armor reduces maximum impact damage")
 	p.body.modifier_id = Pilot.Modifier.UNLIMITED_BOOST
 	check(p.body.boost_cost == 0.,"unlimited boost stays free in armor")
@@ -621,11 +627,11 @@ func armor_kit() -> bool:
 	p.body.hp = 1.
 	tick()
 	check(not p.armor and p.body.hp == 1.,"reserve final HP")
-	check(p.armor_cd == 180,"automatic shutdown also cools down")
+	check(p.armor_cd == 1800,"automatic shutdown also starts a 30 second cooldown")
 	p.body.hp = 60
 	p.body.continuous = true
 	check(p.body.hp == 60 and p.body.healing_blocked and teams.state_for(1).players[1].recovery == 4.,"vent blocks continuous healing")
-	check(teams.state_for(1).me.weapon == "Flamethrower" and teams.state_for(1).me.ammo == 1 and p.bursts.back().event[2] == "Vent","exit sound and restored base kit")
+	check(teams.state_for(1).me.ammo == 40 and p.bursts.back().event[2] == "Vent","exit sound and restored base kit")
 	p.armor_cd = 0
 	p.body.hp = 29.99
 	teams.action(1,"ability",{})
@@ -634,7 +640,8 @@ func armor_kit() -> bool:
 	p.body.hp = 30.
 	teams.action(1,"ability",{})
 	combat_ticks(1)
-	check(p.armor and p.body.hp == 1.,"exactly 30 HP activates with final HP protected")
+	check(p.armor and p.body.hp == 10.,"exactly 30 HP activates at 10 HP")
+	p.body.hp = 1.
 	combat_ticks(1)
 	check(not p.armor and p.armor_cd,"reserve HP triggers shutdown")
 	p.body.hp = 60.
@@ -653,47 +660,96 @@ func stall_time() -> bool:
 	bodies[1].position = Vector3(0,80,0)
 	bodies[2].position = Vector3(0,80,-10)
 	var q: Dictionary = teams.players[2]
+	teams.players[1].slot = 1
 	teams.action(1,"ability1",{})
-	tick()
+	combat_ticks(1)
+	for miss in [Vector2(0,-.09),Vector2(.045,0)]:
+		teams.aim(1,miss.x,miss.y)
+		teams.action(1,"ability2",{})
+		combat_ticks(1)
+		check(not q.tracked and not teams.state_for(1).me.ready_target,"lower body and wide near misses do not acquire")
+	teams.aim(1,.028,0)
+	combat_ticks(1)
+	check(teams.state_for(1).me.ready_target == 2,"small margin beside the head")
+	teams.aim(1,.025,-.05)
+	combat_ticks(1)
+	check(teams.state_for(1).me.ready_target == 2,"upper chest is in the Stall guide")
 	teams.action(1,"ability2",{})
-	tick()
+	combat_ticks(1)
+	check(q.tracked and q.body.frozen and q.body.motion_rate == 0,"instant freeze on press")
 	teams.aim(1,.2,0)
-	tick({},23)
-	check(q.slow == 24 and q.tracked,"one tap sustains tracking with aim tolerance")
+	combat_ticks(23)
+	check(q.body.frozen and q.tracked,"tracking is more forgiving after acquisition")
 	teams.aim(1,1.,0)
-	tick()
-	check(q.slow == 23 and not q.tracked,"turning away breaks lock")
+	combat_ticks(1)
+	check(q.slow == 299 and not q.tracked,"turning away starts recovery")
 	teams.aim(1,0,0)
-	tick({},23)
-	check(not q.tracked,"regaining sight requires a fresh press")
-	check(q.slow == 0,"partial stall clears proportionally")
+	combat_ticks(299)
+	check(not q.tracked and not q.slow,"regaining sight requires a fresh press")
+	q.body.crouched = true
 	teams.action(1,"ability2",{})
-	tick()
+	combat_ticks(1)
+	check(not q.tracked,"standing head height misses crouching target")
+	teams.aim(1,0,-.09)
+	teams.action(1,"ability2",{})
+	combat_ticks(1)
+	check(q.body.frozen,"aim follows the crouched chest")
+	q.body.crouched = false
+	teams.aim(1,0,0)
 	var original: Vector3 = q.body.position
 	q.body.position.z -= 180
-	tick()
-	check(q.slow == 0 and not q.tracked,"leaving coverage ends tracking immediately")
+	combat_ticks(1)
+	check(not q.body.frozen and not q.tracked,"leaving coverage ends tracking immediately")
 	q.body.position = original
 	teams.action(1,"ability2",{})
-	tick()
+	combat_ticks(1)
 	teams.action(2,"class",{"role":"Rogue"})
 	teams.action(2,"ability1",{})
-	tick()
-	check(q.slow == 0 and not q.tracked and 2 in teams.state_for(1).contacts,"smoke breaks Stall but preserves radar")
+	combat_ticks(1)
+	check(not q.body.frozen and not q.tracked and 2 not in teams.state_for(1).contacts,"smoke breaks Stall and hides from radar")
 	teams.combat.clouds.clear()
-	for i in 300:
-		if i == 0: teams.action(1,"ability2",{})
-		if i == 149:
-			q.body.velocity = Vector3.FORWARD*12
-			var z: float = q.body.position.z
-			tick()
-			check(is_equal_approx(z-q.body.position.z,.1) and q.body.motion_rate == .5,"half speed at 2.5 seconds")
-		else:
-			teams.before_tick()
-			teams.after_tick()
+	q.body.velocity = Vector3.FORWARD*12
+	teams.action(1,"ability2",{})
+	combat_ticks(1)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 	var at: Vector3 = q.body.position
 	var momentum: Vector3 = q.body.velocity
-	check(q.body.frozen and q.body.motion_rate == 0,"frozen at five seconds")
+	check(q.body.frozen and q.body.motion_rate == 0,"fresh hit freezes during recovery")
 	# Keep the caster stationary while the airborne target steps.
 	for i in 12:
 		teams.before_tick()
@@ -761,37 +817,92 @@ func charge_and_lock() -> bool:
 	check(not teams.state_for(1).me.ready_target,"smoke clears brackets")
 	return true
 
-func grenade_radius() -> bool:
+func airshots() -> bool:
 	duel()
-	enter(3)
-	enter(4)
-	enter(5)
-	enter(6)
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(20,1,140)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position = Vector3(0,29.5,-50)
+	root.add_child(floor_body)
+	for distance in [16.,32.,56.]:
+		teams.action(1,"sandbox",{})
+		teams.action(1,"class",{"role":"Operator"})
+		var p: Dictionary = teams.players[1]
+		bodies[1].position = Vector3(0,30.903,0)
+		bodies[2].position = Vector3(0,30.903,-distance)
+		tick({},3)
+		# Aim at the feet up close and just in front of them farther out.
+		teams.aim(1,0,-atan2(1.5,distance if distance == 16. else distance-1.))
+		teams.action(1,"charge",{})
+		teams.action(1,"release_charge",{})
+		for i in 36:
+			tick()
+			if bodies[2].hp < 100: break
+		var first: float = 100-bodies[2].hp
+		check(first >= 35 and bodies[2].velocity.y > 20,"rocket launches grounded pilot at %d m"%distance)
+		if distance == 32.: bodies[2].velocity.x = 12.
+		tick({},4)
+		check(p.ready_target == 2,"missile prompt after launch at %d m"%distance)
+		if distance == 16.: check(p.cooldown > 0,"missile available during rocket recovery")
+		teams.action(1,"ability",{})
+		for i in 72:
+			tick()
+			if bodies[2].hp < 100-first: break
+		print("AIRSHOT ",distance," m opener=",first," follow-up=",p.amount," height=",bodies[2].position.y-30.903)
+		check(teams.players[2].alive and p.amount == 45 and bodies[2].position.y > 32.,"standard missile damage in midair at %d m"%distance)
+		check(p.ammo[0] == 4,"combo spends two launcher rounds")
+		check(not teams.state_for(1).me.airshot_hit,"homing missile has no airshot bonus")
+		if distance == 32.: check(bodies[2].position.x > 5.,"intercept follows lateral movement")
+	floor_body.free()
+	return true
+
+func missile_ammo() -> bool:
+	duel()
 	teams.action(1,"class",{"role":"Operator"})
-	teams.action(6,"class",{"role":"Operator"})
-	for id in [1,2,4,6]:
-		bodies[id].position = Vector3(0,80,-12)
-	bodies[1].position.z = 0
-	bodies[4].position.x = 19
-	bodies[6].position.x = -10
-	teams.action(1,"swap",{})
-	teams.action(1,"ability2",{})
-	teams.action(6,"ability2",{})
-	tick({},13)
-	teams.aim(1,0,-.16)
-	teams.action(1,"lightning",{})
-	tick()
-	check(teams.state_for(1).me.weapon == "Flamethrower" and teams.combat.orbs.size() == 1,"armor keeps second-slot flame and enables lightning")
-	var vy: float = teams.combat.orbs[0].velocity.y
-	tick({},5)
-	check(teams.combat.orbs[0].velocity.y < vy,"lightning grenade arcs")
-	tick({},14)
-	check(bodies[2].hp == 5 and bodies[4].hp < 56 and bodies[4].hp > 48,"grenade core and outer splash at 19 metres")
-	check(teams.players[1].lightning == 1 and not teams.players[1].reload,"grenade uses stack")
-	check(bodies[6].hp > 47 and bodies[6].hp < 55 and bodies[6].armored,"armor reduces grenade splash")
+	var p: Dictionary = teams.players[1]
+	bodies[1].position = Vector3(0,80,0)
+	bodies[2].position = Vector3(0,80,-24)
+	p.ammo[0] = 1
+	check(teams.combat._missile_damage(4.,false) == 15 and teams.combat._missile_damage(8.,false) == 0,"missile splash falls off to zero")
 	teams.action(1,"ability",{})
-	tick()
-	check(not bodies[1].armored and teams.state_for(1).me.weapon == "Flamethrower","E exits armor from slot two")
+	combat_ticks(6)
+	teams.aim(1,PI,0)
+	combat_ticks(1)
+	check(p.ammo[0] == 1 and p.missile == 15 and not p.windup,"broken lock costs no ammo")
+	teams.aim(1,0,0)
+	combat_ticks(15)
+	teams.action(1,"ability",{})
+	combat_ticks(2)
+	teams.action(1,"swap",{})
+	combat_ticks(16)
+	check(not p.windup and p.ammo[0] == 1 and teams.combat.orbs.is_empty(),"switching weapons cancels lock")
+	teams.action(1,"slot_1",{})
+	combat_ticks(13)
+	teams.action(1,"ability",{})
+	combat_ticks(13)
+	check(not p.ammo[0] and p.reload == 90 and p.missile == 240,"final missile starts automatic reload")
+	check(p.cooldown == 30,"missile shares launcher recovery")
+	p.missile = 0
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.windup and not p.ready_target,"no lock while empty or reloading")
+	combat_ticks(89)
+	check(p.ammo[0] == 6,"launcher refills after missile")
+	teams.action(1,"charge",{})
+	combat_ticks(25)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.windup and p.charging > 0,"salvo and lock cannot spend the same round")
+	teams.action(1,"cancel_charge",{})
+	combat_ticks(1)
+	teams.action(1,"ability",{})
+	combat_ticks(2)
+	teams.combat.clouds.append({"owner":2,"position":bodies[2].position,"team":1,"radius":5,"time":30})
+	combat_ticks(12)
+	check(not p.windup and p.ammo[0] == 6,"smoke breaks tracking without spending a round")
 	return true
 
 func operator_and_reload() -> bool:
@@ -803,11 +914,11 @@ func operator_and_reload() -> bool:
 	teams.action(1,"ability1",{})
 	tick()
 	check(p.target == 2 and teams.players[2].warning == "Lock","lock and warning")
-	tick({},30)
-	check(p.missile == 240 and teams.players[2].warning == "Missile","missile away with four-second cooldown")
-	combat_ticks(16)
-	check(bodies[2].hp == 100 and teams.combat.orbs.size() == 1,"slower missile still in flight at 16 m")
-	combat_ticks(8)
+	combat_ticks(11)
+	check(p.windup == 1 and p.ammo[0] == 6,"no ammo spent before lock completes")
+	combat_ticks(1)
+	check(p.missile == 240 and p.ammo[0] == 5 and teams.players[2].warning == "Missile","0.2 second lock and 4 second cooldown")
+	combat_ticks(13)
 	check(teams.players[2].alive and bodies[2].hp == 55,"missile deals 45 damage")
 	teams.action(1,"class",{"role":"Hacker"})
 	p.ammo[0] = 1
@@ -1049,7 +1160,7 @@ func loadouts() -> bool:
 				tick()
 				check(s.me.ammo == 5 and teams.state_for(1).me.reload > 0,"Operator rocket reload")
 				continue
-			if s.me.weapon in ["Katana","Flamethrower"]:
+			if s.me.weapon == "Katana":
 				check(s.me.ammo == 1 and not s.me.reload,"unlimited "+s.me.weapon)
 				continue
 			check(s.me.slot == slot and s.me.ammo < s.me.capacity,"host ammo")
@@ -1108,20 +1219,20 @@ func effects() -> bool:
 	teams.action(2,"ability2",{})
 	teams.action(1,"ability1",{})
 	tick({2:Pilot.BOOST})
-	check(bodies[2].position != at and not bodies[2].frozen and is_equal_approx(bodies[2].hp,70.-5./60-3.2) and teams.state_for(2).me.lightning == 2,"armor breaks Stall and reduces boost damage")
-	teams.action(2,"lightning",{})
+	check(bodies[2].position != at and not bodies[2].frozen and is_equal_approx(bodies[2].hp,10.-3.2),"armor breaks Stall and reduces boost damage")
+
 	tick({},24)
-	check(2 in teams.state_for(1).contacts and bodies[2].armored and teams.state_for(2).me.lightning == 1,"beacon detects armored enemy")
+	check(2 in teams.state_for(1).contacts and bodies[2].armored,"beacon detects armored enemy")
 	tick({2:Pilot.WING})
 	tick({},65)
 	check(not bodies[2].frozen and bodies[2].deployed,"beacon leaves wings active")
-	check(teams.state_for(2).me.lightning == 2 and teams.state_for(2).me.weapon == "Flamethrower","recharged grenade and flame kit")
+	check(teams.state_for(2).me.weapon == "Flamethrower","armor keeps flame kit")
 	for i in 1710:
 		for body in bodies.values():
 			body.position = Vector3(0,70,0) if body == bodies[1] else Vector3(0,70,-10)
 			body.velocity = Vector3.ZERO
 		tick()
-	check(bodies[2].deployed and not bodies[2].armored and teams.state_for(2).me.lightning == 0,"armor expiry")
+	check(bodies[2].deployed and not bodies[2].armored,"armor expiry")
 	return true
 
 func encounters() -> bool:
@@ -1202,6 +1313,12 @@ func cover() -> bool:
 	teams.action(1,"detonate",{})
 	combat_ticks(1)
 	check(teams.players[1].bursts.back().event[1].z > 3.6 and bodies[2].hp == 100,"close wall clips instant burst and blocks splash")
+	var operator: Dictionary = teams.players[1]
+	operator.target = 2
+	teams.combat._launch(operator,"Missile",operator.body.position,Vector3.FORWARD*78.,180)
+	combat_ticks(1)
+	var burst: Array = operator.bursts.back().event
+	check(teams.combat.orbs.is_empty() and burst[2] == "Missile" and burst[1].z > 3.6 and bodies[2].hp == 100,"missile explodes against cover and cannot splash through")
 	for speed in [29,50]:
 		teams.action(1,"sandbox",{})
 		bodies[1].position = Vector3(0,30,0)
@@ -1304,9 +1421,9 @@ func moving_bot_stall() -> bool:
 		teams.before_tick()
 		target.step(cmd)
 		teams.after_tick()
-		if i == 299: frozen_at = target.position
+		if i == 0: frozen_at = target.position
 	print("Stall against moving bot: ",start.distance_to(frozen_at)," m during lock, ",frozen_at.distance_to(target.position)," m after")
-	check(target.frozen and target.position == frozen_at,"moving bot stops at full Stall")
+	check(target.frozen and target.position == frozen_at and frozen_at == start,"moving bot stops on first tick")
 	return true
 
 func decoy_takeoff() -> bool:

@@ -4,6 +4,7 @@ extends Node3D
 var lines := MeshInstance3D.new()
 var field := StandardMaterial3D.new()
 var lamp := StandardMaterial3D.new()
+var marker := ShaderMaterial.new()
 var rotor := Node3D.new()
 var health := Label3D.new()
 
@@ -32,9 +33,18 @@ func _init():
 	lines.material_override = field
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
+	var outline := MeshInstance3D.new()
+	outline.mesh = QuadMesh.new()
+	outline.extra_cull_margin = 3.
+	outline.ignore_occlusion_culling = true
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.shader = preload("res://beacon_marker.gdshader")
+	marker.render_priority = 5
+	outline.material_override = marker
+	add_child(outline)
 	add_child(rotor)
 	health.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	health.position.y = 2.3
+	health.position.y = 2.9
 	health.pixel_size = .024
 	health.font_size = 42
 	health.outline_size = 10
@@ -57,8 +67,10 @@ func present(data: Dictionary, friendly: bool, reduced: bool):
 	position = data.position
 	lines.scale = Vector3.ONE*data.radius
 	var tint := Color("48edff") if friendly else Color("ff794e")
+	if lamp.albedo_color != tint:
+		marker.set_shader_parameter("tint",tint)
+		lamp.albedo_color = tint
 	field.albedo_color = Color(tint,.32 if reduced else .56)
-	lamp.albedo_color = tint
 	health.visible = data.hp < preload("res://team_combat.gd").BEACON_HP
 	if health.visible:
 		health.text = "%d HP"%data.hp

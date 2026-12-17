@@ -1,0 +1,229 @@
+extends SceneTree
+
+const Course = preload("res://range_lessons.gd")
+const Pilot = preload("res://pilot.gd")
+var game
+var guide
+var failures := 0
+
+func check(ok: bool, message: String):
+	if not ok:
+		failures += 1
+		printerr("FAIL ",message)
+
+func capture(label: String):
+	if DisplayServer.get_name() == "headless": return
+	for i in 5: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("user://fx_range_"+label+".png")
+
+func tick(count: int):
+	for i in count: game._physics_process(1./60.)
+
+func press(key: Key):
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+func move(count: int, flags := 0, direction := Vector2.ZERO):
+	for i in count:
+		var cmd := [game.yaw,game.pitch,direction,flags]
+		var commands := {2:guide.bot(2),3:guide.bot(3)}
+		guide.drill.before_tick()
+		game.step_roster(cmd,commands)
+		game.apply_team_state(game.view_for(1))
+		guide.observe(cmd)
+		flags &= ~(Pilot.WING | Pilot.PRESS | Pilot.USE_TOOL)
+
+func act(action: String, frames := 1):
+	game.team_action(action)
+	tick(frames)
+
+func practice(key: String):
+	match key:
+		"crouch": move(6,Pilot.CROUCH,Vector2.UP)
+		"run": move(20,Pilot.SPRINT,Vector2.UP)
+		"hop","strafe":
+			move(18,Pilot.SPRINT,Vector2.UP)
+			move(82 if key == "hop" else 10,Pilot.JUMP,Vector2.RIGHT)
+		"wall","kick":
+			move(15,Pilot.SPRINT,Vector2.UP)
+			move(18,Pilot.JUMP,Vector2(.707,-.707))
+			move(1)
+			move(1,Pilot.PRESS | Pilot.JUMP)
+		"vault":
+			for i in 50:
+				if game.pilot.position.z < 29.7: break
+				move(1,Pilot.SPRINT,Vector2.UP)
+			move(2,Pilot.JUMP,Vector2.UP)
+		"boost","stack","pulse":
+			if key == "pulse": game.yaw = PI
+			move(2,Pilot.BOOST | Pilot.REAR)
+		"recover":
+			move(1,Pilot.BOOST | Pilot.REAR)
+			move(90)
+		"swap":
+			for slot in [2,3,1]:
+				game.team_view.select_slot(slot)
+				tick(2)
+		"launch": move(55,Pilot.SPRINT,Vector2.UP)
+		"glide","fold","look","brake","dive":
+			move(19,Pilot.SPRINT,Vector2.UP)
+			game.pitch = -.8
+			move(25,Pilot.WING | Pilot.LOCK,Vector2.UP)
+			game.pitch = .5
+			move(25,Pilot.LOCK if key == "dive" else Pilot.BRAKE)
+			move(1,Pilot.WING)
+		"hook","pull","reel","swing":
+			move(12,Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)
+			game.pitch = .6
+			move(1,Pilot.UTILITY | Pilot.BOOST)
+			move(2,Pilot.UTILITY | Pilot.RELEASE_TOOL)
+		"melee": act("melee")
+		"jumpjet":
+			game.pitch = -1.55
+			move(1,Pilot.JUMP)
+			act("fire",6)
+		"charge","heavy","wave","salvo","core":
+			if key == "core":
+				tick(10)
+				game.pitch = atan2(17.4,22.)
+			act("charge",55)
+			act("release_charge",45)
+		"reload":
+			act("charge")
+			act("release_charge",18)
+			act("reload",100)
+		"laser":
+			for i in 20:
+				var to: Vector3 = game.teams.players[2].body.position-game.pilot.position
+				game.yaw = atan2(-to.x,-to.z)
+				act("fire")
+		"throw":
+			act("charge_beacon",30)
+			act("throw_beacon")
+		"beacon","smoke","dash","missile": act("ability",30)
+		"rocket","flame","sniper": act("fire",16)
+		"armor":
+			act("ability")
+			act("fire")
+		"combo":
+			game.pitch = -atan2(1.5,12.)
+			act("fire",10)
+			game.pitch = .25
+			act("ability",32)
+		"airshot":
+			tick(48)
+			game.pitch = .19
+			act("fire",16)
+		"detonate":
+			act("fire",18)
+			act("detonate")
+		"scope":
+			act("scope",185)
+			act("fire")
+		"slash":
+			act("fire",22)
+			act("fire")
+		"guard": act("guard",145)
+		_: return
+	check(guide.drill.complete,"objective "+key)
+
+func _initialize():
+	await physics_frame
+	game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.go_home()
+	game.hangar.select_mode("range")
+	await capture("hangar")
+	game.hangar.deploy()
+	guide = game.tutorial
+	guide.save_path = "user://range_test.cfg"
+	guide.progress.clear()
+	await physics_frame
+	check(game.menu and guide.visible and game.arena.training_range,"range browser")
+	guide.choose(4)
+	guide.select(4)
+	await capture("browser")
+	guide.begin.pressed.emit()
+	tick(5)
+	press(KEY_F)
+	tick(5)
+	check(guide.drill.receiving,"swap to incoming")
+	press(KEY_ESCAPE)
+	tick(10)
+	check(game.menu and guide.visible and guide.drill.ticks == 5,"pause stops simulation")
+	press(KEY_ESCAPE)
+	press(KEY_N)
+	check(guide.drill.receiving and guide.drill.key == "flame","next defense")
+	press(KEY_BACKSPACE)
+	check(guide.drill.ticks == 0,"restart shortcut")
+	for c in Course.CHAPTERS.size():
+		guide.choose(c)
+		for n in Course.CHAPTERS[c][2].size():
+			guide.select(n)
+			var row: Array = Course.CHAPTERS[c][2][n]
+			guide.launch(false)
+			tick(5)
+			check(game.equipped_slot == row[3] and game.active_role == Course.CHAPTERS[c][1],"role and slot "+row[0])
+			if row[0] in ["glide","tap","wall","hook"]: await capture(row[0])
+			practice(row[0])
+			if row[0] == "tap":
+				game.team_action("charge")
+				game.team_action("release_charge")
+				tick(2)
+				check(guide.drill.complete and guide.done(row),"tap complete")
+				guide.restart()
+				tick(3)
+				check(not guide.drill.complete and game.teams.players[2].body.hp == 100,"restart")
+			if row[0] == "stall":
+				game.pitch = 0.
+				game.team_action("ability")
+				tick(1)
+				check(guide.drill.complete,"freeze scanned bot")
+			if row.size() > 5:
+				guide.launch(true)
+				tick(135)
+				if row[0] in ["stall","missile","flame","beacon","armor"]: await capture("incoming_"+row[0])
+				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
+				if row[0] == "flame": check(game.teams.players[1].burn_owner == 2,"incoming burn")
+				if row[0] == "stall": check(game.teams.players[1].slow > 0,"incoming Stall")
+				if row[0] == "missile":
+					act("ability")
+					var orbs: Array = game.teams.combat.orbs
+					check(orbs.size() == 1 and not orbs[0].target,"smoke breaks guidance without deleting missile")
+				if row[0] == "beacon":
+					check(game.team_state.scanned,"active scan before smoke")
+					act("ability")
+					check(not game.team_state.scanned,"smoke hides Rogue from beacon")
+				if row[0] == "combo":
+					act("ability",10)
+					var orbs: Array = game.teams.combat.orbs
+					check(orbs.size() == 1 and not orbs[0].target and is_equal_approx(orbs[0].velocity.length(),19.5),"Hacker jams and slows missile")
+				tick(355)
+				var p: Dictionary = game.teams.players[1]
+				print("RECEIVE ",row[0]," hp=",game.pilot.hp," deaths=",p.deaths," seen=",guide.drill.attack_seen)
+				check(guide.drill.complete,"receiver "+row[0])
+				if guide.drill.volleys < 2: tick(300)
+				check(guide.drill.volleys >= 2,"repeat "+row[0])
+			await process_frame
+	var saved := ConfigFile.new()
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 48 and saved.get_section_keys("receive").size() == 25,"all progress saved")
+	guide.pause(true)
+	guide.advance()
+	check(guide.visible,"final drill returns to browser")
+	game.go_home()
+	await physics_frame
+	check(game.tutorial == null and not game.arena.training_range and game.hangar.visible,"return home")
+	game.offline("")
+	game.start_practice(false)
+	tick(4)
+	check(game.practice_mode == "solo" and game.pilot.position.z == 42,"solo restored")
+	game.queue_free()
+	for i in 5: await process_frame
+	print("TRAINING RANGE failures=",failures)
+	quit(int(failures > 0))
