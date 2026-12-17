@@ -119,6 +119,7 @@ var rockets := []
 var rocket_ticks := PackedByteArray()
 var tool_id := 0
 var tool_targets := []
+var rocket_beacons := []
 var tool_cue := ""
 var tool_blasts := []
 var is_operator := false

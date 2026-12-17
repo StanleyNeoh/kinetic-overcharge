@@ -99,7 +99,7 @@ A **Hacker** ability that slows a visible opponent within allied beacon coverage
 _Avoid_: Glide stall
 
 **Aerial beacon**:
-A stationary sensor that shares enemy positions with the team for 15 seconds within 75 m. Each charge returns after 15 seconds. A **Hacker** can place three at once and deals double body damage to enemies who stay within one of their beacons for more than five consecutive seconds. Headshots retain their triple multiplier.
+A 45 HP sensor that a **Hacker** can place or throw. For up to 30 seconds it shares enemy positions within 75 m and halves hostile homing missile speed in that area. Each charge returns after 15 seconds. Up to three sensors can be active. The owner deals 1.5× body damage immediately, 2× after 5 continuous seconds in one field and 3× after 15 seconds. Only the highest multiplier applies. Headshots stay at 3×.
 
 **Operator**:
 A class that trades health for damage resistance and close-range weapons.

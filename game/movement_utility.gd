@@ -51,7 +51,9 @@ static func launch(p, origin: Vector3, aim: Vector3, rounds := 1) -> bool:
 static func damage(blast: Dictionary, target) -> float:
 	if blast.target == target:
 		return ROCKET_DAMAGE
-	var distance: float = blast.at.distance_to(target.position)
+	return splash_damage(blast.at.distance_to(target.position))
+
+static func splash_damage(distance: float) -> float:
 	return roundf(40.*maxf(0.,1.-distance/DAMAGE_RADIUS))
 
 static func advance_hook(p):
@@ -115,6 +117,13 @@ static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, cr
 	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
 		"critical":critical,"direction":direction,"push":push}
 
+static func beacon_contact(start: Vector3, end: Vector3, center: Vector3) -> Vector3:
+	const CORE_RADIUS := 1.5
+	if start.distance_squared_to(center) <= CORE_RADIUS*CORE_RADIUS: return start
+	if start.is_equal_approx(end): return Vector3.INF
+	var hit := Geometry3D.segment_intersects_sphere(start,end,center,CORE_RADIUS)
+	return Vector3.INF if hit.is_empty() else hit[0]
+
 static func advance_pulses(p):
 	for i in range(p.rockets.size() - 1, -1, -1):
 		var pulse: Array = p.rockets[i]
@@ -134,10 +143,19 @@ static func advance_pulses(p):
 				end = contact
 				direct = target
 				collided = true
+		var beacon := {}
+		for b in p.rocket_beacons:
+			var contact := beacon_contact(start,end,b.position)
+			if contact.is_finite() and not p.ray(start,b.position):
+				end = contact
+				direct = null
+				beacon = b
+				collided = true
 		p.rocket_ticks[i] -= 1
 		if collided:
 			var critical: bool = direct != null and end.y > direct.position.y+.64
 			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
+			if beacon: p.tool_blasts.back().beacon = beacon
 		if collided or p.rocket_ticks[i] <= 0:
 			p.rockets.remove_at(i)
 			p.rocket_ticks.remove_at(i)

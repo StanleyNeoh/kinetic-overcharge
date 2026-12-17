@@ -393,7 +393,7 @@ func scan_arrows(state: Dictionary, mine: Dictionary):
 		if offscreen or id in state.me.obscured:
 			caption(anchor-direction*23,"%d m"%roundi(offset.length()),HOT,12)
 		elif amplified:
-			caption(anchor-direction*23,"2×",Color("ff5267"),16)
+			caption(anchor-direction*23,str(state.amplified[id])+"×",Color("ff5267"),16)
 
 func match_info(state: Dictionary, view):
 	var id := multiplayer.get_unique_id()
@@ -581,7 +581,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard: status = "DEFLECTED" if info.blade.parry else "BLOCKING"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%info.cooldown
-		elif info.weapon == "Autocannon": status = key("fire")+"   HOLD TO CHARGE"
+		elif info.weapon == "Autocannon": status = key("fire")+"   TAP / HOLD TO CHARGE"
 		elif info.weapon == "Rocket launcher": status = key("fire")+"   TAP / HOLD FOR SALVO"
 		elif info.weapon == "Katana": status = key("fire")+"   TAP / HOLD TO CHARGE"
 		elif info.weapon == "Sniper": status = key("aim")+"   SCOPE TO CHARGE"
@@ -613,7 +613,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		if p.role=="Hacker" and info.slot == 0 and enabled and info.beacon_slots > 0:
 			extra = key("ability")+"   TAP PLACE / HOLD CHARGE"
 			if game.team_view.beacon_pressed:
-				extra = "RELEASE TO PLACE" if info.beacon_speed == 0 else "THROW   %.1f m/s   /   9s"%info.beacon_speed
+				extra = "RELEASE TO PLACE" if info.beacon_speed == 0 else "THROW   %.1f m/s   /   30s"%info.beacon_speed
 		if p.armor > 0 and info.lightning < 2: extra = "+1 grenade    /    %.1fs"%info.bolt_timer
 		if p.role=="Rogue":
 			extra = "Charges   %d/3"%info.charges
@@ -634,8 +634,11 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(warning,"ON FIRE   %.1fs    /    %s"%[p.burning,hint],fire,17)
 		bar(warning+Vector2(-110,18),220,p.burning/10.,fire)
 	if game.team_state.get("scanned",false):
-		var remaining: float = game.team_state.mini_crit_in
-		alerts.append("BEACON   /   2× DAMAGE IN %ds"%ceili(remaining) if remaining > 0 else "BEACON   /   2× BODY DAMAGE")
+		var factor: float = game.team_state.beacon_multiplier
+		var danger := Color("ffab52").lerp(Color("ff435b"),(factor-1.5)/1.5)
+		if not game.team_view.options.dim:
+			draw_rect(Rect2(Vector2.ZERO,size),Color(danger,.035*factor))
+		caption(Vector2(size.x*.5,size.y*.21),"ENEMY BEACON   /   %s× BODY DAMAGE"%factor,danger,24)
 	if info.warning in ["Lock","Missile"]:
 		caption(Vector2(size.x*.5,size.y*.37),"MISSILE INBOUND" if info.warning == "Missile" else "MISSILE LOCK",Color("ff6248"),23)
 	elif info.warning: alerts.append(info.warning.to_upper())
@@ -661,9 +664,9 @@ func feedback(info: Dictionary, view):
 			pos = pos.clamp(Vector2(52,42),size-Vector2(52,42))
 			var px := 31 if pop.critical else 23
 			if not view.options.reduced: px += roundi(9*(1-smoothstep(0,.14,pop.age)))
-			var text := str(pop.amount)+(" x2" if pop.mini else "")
+			var text := str(pop.amount)+(" ×%s"%pop.multiplier if pop.multiplier > 1. else "")
 			var alpha := 1-smoothstep(.43,.72,pop.age)
-			var ink := Color("ffbd32") if pop.critical else (A.ICE if pop.mini else Color.WHITE)
+			var ink := Color("ffbd32") if pop.critical else (A.ICE if pop.multiplier > 1. else Color.WHITE)
 			pos.x -= bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
 			draw_string_outline(bold,pos,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,6,Color(A.INK,alpha))
 			word(pos,text,px,Color(ink,alpha),true)

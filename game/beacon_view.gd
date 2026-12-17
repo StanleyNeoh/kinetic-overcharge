@@ -5,6 +5,7 @@ var lines := MeshInstance3D.new()
 var field := StandardMaterial3D.new()
 var lamp := StandardMaterial3D.new()
 var rotor := Node3D.new()
+var health := Label3D.new()
 
 func ring(mesh: ImmediateMesh, origin: Vector3, x: Vector3, y: Vector3):
 	var prev := origin+x
@@ -32,6 +33,12 @@ func _init():
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
 	add_child(rotor)
+	health.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	health.position.y = 2.3
+	health.pixel_size = .024
+	health.font_size = 42
+	health.outline_size = 10
+	add_child(health)
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var core := MeshInstance3D.new()
 	core.mesh = PrismMesh.new()
@@ -52,4 +59,8 @@ func present(data: Dictionary, friendly: bool, reduced: bool):
 	var tint := Color("48edff") if friendly else Color("ff794e")
 	field.albedo_color = Color(tint,.32 if reduced else .56)
 	lamp.albedo_color = tint
+	health.visible = data.hp < preload("res://team_combat.gd").BEACON_HP
+	if health.visible:
+		health.text = "%d HP"%data.hp
+		health.modulate = tint
 	rotor.rotation.y = 0. if reduced else data.time*1.4

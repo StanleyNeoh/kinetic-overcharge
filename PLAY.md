@@ -159,7 +159,8 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 | Weapon | Body hits | Headshots |
 | --- | ---: | ---: |
-| Autocannon, fully charged | 3 | 1 |
+| Autocannon, tap | 4 | 2 |
+| Autocannon, fully charged | 2 | 1 |
 | Laser gun (Hacker slot 2) | 9 | 3 |
 | Rocket launcher, direct (Operator slot 1) | 3 | 1 |
 | Flamethrower (Operator slot 2) | 17 direct ticks | No bonus |
@@ -171,7 +172,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 2 | No bonus |
 | Dash slash | 2 | No bonus |
 
-**Hacker** — Hold left-click for 0.4 seconds and release to fire the Autocannon. An early release cancels the shot. Each of its four rounds deals 45 damage with a 7 m splash radius. Hold fire with the laser for 12 damage per hit.
+**Hacker** — Tap left-click to fire a non-explosive Autocannon round for 25 damage. Four body hits take down a 100 HP pilot. Hold for 0.4 seconds and release to deal 55 damage with a 7 m splash radius. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. A direct hit deals 45 damage. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
@@ -188,10 +189,12 @@ In Solo training or team matches, choose **1** or **2**, then press **E** to use
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
 | Hacker | Tap to place an aerial beacon or hold and release to throw | Track a scanned opponent to slow and freeze them |
-| Operator | Hold aim for half a second to launch a lethal homing missile. Ready again after seven seconds. | Toggle armor with **E**. Activation requires 30 HP and costs 30 HP. At exactly 30 HP, you keep your last HP and armor shuts down immediately. Armor drains 5 HP per second and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
+| Operator | Hold aim for half a second to launch a homing missile. It deals 45 damage, flies at 46 m/s and turns up to 105° per second. Ready again after four seconds. | Toggle armor with **E**. Activation requires 30 HP and costs 30 HP. At exactly 30 HP, you keep your last HP and armor shuts down immediately. Armor drains 5 HP per second and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP. The three-second cooldown and four-second healing pause begin together |
 | Rogue | Sniper deploys smoke and a moving decoy | Katana dashes through enemies |
 
-**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead for 15 seconds. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons scan for 9 seconds and stop at solid cover. Both types scan a 75 m radius and recharge in 15 seconds. Both teams see the range. A warning tells opponents when they are scanned.
+**Hacker** can keep three aerial beacons active. Equip the Autocannon and tap **E** to place one overhead. Hold **E** for at least 0.25 seconds and release to throw one in the direction you’re facing. Speed rises from 8 m/s to 18 m/s at 1.25 seconds. Thrown beacons stop at solid cover. Both types scan a 75 m radius for **30 seconds** and halve enemy homing missile speed inside the field. Each charge returns after 15 seconds. Deploying a fourth beacon replaces your oldest.
+
+**Shoot the glowing core** to destroy an enemy beacon. It has 45 HP. One charged Autocannon hit, one direct rocket, one sniper shot or four laser hits will destroy it. Friendly shots pass through.
 
 For **Stall**, switch to the laser gun, aim at an opponent inside any friendly scan and tap **E** once. You can release the key immediately. Once locked, you can drift about 15 degrees off target. Keep the opponent in sight for five seconds to freeze them in place. Maintain tracking to hold the freeze.
 
@@ -199,7 +202,7 @@ Looking away, cover, smoke or leaving the scan breaks the lock and starts recove
 
 The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Only the pilot who saw the enemy gets a fading amber outline through cover. Allied beacons independently reveal live positions through walls and smoke. Hackers also get arrows to scanned enemies.
 
-After an enemy stays inside **one of your beacons** for more than five uninterrupted seconds, your body hits against them deal double damage. Look for the red outline and **2×** marker. Their HUD counts down and warns them when the bonus activates. Leaving that beacon resets its timer. Overlapping beacons count independently and never stack. A laser hit deals 24 damage and an Autocannon body hit deals 90. Headshots still deal triple damage.
+Your body hits deal **1.5×** damage as soon as an enemy enters your beacon, **2×** after 5 continuous seconds and **3×** after 15 seconds. A laser hit deals 18, 24 or 36 damage respectively. Your red target marker shows the multiplier. The enemy sees a warning near the center of the screen and a tint unless reduced flashes are enabled. Leaving a beacon resets its timer. Only your strongest active bonus applies. Headshots stay at 3×.
 
 **Rogue** shares three charges between both skills. One charge returns every three seconds.
 

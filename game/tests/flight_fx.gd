@@ -177,15 +177,15 @@ func _initialize():
 	game.teams.combat.clouds.clear()
 	game.team_action("class",{"role":"Hacker"})
 	game.team_view.select_slot(1)
-	assert(game.team_state.me.ammo == 3)
+	assert(game.team_state.me.ammo == 5)
 	trigger.pressed = true
 	game.team_view._input(trigger)
 	for i in 39: game._physics_process(1./60.)
-	assert(game.team_state.me.charge == 1 and game.team_state.me.ammo == 3)
+	assert(game.team_state.me.charge == 1 and game.team_state.me.ammo == 5)
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	game._physics_process(1./60.)
-	assert(game.team_state.players[1].shot[Shot.CHARGED] and game.team_state.me.ammo == 2)
+	assert(game.team_state.players[1].shot[Shot.CHARGED] and game.team_state.me.ammo == 4)
 	if not check_bursts(game):
 		quit(1)
 		return
@@ -203,15 +203,15 @@ func _initialize():
 			game._physics_process(1./60.)
 			await process_frame
 		await capture("ready")
-		# Preview both victim warnings without advancing the practice match.
+		# Preview each victim warning without advancing the practice match.
 		game.team_state.scanned = true
-		for remaining in [5.,0.]:
-			game.team_state.mini_crit_in = remaining
+		for factor in [1.5,2.,3.]:
+			game.team_state.beacon_multiplier = factor
 			game.hud.queue_redraw()
 			await process_frame
-			await capture("scan_%d"%int(remaining))
+			await capture("scan_%s"%factor)
 		game.team_state.scanned = false
-		game.team_state.erase("mini_crit_in")
+		game.team_state.erase("beacon_multiplier")
 		game.team_view.select_slot(2)
 		for i in 18:
 			game._physics_process(1./60.)

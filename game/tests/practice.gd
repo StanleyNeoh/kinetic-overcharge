@@ -29,11 +29,19 @@ func _initialize():
 	check(game.solo and not game.connected and game.team_view.suits.size() == 2,"two offline targets")
 	check(not game.arena.gates[0].visible,"gates hidden")
 	var target = game.teams.players[2]
+	var trigger := InputEventMouseButton.new()
+	trigger.button_index = MOUSE_BUTTON_LEFT
+	trigger.pressed = true
+	game.team_view._input(trigger)
+	trigger.pressed = false
+	game.team_view._input(trigger)
+	advance(1)
+	check(target.body.hp == 75 and game.team_state.me.ammo == 5,"quick mouse tap fires one non-explosive round")
 	game.team_action("charge")
 	advance(24)
 	game.team_action("release_charge")
 	advance(1)
-	check(target.body.hp == 55,"primary hits starting target")
+	check(target.body.hp == 20,"charged shot after a tap deals 55 damage")
 	var ability := InputEventAction.new()
 	ability.action = "ability"
 	ability.pressed = true
@@ -67,7 +75,7 @@ func _initialize():
 	game.team_action("ability")
 	game.team_action("fire")
 	advance(25)
-	check(2 in game.team_state.contacts and target.body.hp == 43,"laser hits for normal damage during beacon grace")
+	check(2 in game.team_state.contacts and target.body.hp == 2,"beacon immediately boosts laser damage to 18")
 	for i in 5:
 		game.team_action("fire")
 		advance(6)

@@ -489,7 +489,7 @@ func damage_feedback(info: Dictionary, dt: float):
 		for entry in popups:
 			if entry.target == hit[Damage.TARGET]: lane = (entry.lane+1)%4
 		popups.append({"at":screen,"target":hit[Damage.TARGET],"lane":lane,
-			"amount":hit[Damage.AMOUNT],"critical":hit[Damage.CRITICAL],"mini":hit[Damage.MINI],"age":0.0})
+			"amount":hit[Damage.AMOUNT],"critical":hit[Damage.CRITICAL],"multiplier":hit[Damage.BEACON_MULTIPLIER],"age":0.0})
 
 func sphere(radius: float, tint: Color) -> MeshInstance3D:
 	var ball := MeshInstance3D.new()

@@ -2,7 +2,7 @@ extends RefCounted
 
 # Compact public event arrays, ordered by per-player sequence number.
 enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED }
-enum Damage { SEQ, POSITION, AMOUNT, CRITICAL, TARGET, MINI }
+enum Damage { SEQ, POSITION, AMOUNT, CRITICAL, TARGET, BEACON_MULTIPLIER }
 enum Burst { SEQ, POSITION, KIND, TRAIL }
 const MAX_BURSTS := 8
 const HEALTH_VISIBLE := 120
@@ -16,7 +16,7 @@ const Pilot = preload("res://pilot.gd")
 const FLAME_INTERVAL := 6
 const KITS := {
 	"Hacker":[
-		{"name":"Autocannon","reach":95,"power":45,"delay":23,"capacity":4,"reload":66},
+		{"name":"Autocannon","reach":95,"power":55,"tap_power":25,"delay":15,"capacity":6,"reload":66},
 		{"name":"Laser gun","reach":36,"power":12,"delay":4,"capacity":28,"reload":54}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
@@ -44,7 +44,11 @@ const SCOPE_TICKS := 180
 const CRITICAL_MULTIPLIER := 3.0
 const BLAST_RADIUS := {"Charged":7.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":12.0,"Lightning":21.0}
 const LOCK_DOT := 0.94
-const MISSILE_SPEED := 64.0
+const MISSILE_SPEED := 46.0
+const MISSILE_TURN_RATE := deg_to_rad(105.)
+const MISSILE_DAMAGE := 45.
+const MISSILE_COOLDOWN := 4*60
+const BEACON_MISSILE_SPEED_SCALE := .5
 const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
 const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","armor_cd","hidden",
@@ -57,9 +61,10 @@ const BEACON_HOLD_TICKS := 15
 const BEACON_FULL_TICKS := 75
 const BEACON_MIN_SPEED := 8.0
 const BEACON_MAX_SPEED := 18.0
-const THROWN_BEACON_TICKS := 9*60
-const BEACON_GRACE := 5*60
-const BEACON_TICKS := 15*60
+const BEACON_HP := 45
+const BEACON_DOUBLE := 5*60
+const BEACON_TRIPLE := 15*60
+const BEACON_TICKS := 30*60
 const BEACON_RECHARGE := 15*60
 const DECOY_LIFE := 240
 const DECOY_RUN := 45
@@ -353,6 +358,12 @@ func before():
 			elif p.role == "Operator" and not p.armor and p.slot == 0 and not p.missile:
 				p.ready_target = _target(p,"Lock",p.look)
 		p.commands.clear()
+	# Supply only hostile cores to the authoritative rocket sweep.
+	for p in live:
+		p.body.rocket_beacons.clear()
+		if p.body.rockets:
+			for b in beacons:
+				if b.team != p.team: p.body.rocket_beacons.append(b)
 	for q in live:
 		if q.burn_owner: q.body.healing_blocked = true
 
@@ -451,6 +462,8 @@ func _equipment(p: Dictionary):
 			charged = p.charging == SCOPE_TICKS
 	elif "cancel_charge" in p.commands or "reload" in p.commands or "fire" in p.commands:
 		p.charging = 0
+		# Both Autocannon modes fire on release, including a same-tick tap.
+		if kit.name == "Autocannon": p.commands.erase("fire")
 	elif kit.name in ["Autocannon","Katana","Rocket launcher"] and not p.body.tool_equipped and not p.blocking:
 		if "charge" in p.commands and p.ammo[p.slot]:
 			p.reload = 0
@@ -464,8 +477,6 @@ func _equipment(p: Dictionary):
 			if kit.name == "Rocket launcher": rounds = salvo_size(p)
 			p.commands.fire = p.commands.release_charge
 			p.charging = 0
-	if kit.name == "Autocannon" and not charged:
-		p.commands.erase("fire")
 	if kit.name == "Katana":
 		if p.guard_held or p.body.tool_equipped or "cancel_charge" in p.commands:
 			p.cut_buffer = 0
@@ -508,22 +519,28 @@ func _equipment(p: Dictionary):
 		p.shot_seq += 1
 		p.shot_ticks = 10
 		p.shot = [p.shot_seq,eye,hit.get("point",end),kit.name,not hit.is_empty() or not wall.is_empty(),charged]
-		if hit:
+		var amount: float = kit.tap_power if kit.name == "Autocannon" and not charged else kit.power
+		if hit.has("beacon"):
+			_damage_beacon(p,hit.beacon,amount)
+		elif hit:
 			var defender: Dictionary = hit.player
 			if defender.blocking and defender.look.dot(-p.commands.fire) >= .5:
 				defender.parry = 10
 				_blade_arc(defender,defender.look,"Parry",1.25)
 				_damage(p,defender,0,false,true)
 				return
-			var amount: float = kit.power
 			if charged and kit.name == "Sniper": amount = 100
 			var critical: bool = hit.point.y > hit.player.start.y + 0.64
 			_damage(p,hit.player,amount,critical)
 
-		if kit.name == "Autocannon" and (wall or hit):
+		if kit.name == "Autocannon" and charged and (wall or hit):
 			var at: Vector3 = hit.point if hit else end-p.commands.fire*.04
 			var radius: float = BLAST_RADIUS.Charged
 			_burst(p,at,"Charged")
+			for b in beacons.duplicate():
+				var distance: float = at.distance_to(b.position)
+				if b != hit.get("beacon") and distance <= radius and not p.body.ray(at,b.position):
+					_damage_beacon(p,b,roundf(22-12*distance/radius))
 			for q in live:
 				if q == p or q == hit.get("player") or (q.team == p.team and not settings.friendly): continue
 				var distance: float = at.distance_to(q.start)
@@ -556,6 +573,10 @@ func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
 	p.swing = 16
 	_blade_arc(p,aim,"Heavy slash" if charged else "Slash",reach*.7)
 	var struck := {}
+	for b in beacons.duplicate():
+		var delta: Vector3 = b.position-p.start
+		if delta.length() <= reach and delta.normalized().dot(aim) >= .5 and not p.body.ray(p.start,b.position):
+			_damage_beacon(p,b,105. if charged else kit.power)
 	for q in live:
 		if p == q or (q.team == p.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-p.start
@@ -601,6 +622,11 @@ func _flame(p: Dictionary, aim: Vector3):
 	p.shot_seq += 1
 	p.shot_ticks = flame.delay
 	p.shot = [p.shot_seq,origin,end,"Flamethrower",false,false]
+	for b in beacons.duplicate():
+		var delta: Vector3 = b.position-origin
+		var depth := delta.dot(aim)
+		if depth > 0 and depth <= flame.reach and (delta-aim*depth).length() < .85+depth*.22 and not p.body.ray(origin,b.position):
+			_damage_beacon(p,b,flame.power)
 	for q in live:
 		if p == q or (p.team == q.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-origin
@@ -622,6 +648,16 @@ func _burn(q: Dictionary):
 	q.burn_until = 0
 	q.body.healing_blocked = q.recovery > 0 or q.armor > 0
 
+func _damage_beacon(p: Dictionary, b: Dictionary, amount: float):
+	if b.team == p.team or b.hp <= 0 or amount <= 0: return
+	b.hp = maxi(0,b.hp-roundi(amount))
+	p.hit_seq += 1
+	p.hit = "HIT"
+	p.amount = amount
+	if not b.hp:
+		beacons.erase(b)
+		_burst(p,b.position,"Beacon destroyed")
+
 func _trace(p: Dictionary, start: Vector3, end: Vector3) -> Dictionary:
 	var hit := {}
 	for q in live:
@@ -632,6 +668,12 @@ func _trace(p: Dictionary, start: Vector3, end: Vector3) -> Dictionary:
 		if closest[0].distance_to(closest[1]) <= 0.38 and p.body.ray(start,q.start).is_empty():
 			end = closest[0]
 			hit = {"player":q,"point":end}
+	for b in beacons:
+		if b.team == p.team: continue
+		var contact := Pilot.Utility.beacon_contact(start,end,b.position)
+		if contact.is_finite() and not p.body.ray(start,b.position):
+			end = contact
+			hit = {"beacon":b,"point":end}
 	return hit
 
 func _launch(p: Dictionary, kind: String, origin: Vector3, velocity: Vector3, lifetime: int):
@@ -654,6 +696,23 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 		if stopped: _burst(p,end,"Slice")
 		orbs.erase(orb)
 
+func _steer_missile(orb: Dictionary, target: Vector3):
+	var heading: Vector3 = orb.velocity.normalized()
+	var aim: Vector3 = orb.position.direction_to(target)
+	var angle := heading.angle_to(aim)
+	if angle > 0.:
+		heading = heading.slerp(aim,minf(1.,MISSILE_TURN_RATE*Pilot.DT/angle))
+	var speed := MISSILE_SPEED
+	for b in beacons:
+		if b.team != orb.team and b.position.distance_squared_to(orb.position) <= BEACON_RADIUS*BEACON_RADIUS:
+			speed *= BEACON_MISSILE_SPEED_SCALE
+			break
+	orb.velocity = heading*speed
+
+func _orb_damage(kind: String, distance: float) -> float:
+	if kind == "Missile": return MISSILE_DAMAGE
+	return 95-roundf(smoothstep(6,BLAST_RADIUS.Lightning,distance)*50)
+
 func _projectiles():
 	for orb in orbs.duplicate():
 		var p = players.get(orb.owner)
@@ -673,8 +732,7 @@ func _projectiles():
 				orbs.erase(orb)
 				continue
 			q.warning = "Missile"
-			var turn: Vector3 = orb.position.direction_to(q.start)*MISSILE_SPEED
-			orb.velocity = orb.velocity.move_toward(turn,6.0)
+			_steer_missile(orb,q.start)
 		var end: Vector3 = orb.position + orb.velocity*Pilot.DT
 		var wall: Dictionary = p.body.ray(orb.position,end)
 		if wall:
@@ -687,32 +745,32 @@ func _projectiles():
 		if hit or wall or orb.time == 0:
 			_burst(p,orb.position,orb.kind,orb.trail)
 			orbs.erase(orb)
+			for b in beacons.duplicate():
+				var distance: float = orb.position.distance_to(b.position)
+				if distance <= BLAST_RADIUS[orb.kind] and not p.body.ray(orb.position,b.position):
+					_damage_beacon(p,b,_orb_damage(orb.kind,distance))
 			for q in live:
 				if p != q and (p.team != q.team or settings.friendly):
-					if orb.position.distance_to(q.start) <= BLAST_RADIUS[orb.kind] and p.body.ray(orb.position,q.start).is_empty():
-						match orb.kind:
-							"Missile": _damage(p,q,q.body.hp)
-							"Lightning":
-								var falloff := smoothstep(6,BLAST_RADIUS.Lightning,orb.position.distance_to(q.start))
-								_damage(p,q,95-roundf(falloff*50))
+					var distance: float = orb.position.distance_to(q.start)
+					if distance <= BLAST_RADIUS[orb.kind] and not p.body.ray(orb.position,q.start):
+						_damage(p,q,_orb_damage(orb.kind,distance))
 
 func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false):
 	if q.body.hp <= 0:
 		return
-	var mini_crit := false
+	var multiplier := 1.
 	if not burning and not blocked and not critical and p.role == "Hacker" and p.team != q.team:
 		for b in beacons:
-			if _mini_crit_ready(b,p,q):
-				mini_crit = true
-				break
-	var kind := "CRITICAL" if critical else ("MINI CRIT" if mini_crit else "HIT")
+			if b.owner == p.id and _in_range(b,q):
+				multiplier = maxf(multiplier,_beacon_multiplier(b.exposure.get(q.id,0)))
+	var kind := "CRITICAL" if critical else ("MINI CRIT" if multiplier > 1. else "HIT")
 	if burning: kind = "BURN"
 	if blocked:
 		kind = "PROTECTED"
 		amount = 0
 	else:
 		if critical: amount *= CRITICAL_MULTIPLIER
-		elif mini_crit: amount *= 2.
+		else: amount *= multiplier
 		amount = q.body.damage_taken(amount)
 		q.body.hp -= amount
 		q.body.heal = Pilot.HEAL_DELAY
@@ -731,7 +789,7 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 		# Repeat individual hits over unreliable snapshots, including lethal criticals.
 		if p.receipts.size() >= 12: p.receipts.pop_front()
 		var at: Vector3 = q.start + Vector3.UP*.85
-		p.receipts.append({"expires":combat_tick+12,"event":[p.hit_seq,at,roundi(amount),critical,q.id,mini_crit]})
+		p.receipts.append({"expires":combat_tick+12,"event":[p.hit_seq,at,roundi(amount),critical,q.id,multiplier]})
 
 func _abilities(p: Dictionary):
 	var first: bool = p.commands.has("ability1")
@@ -854,8 +912,8 @@ func _beacon(p: Dictionary, velocity: Vector3):
 	var position: Vector3 = p.start+Vector3.UP*18.
 	var roof: Dictionary = p.body.ray(p.start,position)
 	if roof: position = roof.position.lerp(p.start,.12)
-	var lifetime := BEACON_TICKS if velocity == Vector3.ZERO else THROWN_BEACON_TICKS
-	beacons.append({"owner":p.id,"team":p.team,"position":position,"velocity":velocity,"expires":combat_tick+lifetime,"exposure":{}})
+	beacons.append({"owner":p.id,"team":p.team,"position":position,"velocity":velocity,
+		"hp":BEACON_HP,"expires":combat_tick+BEACON_TICKS,"exposure":{}})
 	_burst(p,position,"Beacon")
 
 # Resolve the scan against the current authoritative positions, including altitude.
@@ -863,36 +921,40 @@ func _beacon(p: Dictionary, velocity: Vector3):
 func _in_range(b: Dictionary, q: Dictionary) -> bool:
 	return b.position.distance_squared_to(q.body.position) <= BEACON_RADIUS*BEACON_RADIUS
 
-func _mini_crit_ready(b: Dictionary, hacker: Dictionary, target: Dictionary) -> bool:
-	return hacker.role == "Hacker" and b.owner == hacker.id and b.exposure.get(target.id,0) > BEACON_GRACE and _in_range(b,target)
+func _beacon_multiplier(ticks: int) -> float:
+	if ticks >= BEACON_TRIPLE: return 3.
+	if ticks >= BEACON_DOUBLE: return 2.
+	return 1.5
 
 # Count once per simulation tick, independently for each beacon and target.
 func _update_exposure():
 	for b in beacons:
 		for q in players.values():
 			if q.alive and q.body and q.team != b.team and _in_range(b,q):
-				b.exposure[q.id] = mini(BEACON_GRACE+1,b.exposure.get(q.id,0)+1)
+				# Entry is elapsed time zero.
+				b.exposure[q.id] = mini(BEACON_TRIPLE,b.exposure.get(q.id,-1)+1)
 			else:
 				b.exposure.erase(q.id)
 
 func scan_state(viewer: Dictionary) -> Dictionary:
 	var contacts := []
-	var amplified := []
+	var amplified := {}
 	var exposure := -1
 	var sources := []
 	for b in beacons:
-		sources.append({"team":b.team,"position":b.position,"radius":BEACON_RADIUS,
+		sources.append({"team":b.team,"position":b.position,"radius":BEACON_RADIUS,"hp":b.hp,
 			"own":b.owner == viewer.get("id",0),"time":(b.expires-combat_tick)/60.})
 		if viewer.is_empty(): continue
 		for q in players.values():
 			if not q.alive or not q.body or q.team == b.team: continue
 			if not _in_range(b,q): continue
 			if viewer.team == b.team and q.id not in contacts: contacts.append(q.id)
-			if q.id not in amplified and _mini_crit_ready(b,viewer,q): amplified.append(q.id)
+			if viewer.role == "Hacker" and b.owner == viewer.id:
+				amplified[q.id] = maxf(amplified.get(q.id,1.),_beacon_multiplier(b.exposure.get(q.id,0)))
 			if q.id == viewer.id: exposure = maxi(exposure,b.exposure.get(q.id,0))
 	var state := {"beacons":sources,"contacts":contacts,"amplified":amplified,"scanned":exposure >= 0}
 	if exposure >= 0:
-		state.mini_crit_in = clampi(BEACON_GRACE+1-exposure,0,BEACON_GRACE)/60.
+		state.beacon_multiplier = _beacon_multiplier(exposure)
 	return state
 
 func _acquire_missile(p: Dictionary, look: Vector3):
@@ -941,7 +1003,7 @@ func _cast(p: Dictionary):
 			return
 		else:
 			_burst(p,p.start,"Launch")
-			p.missile = 420
+			p.missile = MISSILE_COOLDOWN
 			_launch(p,"Missile",p.start,p.start.direction_to(q.start)*MISSILE_SPEED,180)
 	p.casting = ""
 	p.windup = 0
@@ -1037,6 +1099,13 @@ func _detonate(p: Dictionary, on_launch := false):
 func _tool_blast(p: Dictionary, blast: Dictionary):
 	_burst(p,blast.at,"Rocket",PackedVector3Array([blast.tail]))
 	var origin: Vector3 = blast.at
+	for b in beacons.duplicate():
+		if b == blast.get("beacon"):
+			_damage_beacon(p,b,Pilot.Utility.ROCKET_DAMAGE)
+		else:
+			var splash := Pilot.Utility.splash_damage(origin.distance_to(b.position))
+			if splash > 0 and not p.body.ray(origin,b.position):
+				_damage_beacon(p,b,splash)
 	for q in live:
 		if q.body.hp <= 0 or (p != q and p.team == q.team and not settings.friendly): continue
 		var direct: bool = blast.target == q.body

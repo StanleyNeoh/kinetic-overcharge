@@ -139,15 +139,15 @@ func _initialize():
 	for game in games:
 		var state: Dictionary = game.team_state
 		var own_team: bool = state.players[game.multiplayer.get_unique_id()].team == state.players[hacker_id].team
-		if game.multiplayer.get_unique_id() == contact_id and (not state.scanned or state.get("mini_crit_in",0.) <= 0):
-			printerr("Missing mini-crit countdown on scanned client")
+		if game.multiplayer.get_unique_id() == contact_id and (not state.scanned or state.get("beacon_multiplier",0.) != 1.5):
+			printerr("Missing initial damage warning on scanned client")
 			quit(1)
 			return
 		if state.beacons.size() != 3 or state.beacons[0].own != (game == hacker) or (contact_id in state.contacts) != own_team or (not own_team and not state.contacts.is_empty()):
 			printerr("Beacon visibility failed ",state.beacons.size()," ",state.contacts)
 			quit(1)
 			return
-		if state.beacons[0].time > 9. or state.beacons[2].time <= 9.:
+		if state.beacons.any(func(b): return b.time <= 25. or b.time > 30. or b.hp != 45):
 			printerr("Thrown and placed beacon lifetimes failed to replicate")
 			quit(1)
 			return

@@ -4,7 +4,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 [Game version](game/project.godot) · Godot 4.8 Standard · Windows and Linux x86-64, macOS universal · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
-[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Playtest backlog](.scratch/private-playtest/README.md)
+[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Changelog](CHANGELOG.md) · [Playtest backlog](.scratch/private-playtest/README.md)
 
 ![First-person view from the starting runway towards the lime course gate and central ring](docs/images/pursuit-prototype.png)
 

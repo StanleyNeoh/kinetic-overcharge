@@ -18,7 +18,7 @@ const MODES := {
 }
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","75 m scan for 15 s. After 5 continuous seconds in one scan, your body hits deal double damage.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
+	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Halves missile speed. Body hits deal 1.5× damage, 2× at 5 s and 3× at 15 s.","Stall","Tap once. Track a scanned rival for 5 s to freeze.",Color("54ebff")],
 	"Operator":["Hold the front line with armor and sustained pressure.","Lock-on","Track a target to launch a missile.","Overcharge","Requires and costs %d HP. Resist %d%% damage. Drain %d HP/s."%[Pilot.ARMOR_COST,Pilot.ARMOR_RESISTANCE*100,Pilot.ARMOR_DRAIN],Color("ff9656")],
 	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
