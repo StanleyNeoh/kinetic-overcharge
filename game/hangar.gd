@@ -19,7 +19,7 @@ const MODES := {
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Jams missiles, slows them 75%. Body hits deal 1.5× damage, 2× at 5 s and 3× at 15 s.","Stall","Aim at a scanned enemy's chest or head. Track to hold.",Color("54ebff")],
-	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","Requires %d HP. Sets HP to %d. Resist %d%% damage. Vent to reload."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
+	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","Requires %d HP. Sets HP to %d. Refills fuel. Resist %d%% damage. Vent to reload."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
 	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")

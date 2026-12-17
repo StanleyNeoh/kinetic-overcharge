@@ -3,6 +3,7 @@ extends Node3D
 # Tethers and travelling pulses share a pool of unshaded line segments.
 const Pilot = preload("res://pilot.gd")
 const CABLE := Color("56edf4")
+const GRIP := Vector3.UP*.25
 const BURST := Color("ff9354")
 var used := 0
 var box := BoxMesh.new()
@@ -41,13 +42,18 @@ func draw_tools(game, dt: float):
 			var pair: Array = body.rockets[i]
 			pulse(pair[0],pair[1],Pilot.Utility.rocket_tail(pair[0],pair[1],body.rocket_ticks[i]))
 	var me := multiplayer.get_unique_id()
-	if game.connected and age < 0.25:
+	if (game.connected and age < 0.25) or game.practice_mode:
 		var players: Dictionary = game.team_state.get("players",{})
 		for id in players:
 			var p: Dictionary = players[id]
 			if id == me or not p.online or not p.alive: continue
 			if p.has("anchor"):
-				cable(p.position + Vector3.UP*0.25,p.anchor)
+				var start: Vector3 = p.position
+				if view and id in view.suits: start = view.suits[id].position
+				# Keep distant cables legible, but don't widen cables near the camera.
+				var eye: Vector3 = game.camera.position
+				var nearest := Geometry3D.get_closest_point_to_segment(eye,start+GRIP,p.anchor)
+				cable(start+GRIP,p.anchor,clampf(eye.distance_to(nearest)*.003,.038,.36))
 			if p.has("pulses"):
 				var pulses: PackedVector3Array = p.pulses
 				for i in range(0,pulses.size(),3):
@@ -56,9 +62,9 @@ func draw_tools(game, dt: float):
 	age += dt
 	for i in range(used,get_child_count()): get_child(i).hide()
 
-func cable(start: Vector3, end: Vector3):
+func cable(start: Vector3, end: Vector3, width := .038):
 	if fx: fx.tether(start,end)
-	segment(start,end,0.038,CABLE)
+	segment(start,end,width,CABLE)
 	segment(end,end+Vector3.UP*0.15,0.15,Color.WHITE)
 
 func pulse(at: Vector3, velocity: Vector3, tail: Vector3):

@@ -32,6 +32,14 @@ func line_up(remote: Pilot):
 	remote.position = Vector3(0,100,0)
 	remote.velocity = Vector3.ZERO
 
+func check_cable(game,id: int,label: String):
+	game.tool_view.draw_tools(game,0.)
+	check(game.tool_view.used==2,label+" draws cable and hook")
+	if game.tool_view.used<2: return
+	var cable = game.tool_view.get_child(0)
+	var anchor: Vector3 = game.team_state.players[id].anchor
+	check(cable.visible and (cable.position+cable.basis.z*.5).distance_to(anchor)<.01,label+" renders remote anchor")
+
 func _initialize():
 	await physics_frame
 	host = session()
@@ -57,6 +65,7 @@ func _initialize():
 	for i in 8: await send()
 	check(guest.pilot.tethered and guest.pilot.anchor.x > 0.2,"Moving player anchor")
 	check(host.team_state.players[id].has("anchor"),"Observer tether")
+	check_cable(host,id,"Pursuit host")
 	for i in 13: await send(Pilot.UTILITY | Pilot.REEL)
 	check(host.pilot.velocity.z > 10 and remote.velocity.z < -10, "Host pulls both moving endpoints")
 	check(guest.pilot.velocity.z < -10 and guest.pilot.rope_length < 14, "Guest predicts shared reel")
@@ -125,10 +134,13 @@ func _initialize():
 	await send(Pilot.UTILITY | Pilot.USE_TOOL)
 	for i in 15: await send()
 	check(observer.team_state.players[id].has("anchor"),"Remote tether replicated")
+	check_cable(observer,id,"Team guest")
 	check(guest.pilot.anchor_id == target.tool_id,"Guest latches onto another guest")
 	observer.offline("")
 	for i in 15: await send()
 	check(not remote.tethered and not guest.pilot.tethered,"Disconnect detaches")
+	host.tool_view.draw_tools(host,0.)
+	check(host.tool_view.used==0,"disconnect clears rendered cable")
 	line_up(remote)
 	remote.hp = 100.
 	for i in 10: await send(Pilot.DETONATE)

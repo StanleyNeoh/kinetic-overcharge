@@ -25,7 +25,7 @@ func place(id: int,kind: int,base: Vector3,axis := Vector3.RIGHT,span := 6.,heal
 	p.practice_spawn = base
 	game.teams._spawn(p)
 	p.body.hp = health
-	paths[id] = {"kind":kind,"base":base,"axis":axis,"span":span,"time":0.,"last":base,"health":health,"dead":false,"eliminated":false,"dodge":0.,"spawn":p.spawn_id}
+	paths[id] = {"kind":kind,"base":base,"axis":axis,"span":span,"time":0.,"last":base,"health":health,"dead":false,"eliminated":false,"dodge":0.,"spawn":p.spawn_id,"physics":false,"returning":false}
 
 func free_world(options: Dictionary):
 	speed = [0.5,1.,1.5,2.][options.speed]
@@ -53,6 +53,12 @@ func free_world(options: Dictionary):
 			base = Vector3([-28,29,-52,54][n],.903,32)
 		if kind in [4,6,7]: base.y += 15+row*4
 		place(id,kind,base,Vector3.RIGHT,9.)
+		if kind==7:
+			# The pendulum rotates around a fixed training mount. A real
+			# tether here would apply a second constraint during knockback.
+			var pivot: Vector3 = base+Vector3.UP*paths[id].span+game.ToolView.GRIP
+			paths[id].pivot = pivot
+			a.box(pivot+Vector3.UP*.18,Vector3(1.6,.36,1.6),a.ICE,false)
 		paths[id].time = fmod(i*.47,2.4)
 		a.label(base+Vector3.UP*4,Menu.TYPES[kind].to_upper(),a.ICE,.007,0. if n<4 else PI)
 	if count==0: return
@@ -60,17 +66,42 @@ func free_world(options: Dictionary):
 		a.label(Vector3(10*side,4,31),"TARGET FIELD   /   BEHIND YOU",a.LIME,.003)
 		a.label(Vector3(22*side,22,136),"TARGET FIELD",a.LIME,.022,PI)
 
+# Pause the route while the ordinary pilot controller resolves a push or pull.
+func displaced(p: Dictionary,path: Dictionary,dt: float) -> bool:
+	var body: Pilot = p.body
+	var pulled: bool = game.pilot.tethered and game.pilot.anchor_id==p.id
+	if p.influence>0 or pulled:
+		path.physics = true
+		body.deployed = false
+	if path.physics:
+		if p.influence>0 or pulled or not body.ground or body.velocity.length()>.1:
+			body.heal = 1.
+			return true
+		path.physics = false
+		path.returning = true
+	if path.returning:
+		var next := body.position.move_toward(path.last,12.*dt*body.motion_rate)
+		body.velocity = (next-body.position)/dt
+		body.position = next
+		body.ground = path.kind not in [3,4,5,6,7]
+		path.returning = not next.is_equal_approx(path.last)
+		return true
+	return false
+
 func move(id: int,path: Dictionary,dt: float):
 	var p: Dictionary = game.teams.players[id]
 	var b = p.body
 	if not p.alive: return
 	if path.spawn != p.spawn_id:
 		path.spawn = p.spawn_id
+		path.physics = false
+		path.returning = false
 		path.dead = false
 		path.eliminated = false
 		path.time = 0.
 		b.hp = path.health
 	if b.frozen: return
+	if game.training.map==0 and displaced(p,path,dt): return
 	path.time += dt*b.motion_rate*speed
 	var t: float = path.time
 	var u := fmod(t,2.4)/2.4
@@ -117,6 +148,11 @@ func move(id: int,path: Dictionary,dt: float):
 	b.deployed = path.kind in [4,6]
 	b.heal = 1.
 	path.last = pos
+
+func describe(id: int,state: Dictionary):
+	var path: Dictionary = paths[id]
+	if path.has("pivot") and state.alive and not path.physics and not path.returning:
+		state.anchor = path.pivot
 
 func prepare(fire_level: int,wave: int):
 	age += 1

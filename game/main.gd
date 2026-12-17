@@ -701,7 +701,7 @@ func step_roster(cmd: Array, commands := {}):
 	headings[1] = yaw
 	for id in roster:
 		if id == 1: continue
-		if training:
+		if training and not training.targets.paths[id].physics:
 			# Choreographed targets follow the training path instead of gravity.
 			var target: Pilot = roster[id]
 			target.tool_blasts.clear()
@@ -1260,6 +1260,7 @@ func view_for(id: int) -> Dictionary:
 		if not state.players.has(key): continue
 		var body: Pilot = roster[key]
 		if key != id: ToolView.describe(body,state.players[key])
+		if training and key in training.targets.paths: training.targets.describe(key,state.players[key])
 		state.players[key].merge({"position":body.position,"velocity":body.velocity,
 			"ground":body.ground,"crouched":body.crouched,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),

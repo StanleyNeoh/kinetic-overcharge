@@ -847,6 +847,7 @@ func _abilities(p: Dictionary):
 				_burst(p,p.start,"Armor")
 				p.body.hp = Pilot.ARMOR_HP
 				p.armor = ARMOR_TICKS
+				p.ammo[1] = KITS.Operator[1].capacity
 				p.reload = 0
 				p.cooldown = 0
 				p.freeze = 0

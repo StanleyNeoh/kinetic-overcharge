@@ -50,7 +50,7 @@ const CHAPTERS = [
 		["airshot","Manual airshot","Hit the jumping bot directly with {fire}. Airborne body hits deal 90. Try launching it with a foot shot too.",1,16,"The bot aims at your feet, then leads a second rocket. Boost sideways after launch."],
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. A missile costs one round and deals 45, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
 		["flame","Flame and afterburn","Hold {fire} within 12 m. A tank lasts 4 s. Press {reload} to refill. Hits ignite the target for 10 s.",2,9,"Watch for ON FIRE. Press {boost} to extinguish the burn before it deals 30 extra damage."],
-		["armor","Armor Overcharge","Press {ability} for 80% resistance at 10 HP. Fire blue flames up to 24 m. Press again to vent before reloading.",2,9,"Take cover or back out of the 24 m blue flame cone. Attack when its tank runs dry."],
+		["armor","Armor Overcharge","Press {ability} to refill fuel and gain 80% resistance at 10 HP. Fire blue flames up to 24 m. Press again to vent before reloading.",2,9,"Take cover or back out of the 24 m blue flame cone. Attack when its tank runs dry."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Tap {ability} for a Hacker beacon before launch. It breaks guidance and cuts missile speed by 75%. Strafe to dodge."]
 	]],
 	["Rogue","Rogue",[

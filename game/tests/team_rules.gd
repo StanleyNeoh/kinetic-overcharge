@@ -566,12 +566,14 @@ func armor_kit() -> bool:
 	bodies[1].position = Vector3(0,90,0)
 	bodies[2].position = Vector3(0,90,-14)
 	p.slot = 1
+	p.ammo[1] = 0
+	p.reload = 60
 	teams.aim(1,0,0)
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})
 	tick()
 	check(p.armor == 1800 and bodies[2].hp == 85,"blue flame reaches beyond 12 m and hits for 15")
-	check(p.body.hp == 10 and p.ammo[1] == 39,"activation sets 10 HP and consumes shared fuel on fire")
+	check(p.body.hp == 10 and not p.reload and p.ammo[1] == 39,"activation refills an empty tank before same-tick fire")
 	bodies[2].position.z = -25.
 	combat_ticks(5)
 	teams.action(1,"fire",{})
@@ -606,10 +608,12 @@ func armor_kit() -> bool:
 		tick()
 	check(not p.armor and p.armor_cd == 1,"cannot bypass 30 second cooldown")
 	check(p.body.hp == 100.,"cooldown attempts have no health cost")
+	p.ammo[1] = 7
+	p.ammo[0] = 2
 	teams.action(1,"ability",{})
 	tick()
 	check(p.armor == 1800 and teams.state_for(1).me.cd2 == 0,"reactivate exactly after 30 seconds")
-	check(p.body.hp == 10 and p.ammo[1] == 40,"reactivation with refilled tank")
+	check(p.body.hp == 10 and p.ammo == [2,40],"activation tops up only the flamethrower tank")
 	p.body.hp = 80.
 	tick({},60)
 	check(p.body.hp == 80,"no armor drain")

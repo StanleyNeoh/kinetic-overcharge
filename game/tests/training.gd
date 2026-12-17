@@ -51,6 +51,18 @@ func _initialize():
 	await physics_frame
 	step(4)
 	check(game.bots.size()==32 and game.teams.players[2].alive,"target population")
+	var swing = game.training.targets.paths[11]
+	game.camera.position = swing.base+Vector3(0,5,28)
+	game.camera.rotation = Vector3.ZERO
+	game.tool_view.draw_tools(game,0.)
+	check(game.tool_view.used==6,"three Free World grapplers each draw a cable and hook")
+	var cable = game.tool_view.get_child(0)
+	check(cable.visible and (cable.position+cable.basis.z*.5).distance_to(swing.pivot)<.01,"cable ends at the swing mount")
+	await capture("grapple")
+	game.teams.combat._push(game.teams.players[1],game.teams.players[11],Vector3.RIGHT*8.)
+	step()
+	game.tool_view.draw_tools(game,0.)
+	check(game.tool_view.used==4 and not game.team_state.players[11].has("anchor"),"knockback detaches the training line")
 	game.team_action("charge")
 	game.team_action("release_charge")
 	step()
@@ -61,6 +73,30 @@ func _initialize():
 	check(not game.teams.players[8].alive,"flyby exits")
 	step(26)
 	check(game.teams.players[8].alive,"flyby returns")
+	game.team_action("class",{"role":"Operator"})
+	game.pitch = -atan2(1.5,12.)
+	step(16)
+	game.team_action("charge")
+	game.team_action("release_charge")
+	step(10)
+	var dummy = game.roster[2]
+	check(not dummy.ground and dummy.velocity.y>15 and dummy.position.y>1.2,"foot rocket launches Free World dummy")
+	step(12)
+	check(dummy.position.y>4 and not dummy.ground,"dummy stays airborne for follow-up")
+	for tick in 300:
+		step()
+		if dummy.ground and dummy.position.distance_to(dummy.spawn)<.1: break
+	check(dummy.ground and dummy.position.distance_to(dummy.spawn)<.1,"dummy returns after landing")
+	# Use the open field so the starting pillars cannot block the shove.
+	var runner = game.roster[14]
+	var lane: float = runner.position.z
+	game.teams.combat._push(game.teams.players[1],game.teams.players[14],Vector3.FORWARD*20)
+	step(12)
+	check(runner.position.z<lane-1,"runner moves off its lane under knockback")
+	step(150)
+	var before: Vector3 = runner.position
+	step(8)
+	check(absf(runner.position.z-lane)<.1 and before.distance_to(runner.position)>.1,"runner resumes its route")
 	game.toggle_training()
 	game.restart_practice()
 	check(not game.pilot.safe,"impact setting retained")
