@@ -16,7 +16,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 ## First flight
 
-For a runway start, choose **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**. Sprint with **W + Shift**, jump with **Space** and release Space. Look slightly up, press **Q** to boost and tap **Ctrl** in the air to open your wings. Steer with the mouse. Hold **Space** for free look and **S** to brake. **W** steers the glide. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 16 HP each. At 16 HP or less, the next pulse kills you. Press **Esc** to check **Settings > Controls**. Offline play pauses while online play continues.
+For a runway start, choose **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**. Sprint with **W + Shift**, hold **Space** to jump and glide, then aim slightly up and press **Q** to boost. Steer with the mouse and hold **S** to brake. Passing close alongside a wall switches you into a wall run. Keep holding **Space** past the edge to glide again or release to fold your wings. Dive or boost to gain speed. Climbing costs speed, so let the nose drop if you stall. Boosts stack without a cooldown and cost 16 HP each. At 16 HP or less, the next pulse kills you. Press **Esc** to check **Settings > Controls**. Offline play pauses while online play continues.
 
 Press **Backspace** to restart. Choose **Esc > Return to lobby** to switch maps. Explore [14 timed routes](PLAY.md#time-trial) solo or with friends.
 

@@ -29,10 +29,10 @@ func _initialize():
 			var start := p.position
 			var offset: Vector3 = points[session.gate] - start
 			var aim := (offset.normalized()*42 - p.velocity*0.5 + Vector3.UP*0.85).normalized()
-			var flags := Pilot.LOCK
+			var flags := 0
 			if p.velocity.length() > 42: flags |= Pilot.BRAKE
 			if p.ground: flags |= Pilot.JUMP
-			elif not p.deployed: flags |= Pilot.WING
+			else: flags |= Pilot.WING
 			if tick > 0 and p.velocity.length() < 12: flags |= Pilot.BOOST
 			p.step([atan2(-aim.x,-aim.z),asin(aim.y),Vector2.UP,flags])
 			session.course_tick(start)

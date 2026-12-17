@@ -136,11 +136,13 @@ func _initialize():
 	button(JOY_BUTTON_A)
 	for i in 3: await physics_frame
 	assert(session.pilot.velocity.y > 4)
-	button(JOY_BUTTON_A,false)
-	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	assert(session.pilot.deployed)
 	axis(JOY_AXIS_TRIGGER_RIGHT,1)
 	for i in 3: await physics_frame
 	assert(session.pilot.deployed and session.pilot.velocity.z < -10)
+	button(JOY_BUTTON_A,false)
+	for i in 2: await physics_frame
+	assert(not session.pilot.deployed)
 	print("GAMEPAD flight ",session.pilot.velocity, " yaw ",session.yaw)
 	tap(JOY_BUTTON_START)
 	await process_frame
@@ -149,7 +151,7 @@ func _initialize():
 	assert(root.gui_get_focus_owner().text == "Gamepad")
 	tap(JOY_BUTTON_A)
 	await process_frame
-	activate("Jump")
+	activate("Jump / hold wings")
 	tap(JOY_BUTTON_MISC1)
 	activate("Turn 360°/s")
 	activate("Dead zone 20%")

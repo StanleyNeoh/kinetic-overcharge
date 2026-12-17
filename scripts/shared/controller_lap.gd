@@ -38,9 +38,8 @@ func _initialize():
 		stick = stick * 0.8 + stick.normalized()*0.2
 		axis(JOY_AXIS_RIGHT_X,stick.x)
 		axis(JOY_AXIS_RIGHT_Y,stick.y)
-		button(JOY_BUTTON_A,p.ground and tick > 0)
+		button(JOY_BUTTON_A,tick > 0)
 		button(JOY_BUTTON_B,p.velocity.length() > 18)
-		button(JOY_BUTTON_RIGHT_SHOULDER,not p.ground and not p.deployed)
 		if tick > 1 and p.velocity.length() < 12 and tick - last_pulse >= 90: last_pulse = tick
 		axis(JOY_AXIS_TRIGGER_RIGHT,1 if tick == last_pulse else 0)
 		Input.flush_buffered_events()

@@ -7,7 +7,7 @@ const FILE := "user://controls.cfg"
 const DEFAULTS := {
 	"forward": KEY_W, "left": KEY_A, "back": KEY_S, "right": KEY_D,
 	"jump": KEY_SPACE, "crouch": KEY_CTRL,
-	"sprint": KEY_SHIFT, "wings": KEY_CTRL, "boost": KEY_Q,
+	"sprint": KEY_SHIFT, "boost": KEY_Q,
 	"ability": KEY_E, "reload": KEY_R,
 	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
@@ -17,7 +17,7 @@ const DEFAULTS := {
 }
 const TITLES := {
 	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
-	"wings":"Toggle wings", "free_look":"Hold free look", "jump":"Jump / free look",
+	"jump":"Jump / hold wings",
 	"back":"Back / glide brake", "aim":"Zoom",
 	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
@@ -28,7 +28,7 @@ const PAD := {
 	"look_up":-4, "look_down":4, "look_left":-3, "look_right":3,
 	"jump":100+JOY_BUTTON_A, "crouch":100+JOY_BUTTON_LEFT_STICK,
 	"air_brake":100+JOY_BUTTON_B,
-	"wings":100+JOY_BUTTON_RIGHT_SHOULDER, "free_look":100+JOY_BUTTON_LEFT_SHOULDER,
+	"sprint":100+JOY_BUTTON_RIGHT_SHOULDER,
 	"rear_blast":6, "forward_blast":5,
 	"reset":100+JOY_BUTTON_Y, "help":100+JOY_BUTTON_BACK,
 	"menu":100+JOY_BUTTON_START, "ui_accept":100+JOY_BUTTON_A,
@@ -69,7 +69,6 @@ var zone: int
 func conflict(bindings: Dictionary, action: String, code: int) -> String:
 	for other in bindings:
 		if other == action or bindings[other] != code: continue
-		if code == KEY_CTRL and action in ["crouch","wings"] and other in ["crouch","wings"]: continue
 		if action != "menu" and other != "menu" and action.begins_with("ui_") != other.begins_with("ui_"): continue
 		return other
 	return ""
@@ -118,7 +117,7 @@ func keyboard_layout(config: ConfigFile) -> Dictionary:
 		var previous = config.get_value("keys","walk",KEY_CAPSLOCK)
 		var taken := false
 		for action in DEFAULTS:
-			if action != "wings" and config.get_value("keys",action,0) == KEY_CTRL: taken = true
+			if config.get_value("keys",action,0) == KEY_CTRL: taken = true
 		config.set_value("keys","crouch",KEY_CTRL if previous == KEY_CAPSLOCK and not taken else previous)
 	# Earlier versions saved every default, even if only one action changed.
 	if config.has_section_key("keys", "sprint"):
@@ -129,9 +128,8 @@ func keyboard_layout(config: ConfigFile) -> Dictionary:
 	elif config.has_section_key("options", "context_keys"):
 		old = {"boost":-MOUSE_BUTTON_RIGHT, "aim":KEY_Z}
 	elif config.has_section_key("options", "toggle_steering"):
-		old = {"boost":KEY_SHIFT, "wings":KEY_V,
+		old = {"boost":KEY_SHIFT,
 			"aim":-MOUSE_BUTTON_RIGHT}
-	if not old.has("wings"): old.wings = KEY_SHIFT
 	if not config.has_section_key("options", "tool_slots"): old.reset = KEY_R
 	var saved := {}
 	for action in DEFAULTS:
@@ -158,6 +156,8 @@ func _ready():
 	if config.load(FILE) == OK:
 		if config.has_section_key("pad","walk") and not config.has_section_key("pad","crouch"):
 			config.set_value("pad","crouch",config.get_value("pad","walk"))
+		if config.has_section_key("pad","wings") and not config.has_section_key("pad","sprint"):
+			config.set_value("pad","sprint",config.get_value("pad","wings"))
 		pad = load_bindings(config, "pad", PAD)
 		layout = keyboard_layout(config)
 		var speed = config.get_value("options","mouse_speed",100)
@@ -201,7 +201,7 @@ func _ready():
 	pad_grid.hide()
 	pad_grid.columns = 6
 	for action in PAD:
-		var title_text: String = {"reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","wings":"Sprint / wings"}.get(action,action.capitalize())
+		var title_text: String = {"reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","jump":"Jump / hold wings"}.get(action,action.capitalize())
 		add_button(pad_grid, title_text, listen.bind(action))
 		var value := Label.new()
 		value.custom_minimum_size.x = 115
@@ -333,9 +333,6 @@ func listen(action: String):
 		return
 	hint.text = "Press a key or mouse button for " + action.capitalize() + " (Esc cancels)"
 
-func steering_active() -> bool:
-	return not Input.is_action_pressed("free_look" if using_pad else "jump")
-
 func crouch_active() -> bool:
 	return Input.is_action_pressed("crouch") or (layout.crouch == KEY_CTRL and left_ctrl)
 
@@ -425,7 +422,7 @@ func binding_name(action: String, code: int) -> String:
 
 func prompt(action: String) -> String:
 	if using_pad:
-		var mapped: String = {"boost":"rear_blast","reload":"reset","sprint":"wings"}.get(action,action)
+		var mapped: String = {"boost":"rear_blast","reload":"reset"}.get(action,action)
 		if pad.has(mapped):
 			var name_text := describe_pad(pad[mapped])
 			if name_text.begins_with("D-pad "): return name_text.trim_prefix("D-pad ").capitalize()
@@ -434,11 +431,11 @@ func prompt(action: String) -> String:
 
 func help_keys() -> Array:
 	if using_pad:
-		return ["Left stick",prompt("jump"),prompt("wings"),prompt("crouch"),prompt("air_brake"),
+		return ["Left stick",prompt("jump"),prompt("sprint"),prompt("crouch"),prompt("air_brake"),
 			prompt("boost"),"%s / %s / %s"%[prompt("slot_1"),prompt("slot_2"),prompt("slot_3")],
-			prompt("fire")+" / "+prompt("aim"),prompt("reset"),prompt("free_look"),prompt("help")+" / "+prompt("menu")]
+			prompt("fire")+" / "+prompt("aim"),prompt("reset"),prompt("ability"),prompt("help")+" / "+prompt("menu")]
 	var rows := []
-	for group in ["forward left back right", "jump", "sprint wings", "crouch", "back",
+	for group in ["forward left back right", "jump", "sprint", "crouch", "back",
 			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
 		var names := PackedStringArray()
 		for action in group.split(" "):

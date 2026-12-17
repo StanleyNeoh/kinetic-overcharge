@@ -58,7 +58,7 @@ Test opponent knockback and brief protection against other players’ boosts as 
 
 ## Classes and abilities
 
-Hacker, Operator and Rogue share baseline acceleration, gravity, drag, boost strength and speed limits. Every class can use every traversal technique, including rocket jumps, grappling, surfing, backwards gliding, air strafing, wall jumps and short taps of wing lock. Convey the Operator’s weight through animation, sound and visual effects.
+Hacker, Operator and Rogue share baseline acceleration, gravity, drag, boost strength and speed limits. Every class can use every traversal technique, including rocket jumps, grappling, surfing, backwards gliding, air strafing, wall jumps and short glides. Convey the Operator’s weight through animation, sound and visual effects.
 
 - Hacker disrupts enemy manoeuvres to create interception opportunities.
 - Operator uses temporary invulnerability to take dangerous approaches and sustain pressure.
@@ -165,33 +165,31 @@ Offer free pursuit and an optional tag exercise. Register a catch when the pursu
 
 ### Wing control
 
-Deployed wings provide lift and stronger steering. Retracted wings reduce drag, remove wing lift and limit steering to air strafing. Use short physical transitions with no separate toggle cooldown initially. Redeploying along the trajectory preserves speed. An aggressive course change costs speed. During auto-alignment, looking around alone carries no penalty.
+Deployed wings provide lift and stronger steering. Retracted wings reduce drag, remove wing lift and limit steering to air strafing. Hold jump in the air to deploy the wings. Release it to fold them. The Permanent Wings modifier keeps them deployed in the air.
 
-During auto-alignment the wings gradually follow the flight path. Movement inputs can steer while the camera remains free. Hold the wing lock key to steer with the view. Looking up pulls out of a dive, looking down pitches into a dive, and looking left or right steers through a turn. Release the key to resume auto-alignment. Momentum limits how quickly the flight path follows the wings.
+The view steers the glide. Looking up pulls out of a dive, looking down pitches into a dive, and looking left or right steers through a turn. Momentum limits how quickly the flight path follows the wings.
 
-A tap of wing lock starts a partial turn. Varying the length and spacing of taps regulates the average steering rate. Larger corrections turn the wings faster. Releasing the key ends the command immediately. Residual steering and drag persist as the wings gradually realign with the flight path.
-
-### Wing lock and front-to-back symmetry
+### Steering and front-to-back symmetry
 
 Represent the wings with one unit vector. The vector and its negative give identical flight behaviour. Visible wing poses follow the simulation and can be animated independently.
 
-Wing lock steers the wing vector towards the nearer of the view direction and its opposite. Auto-alignment uses the direction of travel instead. The meter always measures alignment with travel, so the HUD needs no separate wing facing indicator.
+The pilot steers the wing vector towards the nearer of the view direction and its opposite. The meter always measures alignment with travel, so the HUD needs no separate wing facing indicator.
 
 For a fixed view, the requested turn never exceeds 90°. Test that 0° and 180° request no turn, 10° and 170° each request a 10° correction, and 90° requests the maximum correction. At exactly 90° either turn is equally short. The choice of turn direction remains open.
 
 ### Wing alignment
 
-With wing lock released, parallel (0°) and antiparallel (180°) wings are equally stable. Both give 100% alignment and identical lift, drag and handling under the same conditions. The camera can turn freely. Show alignment on a thin arc around the crosshair alongside the optional flight-path marker.
+Parallel (0°) and antiparallel (180°) wings are equally stable. Both give 100% alignment and identical lift, drag and handling under the same conditions. Show alignment on a thin arc around the crosshair alongside the optional flight-path marker.
 
-At 90° to travel, alignment is 0%. At a given speed, deceleration from misalignment peaks here and directly opposes travel. This is an unstable equilibrium. Auto-alignment alone applies no turning force at exactly 90°. A small disturbance selects the nearer equilibrium. The flight path can still change under gravity and other forces.
+At 90° to travel, alignment is 0%. At a given speed, deceleration from misalignment peaks here and directly opposes travel. The flight path can still change under gravity and other forces.
 
-Test at a fixed travel direction with wing lock released. At 89° the wings turn towards 0°, at 91° towards 180°. Check that mirrored offsets recover at the same rate and that both settled orientations give the same glide performance.
+Test at a fixed view along the initial travel direction. At 89° the wings turn towards 0°, at 91° towards 180°. Check that mirrored offsets recover at the same rate and that both settled orientations give the same glide performance.
 
 With wings retracted, set alignment to 100% and remove wing lift and wing drag. Preserve existing velocity. Gravity bends the path into an arc, so a climbing player can still rise before falling. Air strafing remains limited.
 
-On every deployment, orient the wings towards the crosshair, even with wing lock released. Preserve incoming velocity and calculate alignment from the opening orientation and current flight path. Recalculate alignment as the wings open.
+On every deployment, orient the wings towards the crosshair. Preserve incoming velocity and calculate alignment from the opening orientation and current flight path. Recalculate alignment as the wings open.
 
-After a boost, open facing along the new trajectory to see the route ahead or directly opposite it to coast backwards while watching a pursuer. Both preserve speed. Opening roughly 90° across the flight path deliberately brakes. Once open, the wings resume auto-alignment unless wing lock is held.
+After a boost, open facing along the new trajectory to see the route ahead or directly opposite it to coast backwards while watching a pursuer. Both preserve speed. Opening roughly 90° across the flight path deliberately brakes.
 
 ### Aerodynamics
 
@@ -203,7 +201,7 @@ Keep gravity consistent across movement states. Model lift and drag separately a
 
 ### Wing resistance and timing
 
-One advanced sequence is to aim along the intended acceleration, retract the wings, boost, align with the resulting trajectory and redeploy. Test how wing timing affects retained speed while keeping free look independent of steering.
+One advanced sequence is to aim along the intended acceleration, retract the wings, boost, align with the resulting trajectory and redeploy. Test how wing timing affects retained speed.
 
 Deployed wings resist rapid speed changes during a boost. A change of heading alone adds no extra boost resistance. Sharp steering still has its usual energy cost. Drag is lowest when the wing vector is parallel or antiparallel to travel and highest when it is perpendicular.
 
@@ -217,7 +215,7 @@ Keep the initial impulse identical regardless of wing state. Compare retained sp
 - Hold jump to repeat jumps on landing. Only a held jump carries full tangential speed across touchdown.
 - Jumping towards a low, clearable obstacle automatically triggers a vault. Preserve entry momentum and keep the player in control.
 - Remove velocity into the surface on contact. Preserve tangential speed on a glancing wall pass.
-- Hold jump and move towards a suitable wall to initiate a wall run. Release jump to detach. Press jump again within a short grace period to wall jump. Passing close to a pillar alone must leave the player free to continue flying. Hold the pilot at entry height. Friction reduces speed along the wall, so faster entries carry farther. Use no fixed timer.
+- Hold jump while passing alongside a vertical surface within 0.9 m at 6 m/s or faster along the wall. Either side can catch automatically. Release jump to detach and press it again within 0.16 seconds to wall jump. Keeping jump held past the edge resumes the glide. Hold the pilot at entry height. Friction reduces speed along the wall, so faster entries carry farther. Use no fixed timer.
 - Wall jumps push the pilot up and away from the wall while preserving forward momentum along it.
 - Allow immediate wing deployment after jumping, sliding off an edge, vaulting or leaving a wall run. Carry velocity into flight.
 

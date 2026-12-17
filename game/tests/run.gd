@@ -43,22 +43,22 @@ func _initialize():
 	p.velocity = Vector3.FORWARD*34
 	p.axis = Vector3.FORWARD
 	var state := p.snapshot()
-	p.step(neutral)
+	p.step([0.,0.,Vector2.ZERO,Pilot.WING])
 	var v := p.velocity
 	p.restore(state)
 	p.axis = Vector3.BACK
-	p.step(neutral)
+	p.step([0.,0.,Vector2.ZERO,Pilot.WING])
 	check(p.velocity.is_equal_approx(v),"backwards glide symmetry")
 	p.restore(state)
 	p.axis = Vector3.RIGHT
-	p.step(neutral)
-	check(p.velocity.length()<v.length() and p.axis==Vector3.RIGHT,"unstable broadside")
+	p.step([0.,0.,Vector2.ZERO,Pilot.WING])
+	check(p.velocity.length()<v.length() and absf(p.axis.dot(Vector3.FORWARD))>0,"unstable broadside")
 	p.restore(state)
-	p.step([0.0,0.0,Vector2.ZERO,Pilot.BRAKE])
+	p.step([0.0,0.0,Vector2.ZERO,Pilot.WING | Pilot.BRAKE])
 	check(p.velocity.length()<v.length(),"brake")
 	p.restore(state)
-	p.step([PI,0.0,Vector2.ZERO,Pilot.LOCK])
-	check(p.axis.dot(Vector3.FORWARD)>0.999,"180 degree symmetry")
+	p.step([PI,0.0,Vector2.ZERO,Pilot.WING])
+	check(absf(p.axis.dot(Vector3.FORWARD))>0.999,"180 degree symmetry")
 	check_wings(p,state)
 	p.restore(state)
 	p.deployed = false
@@ -100,11 +100,11 @@ func _initialize():
 	quit(1 if failed else 0)
 
 func check_wings(p: Pilot, state: Array):
-	var neutral := [0.0,0.0,Vector2.ZERO,0]
+	var neutral := [0.0,0.0,Vector2.ZERO,Pilot.WING]
 	p.restore(state)
 	p.axis = Vector3.RIGHT
 	for tick in 8: p.step(neutral)
-	check(p.axis == Vector3.RIGHT and is_zero_approx(p.velocity.x), "broadside never turns itself")
+	check(absf(p.axis.dot(Vector3.FORWARD)) > .9, "broadside recovers toward view")
 	for degrees in [89,91]:
 		p.restore(state)
 		p.axis = Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(degrees))
@@ -112,38 +112,37 @@ func check_wings(p: Pilot, state: Array):
 		p.step(neutral)
 		check(p.alignment()>start and signf(p.velocity.x)==(-1 if degrees==89 else 1),"nearest recovery %d"%degrees)
 	p.restore(state)
-	p.step([PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
+	p.step([PI/2,0.0,Vector2.ZERO,Pilot.WING])
 	var tie := p.velocity
 	p.restore(state)
 	p.axis = Vector3.BACK
-	p.step([PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
-	check(absf(tie.x)>0 and p.velocity.is_equal_approx(tie),"locked tie independent of wing sign")
+	p.step([PI/2,0.0,Vector2.ZERO,Pilot.WING])
+	check(absf(tie.x)>0 and p.velocity.is_equal_approx(tie),"steering tie independent of wing sign")
 	p.restore(state)
-	p.step([-PI/2,0.0,Vector2.ZERO,Pilot.LOCK])
+	p.step([-PI/2,0.0,Vector2.ZERO,Pilot.WING])
 	check(p.velocity.is_equal_approx(tie),"equivalent locked views choose same tie")
 	p.restore(state)
-	p.step([deg_to_rad(-10),0.0,Vector2.ZERO,Pilot.LOCK])
+	p.step([deg_to_rad(-10),0.0,Vector2.ZERO,Pilot.WING])
 	var small_turn := p.velocity
 	p.restore(state)
-	p.step([deg_to_rad(170),0.0,Vector2.ZERO,Pilot.LOCK])
+	p.step([deg_to_rad(170),0.0,Vector2.ZERO,Pilot.WING])
 	check(p.velocity.is_equal_approx(small_turn) and small_turn.x>0,"170 requests minus ten")
 	var partial := p.alignment()
 	p.step(neutral)
-	check(p.velocity.x>small_turn.x and p.alignment()>partial,"release keeps turning during recovery")
+	check(p.velocity.x>small_turn.x and p.alignment()>partial,"view steers while held")
 	p.restore(state)
 	p.axis = Vector3.RIGHT
 	p.step(neutral)
 	var coast := p.velocity.length()
 	p.restore(state)
 	p.axis = Vector3.RIGHT
-	p.step([0.0,0.0,Vector2.ZERO,Pilot.BRAKE])
+	p.step([0.0,0.0,Vector2.ZERO,Pilot.WING|Pilot.BRAKE])
 	check(p.velocity.length()<coast,"braking adds to broadside drag")
 	p.restore(state)
 	for tick in 10: p.step(neutral)
 	var incoming := p.velocity
-	p.step([0.0,0.0,Vector2.RIGHT,Pilot.WING|Pilot.BRAKE|Pilot.LOCK])
+	p.step([0.0,0.0,Vector2.RIGHT,Pilot.BRAKE])
 	check(not p.deployed and p.alignment()==1 and (p.velocity-incoming).is_equal_approx(Vector3(Pilot.AIR_STRAFE_ACCEL,-Pilot.GRAVITY,0)*Pilot.DT),"fall with only air strafe and gravity")
-	for tick in 10: p.step(neutral)
 	p.step([PI/4,0.0,Vector2.ZERO,Pilot.WING])
 	check(p.deployed and p.axis.is_equal_approx(Vector3(-1,0,-1).normalized()),"open on cursor")
 	check(p.alignment()>0.70 and p.alignment()<0.75,"meter reflects opening motion")
@@ -167,12 +166,21 @@ func check_wall_run(p: Pilot):
 	p.velocity = Vector3.FORWARD*18.
 	var start := p.snapshot()
 	var steer := Vector2(1,-1).normalized()
-	var run := [0.,0.,steer,Pilot.JUMP]
+	var run := [0.,0.,Vector2.ZERO,Pilot.JUMP|Pilot.WING]
 	p.step([0.,0.,steer,0])
 	check(not p.wall_running,"wall requires held jump")
 	p.restore(start)
-	p.step([0.,0.,Vector2.UP,Pilot.JUMP])
-	check(not p.wall_running,"passing beside a wall stays free")
+	p.step([0.,0.,Vector2.UP,Pilot.JUMP|Pilot.WING])
+	check(p.wall_running and not p.deployed,"passing beside a wall auto-attaches")
+	p.position.x -= 2.
+	p.step(run)
+	check(p.deployed and not p.wall_running,"leaving wall resumes held glide")
+	p.restore(start)
+	p.position.x = 60.99
+	p.step([PI,0.,Vector2.ZERO,Pilot.JUMP|Pilot.WING])
+	check(p.wall_running and p.wall_normal.x > 0,"left wall attaches without steering")
+	p.step([0.,0.,Vector2.ZERO,0])
+	check(not p.wall_running and not p.deployed,"release drops from wall")
 	p.restore(start)
 	for vertical in [-6.,12.]:
 		p.restore(start)
@@ -190,7 +198,8 @@ func check_wall_run(p: Pilot):
 	check(p.velocity.x < -9. and p.velocity.y > 10. and p.velocity.z < -15.,"wall jump preserves forward speed")
 	p.restore(attached)
 	check(p.wall_running,"wall state restored")
-	p.step([0.,0.,Vector2.ZERO,Pilot.WING])
+	p.position.x -= 2.
+	p.step(run)
 	check(p.deployed and not p.wall_running and p.velocity.z < -15.,"immediate flight off wall")
 	for speed in [8.,18.]:
 		p.restore(start)
@@ -270,12 +279,12 @@ func check_surfaces(p: Pilot):
 	check(p.position.x<contact.x and p.position.z<contact.z-2,"escape glancing contact")
 	p.restore(approach)
 	for i in 12: p.step([0.,0.,Vector2.UP,Pilot.JUMP])
-	check(p.velocity.y < -4 and p.position.y < 79.7 and p.velocity.z < -15,"holding jump without steering into a wall leaves gravity active")
+	check(p.wall_running and p.velocity.z < -14,"held jump catches the wall automatically")
 	p.step(neutral)
 	p.step(jump)
-	check(p.velocity.y < 0 and absf(p.velocity.x) < 1,"pressing jump beside a wall cannot launch the pilot")
+	check(p.velocity.y > 0 and p.velocity.x < -9,"re-press jumps off the wall")
 	p.step([0.,0.,Vector2.ZERO,Pilot.JUMP|Pilot.WING])
 	check(p.deployed and p.velocity.z < -15,"wings open beside a wall with jump held")
 	var heading := p.axis
-	for i in 6: p.step([1.,.4,Vector2.ZERO,Pilot.JUMP])
-	check(p.deployed and p.axis.dot(heading) > .98,"free look beside a wall keeps flight heading")
+	for i in 6: p.step([1.,.4,Vector2.ZERO,Pilot.JUMP|Pilot.WING])
+	check(p.deployed and p.axis.dot(heading) < .98,"holding wings steers beside a wall")

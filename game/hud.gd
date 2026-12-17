@@ -113,7 +113,7 @@ func _draw():
 			word(base+Vector2(114,45),"STAMINA",11,DIM,true)
 			bar(base+Vector2(15,51),188,float(p.stamina)/Pilot.STAMINA_MAX,A.ICE if p.stamina>=60 else HOT)
 		else:
-			word(base+Vector2(114,46),"WING LOCK" if game.bindings.steering_active() else "FREE LOOK",12,A.ICE,true)
+			word(base+Vector2(114,46),"GLIDING",12,A.ICE,true)
 	if not view.follow_slot:
 		if game.equipped_slot == 3:
 			tool_info(p)
@@ -285,9 +285,8 @@ func course_keys():
 	var y := size.y
 	draw_rect(Rect2(26,y-371,337,253),BG)
 	var keys: Array = game.bindings.help_keys()
-	var jump := "Jump / hold to hop"
-	if game.pilot.deployed: jump = "Hold free look"
-	var labels := ["Move",jump,"Sprint / toggle wings",
+	var jump := "Release to fold" if game.pilot.deployed else "Jump / hold to glide"
+	var labels := ["Move",jump,"Sprint",
 		"Crouch","Glide brake","Forward boost","Slots / wheel","Use tool / zoom","Reset / training",
 		"Tag / swap","FOV / help / menu"]
 	if game.trial_index >= 0:
@@ -299,10 +298,9 @@ func course_keys():
 		labels[7] = "Hook / reel"
 	if game.bindings.using_pad:
 		keys = game.bindings.help_keys()
-		labels[1] = "Jump / hold to hop"
 		labels[6] = "D-pad slots"
 		labels[8] = "Retry trial" if game.trial_index >= 0 else "Reset"
-		labels[9] = "Free look"
+		labels[9] = "Ability"
 		labels[10] = "Help / menu"
 	for i in keys.size():
 		word(Vector2(42,y-349+i*19),keys[i],12,L,true)

@@ -16,7 +16,6 @@ const STAMINA_MAX := 360
 const AIR_STRAFE_ACCEL := 32.0
 const JUMP := 1
 const WING := 2
-const LOCK := 4
 const BRAKE := 8
 const BOOST := 16
 const BOOST_COST := 16
@@ -44,9 +43,9 @@ const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
 const DETONATE := 16384
-const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | LOCK | BRAKE | CROUCH
+const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
 const INPUT_MASK := 524287
-const SERVER_STATE := ["position","velocity","axis","deployed","shift","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","wing_buffer","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
+const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched"]
 var collider: CollisionShape3D
@@ -64,7 +63,6 @@ var eye_offset: Vector3:
 	get: return Vector3.UP * (.6 - stance_drop)
 var axis := Vector3.FORWARD
 var deployed := false
-var shift := 0.0
 var hp := 100.0
 var heal := 0.0
 var ground := false
@@ -81,7 +79,6 @@ var wall_running: bool:
 	get: return wall_normal != Vector3.ZERO and wall_grace <= 0.
 var sprinting := false
 var forward_blast := false
-var wing_buffer := 0.0
 var floor_axis := Vector3.UP
 var arena_id := 0
 enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, FRIENDLY_FIRE }
@@ -198,10 +195,8 @@ func reset():
 	outside = 0
 	deployed = false
 	ground = false
-	shift = 0
 	launch = 0
 	jump_buffer = 0
-	wing_buffer = 0
 	stamina = STAMINA_MAX
 	rest_ticks = 0
 	sprinting = false
@@ -216,31 +211,28 @@ func alignment() -> float:
 func ray(start: Vector3, end: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
 
-func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, locked: bool, brake: bool, opening: bool):
+func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, brake: bool, opening: bool):
 	var speed := velocity.length()
 	var direction := velocity.normalized()
 	if speed <= gravity * motion_dt:
 		velocity.y -= gravity*motion_dt
 		return
-	var target := look if locked else direction
-	if locked and absf(axis.dot(target)) <= 0.00001:
+	var target := look
+	if absf(axis.dot(target)) <= 0.00001:
 		# Match dominant component signs to keep ties symmetric.
 		if axis[axis.abs().max_axis_index()] * target[target.abs().max_axis_index()] < 0:
 			target = -target
 	elif axis.dot(target)<0:
 		target = -target
-	var dot := clampf(axis.dot(target),0,1)
-	if not opening and (locked or dot>0.00001):
-		axis = axis.lerp(target, motion_dt*(10 if locked else 6*dot)).normalized()
+	if not opening:
+		axis = axis.lerp(target, motion_dt*10).normalized()
 	var guide := axis if axis.dot(direction)>=0 else -axis
 	var aligned := alignment()
 	if aligned <= 0.00001: guide = Vector3.ZERO
 	# As the wing stalls, gravity takes over from both lift and steering.
 	var authority := smoothstep(3,15,speed)
 	var lift := Vector3.UP.slide(direction) * gravity * 0.97 * authority * aligned
-	var steer_input := wish
-	if locked:
-		steer_input += (look - flat_forward) * forward_input
+	var steer_input := wish + (look - flat_forward) * forward_input
 	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
 	# Finite lateral force makes fast turns sweep wider. Braking trades speed for grip.
 	var turn_force := lerpf(44 if brake else 72, 132 if brake else 104, smoothstep(40,80,speed))
@@ -298,7 +290,6 @@ func step(cmd: Array):
 	var brake := bool(flags & BRAKE)
 	var jumping := bool(flags & JUMP)
 	if not jumping or flags & PRESS or ground: wall_exhausted = false
-	shift = maxf(0,shift-motion_dt)
 	heal = maxf(0,heal-DT)
 	if not armored and hp > 0 and not healing_blocked and (heal <= 0 or continuous) and (boost_cost == 0 or not flags & BOOST):
 
@@ -307,8 +298,6 @@ func step(cmd: Array):
 		return
 	if flags & PRESS:
 		jump_buffer = 0.1
-	if flags & WING:
-		wing_buffer = 0.1
 	if flags & INVERT:
 		forward_blast = not forward_blast
 	var takeoff := ground and (jumping or jump_buffer>0)
@@ -337,21 +326,19 @@ func step(cmd: Array):
 			ground = false
 			jump_buffer = 0
 			try_vault(wish)
-	var toggle := wing_buffer>0 and shift<=0 and not ground
-	if modifier_id == Modifier.PERMANENT_WINGS:
-		toggle = not ground and not deployed
-		wing_buffer = 0
-	if toggle:
-		deployed = not deployed
-		axis = look
-		wing_buffer = 0
-		shift = 0.15
-	if ground or deployed or tethered or flags & BOOST:
-		_clear_wall()
-	if not ground:
+	# Jump and glide share a button. Wall runs and kicks take precedence
+	# when the pilot passes alongside a vertical surface.
+	var permanent := modifier_id == Modifier.PERMANENT_WINGS
+	var can_run := not (ground or takeoff or tethered or permanent or flags & BOOST)
+	if not can_run: _clear_wall()
+	var on_wall := can_run and _wall_step(flags)
+	var opening := not deployed
+	deployed = not ground and not on_wall and (permanent or bool(flags & WING))
+	if deployed and opening: axis = look
+	if not ground and not on_wall:
 		if deployed:
-			fly(look,wish,-basis_view.z,maxf(0,-move.y),bool(flags & LOCK),brake,toggle)
-		elif takeoff or tethered or flags & BOOST or not _wall_step(wish,flags):
+			fly(look,wish,-basis_view.z,maxf(0,-move.y),brake,opening)
+		else:
 			# Only cap speed along the input. Turning opens more room to accelerate.
 			var direction := wish.normalized()
 			var room := pace(flags) * wish.length() - velocity.dot(direction)
@@ -390,7 +377,7 @@ func _clear_wall():
 	wall_normal = Vector3.ZERO
 	wall_grace = 0.
 
-func _wall_step(wish: Vector3, flags: int) -> bool:
+func _wall_step(flags: int) -> bool:
 	# A quick release and re-press can arrive in the same physics tick.
 	if wall_normal != Vector3.ZERO and flags & PRESS:
 		velocity = velocity.slide(wall_normal) + wall_normal * 10.
@@ -403,32 +390,41 @@ func _wall_step(wish: Vector3, flags: int) -> bool:
 		if not wall_grace: _clear_wall()
 		return false
 
-	if wall_exhausted or not (flags & JUMP) or velocity.y < -9.:
+	if wall_exhausted or not (flags & JUMP):
 		if wall_running: wall_grace = .16
 		return false
-	if not wall_running and wish.is_zero_approx(): return false
-	var probe := -wall_normal if wall_running else wish.normalized()
-	var hit := ray(position,position+probe*.9)
-	if hit.is_empty() or absf(hit.normal.y) > .15:
-		if wall_running: wall_grace = .16
-		return false
-	var normal := Vector3(hit.normal.x,0.,hit.normal.z).normalized()
-	var along := Vector3.UP.cross(normal)
-	var speed := velocity.dot(along)
+
+	# Probe both sides of travel independently of camera and movement input.
+	var normal := wall_normal
 	if wall_running:
-		wall_exhausted = absf(speed) < 6.
-		if normal.dot(wall_normal) < .95 or wish.dot(normal) > .2 or wall_exhausted:
+		var hit := ray(position,position-wall_normal*.9)
+		if hit.is_empty() or absf(hit.normal.y) > .15 or hit.normal.dot(wall_normal) < .95:
 			wall_grace = .16
 			return false
+		normal = hit.normal.slide(Vector3.UP).normalized()
 	else:
-		var approach := -velocity.dot(normal)
-		if wish.dot(normal) > -.2 or absf(speed) < 8.: return false
-		if approach < -1. or approach > 20.: return false
-		if normal.dot(position-hit.position) > .56: return false
+		var side := velocity.cross(Vector3.UP)
+		if side.length_squared() < 36.: return false
+		side = side.normalized()
+		var nearest := .9
+		for probe in [side,-side]:
+			var hit := ray(position,position+probe*nearest)
+			if hit.is_empty() or absf(hit.normal.y) > .15: continue
+			var candidate: Vector3 = hit.normal.slide(Vector3.UP).normalized()
+			if velocity.dot(candidate) > 1.: continue
+			if absf(velocity.dot(Vector3.UP.cross(candidate))) < 6.: continue
+			nearest = position.distance_to(hit.position)
+			normal = candidate
+		if normal.is_zero_approx(): return false
+	var along := Vector3.UP.cross(normal)
+	var speed := velocity.dot(along)
+	if absf(speed) < 6.:
+		wall_exhausted = true
+		wall_grace = .16
+		return false
 
 	# Both axes are horizontal. Friction limits the run without losing height.
 	wall_normal = normal
-	shift = 0.
 	velocity = along*move_toward(speed,0.,5.*motion_dt) - normal*1.5
 	return true
 
@@ -445,7 +441,7 @@ func finish_motion():
 		velocity = velocity.limit_length(MAX_SPEED)
 		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*motion_dt*1.7)
 	resolve_motion(motion_flags)
-	for timer in ["jump_buffer","wing_buffer","launch"]:
+	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
 	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == Arena.Catalog.OVERCHARGE else position.y < -1):
 		outside += DT

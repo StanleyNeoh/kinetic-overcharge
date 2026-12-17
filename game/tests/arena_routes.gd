@@ -85,12 +85,11 @@ func cross_hub(p: Pilot, side: int, air: bool) -> int:
 	for tick in 300:
 		var flags := Pilot.JUMP if air else Pilot.SPRINT
 		if tick == 0: flags |= Pilot.BOOST
-		if air and tick == 16: flags |= Pilot.WING
+		if air and tick >= 16: flags |= Pilot.WING
 		if air and tick >= 16 and tick < 44: flags |= Pilot.BRAKE
 		var aim := Vector3(side, 0, 0)
 		if air:
 			aim = (Vector3(side*40, 3, 0) - p.position).normalized() if tick >= 24 else Vector3(side,0.32,1.12).normalized()
-			flags |= Pilot.LOCK
 		p.step([atan2(-aim.x,-aim.z), asin(aim.y), Vector2.ZERO if air else Vector2.UP, flags])
 		if p.position.x*side >= 40:
 			check(absf(p.position.z)<4 and (p.deployed if air else p.position.y<3), "finish near opposite portal "+str(p.position))
@@ -178,8 +177,7 @@ func lane(p: Pilot, start: Vector3, direction: Vector3, distance: int, mode: Str
 		if mode != "ground" and tick == 0: flags |= Pilot.BOOST
 		if mode == "glide":
 			if tick == 0: flags |= Pilot.JUMP
-			if tick == 10: flags |= Pilot.WING
-			flags |= Pilot.LOCK
+			if tick >= 10: flags |= Pilot.WING
 		p.step([yaw,0.0,Vector2.UP if mode != "glide" else Vector2.ZERO,flags])
 		if (p.position-start).dot(direction) >= distance:
 			print("Lane ", start, " ", mode, " ticks=", tick+1, " final=", p.velocity.length())

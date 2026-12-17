@@ -6,22 +6,22 @@ const CHAPTERS = [
 	["Ground school","Hacker",[
 		["crouch","Precision crouch","Move with {move}. Hold {crouch} on the ground to lower your profile and move at 4 m/s.",1],
 		["run","Sprint","Hold {sprint} and move forward. Reach 20 m/s. Rest to refill the stamina bar.",1],
-		["hop","Bunny hop","Sprint, then hold {jump} through landing. Chain two jumps to carry your speed.",1],
+		["hop","Bunny hop","Sprint, tap {jump}, then hold {jump} just before landing. Chain two jumps to carry your speed.",1],
 		["vault","Vault low cover","Run at the low barrier. Press {jump} within one metre of it to step up and over.",1],
-		["strafe","Air strafe","Sprint and jump. Release forward, steer sideways and turn gently in the same direction.",1],
-		["wall","Wall run","Sprint forward. Jump and hold {jump} while steering diagonally into the right wall.",1],
-		["kick","Wall jump","Sprint and hold {jump} into the right wall. Release {jump} and tap again within 0.16 s to kick away.",1],
+		["strafe","Air strafe","Sprint and tap {jump}. Release forward, steer sideways and turn gently in the same direction.",1],
+		["wall","Wall run","Sprint beside the right wall and hold {jump}. You attach automatically.",1],
+		["kick","Wall jump","Hold {jump} alongside the right wall. Release {jump} and tap again within 0.16 s to kick away.",1],
 		["recover","Boost and recover","Aim up and pulse {boost}. Wait for 100 HP. A boost delays healing for 0.55 s. At 16 HP it can kill you.",1]
 	]],
 	["Flight school","Hacker",[
 		["boost","Pulse boost","Aim slightly up and press {boost}. Each pulse costs 16 HP. Close surfaces add 35% thrust.",1],
 		["stack","Stack boosts","Aim upward. Pulse {boost} twice within one second. {reverse}",1],
-		["launch","Launch channel","Run onto the cyan pad. Its upward draft launches you. Open wings with {wings} at the top.",1],
-		["glide","Deploy wings","Sprint off the edge, then tap {wings}. Steer toward the lime hoop with your view.",1],
-		["look","Free look","Run off the edge and open {wings}. Hold {look} to look around without steering. Release to steer.",1],
-		["brake","Glide brake","Deploy {wings} off the edge. Hold {brake} to slow down. The blue circle shows travel direction.",1],
-		["dive","Dive and recover","Deploy {wings}, look down to dive, then pull up toward the horizon to level out.",1],
-		["fold","Fold wings","Run off the deck. Tap {wings} to glide, then tap again in the air to return to free fall.",1]
+		["launch","Launch channel","Run onto the cyan pad. Its upward draft launches you. Hold {jump} to glide at the top.",1],
+		["glide","Deploy wings","Sprint off the edge, then hold {jump}. Steer toward the lime hoop with your view.",1],
+		["look","Steer a glide","Hold {jump} in the air and aim down to steer your wings into a dive.",1],
+		["brake","Glide brake","Hold {jump} off the edge. Hold {brake} to slow down. The blue circle shows travel direction.",1],
+		["dive","Dive and recover","Hold {jump}, look down to dive, then pull up toward the horizon to level out.",1],
+		["fold","Fold wings","Run off the deck. Hold {jump} to glide, then release in the air to return to free fall.",1]
 	]],
 	["Tools and impact","Operator",[
 		["swap","Switch equipment","Select {slot_2} for the flamethrower, {slot_3} for the grapple and {slot_1} for rockets. You can also cycle slots.",1],

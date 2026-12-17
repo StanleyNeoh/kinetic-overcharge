@@ -212,7 +212,7 @@ func observe(cmd: Array) -> bool:
 			complete = switches == 3
 		"launch": complete = b.launch > 0 and b.velocity.y > 40
 		"glide": complete = b.deployed
-		"look": complete = b.deployed and not flags & Pilot.LOCK
+		"look": complete = b.deployed and b.axis.y < -.3
 		"brake": complete = b.deployed and bool(flags & Pilot.BRAKE)
 		"dive":
 			if b.deployed and b.velocity.y < -12: dived = true

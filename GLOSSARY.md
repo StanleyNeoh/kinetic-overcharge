@@ -22,11 +22,9 @@ An efficient **Glide** with the player looking opposite the direction of travel,
 **Free-fall**:
 Airborne motion with the wings retracted. Gravity curves the player’s path while **Air strafing** provides limited control.
 
-**Auto-alignment**:
-While holding free look, the wings settle towards the nearer of two equivalent orientations, parallel or antiparallel to travel. A perpendicular orientation is an unstable equilibrium.
+**Glide steering**
 
-**Wing lock**:
-The default steering mode turns the **Wing vector** towards the nearer of parallel or antiparallel alignment with the view.
+While jump is held in the air, the **Wing vector** turns towards the nearer of parallel or antiparallel alignment with the view.
 
 **Air brake**:
 A control available with deployed wings that adds braking force to drag from **Wing alignment** while preserving some steering control.
@@ -78,7 +76,11 @@ _Avoid_: Kill
 A stamina-powered ground run at 26 m/s. A full bar lasts six seconds.
 
 **Bunny hopping**:
-A sequence of jumps that carries momentum across successive landings. Hold jump with wings folded to repeat on landing.
+A sequence of jumps that carries momentum across successive landings. Hold jump through touchdown to repeat on landing.
+
+**Wall run**
+
+Moving alongside a nearby wall while holding jump automatically folds the wings and maintains height until friction slows the pilot below 6 m/s. Continuing past the edge resumes the glide.
 
 **Vault**:
 A momentum-preserving traversal over a low obstacle during a jump.

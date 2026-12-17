@@ -36,7 +36,7 @@ func move(count: int, flags := 0, direction := Vector2.ZERO):
 		game.step_roster(cmd,commands)
 		game.apply_team_state(game.view_for(1))
 		guide.observe(cmd)
-		flags &= ~(Pilot.WING | Pilot.PRESS | Pilot.USE_TOOL)
+		flags &= ~(Pilot.PRESS | Pilot.USE_TOOL)
 
 func act(action: String, frames := 1):
 	game.team_action(action)
@@ -48,17 +48,22 @@ func practice(key: String):
 		"run": move(20,Pilot.SPRINT,Vector2.UP)
 		"hop","strafe":
 			move(18,Pilot.SPRINT,Vector2.UP)
-			move(82 if key == "hop" else 10,Pilot.JUMP,Vector2.RIGHT)
+			move(1,Pilot.PRESS | Pilot.JUMP | Pilot.WING)
+			if key == "hop":
+				move(65)
+				move(16,Pilot.PRESS | Pilot.JUMP | Pilot.WING)
+			else:
+				move(10,0,Vector2.RIGHT)
 		"wall","kick":
 			move(15,Pilot.SPRINT,Vector2.UP)
-			move(18,Pilot.JUMP,Vector2(.707,-.707))
+			move(18,Pilot.JUMP | Pilot.WING,Vector2.UP)
 			move(1)
-			move(1,Pilot.PRESS | Pilot.JUMP)
+			move(1,Pilot.PRESS | Pilot.JUMP | Pilot.WING)
 		"vault":
 			for i in 50:
 				if game.pilot.position.z < 29.7: break
 				move(1,Pilot.SPRINT,Vector2.UP)
-			move(2,Pilot.JUMP,Vector2.UP)
+			move(2,Pilot.JUMP | Pilot.WING,Vector2.UP)
 		"boost","stack","pulse":
 			if key == "pulse": game.yaw = PI
 			move(2,Pilot.BOOST | Pilot.REAR)
@@ -73,10 +78,10 @@ func practice(key: String):
 		"glide","fold","look","brake","dive":
 			move(19,Pilot.SPRINT,Vector2.UP)
 			game.pitch = -.8
-			move(25,Pilot.WING | Pilot.LOCK,Vector2.UP)
+			move(25,Pilot.WING,Vector2.UP)
 			game.pitch = .5
-			move(25,Pilot.LOCK if key == "dive" else Pilot.BRAKE)
-			move(1,Pilot.WING)
+			move(25,Pilot.WING if key == "dive" else Pilot.WING | Pilot.BRAKE)
+			move(1)
 		"hook","pull","reel","swing":
 			move(12,Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)
 			game.pitch = .6

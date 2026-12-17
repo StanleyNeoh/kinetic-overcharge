@@ -9,7 +9,7 @@ func run_route(p: Pilot) -> Dictionary:
 		var flags := 0
 		if tick == 20: flags = Pilot.PRESS | Pilot.JUMP
 		if tick == 21: flags = Pilot.BOOST
-		if tick == 32: flags = Pilot.WING
+		if tick >= 32: flags = Pilot.WING
 		p.step([0.0, 0.0, Vector2.UP, flags])
 		if p.position.z <= Arena.GATES[0].z:
 			return {"seconds": (tick + 1) * Pilot.DT, "speed": p.velocity.length(), "endpoint": p.position}

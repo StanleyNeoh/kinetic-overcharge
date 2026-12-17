@@ -318,8 +318,8 @@ func deploy():
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
 	var secondary := "Detonate" if kit.role == "Operator" else "Zoom"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
-	keys.text += (key("free_look") if pad else key("jump"))+"     Free look in flight\n"
-	keys.text += key("wings")+"     Sprint / wings\n" if pad else key("sprint")+"     Sprint      "+key("wings")+"     Toggle wings\n"
+	keys.text += key("jump")+"     Hold to glide / release to fold\n"
+	keys.text += key("sprint")+"     Sprint\n"
 	keys.text += "%s     Boost      %s     Crouch\n%s     Fire      %s     %s\n%s     Reload"%[key("boost"),key("crouch"),key("fire"),key("aim"),secondary,key("reload")]
 	for i in 3: abilities[i*2].add_theme_color_override("font_color",accent)
 	class_brief(profile)

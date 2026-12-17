@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-25"
+const VERSION = "ko-26"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -331,8 +331,6 @@ func _unhandled_input(event: InputEvent):
 	if equipped_slot == 3:
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
-	if event.is_action_pressed("wings") and (event is InputEventJoypadButton or not pilot.ground):
-		pending_flight |= Pilot.WING
 	if event is InputEventMouseMotion:
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
 		scale_factor *= team_view.look_scale()
@@ -377,9 +375,9 @@ func input_frame() -> Array:
 	if not pending_boosts.is_empty():
 		flags |= Pilot.BOOST | pending_boosts.pop_front()
 	pending_flight = 0
-	var glide := pilot.deployed and not bindings.using_pad
-	if not glide and Input.is_action_pressed("jump"): flags |= Pilot.JUMP
-	if bindings.steering_active() and (bindings.using_pad or pilot.deployed): flags |= Pilot.LOCK
+	var held := Input.is_action_pressed("jump")
+	if held: flags |= Pilot.JUMP | Pilot.WING
+	var glide := not pilot.ground and not bindings.using_pad and (held or modifier_id == Pilot.Modifier.PERMANENT_WINGS)
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") == "Flamethrower":
 		flags |= Pilot.AUTO_FIRE
 	if team_view.launcher() and Input.is_action_pressed("aim"):
@@ -387,7 +385,7 @@ func input_frame() -> Array:
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
-	if pilot.ground and (Input.is_action_pressed("sprint") or (bindings.using_pad and Input.is_action_pressed("wings"))):
+	if pilot.ground and Input.is_action_pressed("sprint"):
 		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
 		flags |= Pilot.BRAKE
@@ -395,7 +393,6 @@ func input_frame() -> Array:
 	if Input.is_action_pressed("air_brake"): flags |= Pilot.BRAKE
 	if pilot.ground and bindings.crouch_active(): flags |= Pilot.CROUCH
 	for action in controls:
-		if action == "jump" and glide: continue
 		if pilot.team_mode and action == "reset": continue
 		# Releasing Confirm on Resume must not also trigger Jump.
 		if Input.is_action_just_released("ui_accept") and bindings.pad.get(action) == bindings.pad.ui_accept: continue

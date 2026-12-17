@@ -125,11 +125,10 @@ func select(i: int):
 func explain(text: String) -> String:
 	var b = game.bindings
 	var words := {}
-	for action in ["crouch","sprint","jump","boost","wings","fire","aim","ability","reload","slot_1","slot_2","slot_3"]:
+	for action in ["crouch","sprint","jump","boost","fire","aim","ability","reload","slot_1","slot_2","slot_3"]:
 		words[action] = b.prompt(action)
 	words.reverse = "Use "+b.prompt("forward_blast")+" to boost back." if b.using_pad else "Face away to retreat."
 	words.move = "the left stick" if b.using_pad else b.help_keys()[0]
-	words.look = b.prompt("free_look" if b.using_pad else "jump")
 	words.brake = b.prompt("air_brake" if b.using_pad else "back")
 	return text.format(words)
 

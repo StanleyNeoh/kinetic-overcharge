@@ -7,10 +7,10 @@ var checks := 0
 var teams
 var bodies := {}
 
-func fire_weapon():
+func fire_weapon(held := {}):
 	if teams.state_for(1).me.weapon == "Autocannon":
 		teams.action(1,"charge",{})
-		tick({},48)
+		tick(held,48)
 		teams.action(1,"release_charge",{})
 	else:
 		teams.action(1,"fire",{})
@@ -1162,6 +1162,7 @@ func ties() -> bool:
 
 func loadouts() -> bool:
 	duel()
+	var glide := {1:Pilot.WING,2:Pilot.WING}
 	for role in ["Hacker","Operator","Rogue"]:
 		for slot in 2:
 			teams.action(1,"sandbox",{})
@@ -1175,15 +1176,15 @@ func loadouts() -> bool:
 				body.axis = Vector3.RIGHT
 			if slot == 1:
 				teams.action(1,"swap",{})
-				tick({},15)
+				tick(glide,15)
 			teams.aim(1,-.10 if role=="Operator" and slot==0 else 0.,-.07)
-			fire_weapon()
-			tick({},20)
+			fire_weapon(glide)
+			tick(glide,20)
 			check(bodies[2].hp < 100 and bodies[2].deployed,"gliding hit %s %d" % [role,slot])
 			var s: Dictionary = teams.state_for(1)
 			if role == "Operator" and slot == 0:
 				teams.action(1,"reload",{})
-				tick()
+				tick(glide)
 				check(s.me.ammo == 5 and teams.state_for(1).me.reload > 0,"Operator rocket reload")
 				continue
 			if s.me.weapon == "Katana":
@@ -1191,7 +1192,7 @@ func loadouts() -> bool:
 				continue
 			check(s.me.slot == slot and s.me.ammo < s.me.capacity,"host ammo")
 			teams.action(1,"reload",{})
-			tick()
+			tick(glide)
 			check(teams.state_for(1).me.reload > 0 and bodies[1].deployed,"reload without disruption")
 	teams.action(1,"practice",{})
 	tick()
@@ -1250,14 +1251,14 @@ func effects() -> bool:
 	tick({},24)
 	check(2 in teams.state_for(1).contacts and bodies[2].armored,"beacon detects armored enemy")
 	tick({2:Pilot.WING})
-	tick({},65)
+	tick({2:Pilot.WING},65)
 	check(not bodies[2].frozen and bodies[2].deployed,"beacon leaves wings active")
 	check(teams.state_for(2).me.weapon == "Flamethrower","armor keeps flame kit")
 	for i in 1710:
 		for body in bodies.values():
 			body.position = Vector3(0,70,0) if body == bodies[1] else Vector3(0,70,-10)
 			body.velocity = Vector3.ZERO
-		tick()
+		tick({2:Pilot.WING})
 	check(bodies[2].deployed and not bodies[2].armored,"armor expiry")
 	return true
 

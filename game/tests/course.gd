@@ -110,10 +110,10 @@ func fly_lap():
 		var path := p.velocity.normalized()
 		if p.deployed and aim.dot(path) < 0.5:
 			aim = path.slerp(aim,0.3)
-		var flags := Pilot.LOCK
+		var flags := 0
 		if p.velocity.length() > 23: flags |= Pilot.BRAKE
 		if p.ground: flags |= Pilot.JUMP
-		elif not p.deployed: flags |= Pilot.WING
+		else: flags |= Pilot.WING
 		if tick > 0 and p.velocity.length() < 12: flags |= Pilot.BOOST
 		# Pitch down on takeoff to stay under the first ring with the higher jump.
 		p.step([atan2(-aim.x,-aim.z),-0.6 if tick==1 else asin(aim.y),Vector2.ZERO,flags])

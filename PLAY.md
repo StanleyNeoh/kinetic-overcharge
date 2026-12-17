@@ -25,7 +25,7 @@ Select **Practice → School**. Pick any drill and select **Start drill**. The b
 | Chapter | Practice |
 | --- | --- |
 | Ground school | Crouch, sprint, bunny hop, vault, air strafe, wall run, wall jump and recover health |
-| Flight school | Boost, stack pulses, ride the launch channel, deploy wings, free look, brake, dive and fold |
+| Flight school | Boost, stack pulses, ride the launch channel, deploy wings, steer, brake, dive and fold |
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Tap or charge the Autocannon, reload, track with the laser, place or throw a beacon, freeze a target and destroy a core |
 | Operator | Fire rockets and salvos, detonate midair, land an airshot, lock a missile, burn a target, activate armor and chain a launch into a lock |
@@ -87,7 +87,7 @@ Press **Backspace** to retry. Local runs also support **Esc > Restart trial** an
 
 ## In the arena
 
-On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint or toggle wings and **LB** for free look. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Training from its menu. Change bindings in **Settings → Controls → Gamepad**.
+On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint. Press **A** to jump and hold it to glide or wall run. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Training from its menu. Change bindings in **Settings → Controls → Gamepad**.
 
 In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
@@ -129,20 +129,18 @@ If joining fails, check that the host is still in the room, compare revisions in
 
 ## First flight
 
-Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, jump with **Space** and release Space. Look slightly up, press **Q** to boost and tap **Ctrl** in the air to open your wings. Aim at the lime gate to steer. Hold **Space** to look around freely and release to resume steering. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
+Choose **Overcharge** and start **Time trial → Hub Circuit** on the runway. Sprint with **W + Shift**, hold **Space** to jump and open your wings, then look slightly up and press **Q** to boost. Aim at the lime gate to steer. Release **Space** to fold your wings. The flight-path marker shows where you are going. The arc below the crosshair fills as your wings align with your motion.
 
 **W** steers during a glide without adding thrust. Dive to gain speed, then pull up gently. Climbing spends that speed. Aim up and press **Q** for an initial climb. Keep pointing up and you’ll stall as lift and steering fade. Let the glide tip into a descent, then steer down to rebuild speed before pulling up. Hold **S** to brake. At high speed, start steering early and sweep the view through the turn. Above **180 m/s**, extra drag gradually bleeds off excess speed. The hard limit is **400 m/s**.
 
-With wings folded, hold **Space** through each landing to bunny hop. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (22 m/s). A normal jump rises about 5.3 m. A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
+To bunny hop, tap **Space** for the first jump, then press it again just before landing and hold through touchdown. Only a held jump carries full horizontal speed. Release before touchdown to return to walking (8 m/s) or sprinting (22 m/s). A normal jump rises about 5.3 m. A full stamina bar gives six seconds of sprinting. Stop sprinting to refill it in about four seconds. For an air strafe, release **W**, hold **D** and sweep the mouse right, then switch to **A** and sweep left. Turn more gently at higher speeds.
 
 | Default input | Action |
 | --- | --- |
 | Mouse / WASD | Look / move. Hold S during a glide to brake |
 | Hold Shift / Left Ctrl on the ground | Sprint / crouch for precise movement at 4 m/s. Crouching lowers your view and hitbox by 0.5 m. Release to stand when there is room |
-| Space | Jump, hold to bunny hop or vault low cover |
-| Tap Ctrl in the air | Open or close wings, even while holding Shift. If you jumped from a crouch, release Ctrl and tap again |
-| Hold Space and steer into a wall | Keep your height while running along the wall with wings folded. Friction slows you down until you drop. Approach at speed and at an angle. Release Space to detach, then tap it again within 0.16 seconds to jump away |
-| Hold Space while gliding | Free look. Release to restore wing lock |
+| Space | Jump or vault low cover. Hold to glide in the air or bunny hop on landing. Release to fold your wings. |
+| Hold Space beside a wall | Wall runs start automatically within 0.9 m on either side when moving at least 6 m/s along the wall. Keep holding past the edge to glide again. Release to detach and tap again within 0.16 seconds to kick away. |
 | Q | Boost toward the crosshair with any slot equipped |
 | 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Training, Bot match and online teams |
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
