@@ -4,7 +4,7 @@ Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC libra
 
 The Mac playtest build is ad hoc signed and unnotarized. macOS may block it on first launch. Verify the ZIP checksum and source before using **System Settings → Privacy & Security → Open Anyway**.
 
-Choose **Create lobby**, **Join lobby**, **Solo training** or **Training range** at Home. The range equips the class and slot for each drill automatically.
+Choose **Create lobby**, **Join lobby** or **Practice** at Home. The range equips the class and slot for each drill automatically.
 
 If **Invite friends** fails, your lobby stays local. Retry when the connection returns. If the room service drops during a match, the host automatically reconnects and the copy button returns when the code is ready. If you lose your connection to the host, select **Join lobby** again using the code left in the field. The host must still have the room open.
 
@@ -18,9 +18,9 @@ In **Join lobby**, the host chooses the map. Your own choice returns when you le
 
 A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves the session. Only **Quit** at Home closes the game.
 
-### Training range
+### School
 
-Select **Training range → Choose chapter**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
+Select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
 
 | Chapter | Practice |
 | --- | --- |
@@ -35,11 +35,26 @@ Select **Receive attack** on a combat drill to face the bot in first person. Aft
 
 Press **Esc** or controller **Start** to pause, restart, change drills, switch sides or return to the hangar. Keyboard shortcuts are **Backspace** to replay, **F** to swap sides when available and **N** to continue. During defense, **N** skips to the next incoming demonstration. Rebinding F or N to another action takes priority over that shortcut.
 
-### Solo training
+### Training
 
-Choose **Solo training → Start training** to face two passive targets that respawn after elimination. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
+Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
 
 Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
+
+Choose **Training maps** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
+
+| Map | Goal |
+| --- | --- |
+| Airshot Academy | Lead targets through five flight patterns in 60 seconds. Choose Operator to practice direct rocket airshots. |
+| Target Frenzy | Pick Flick, Track, Switch, Precision, Reflex or Overload for 30, 60 or 120 seconds. |
+| Evasion | Survive incoming fire and missile locks. Use cover and class abilities. |
+| The Gauntlet | Vault, wall-run, balance and cross moving platforms. |
+| Swing City | Hook cyan edges with slot 3, reel in with Aim and release around corners. Switch back to a weapon to clear the decks. |
+| Terminal Velocity | Launch, dive and avoid moving hazards between aerial gates. |
+| Kill House | Clear tight passages, ambushes and multilevel rooms. |
+| Overdrive | Chain 16 sections from the four disciplines. |
+
+The five combat time trials require **three eliminations per section**. Follow the cyan gates in order, clear each group and cross the lime exit. An orange gate means enemies remain. Approach it to bring missed targets onto the exit deck. The timer continues through retries. Easy has passive targets and checkpoints every section. Normal and Expert add incoming fire and save checkpoints every two and four sections respectively. Practice gives a checkpoint every section. Scored runs track personal bests locally. Lobby time trials remain separate.
 
 ### Bot match
 
@@ -72,11 +87,11 @@ Press **Backspace** to retry. Local runs also support **Esc > Restart trial** an
 
 ## In the arena
 
-On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint or toggle wings and **LB** for free look. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Solo training from its menu. Change bindings in **Settings → Controls → Gamepad**.
+On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint or toggle wings and **LB** for free look. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Training from its menu. Change bindings in **Settings → Controls → Gamepad**.
 
 In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
-Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Solo training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
+Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
 **Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Quit to Home** leaves the session and ends it for everyone if you host.
 
@@ -129,7 +144,7 @@ With wings folded, hold **Space** through each landing to bunny hop. Only a held
 | Hold Space and steer into a wall | Keep your height while running along the wall with wings folded. Friction slows you down until you drop. Approach at speed and at an angle. Release Space to detach, then tap it again within 0.16 seconds to jump away |
 | Hold Space while gliding | Free look. Release to restore wing lock |
 | Q | Boost toward the crosshair with any slot equipped |
-| 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Solo training, Bot match and online teams |
+| 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Training, Bot match and online teams |
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
 | R | Reload your weapon |
 | E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
@@ -150,7 +165,7 @@ Press **3** in any mode to equip the grappling hook. Every class uses it.
 - **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
-- **Melee** — With the grapple in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In combat modes a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Try it on a target in Solo training. Pursuit stays unarmed.
+- **Melee** — With the grapple in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In combat modes a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Try it on a target in Training. Pursuit stays unarmed.
 
 ## Two pilots
 
@@ -203,7 +218,7 @@ Empty magazines reload automatically. Press **R** for an early reload. Switch sl
 
 ## Class abilities
 
-In Solo training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For Stall, aim at the upper chest or head. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Both modes share one tank. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
+In Training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For Stall, aim at the upper chest or head. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Both modes share one tank. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Rogue sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |

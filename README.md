@@ -20,9 +20,9 @@ For a runway start, choose **Create lobby > Time trial > Overcharge > Hub Circui
 
 Press **Backspace** to restart. Choose **Esc > Return to lobby** to switch maps. Explore [14 timed routes](PLAY.md#time-trial) solo or with friends.
 
-Start with the [Training range](PLAY.md#training-range) for 48 guided drills across six chapters. Choose **Receive attack** to experience an opponent's weapons and skills in first person.
+Start with the [Practice → School](PLAY.md#school) for 48 guided drills across six chapters. Choose **Receive attack** to experience an opponent's weapons and skills in first person.
 
-Use [Solo training](PLAY.md#solo-training) to try all three classes against two passive targets, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
+Open [Practice → Training](PLAY.md#training) for Free World, three timed drills and five combat obstacle courses, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 
 ## Start a room
 

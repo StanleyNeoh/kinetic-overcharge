@@ -184,10 +184,9 @@ func _initialize():
 	ui.modes.solo.pressed.emit()
 	ui.launch.pressed.emit()
 	for tick in 4: await process_frame
-	await capture("solo-brief")
-	assert(not ui.keys.get_global_rect().intersects(ui.briefing_note.get_global_rect()))
-	assert("30 HP" in ui.PROFILE.Operator[4])
-	ui.enter.pressed.emit()
+	await capture("practice")
+	assert(ui.practice.visible and ui.practice.selected==0)
+	ui.practice.launch.pressed.emit()
 	assert(game.practice_mode == "solo" and game.solo and not game.connected)
 	for tick in 5: await physics_frame
 	await capture("solo-hud")
@@ -284,7 +283,7 @@ func _initialize():
 	ui.classes.Hacker.pressed.emit()
 	ui.launch.pressed.emit()
 	for i in 4: await process_frame
-	ui.enter.pressed.emit()
+	ui.practice.launch.pressed.emit()
 	game.team_action("ability")
 	game.team_view.select_slot(2)
 	game._physics_process(game.Pilot.DT)

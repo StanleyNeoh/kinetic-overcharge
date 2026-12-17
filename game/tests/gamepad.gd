@@ -88,9 +88,9 @@ func _initialize():
 	Input.flush_buffered_events()
 	field.unedit()
 	activate(session.hangar.modes.solo.text)
-	activate("START TRAINING   >")
+	activate("OPEN PRACTICE   >")
+	activate("Start training")
 	for i in 4: await process_frame
-	activate("ENTER ARENA   >")
 	await process_frame
 	assert(not session.menu)
 	for i in 3: await physics_frame

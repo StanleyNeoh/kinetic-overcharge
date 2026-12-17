@@ -48,7 +48,7 @@ func setup(main):
 	stage.draw.connect(background)
 	resized.connect(layout)
 	layout()
-	ui.label(stage,"TRAINING   /   RANGE",48,31,550,32,LIME,true)
+	ui.label(stage,"PRACTICE   /   SCHOOL",48,31,550,32,LIME,true)
 	counter = ui.label(stage,"",710,45,340,17,DIM,true)
 	ui.button(stage,"Hangar",1086,31,146,44,game.go_home)
 	for item in [[48,"01    CHAPTER"],[390,"02    DRILL"],[802,"03    BRIEFING"]]:

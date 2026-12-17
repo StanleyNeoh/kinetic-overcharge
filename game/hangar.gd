@@ -6,8 +6,7 @@ const DIM := Color("b5c7df")
 const INK := Color("081321")
 const ORANGE := Color("ff7845")
 const MODES := {
-	"solo":["Solo training","Try your class abilities on two practice targets. Switch classes at any time."],
-	"range":["Training range","Learn movement and combat in guided chapters. Swap sides to face the bot's attacks."],
+	"solo":["Practice","Learn in School or choose a training map, aim drill or combat time trial."],
 	"create":["Create lobby","Choose a mode and map, add bots or invite friends with a room code."],
 	"ctf":["Capture the flag","Steal their flag and bring it home while yours is safe. First to three wins."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
@@ -38,6 +37,7 @@ var description: Label
 var launch: Button
 var enter: Button
 var modes := {}
+var practice := preload("res://practice_menu.gd").new()
 var classes := {}
 var loadout := []
 var pilot_name: Label
@@ -113,7 +113,7 @@ func setup(main):
 	button(choices,"Settings",983,24,135,39,game.settings.open)
 	button(choices,"Quit",1126,24,106,39,get_tree().quit)
 	label(choices,"01     /     PLAY",48,105,340,15,ORANGE,true)
-	for id in ["create","join","solo","range"]:
+	for id in ["create","join","solo"]:
 		var n := modes.size()
 		var y := 143+n*56
 		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,48,select_mode.bind(id),17)
@@ -140,6 +140,7 @@ func setup(main):
 		loadout.append(label(choices,"",907,372+i*122,325,16,DIM))
 	host_note = label(choices,"",907,644,325,15,DIM)
 	build_brief()
+	practice.setup(self)
 
 func layout():
 	stage.position = (size-stage.size)/2
@@ -200,6 +201,7 @@ func portrait():
 	viewport.add_child(model)
 
 func home():
+	practice.hide()
 	show()
 	brief.hide()
 	choices.show()
@@ -220,8 +222,7 @@ func select_mode(id: String):
 	code.visible = mode == "join"
 	if code.visible: code.grab_focus()
 	launch.text = "CREATE LOBBY   >"
-	if mode == "solo": launch.text = "START TRAINING   >"
-	if mode == "range": launch.text = "CHOOSE CHAPTER   >"
+	if mode == "solo": launch.text = "OPEN PRACTICE   >"
 	if mode == "join": launch.text = "JOIN LOBBY   >"
 
 static func record_text(best: float) -> String:
@@ -277,8 +278,7 @@ func build_brief():
 func class_brief(profile: Array):
 	ability_heading.text = "CLASS ABILITIES"
 	keys.text += "\n%s     Ability"%key("ability")
-	if mode == "solo": keys.text += "      %s     Classes"%key("menu")
-	else: keys.text += "      %s     Menu"%key("menu") if game.bindings.using_pad else "      Tab     Teams"
+	keys.text += "      %s     Menu"%key("menu") if game.bindings.using_pad else "      Tab     Teams"
 	for i in 2:
 		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),profile[i*2+1]]
 		abilities[i*2+1].text = profile[i*2+2]
@@ -292,9 +292,8 @@ func copy_room_code():
 	briefing_note.text = game.message
 
 func deploy():
-	if mode == "range":
-		hide()
-		game.start_tutorial()
+	if mode == "solo":
+		practice.open()
 		return
 	if mode == "create":
 		hide()
@@ -332,14 +331,9 @@ func deploy():
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not brief.visible: return
-	if mode == "solo":
-		game.offline("")
-		game.start_practice(false)
-		ready_to_play("Impacts off. Restart from the %s menu."%key("menu") if pad else "Impacts off. Press %s to restart."%key("reset"))
-	else:
-		game.code.text = code.text
-		briefing_note.text = "Joining room..."
-		game.start_rtc(false,game.room_service)
+	game.code.text = code.text
+	briefing_note.text = "Joining room..."
+	game.start_rtc(false,game.room_service)
 
 func failed(reason: String):
 	game.go_home()
@@ -383,5 +377,6 @@ func play():
 	game.show_menu(false)
 
 func cancel():
-	if brief.visible: game.go_home()
+	if practice.visible: home()
+	elif brief.visible: game.go_home()
 	else: modes[mode].grab_focus()

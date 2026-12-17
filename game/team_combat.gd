@@ -517,6 +517,7 @@ func _equipment(p: Dictionary):
 				p.cooldown = SALVO_INTERVAL
 			var muzzle := _rocket_spawn(p,eye,p.commands.fire)
 			if Pilot.Utility.launch(p.body,muzzle,p.commands.fire,p.salvo_size):
+				if p.has("range_stats"): p.range_stats.shots += 1
 				_burst(p,muzzle,"Launch")
 				if "detonate" in p.commands or "detonate_on_launch" in p.commands:
 					_detonate(p,true)
@@ -526,6 +527,9 @@ func _equipment(p: Dictionary):
 		if wall:
 			end = wall.position
 		var hit := _trace(p,eye,end)
+		if p.has("range_stats"):
+			p.range_stats.shots += 1
+			if hit.has("player"): p.range_stats.hits += 1
 		p.shot_seq += 1
 		p.shot_ticks = 10
 		p.shot = [p.shot_seq,eye,hit.get("point",end),kit.name,not hit.is_empty() or not wall.is_empty(),charged]
@@ -625,6 +629,8 @@ func _flame(p: Dictionary, aim: Vector3):
 	p.shot_seq += 1
 	p.shot_ticks = flame.delay
 	p.shot = [p.shot_seq,origin,end,"Flamethrower",false,p.armor > 0]
+	var connected := false
+	if p.has("range_stats"): p.range_stats.shots += 1
 	for b in beacons.duplicate():
 		var delta: Vector3 = b.position-origin
 		var depth := delta.dot(aim)
@@ -635,6 +641,8 @@ func _flame(p: Dictionary, aim: Vector3):
 		var delta: Vector3 = q.start-origin
 		var depth := delta.dot(aim)
 		if depth > 0 and depth <= reach and (delta-aim*depth).length() < .85+depth*.22 and p.body.ray(origin,q.start).is_empty():
+			if not connected and p.has("range_stats"): p.range_stats.hits += 1
+			connected = true
 			_damage(p,q,power)
 			q.burn_owner = p.id
 			q.burn_until = combat_tick+BURN_TICKS
@@ -792,6 +800,7 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 		if critical: amount *= CRITICAL_MULTIPLIER
 		else: amount *= multiplier
 		amount = q.body.damage_taken(amount)
+		if q.has("range_stats"): q.range_stats.damage += amount
 		q.body.hp -= amount
 		q.body.heal = Pilot.HEAL_DELAY
 		if q.body.hp <= 0:
@@ -1155,6 +1164,13 @@ func _detonate(p: Dictionary, on_launch := false):
 	_tool_blast(p,Pilot.Utility.explode(p.body,rocket,ticks,rocket[0],null,false,on_launch))
 
 func _tool_blast(p: Dictionary, blast: Dictionary):
+	if p.has("range_stats"):
+		if blast.target and blast.target != p.body: p.range_stats.hits += 1
+		if blast.target and blast.target != p.body and not blast.target.ground:
+			p.range_stats.airshots += 1
+			p.range_stats.streak += 1
+			p.range_stats.peak = maxi(p.range_stats.streak,p.range_stats.peak)
+		else: p.range_stats.streak = 0
 	_burst(p,blast.at,"Rocket",PackedVector3Array([blast.tail]))
 	var origin: Vector3 = blast.at
 	for b in beacons.duplicate():

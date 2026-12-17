@@ -36,6 +36,7 @@ var controls: Button
 var resume: Button
 var restart: Button
 var damage: Button
+var practice_maps: Button
 var teams: Button
 var share: Button
 var class_card: PanelContainer
@@ -137,6 +138,7 @@ func setup(main):
 	resume.add_theme_font_size_override("font_size",21)
 	restart = button(nav,"Restart training",restart_training)
 	damage = button(nav,"",toggle_damage)
+	practice_maps = button(nav,"Training maps",func(): game.training_menu())
 	teams = button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
 	invite = button(nav,"Invite friends",game.invite)
 	share = button(nav,"",game.copy_room_code)
@@ -370,7 +372,11 @@ func refresh():
 	online.text = "%s   /   %s     •     %s"%[Hangar.Catalog.title(game.arena_id),Hangar.MODIFIERS[game.modifier_id],online.text]
 	restart.visible = game.solo or (trial and game.local_room)
 	restart.text = "Restart trial" if trial else ("Rematch" if bots else "Restart training")
-	damage.visible = restart.visible and not bots
+	practice_maps.visible = game.training != null
+	damage.visible = restart.visible and not bots and (not game.training or game.training.map == 0)
+	if game.training:
+		heading.text = game.training.title()
+		online.text = "PRACTICE    /    PAUSED"
 	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
 	lobby_card.visible = game.in_lobby
 	lobby_note.visible = game.in_lobby

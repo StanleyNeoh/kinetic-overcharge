@@ -138,9 +138,10 @@ func _initialize():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.go_home()
-	game.hangar.select_mode("range")
+	game.hangar.select_mode("solo")
 	await capture("hangar")
 	game.hangar.deploy()
+	game.hangar.practice.school()
 	guide = game.tutorial
 	guide.save_path = "user://range_test.cfg"
 	guide.progress.clear()

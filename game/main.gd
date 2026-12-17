@@ -49,6 +49,7 @@ var practice_tuning := "baseline"
 var solo := true
 var practice_mode := ""
 var tutorial
+var training
 var bots := {}
 var parked_bots := []
 var dedicated := false
@@ -219,6 +220,8 @@ func go_home():
 		hud.move_child(hangar,0)
 		hangar.setup(self)
 	hangar.home()
+	hud.radar.hide()
+	hud.queue_redraw()
 
 func equip(role: String):
 	active_role = role
@@ -545,10 +548,12 @@ func _physics_process(_dt):
 			hud.queue_redraw()
 			return
 		var commands := {}
+		if training: training.prepare()
 		for id in bots:
 			commands[id] = tutorial.bot(id) if tutorial else bots[id].think(teams,id)
 		if tutorial: tutorial.drill.before_tick()
 		step_roster(cmd,commands)
+		if training: training.observe(start)
 		apply_team_state(view_for(1))
 		if tutorial: tutorial.observe(cmd)
 	elif solo:
@@ -594,7 +599,27 @@ func _physics_process(_dt):
 		notice -= Pilot.DT
 		hud.queue_redraw()
 
+func start_training(map: int,options: Dictionary):
+	offline("")
+	training = preload("res://training_run.gd").new()
+	training.setup(self,map,options)
+	team_view.active = teams.active
+	show_menu(false)
+
+func training_menu(summary := ""):
+	go_home()
+	hangar.select_mode("solo")
+	hangar.practice.open(summary)
+
 func toggle_training():
+	if training:
+		if training.map != 0: return
+		training.options.impact = pilot.safe
+		hangar.practice.config.impact = pilot.safe
+		teams.settings.impact = pilot.safe
+		pilot.safe = not pilot.safe
+		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
+		return
 	if not (solo or (local_room and trial_index >= 0)) or practice_mode == "bots": return
 	if practice_mode == "solo":
 		teams.action(1,"settings",{"impact":pilot.safe})
@@ -641,6 +666,9 @@ func start_practice(fight: bool):
 	apply_team_state(view_for(1))
 
 func restart_practice():
+	if training:
+		start_training(training.map,training.options)
+		return
 	var fight := practice_mode == "bots"
 	var impact := not pilot.safe
 	offline("")
@@ -673,6 +701,13 @@ func step_roster(cmd: Array, commands := {}):
 	headings[1] = yaw
 	for id in roster:
 		if id == 1: continue
+		if training:
+			# Choreographed targets follow the training path instead of gravity.
+			var target: Pilot = roster[id]
+			target.tool_blasts.clear()
+			target.tool_cue = ""
+			if not target.disabled: Pilot.Utility.advance_pulses(target)
+			continue
 		if commands.has(id):
 			roster[id].step(commands[id])
 			headings[id] = commands[id][0]
@@ -794,6 +829,15 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String):
+	if training:
+		modifier_id = training.saved_modifier
+		arena_id = training.saved_arena
+		training = null
+		arena.free()
+		arena = Arena.new()
+		arena.arena_id = arena_id
+		add_child(arena)
+		configure_pilot(pilot)
 	if tutorial:
 		modifier_id = tutorial.saved_modifier
 		tutorial.hide()

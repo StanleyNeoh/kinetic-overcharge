@@ -454,11 +454,12 @@ func match_info(state: Dictionary, view):
 	if game.practice_mode == "solo": title = "SOLO TRAINING"
 	if game.practice_mode == "bots": title = "BOTS    /    " + title
 	if state.phase=="sudden": title = "SUDDEN DEATH"
-	if game.tutorial: game.tutorial.draw_guide(self)
+	if game.training: game.training.draw_guide(self)
+	elif game.tutorial: game.tutorial.draw_guide(self)
 	else: caption(Vector2(x,39),title,L,19)
 	var roster_prompt := key("menu")+"   Menu" if game.bindings.using_pad else "Tab   Roster"
-	if not game.tutorial: caption(Vector2(x,75),"TEAM %d   /   %s    •    %s"%[mine.team+1,mine.role.to_upper(),roster_prompt],W)
-	for team in (0 if game.tutorial else 2):
+	if not game.tutorial and not game.training: caption(Vector2(x,75),"TEAM %d   /   %s    •    %s"%[mine.team+1,mine.role.to_upper(),roster_prompt],W)
+	for team in (0 if game.tutorial or game.training else 2):
 		var base := Vector2(26 if team==0 else size.x-363,23)
 		var tint: Color = SUIT.COLORS[team]
 		draw_rect(Rect2(base,Vector2(337,69)),BG)
@@ -544,6 +545,10 @@ func match_info(state: Dictionary, view):
 		var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
 		var hp: Vector2 = info.health.get(other,Vector2.ZERO)
 		var show_health: bool = mine.alive and hp.y > 0 and game.pilot.ray(game.camera.position,suit.position).is_empty()
+		if game.training and not (ready or winding or hint == other or show_health):
+			var center: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP*1.5)
+			draw_colored_polygon(PackedVector2Array([center+Vector2(-5,-6),center+Vector2(5,-6),center]),HOT)
+			continue
 		if not (ready or winding or hint == other or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:
 			var group := distant.find_custom(func(item): return item.at.distance_to(pos)<55)
 			if group >= 0: distant[group].count += 1

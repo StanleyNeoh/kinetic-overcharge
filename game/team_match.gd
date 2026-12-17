@@ -66,7 +66,7 @@ func _counts() -> Dictionary:
 			effective[i] = living[i] + reserved[i] + pool[i]
 	return {"living":living,"reserved":reserved,"size":size,"effective":effective}
 
-func join(id: int, body: Pilot, token: String) -> String:
+func join(id: int, body: Pilot, token: String, practice_target := false) -> String:
 	if id in players:
 		return "Already joined"
 	var used := []
@@ -92,7 +92,7 @@ func join(id: int, body: Pilot, token: String) -> String:
 			return ""
 	if phase not in ["sandbox","pursuit"]:
 		return "Match in progress"
-	if players.size() >= 2*settings.size:
+	if players.size() >= 2*settings.size and not practice_target:
 		return "Room full"
 	var slot := 1
 	while slot in used:

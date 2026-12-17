@@ -32,6 +32,7 @@ func _initialize():
                 test("practice", "OFFLINE COMPLETE [1-9][0-9]* checks, 0 failures")
                 profile("training-range")
                 test("training_range", "TRAINING RANGE failures=0")
+                test("training", "TRAINING failures=0")
                 profile("trials")
                 test("trials", "TRIALS failures=0")
             "controls":

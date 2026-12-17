@@ -168,7 +168,7 @@ func refresh():
 	switch_hint.visible = rules.visible
 	for button_node in [pursuit,sandbox,start]: button_node.visible = rules.visible
 	for button_node in team_buttons: button_node.visible = rules.visible
-	if not rules.visible: title.text = "KINETIC    /    SOLO TRAINING"
+	if not rules.visible: title.text = "KINETIC    /    "+(game.training.title() if game.training else "TRAINING")
 	hint.text = "Esc → Home for online play." if game.solo else (
 		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Use Tab to return to play.")
 	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
@@ -185,6 +185,9 @@ func refresh():
 	stats.text = "K  /  D       STATE\n"
 	if players.is_empty(): roster.text += "\nWaiting for a private room"
 	for p_id in players:
+		if game.training and p_id>8:
+			roster.text += "+ %d more targets"%(players.size()-8)
+			break
 		var p = players[p_id]
 		var status := "YOU" if id==p_id else ""
 		if not p.online: status = "%ds"%ceili(p.grace)
