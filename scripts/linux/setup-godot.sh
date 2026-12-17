@@ -50,18 +50,22 @@ check_editor
 echo "Godot $VERSION ready at $GODOT"
 if [[ ${1:-} == --install-only ]]; then exit 0; fi
 if [[ ${1:-} != --editor-only ]]; then
-    files=(linux_release.x86_64 windows_release_x86_64.exe windows_release_x86_64_console.exe)
-    for file in "${files[@]}"; do
-        if [[ ! -s $TEMPLATES/$file ]]; then
-            fetch "$templates" 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
-            unzip -qj "$archive" "${files[@]/#/templates/}" -d "$stage"
-            mkdir -p "$TEMPLATES"
-            for part in "${files[@]}"; do
-                install -m 755 "$stage/$part" "$TEMPLATES/$part"
-            done
-            break
-        fi
-    done
+    manifest="$ROOT/scripts/shared/templates.sha256"
+    mkdir -p "$TEMPLATES"
+    if ! (cd "$TEMPLATES" && sha256sum --status --strict -c "$manifest"); then
+        files=()
+        while read -r hash file; do
+            [[ $file =~ ^[a-z0-9_]+[a-z0-9_.]*$ ]] || fail "Invalid template manifest"
+            files+=("$file")
+        done < "$manifest"
+        (( ${#files[@]} )) || fail "Empty template manifest"
+        fetch "$templates" 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+        unzip -qj "$archive" "${files[@]/#/templates/}" -d "$stage"
+        (cd "$stage" && sha256sum --strict -c "$manifest")
+        for part in "${files[@]}"; do
+            install -m 755 "$stage/$part" "$TEMPLATES/$part"
+        done
+    fi
     echo "Desktop release templates ready at $TEMPLATES"
 fi
 import_game

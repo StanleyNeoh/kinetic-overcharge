@@ -1,0 +1,283 @@
+extends SceneTree
+
+# Both launchers supply absolute paths. Each suite runs in a fresh save profile.
+const MOTION := "NETWORK frames=[1-9][0-9]* motion=true catches=1"
+var windows := OS.get_name() == "Windows"
+var repo: String
+var project: String
+var logs: String
+var profiles: String
+var engine := OS.get_executable_path()
+var running := {}
+var failed := false
+
+func _initialize():
+    var args := OS.get_cmdline_user_args()
+    repo = args[0].replace("\\","/")
+    project = args[1].replace("\\","/")
+    logs = args[2].replace("\\","/")
+    profiles = args[3].replace("\\","/")
+    OS.unset_environment("KO_ICE_SERVERS")
+    OS.unset_environment("KO_PEER_SERVER")
+    for suite in args.slice(4):
+        print("Running ", suite)
+        profile(suite)
+        match suite:
+            "movement": movement()
+            "network": network()
+            "signal": signaling()
+            "webrtc": webrtc()
+            "team-network": teams()
+            "offline":
+                test("practice", "OFFLINE COMPLETE [1-9][0-9]* checks, 0 failures")
+                profile("trials")
+                test("trials", "TRIALS failures=0")
+            "controls":
+                test("controls-configure", "CONTROLS saved", "controls", ["--configure"])
+                test("controls-fly", "CONTROLS flight .*", "controls", ["--fly"])
+            "gamepad":
+                run("controller-lap", ["--fixed-fps", "60", "--script", repo + "/scripts/shared/controller_lap.gd"], "GAMEPAD LAP gates=8 .* deaths=0 .*")
+                test("gamepad", "GAMEPAD remapped jump and turn .*")
+            "scene": run("scene", ["--scene","res://main.tscn","--quit-after","120"], "")
+            "negative":
+                start("negative", ["--script", repo + "/scripts/shared/negative.gd"])
+                finish("negative", "SCRIPT ERROR: Assertion failed: deliberate runner failure.*", 15, true)
+            "server": packaged_server()
+            "packets": packets()
+            _: fail("Unknown suite " + suite)
+        for job in running.keys(): stop(job)
+        if failed:
+            quit(1)
+            return
+    print("SUITES PASSED")
+    quit()
+
+func profile(name: String):
+    var path := profiles.path_join(name)
+    if DirAccess.make_dir_recursive_absolute(path) != OK:
+        fail("Cannot create " + path)
+    OS.set_environment("APPDATA" if windows else "XDG_DATA_HOME", path)
+
+func fail(message: String):
+    if not failed: printerr(message)
+    failed = true
+
+func log_path(job: String) -> String:
+    return logs.path_join(job + ".log")
+
+func output(job: String) -> String:
+    var file := FileAccess.open(log_path(job), FileAccess.READ)
+    return file.get_as_text().replace("\r","") if file else ""
+
+func start(job: String, args: Array, executable := ""):
+    if failed: return
+    var log_file := FileAccess.open(log_path(job), FileAccess.WRITE)
+    if not log_file:
+        fail("Cannot write " + log_path(job))
+        return
+    log_file.close()
+    var options := ["--headless","--log-file",log_path(job)]
+    if executable.is_empty():
+        executable = engine
+        options.append_array(["--path", project])
+    var pid := OS.create_process(executable, options + args)
+    if pid <= 0:
+        fail("Cannot launch " + executable)
+        return
+    running[job] = pid
+
+func stop(job: String):
+    if not running.has(job): return
+    var pid: int = running[job]
+    if OS.is_process_running(pid): OS.kill(pid)
+    running.erase(job)
+
+func wait_ready(job: String, marker: String):
+    if failed: return
+    var deadline := Time.get_ticks_msec() + 8000
+    while not output(job).contains(marker):
+        if not OS.is_process_running(running[job]) or Time.get_ticks_msec() > deadline:
+            fail("Missing %s in %s" % [marker,log_path(job)])
+            return
+        OS.delay_msec(40)
+
+func expect(job: String, pattern: String):
+    if failed or pattern.is_empty(): return
+    var result := RegEx.create_from_string("(?m)^" + pattern + "$").search(output(job))
+    if not result:
+        fail("Missing %s in %s" % [pattern, log_path(job)])
+    else:
+        print(result.get_string())
+
+func log_error(job: String) -> RegExMatch:
+    return RegEx.create_from_string("(?m)(?:^|\\s)ERROR:.*").search(output(job))
+
+func check_errors(job: String):
+    var error := log_error(job)
+    if error: fail("%s in %s" % [error.get_string(),log_path(job)])
+
+func finish(job: String, marker: String, seconds := 45, negative := false):
+    if failed: return
+    var pid: int = running[job]
+    var deadline := Time.get_ticks_msec() + seconds * 1000
+    while OS.is_process_running(pid):
+        if Time.get_ticks_msec() > deadline:
+            fail("Timeout in " + log_path(job))
+            return
+        OS.delay_msec(40)
+    running.erase(job)
+    var status := OS.get_process_exit_code(pid)
+    if negative:
+        if not log_error(job): fail("Runner accepted a deliberate script error")
+    else:
+        check_errors(job)
+        if status != 0: fail("Exit %d in %s" % [status,log_path(job)])
+    expect(job, marker)
+
+func run(job: String, args: Array, marker: String):
+    start(job, args)
+    finish(job, marker)
+
+func test(job: String, marker: String, script := "", args := []):
+    var path := job if script.is_empty() else script
+    run(job, ["--script","res://tests/" + path + ".gd","--"] + args, marker)
+
+func movement():
+    test("movement", "COMPLETE [1-9][0-9]* checks, 0 failures", "run")
+    for key in ["course","boost","hop","loss"]:
+        test(key, key.to_upper() + " failures=0")
+    for preset in ["baseline","quick"]:
+        test("route-" + preset, "ROUTE " + preset + " .*pass=true", "route", ["--tuning=" + preset])
+    test("arena","ARENA pass=true","arena_routes")
+
+func room() -> String:
+    return "--room=" + Crypto.new().generate_random_bytes(6).hex_encode().to_upper()
+
+func loopback(dedicated: bool, rtc: bool):
+    var host := "dedicated" if dedicated else ("rtc-host" if rtc else "host")
+    var guest := "rtc-guest" if rtc else "guest"
+    var args := ["--script","res://tests/network.gd","--", room()]
+    if rtc: args.append("--rtc")
+    start(host, args + (["--server"] if dedicated else ["--host","--no-impact","--tuning=quick"]))
+    wait_ready(host, "WebRTC room ready" if rtc else "Hosting on UDP 39125")
+    args.append("--join=127.0.0.1")
+    var pilots := ["pilot1","pilot2"] if dedicated else [guest]
+    for pilot in pilots:
+        start(pilot, args + (["--dedicated-test","--no-impact"] if dedicated else ["--expect-quick"]))
+    finish(host, "SERVER catches=1" if dedicated else MOTION, 25)
+    for pilot in pilots: finish(pilot, MOTION, 25)
+
+func network():
+    loopback(false,false)
+    loopback(true,false)
+    for mode in ["direct","dedicated"]:
+        var job: String = "recovery-" + mode
+        test(job,"RECOVERY passed","recovery",["--" + mode + "-test"])
+        if output(job).contains("test-code"): fail("Room code leaked in " + log_path(job))
+
+func webrtc():
+    loopback(false,true)
+    test("public-room","PASS public RTC room","public_room")
+    test("room-recovery","ROOM RECOVERY OK","room_recovery")
+    test("room-session","RTC SESSION PASS live=false elapsed_ms=[1-9][0-9]*","room_session",["--interrupt-signaling"])
+    test("room-chat","COMMUNICATIONS OK","communications",["--webrtc-test"])
+
+func signaling():
+    start("signal",["--script",repo + "/scripts/rtc/signal.gd","--","--port=39080"],engine)
+    wait_ready("signal","RTC_SIGNAL_READY")
+    run("signal-client",["--script",repo + "/scripts/shared/signal_test.gd"],"RTC_SIGNAL_TEST_PASS")
+    stop("signal")
+    check_errors("signal")
+    if output("signal").contains("ABC123") or output("signal").contains("private-"):
+        fail("Sensitive signaling data logged")
+
+func teams():
+    for transport in ["enet","webrtc"]:
+        for mode in ["host","dedicated"]:
+            var job := "team-%s-%s" % [transport,mode]
+            var args := []
+            if transport == "webrtc": args.append("--webrtc-test")
+            if mode == "dedicated": args.append_array(["--dedicated-test","--rounds"])
+            test(job,"TEAM_NETWORK eight pilots passed dedicated=%s webrtc=%s" % [mode == "dedicated",transport == "webrtc"],"team_network", args)
+            expect(job,"TEAM_PLAY moving=8 loadouts=6")
+            expect(job,"TEAM pilots=8 host_us_per_tick=[1-9][0-9]* snapshot_bytes_per_60_ticks=[1-9][0-9]*")
+            if RegEx.create_from_string("(?i)MTU|packet.*too (big|large)|fragmentation").search(output(job)):
+                fail("Oversized packet in " + log_path(job))
+
+func package() -> String:
+    return repo + ("/build/windows/KineticOvercharge.exe" if windows else "/build/linux/KineticOvercharge.x86_64")
+
+func start_server(job: String, code: String, seconds: int, options := []):
+    # Release builds buffer log output. Check the port before and after launch,
+    # then let the server exit normally so its log is flushed and checked.
+    var probe := PacketPeerUDP.new()
+    if probe.bind(39125) != OK:
+        fail("Free UDP port 39125 before testing.")
+        return
+    probe.close()
+    # The game applies its own FPS setting at startup, overriding --max-fps.
+    start(job, ["--frame-delay","16","--quit-after",str(seconds * 60),"--","--server",code] + options, package())
+    if failed: return
+    var deadline := Time.get_ticks_msec() + 8000
+    while probe.bind(39125) == OK:
+        probe.close()
+        if not OS.is_process_running(running[job]) or Time.get_ticks_msec() > deadline:
+            fail("Server did not bind UDP 39125. See " + log_path(job))
+            return
+        OS.delay_msec(50)
+
+func packaged_server():
+    var code := room()
+    start_server("server",code,7)
+    for client in ["client1","client2"]:
+        start(client,["--quit-after","150","--","--join=127.0.0.1",code],package())
+    for client in ["client1","client2"]: finish(client,"Connected",15)
+    finish("server","Hosting on UDP 39125",15)
+    if output("server").count("Pilot joined") != 2: fail("Expected two joins in " + log_path("server"))
+
+func matching_lines(job: String, prefix: String) -> Array:
+    var result := []
+    for line in output(job).split("\n"):
+        if line.begins_with(prefix): result.append(line)
+    if result.is_empty(): fail("Missing " + prefix + " in " + log_path(job))
+    return result
+
+func packets():
+    var pack := repo + "/build/windows/KineticOvercharge.pck"
+    if not FileAccess.file_exists(pack) or FileAccess.get_sha256(pack) != FileAccess.get_sha256(repo + "/build/linux/KineticOvercharge.pck"):
+        fail("Build both targets from the same revision before testing packets.")
+        return
+    # The editor loads the debug WebRTC library next to its executable for a PCK.
+    var client := profiles.path_join(engine.get_file())
+    var lib := "libwebrtc_native." + ("windows.template_debug.x86_64.dll" if windows else "linux.template_debug.x86_64.so")
+    if DirAccess.copy_absolute(engine,client,493) != OK or DirAccess.copy_absolute(project + "/addons/webrtc_native/lib/" + lib,profiles.path_join(lib)) != OK:
+        fail("Cannot stage the packet test editor")
+        return
+    for safe in [false,true]:
+        var clean := trial(client,pack,false,safe)
+        if failed: return
+        var impaired := trial(client,pack,true,safe)
+        if failed: return
+        if clean != impaired: fail("Clean and impaired landings differ")
+
+func trial(client: String, pack: String, impaired: bool, safe: bool) -> Array:
+    var mode := "impaired" if impaired else "clean"
+    var prefix := mode + ("-safe" if safe else "")
+    var server := prefix + "-host"
+    var observer := prefix + "-observer"
+    var pilot := prefix + "-pilot"
+    var code := room()
+    var args := ["--main-pack",pack,"--script",repo + "/scripts/shared/packet_trial.gd","--",code]
+    if safe: args.append("--expect-safe")
+    start_server(server,code,15,["--no-impact"] if safe else [])
+    start(observer,args + ["--observer","--join=127.0.0.1"],client)
+    wait_ready(observer,"Connected")
+    start(pilot,args + ["--" + mode],client)
+    finish(pilot,"TRIAL .*",25)
+    finish(observer,"TRIAL .*",25)
+    finish(server,"Hosting on UDP 39125",25)
+    if failed: return []
+    var events := matching_lines(server,"CHASE ")
+    for job in [observer,pilot]:
+        if matching_lines(job,"CHASE ") != events: fail("Chase events differ for " + job)
+    return matching_lines(pilot,"LAND ")

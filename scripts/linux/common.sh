@@ -30,6 +30,7 @@ check_editor() {
 # Godot can exit successfully despite script errors.
 check_log() {
     local log=$1
+    [[ -s $log ]] || fail "Missing or empty Godot log: $log"
     if grep -Eq 'SCRIPT ERROR:|(^|[[:space:]])ERROR:' "$log"; then
         cat "$log" >&2
         fail "Godot reported errors in $log"
@@ -60,15 +61,3 @@ use_local_fonts() {
     fi
 }
 use_local_fonts
-
-# Both the editor and release host print this event after successfully binding.
-wait_for_host() {
-    local pid=$1 log=$2 i
-    for ((i=0; i<100; i++)); do
-        if grep -q '^Hosting on UDP' "$log"; then return 0; fi
-        if grep -q 'Port unavailable' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
-        sleep 0.05
-    done
-    cat "$log" >&2
-    fail "Host did not start. Check UDP 39125 and $log."
-}

@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-**v1.0.0** · Godot 4.8 Standard · Windows and Linux x86-64 · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
+[Game version](game/project.godot) · Godot 4.8 Standard · Windows and Linux x86-64 · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Playtest backlog](.scratch/private-playtest/README.md)
 
@@ -30,19 +30,23 @@ Stay in unarmed Pursuit for a two-player chase, or open **Tab > Team sandbox** b
 
 [Local checks](.scratch/private-playtest/README.md#local-evidence) cover eight-pilot loopback and reconnects. Play across separate networks, relay connectivity and experienced 4v4 sessions remain unverified.
 
-## Test and build on Windows
+## Create a release ZIP
 
-In PowerShell, run `.\scripts\windows\setup-godot.ps1` once from the repository root, then `.\scripts\windows\test.ps1`. Use `.\scripts\windows\build.ps1` for a Windows export after installing the [export templates](docs/agents/godot-windows.md#export-requirements).
+Run `.\scripts\windows\release.ps1` in PowerShell or `bash scripts/linux/release.sh` in Bash. Append `both` to build both platforms. Find versioned ZIPs and SHA-256 checksums in `build/releases/`. See [release setup and versioning](SETUP.md#versioned-releases).
 
-## Build on a Linux VPS
+## Test and build on Windows or Linux
 
-After installing the [prerequisites](SETUP.md#linux-automation), run this command from the repository root on Linux x86-64.
+From the repository root, run the command for your platform. Install the [Linux prerequisites](SETUP.md#prepare-the-machine) first on Linux.
 
-```bash
-./scripts/linux/verify-playtest.sh
-```
+| Task | Windows PowerShell | Linux Bash |
+| --- | --- | --- |
+| Editor and import | `.\scripts\windows\setup-godot.ps1 -EditorOnly` | `bash scripts/linux/setup-godot.sh --editor-only` |
+| Movement and loopback | `.\scripts\windows\test.ps1` | `bash scripts/linux/test.sh` |
+| Local WebRTC | `.\scripts\windows\test-webrtc.ps1` | `bash scripts/linux/test-webrtc.sh` |
+| Eight-player teams | `.\scripts\windows\test-team-network.ps1` | `bash scripts/linux/test-team-network.sh` |
+| Full setup, tests and both releases | `.\scripts\windows\verify-playtest.ps1` | `bash scripts/linux/verify-playtest.sh` |
 
-Find the two ZIP archives and SHA-256 checksums in `build/`. [Download the build](SETUP.md#download-a-build-from-a-vps) and [start a room](#start-a-room) from home. The scripts install the Linux editor in `.tools/linux/godot/4.8/`.
+See the [complete command table](SETUP.md#desktop-commands) for individual checks, server launchers and previews. Full verification installs Godot and both desktop templates, then writes the ZIPs and their checksums to `build/releases/`. [Download a remote build](SETUP.md#download-a-build-from-a-vps).
 
 ## Project guide
 

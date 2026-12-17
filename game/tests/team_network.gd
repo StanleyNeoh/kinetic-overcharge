@@ -123,8 +123,9 @@ func _initialize():
 	for i in 90:
 		await physics_frame
 		if hacker.team_state.me.beacon_speed >= 10.: break
-	# Start the target's fall after charging so it stays in sight for Stall.
-	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,35,0)
+	# Keep the target inside the beacon radius and near the apex of its arc
+	# during Stall acquisition, even when eight clients delay the aim update.
+	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,22,0)
 	host.roster[contact_id].velocity = Vector3.ZERO
 	for count in range(1,4):
 		hacker.team_action("throw_beacon" if count == 1 else "ability")
@@ -151,6 +152,7 @@ func _initialize():
 			quit(1)
 			return
 	print("TEAM_BEACONS three per Hacker synchronized on eight clients")
+	host.roster[contact_id].velocity = Vector3.UP * 15
 	hacker.team_view.select_slot(2)
 	# Allow the last client to receive the threshold snapshot while aim is held.
 	for i in 60:

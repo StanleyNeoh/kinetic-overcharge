@@ -2,9 +2,9 @@
 
 For the local editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
 
-In Windows PowerShell, use `.\scripts\windows\test.ps1` for movement, loopback and recovery checks, or `.\scripts\windows\test.ps1 -MovementOnly` to skip network sessions. Run `.\scripts\windows\test-offline.ps1` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd) in fresh profiles. Open the editor with `.\scripts\windows\godot.ps1 --editor`.
+Run the [matching desktop scripts](../SETUP.md#desktop-commands) from the repository root. For example, use `.\scripts\windows\test-offline.ps1` or `bash scripts/linux/test-offline.sh` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd). Both run in fresh profiles. Use `test-webrtc` for two local peers and `test-team-network` for eight pilots with ENet and WebRTC.
 
-On Linux x86-64, the [repository scripts](../SETUP.md#linux-automation) handle editor setup, imports, tests and packaging. Run them from the repository root. After setup, use `./scripts/linux/godot.sh --editor` to open the project on a desktop. Use `./scripts/linux/godot.sh --headless --version` to verify the local engine.
+The [shared runner](../scripts/shared/tests.gd) checks process exit codes, engine errors and expected test output. Add new cross-platform suites there. Keep in-game checks in `game/tests/` and external drivers in `scripts/shared/` so test drivers stay out of release archives.
 
 ## Manual commands
 

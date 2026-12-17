@@ -19,19 +19,66 @@ Git ignores `.tools/`. From the repository root, close Godot and run the setup c
 
 | Platform | Install the editor and import the game | Install without importing |
 | --- | --- | --- |
-| Windows x64 | `.\scripts\windows\setup-godot.ps1` | `.\scripts\windows\setup-godot.ps1 -InstallOnly` |
+| Windows x64 | `.\scripts\windows\setup-godot.ps1 -EditorOnly` | `.\scripts\windows\setup-godot.ps1 -InstallOnly` |
 | Linux x86-64 | `./scripts/linux/setup-godot.sh --editor-only` | `./scripts/linux/setup-godot.sh --install-only` |
 
-Run one command from your row. Both options verify the local executables and replace missing or mismatched files from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Setup checks the ZIP against a pinned SHA-512 digest before extraction. Windows installs the editor and console executable in `.tools/windows/godot/4.8/`. Linux installs the editor in `.tools/linux/godot/4.8/`. Both platforms can share a checkout. Export templates are separate.
+Run one command from your row. Both options verify the local executables and replace missing or mismatched files from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Setup checks the ZIP against a pinned SHA-512 digest before extraction. Windows installs the editor and console executable in `.tools/windows/godot/4.8/`. Linux installs the editor in `.tools/linux/godot/4.8/`. Both platforms can share a checkout. For both desktop templates and the editor, run setup without flags. The template archive is about 1.3 GB.
 
-For offline setup, put the original ZIP in a local directory and set `KO_ARCHIVES` before running setup. Use `$env:KO_ARCHIVES = "$HOME\Downloads"` in PowerShell with `Godot_v4.8-stable_win64.exe.zip`, or `export KO_ARCHIVES="$HOME/Downloads"` in Bash with `Godot_v4.8-stable_linux.x86_64.zip`. While set, missing archives cause an error. Clear the setting with `Remove-Item Env:KO_ARCHIVES` or `unset KO_ARCHIVES` to resume downloads.
+For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside the editor ZIP. For editor-only setup, put the original ZIP in a local directory and set `KO_ARCHIVES` before running setup. Use `$env:KO_ARCHIVES = "$HOME\Downloads"` in PowerShell with `Godot_v4.8-stable_win64.exe.zip`, or `export KO_ARCHIVES="$HOME/Downloads"` in Bash with `Godot_v4.8-stable_linux.x86_64.zip`. While set, missing archives cause an error. Clear the setting with `Remove-Item Env:KO_ARCHIVES` or `unset KO_ARCHIVES` to resume downloads.
+
+## Versioned releases
+
+Set `config/version="1.0.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
+
+On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and both desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/linux/setup-godot.sh` with no flags. Then choose one command from the repository root.
+
+| Target | Windows PowerShell | Linux Bash |
+| --- | --- | --- |
+| Current platform | `.\scripts\windows\release.ps1` | `bash scripts/linux/release.sh` |
+| Windows | `.\scripts\windows\release.ps1 windows` | `bash scripts/linux/release.sh windows` |
+| Linux | `.\scripts\windows\release.ps1 linux` | `bash scripts/linux/release.sh linux` |
+| Both | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` |
+
+Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.0.0 produces `build/releases/KineticOvercharge-v1.0.0-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
+
+Share the ZIP and its checksum. Extract the whole archive, including the PCK, WebRTC runtime, licenses, player guide, trial sheet and `BUILD.txt`. Check the game version and revision before playing together. Use the pair from one `both` run, since separate exports can produce different PCK hashes. Git must be on PATH to include a revision. The scripts do not tag or publish releases.
+
+## Desktop commands
+
+Run one command at a time from the repository root. For the complete automated check use the last row. Close the editor before testing. Keep UDP 39125 and TCP 39080 free for local networking. The tests use temporary profiles and loopback fixtures. Testing across two networks is still a [separate trial](#verify-a-session-across-networks).
+
+| Windows PowerShell | Linux Bash | Purpose |
+| --- | --- | --- |
+| `.\scripts\windows\setup-godot.ps1` | `bash scripts/linux/setup-godot.sh` | Install the editor and desktop templates, then import the project. |
+| `.\scripts\windows\godot.ps1` | `bash scripts/linux/godot.sh` | Launch the game. Append `--editor` to edit. |
+| `.\scripts\windows\test.ps1` | `bash scripts/linux/test.sh` | Run movement, direct and dedicated ENet, and reconnect tests. |
+| `.\scripts\windows\test-offline.ps1` | `bash scripts/linux/test-offline.sh` | Check practice, bots, time trials and records in fresh profiles. |
+| `.\scripts\windows\test-controls.ps1` | `bash scripts/linux/test-controls.sh` | Save keyboard and mouse bindings, then fly with them. |
+| `.\scripts\windows\test-gamepad.ps1` | `bash scripts/linux/test-gamepad.sh` | Fly eight gates with synthetic input and check menus and remapping. |
+| `.\scripts\windows\test-signal.ps1` | `bash scripts/linux/test-signal.sh` | Exercise the local WebSocket signaling server, including invalid requests and eight guests. |
+| `.\scripts\windows\test-webrtc.ps1` | `bash scripts/linux/test-webrtc.sh` | Run two local peers, signaling interruption, rejoin, room changes and communications. |
+| `.\scripts\windows\test-team-network.ps1` | `bash scripts/linux/test-team-network.sh` | Check eight pilots on ENet and WebRTC with player hosts and dedicated servers. |
+| `.\scripts\windows\build.ps1` | `bash scripts/linux/build.sh` | Export the host platform. Append `both` for both targets. |
+| `.\scripts\windows\build-windows.ps1` | `bash scripts/linux/build-windows.sh` | Export and smoke-test Windows. |
+| `.\scripts\windows\build-linux.ps1` | `bash scripts/linux/build-linux.sh` | Export and smoke-test Linux. |
+| `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` | Produce both versioned ZIPs and SHA-256 files. |
+| `.\scripts\windows\check-packages.ps1` | `bash scripts/linux/check-packages.sh` | Compare both release ZIPs against their checksums, current exports, revision and WebRTC files. Require identical PCKs. |
+| `.\scripts\windows\test-server.ps1` | `bash scripts/linux/test-server.sh` | Launch the native build and connect two clients over loopback. |
+| `.\scripts\windows\test-packets.ps1` | `bash scripts/linux/test-packets.sh` | Compare clean and impaired sessions, with and without impact damage. Requires both builds. |
+| `.\scripts\windows\start-server.ps1 practice42` | `bash scripts/linux/start-server.sh practice42` | Run the native ENet developer server until Ctrl+C. Supply your own room code or set `KO_ROOM`. |
+| `.\scripts\windows\preview.ps1` | `bash scripts/linux/preview.sh` | Write `build/Preview.png`. Requires a graphical session or [Linux software rendering](#optional-rendered-preview). |
+| `.\scripts\windows\verify-playtest.ps1` | `bash scripts/linux/verify-playtest.sh` | Run setup, automated tests, both releases, package verification, server and packet checks. Preview is separate. |
+
+Use `test.ps1 -MovementOnly` or `test.sh --movement-only` for movement without networking. The existing `-WebRTCOnly` and `--webrtc-only` options run the same checks as `test-webrtc`. Run a native build before starting a packaged server. For package checks, build both releases from the same checkout first. Linux plain builds also retain the older unversioned ZIPs in `build/`. Check those with `bash scripts/linux/check-packages.sh --legacy`.
+
+Both platforms use [the shared test runner](scripts/shared/tests.gd) and [release checker](scripts/shared/check_packages.gd). Logs are under `build/logs/windows/` on Windows and `build/logs/` on Linux. A successful full run ends with `Desktop pair verified`. The deliberate assertion in the negative test checks error detection. All other script and engine errors fail verification.
 
 ## Windows automation
 
 From the checkout root in PowerShell, run the local editor and tests without installing Godot system-wide.
 
 ```powershell
-.\scripts\windows\setup-godot.ps1
+.\scripts\windows\setup-godot.ps1 -EditorOnly
 .\scripts\windows\test.ps1 -MovementOnly
 .\scripts\windows\godot.ps1 --editor
 ```
@@ -67,22 +114,7 @@ Use a clean checkout for a shareable build. The verifier checks the runner with 
 KO_LOCAL_FONTS=1 ./scripts/linux/setup-godot.sh
 ```
 
-### What each command does
-
-| Command | Result |
-| --- | --- |
-| `./scripts/linux/verify-playtest.sh` | Set up, test, build both platforms, verify the archive pair and run the Linux server test. |
-| `./scripts/linux/check-packages.sh` | Recheck ZIP checksums and contents against this revision and local exports, compare extracted packs byte for byte and print the shared PCK SHA-256. |
-| `./scripts/linux/test-packets.sh` | After exporting both platforms, compare clean and impaired ENet sessions with impact damage enabled and disabled. Uses UDP 39125 and an ephemeral loopback port. |
-| `./scripts/linux/setup-godot.sh --editor-only` | Install the editor and import the game. Run full setup later for exports. |
-| `./scripts/linux/godot.sh --version` | Check the project-local engine. Pass `--editor` on a desktop to edit, or omit arguments to play. |
-| `./scripts/linux/test.sh --movement-only` | Import and run the movement suite without binding a network port. |
-| `./scripts/linux/test.sh` | Also run a host and guest on loopback. Require both processes to report one catch. |
-| `./scripts/linux/build-windows.sh` | Export the Windows executable and pack, then run the pack in the Linux editor. Verify the executable separately on Windows. |
-| `./scripts/linux/build-linux.sh` | Export and smoke-test the Linux executable headlessly. |
-| `./scripts/linux/test-server.sh` | Start the Linux package as a temporary server, verify two packaged clients connect locally and stop it. |
-| `./scripts/linux/start-server.sh practice42` | Start the developer ENet test server. Stop with Ctrl+C. |
-| `./scripts/linux/preview.sh` | Capture the startup view in `build/Preview.png`. Requires [graphics support](#optional-rendered-preview). |
+See [desktop commands](#desktop-commands) for individual checks and the equivalent Windows commands.
 
 ### Installation and build outputs
 
@@ -93,10 +125,10 @@ For a full [offline setup](#local-editor-setup), include `Godot_v4.8-stable_expo
 Exports use separate `build/windows/` and `build/linux/` folders. Each ZIP contains the matching executable and PCK, play instructions, Godot licence notices and a build identifier. Rebuild after source changes. Share the whole ZIP. To check both ZIPs on Linux, run
 
 ```bash
-(cd build && sha256sum -c KineticOvercharge-windows.zip.sha256 KineticOvercharge-linux.zip.sha256)
+(cd build/releases && sha256sum -c KineticOvercharge-v1.0.0-*.zip.sha256)
 ```
 
-On Windows, compare `Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
+Replace `v1.0.0` with your version. On Windows, compare `Get-FileHash .\KineticOvercharge-v1.0.0-windows-x86_64.zip -Algorithm SHA256` against the matching checksum from the build machine. The ZIPs, checksums, test logs and local tools are ignored by Git.
 
 For native Windows verification, launch the extracted executable on Windows, select **Create lobby > Time trial > Overcharge > Hub Circuit > Launch game**, move on the runway, open the menu and quit. Record the revision, PCK SHA-256, Windows version, CPU, GPU and outcome in the included trial sheet. Keep this check pending until someone completes it.
 
@@ -119,17 +151,18 @@ On the **VPS**, open the repository and check the absolute path and available bu
 
 ```bash
 pwd
-ls -lh build/KineticOvercharge-*.zip
+ls -lh build/releases/KineticOvercharge-*.zip
 ```
 
-On your **Windows PC**, open PowerShell. Replace the SSH login and set the repository path to the output of `pwd`. The example uses the original workspace location. The SSH account must be able to read the archive at that path.
+On your **Windows PC**, open PowerShell. Use the ZIP name from the listing. Replace the SSH login and set the repository path to the output of `pwd`. The example uses the original workspace location. The SSH account must be able to read the archive at that path.
 
 ```powershell
 $Server = "username@your-vps-host"
 $Repo = "/config/workspace/projects/kinetic-overcharge"
 Set-Location "$HOME\Downloads"
-scp "${Server}:${Repo}/build/KineticOvercharge-windows.zip" .
-Expand-Archive .\KineticOvercharge-windows.zip -DestinationPath .\KineticOvercharge
+$Zip = "KineticOvercharge-v1.0.0-windows-x86_64.zip"
+scp "${Server}:${Repo}/build/releases/$Zip" .
+Expand-Archive $Zip -DestinationPath .\KineticOvercharge
 Set-Location .\KineticOvercharge
 .\KineticOvercharge.exe
 ```
@@ -189,7 +222,7 @@ Use the same Windows build on two separate networks. Have pilot A host Pursuit a
 
 ### Developer network checks
 
-The command-line ENet server and local WebRTC signaling fixtures support regression tests only. Keep their test addresses and tokens separate from in-game room codes. Run `.\scripts\windows\test.ps1 -WebRTCOnly` for the two local game processes and `.\scripts\rtc\test-signal.ps1` for the standalone signaling checks. See [loopback commands](game/README.md#manual-commands) for direct ENet tests. For a headless arena test, append `--arena=neon-district` to the executable’s game arguments after `--`.
+The command-line ENet server and local WebRTC signaling fixtures support regression tests only. Keep their test addresses and tokens separate from in-game room codes. Run `.\scripts\windows\test.ps1 -WebRTCOnly` for the two local game processes and `.\scripts\windows\test-signal.ps1` for standalone signaling. On Linux use `bash scripts/linux/test-webrtc.sh` and `bash scripts/linux/test-signal.sh`. See [loopback commands](game/README.md#manual-commands) for direct ENet tests. For a headless arena test, append `--arena=neon-district` to the executable’s game arguments after `--`.
 
 The [room signaling client](game/peer_signaling.gd) defaults to PeerJS Cloud. [Public ICE configuration](game/public_ice.gd) uses Cloudflare STUN and Metered Open Relay public static authentication. The public TURN credentials are shared. For isolated tests, `KO_PEER_SERVER` overrides the signaling endpoint and `KO_ICE_SERVERS` overrides the ICE server list with a JSON array.
 
@@ -226,7 +259,7 @@ Expect a completion line with zero failures. The [two-process test](game/README.
 
 ## Export desktop builds
 
-On Windows, install the matching [export templates](docs/agents/godot-windows.md#export-requirements) and run `.\scripts\windows\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
+On Windows, run `.\scripts\windows\setup-godot.ps1` for the matching [export templates](docs/agents/godot-windows.md#export-requirements) and run `.\scripts\windows\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
 
 For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 

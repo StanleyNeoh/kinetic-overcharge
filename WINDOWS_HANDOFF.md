@@ -4,10 +4,10 @@
 
 ## Verify and launch
 
-1. Save `KineticOvercharge-windows.zip` to a fresh folder. Open PowerShell there and compare the following hash with the organiser's checksum for this exact archive.
+1. Save the Windows ZIP to a fresh folder. Open PowerShell there and compare the following hash with the organiser's checksum. Substitute the exact version you received.
 
    ```powershell
-   (Get-FileHash .\KineticOvercharge-windows.zip -Algorithm SHA256).Hash
+   (Get-FileHash .\KineticOvercharge-v1.0.0-windows-x86_64.zip -Algorithm SHA256).Hash
    ```
 
 2. If it differs, stop and request a fresh copy. Otherwise use **Extract All** to a new folder. Keep the EXE, PCK, WebRTC DLL and notices together. Open `BUILD.txt` to compare revisions.

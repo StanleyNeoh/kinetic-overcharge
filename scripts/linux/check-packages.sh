@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 source "$(dirname -- "$0")/common.sh"
+if [[ ${1:-} != --legacy ]]; then
+    check_editor
+    cd "$ROOT"
+    revision=$(git describe --always --dirty 2>/dev/null || echo unknown)
+    exec "$GODOT" --headless --script "$ROOT/scripts/shared/check_packages.gd" -- "$ROOT" "$revision"
+fi
 cd "$BUILD"
 stage=$(mktemp -d "$BUILD/.check.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT

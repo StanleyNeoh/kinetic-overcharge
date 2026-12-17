@@ -4,7 +4,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 
 | Command | Purpose |
 | --- | --- |
-| `.\scripts\windows\setup-godot.ps1` | Run first on a fresh checkout. Install the editor, check its version and import the game. |
+| `.\scripts\windows\setup-godot.ps1` | Run first on a fresh checkout. Install the editor and both desktop templates, then import the game. Use `-EditorOnly` to skip templates. |
 | `.\scripts\windows\setup-godot.ps1 -InstallOnly` | Only install or verify the editor and console executable. See [offline setup](../../SETUP.md#local-editor-setup). |
 | `.\scripts\windows\godot.ps1 --editor` | Open the editor. Omit `--editor` to play. |
 | `.\scripts\windows\godot.ps1 --headless --version` | Print the installed version. |
@@ -14,6 +14,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\windows\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
 | `.\scripts\windows\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
+| `.\scripts\windows\release.ps1 both` | Build [versioned release ZIPs](../../SETUP.md#versioned-releases). Omit `both` for Windows alone. |
 
 Quote the argument separator in PowerShell to pass it through to Godot. For example, run `.\scripts\windows\godot.ps1 '--' --tuning=quick` to play with the Quick preset.
 
@@ -23,6 +24,8 @@ Run one suite at a time. Check `build/logs/windows/` for individual results. The
 
 ## Export requirements
 
-Install Godot 4.8 Standard templates through **Editor → Manage Export Templates**. The script checks the default Windows template directory under `%APPDATA%\Godot\export_templates\4.8.stable`. It writes executable and PCK pairs under `build/windows/` and `build/linux/`. Launch the Windows executable separately to verify native play.
+Builds use a complete set of requested templates under `.tools/windows/godot/4.8/data/Godot/export_templates/4.8.stable/` if available. Otherwise they use your Windows profile.
 
-Use [Linux automation](../../SETUP.md#linux-automation) for the full playtest workflow, including isolated input tests, ZIP archives, checksums and packaged server checks.
+For a system profile, install Godot 4.8 Standard templates through **Editor → Manage Export Templates**. The script checks the default Windows template directory under `%APPDATA%\Godot\export_templates\4.8.stable`. It writes executable and PCK pairs under `build/windows/` and `build/linux/`. Launch the Windows executable separately to verify native play.
+
+Run `.\scripts\windows\verify-playtest.ps1` for full verification. See [desktop commands](../../SETUP.md#desktop-commands) for input, signaling, team, packet, package and server checks and the screenshot preview.

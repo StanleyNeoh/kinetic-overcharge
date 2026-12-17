@@ -20,10 +20,9 @@ func _initialize():
 	var gates = session.arena.GATES
 	var p = session.pilot
 	for i in 6: await physics_frame
-	button(JOY_BUTTON_LEFT_SHOULDER,true)
 	var cleared := 0
 	var last_pulse := -90
-	for tick in 1600:
+	for tick in 2400:
 		var offset: Vector3 = gates[session.gate] - p.position
 		if session.gate == 3: offset = Vector3(19,10,-31) - p.position
 		if session.gate == 4 and p.position.x < 30:
@@ -40,8 +39,9 @@ func _initialize():
 		axis(JOY_AXIS_RIGHT_X,stick.x)
 		axis(JOY_AXIS_RIGHT_Y,stick.y)
 		button(JOY_BUTTON_A,p.ground and tick > 0)
+		button(JOY_BUTTON_B,p.velocity.length() > 18)
 		button(JOY_BUTTON_RIGHT_SHOULDER,not p.ground and not p.deployed)
-		if p.velocity.length() < 12 and tick - last_pulse >= 90: last_pulse = tick
+		if tick > 1 and p.velocity.length() < 12 and tick - last_pulse >= 90: last_pulse = tick
 		axis(JOY_AXIS_TRIGGER_RIGHT,1 if tick == last_pulse else 0)
 		Input.flush_buffered_events()
 		await physics_frame

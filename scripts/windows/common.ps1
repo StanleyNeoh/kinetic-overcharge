@@ -14,7 +14,7 @@ if (!$Installing) {
 }
 
 function Start-GodotCheck {
-    param([string]$Name, [string[]]$Arguments)
+    param([string]$Name, [string[]]$Arguments, [switch]$Rendered)
     [void][IO.Directory]::CreateDirectory($logs)
     # Run the editor directly so timeouts terminate the engine, not a console wrapper.
     $proc = New-Object System.Diagnostics.Process
@@ -25,7 +25,8 @@ function Start-GodotCheck {
     $proc.StartInfo.RedirectStandardOutput = $true
     $proc.StartInfo.RedirectStandardError = $true
     $quoted = foreach ($arg in $Arguments) { '"' + $arg + '"' }
-    $proc.StartInfo.Arguments = '--headless ' + ($quoted -join ' ')
+    $proc.StartInfo.Arguments = $quoted -join ' '
+    if (!$Rendered) { $proc.StartInfo.Arguments = '--headless ' + $proc.StartInfo.Arguments }
     [void]$proc.Start()
     [pscustomobject]@{
         Process = $proc
@@ -44,7 +45,10 @@ function Wait-GodotCheck {
     }
     $text = $Check.Output.Result + [Environment]::NewLine + $Check.Errors.Result
     [IO.File]::WriteAllText($Check.Log, $text)
-    if ($proc.ExitCode -ne 0 -or $text -match '(^|\s)ERROR:') {
+    if ($text -match '(?m)(?:^|\s)((?:SCRIPT )?ERROR:[^\r\n]*)') {
+        throw "Godot reported $($Matches[1]) See $($Check.Log)"
+    }
+    if ($proc.ExitCode -ne 0) {
         throw "Godot failed (exit $($proc.ExitCode)). See $($Check.Log)"
     }
     if ($Marker) {

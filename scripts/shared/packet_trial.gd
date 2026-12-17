@@ -79,6 +79,7 @@ func _initialize():
 	var swapped := false
 	var free_flight := false
 	var after_swap := 0
+	var paid_boost := false
 	for tick in 540:
 		await physics_frame
 		if observer:
@@ -87,14 +88,16 @@ func _initialize():
 				tap("swap")
 				swapped = true
 		else:
+			if p.hp < 100 and not p.ground: paid_boost = true
 			match tick:
 				20:
 					session.pitch = 1.52
 					tap("boost")
 				40, 70: tap("wings")
 				270:
+					# Flat landings are harmless in both modes. Only walls deal impact damage.
 					print("LAND hp=",p.hp," velocity=",p.velocity," position=",p.position)
-					if not (p.ground and p.velocity.is_zero_approx() and p.hp > 0 and (p.hp == 100) == safe and p.deaths == 0):
+					if not (paid_boost and p.ground and p.velocity.is_zero_approx() and p.hp == 100 and p.safe == safe and p.deaths == 0):
 						quit(1)
 						return
 					session.yaw = atan2(3.0,4.0)
