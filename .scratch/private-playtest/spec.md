@@ -16,7 +16,7 @@ The prototype already has a greybox, eight course gates, a movement controller, 
 
 ## User Stories
 
-Story numbers correspond to ticket numbers in the backlog.
+Story numbers follow the original private playtest tickets in [Git history](../README.md#historical-evidence). The active checklist is [#45](issues/45-final-playtest.md).
 
 1. As a pilot, I want to replay a fixed route under named tuning settings, so that I can compare movement changes fairly.
 2. As a pilot, I want to steer through perpendicular and backwards glides, so that a camera flick never silently reverses my flight.
@@ -88,6 +88,6 @@ Public distribution, Steam onboarding, ranked matchmaking, progression, addition
 
 ## Further Notes
 
-Baseline commit 908e989. The design interview takes precedence over historical recollections in the original handoff. Use the prototype recommendations where no later decision supersedes them. The ticket index lists the direct prerequisites. A ready-for-agent label indicates a specified task. Dependencies and required human playtests still apply to acceptance.
+Baseline commit 908e989. The design interview takes precedence over historical recollections in the original handoff. Use the prototype recommendations where no later decision supersedes them. The final playtest carries the remaining human, hardware and network requirements.
 
-[Browse the numbered tickets and dependencies](README.md)
+[View current progress](README.md)

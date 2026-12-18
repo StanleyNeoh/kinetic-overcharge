@@ -2,22 +2,7 @@
 
 Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.2.3, ko-27**. Both manifests report `v1.2.3-5-gd64c505-dirty`. This pair adds sheltered ground returns when opponents cover the deck and lip. When opponents cover every ground lane as well, the usual deck selection still applies. Check the archive hashes because intermediate builds share the same version and revision label.
 
-**Next goal** — complete [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) with the verified builds. See the [Windows verification report](.scratch/overnight/windows-acceptance.md) before rebuilding. Keep the builds private. Leave publication, external services and invitations to the owner.
-
-## Play the existing VPS build
-
-If you already have `KineticOvercharge-windows.zip`, run the following in PowerShell from its download directory. No editor is needed. The hash applies only to the 18 December VPS archive. That build predates the commit and its BUILD.txt reports `v1.2.3-2-g3afbf84-dirty`. The archive and local tools are excluded from Git.
-
-```powershell
-$zip = '.\KineticOvercharge-windows.zip'
-$expected = 'bd691f97c7fb7ac303652fd790c3e39321ea4390286a403db75127cf83fc5a73'
-if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw 'Unexpected Windows archive' }
-$dest = Join-Path $PWD ('ko-27-' + [guid]::NewGuid().ToString('N'))
-Expand-Archive -LiteralPath $zip -DestinationPath $dest
-& "$dest\KineticOvercharge.exe"
-```
-
-Keep the PCK, DLL, licenses and guides together. See [PLAY.md](PLAY.md) for controls. If you only have the repository, build from source below.
+**Next goal** — complete [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) with the verified builds. See the [Windows verification report](.scratch/private-playtest/README.md#local-evidence) before rebuilding. Keep the builds private. Leave publication, external services and invitations to the owner.
 
 ## Verify a fresh Windows checkout
 
@@ -56,6 +41,6 @@ Get-Content -LiteralPath "$dest\BUILD.txt"
 
 ## Evidence and remaining work
 
-Linux passed four eight-player loopback configurations, 60 reconnects and 36 sector readings. The native Windows client joined the Linux server under WSL. Windows Godot loaded the extracted PCK for three moving rejoins. The six-pilot roster timeout and intermittent stale ammo count both traced to incomplete snapshots. The dedicated regression passed 30 reconnects and an eight-seat return. All eight loadout repeats passed on the corrected Windows PCK beginning `cbbda66e`. That pair and the current pair beginning `633ca49f` both support snapshot recovery during ordinary team play. Physical controls, listening quality and independent networks remain open. See the [Windows report](.scratch/overnight/windows-acceptance.md) and the [Linux report](.scratch/overnight/linux-extended.md). Paths under build/ in the Linux report are local to the VPS.
+See [playtest progress](.scratch/private-playtest/README.md#local-evidence) for current results and [test tools](scripts/tests/README.md) for focused reproductions.
 
-Use [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) and [field evidence sheet](.scratch/overnight/field-checks.md). Follow the [tracker rules](docs/agents/issue-tracker.md). Record build revision, ZIP hash, hardware, mode, steps, expected and observed results, and a redacted log excerpt in the session notes on #45. Remove room codes, addresses, tokens, TURN credentials and personal profile paths. Keep crash dumps private. Update the [private release record](.scratch/private-playtest/release.md) after verification. Leave untested criteria open. To roll back, extract the previous verified pair into fresh directories and switch all peers together.
+Use [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) and [field evidence sheet](.scratch/private-playtest/field-checks.md). Follow the [tracker rules](docs/agents/issue-tracker.md). Record build revision, ZIP hash, hardware, mode, steps, expected and observed results, and a redacted log excerpt in the session notes on #45. Remove room codes, addresses, tokens, TURN credentials and personal profile paths. Keep crash dumps private. Update the [private release record](.scratch/private-playtest/release.md) after verification. Leave untested criteria open. To roll back, extract the previous verified pair into fresh directories and switch all peers together.

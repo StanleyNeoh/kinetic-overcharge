@@ -1,24 +1,20 @@
-# Private playtest backlog
+# Private playtest progress
 
-[Parent spec](spec.md) · [Build hashes](release.md#build-identity) · [Windows evidence](../overnight/windows-acceptance.md)
+[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../WINDOWS_HANDOFF.md) · [Changes](../../changelog/1.2.3/README.md#private-playtest-build)
 
 ## Integration progress
 
-**One owner ticket** remains. Use [#45 · Run the final private playtest](issues/45-final-playtest.md) for all field checks, retests and the release decision.
+**Ready for private testing.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
 
-Earlier tickets are available in [Git history](../overnight/open.md#historical-evidence). Local verification does not establish field acceptance. [ADR 0002](../../docs/adr/0002-private-team-trial.md) keeps controller work on hold.
+Of the original 96 tickets, 48 passed acceptance, 20 passed local checks, 25 transferred their remaining checks to #45 and three covered retired mechanics. [Git history](../README.md#historical-evidence) preserves the original criteria. The final review and release decision still depend on physical devices, five first-time pilots, separate networks, bidirectional relay gameplay and experienced 4v4 sessions.
 
 ## Local evidence
 
-The [local results](release.md#local-results) cover public room setup on one computer, guest arena synchronization and eight-pilot loopback. Cloudflare STUN responded. The TURN checks timed out, so relay use remains unverified. The release record separates source tests from packaged runs and outstanding field checks.
+On 18 December 2026, the Windows and Linux ko-27 archives matched their checksums and shared one PCK. The [release record](release.md) identifies the exact pair and rollback build.
 
-The [network exercise](../../game/tests/team_network.gd) on intermediate revision `47723dd` used eight pilots in one SceneTree on loopback. ENet and WebRTC reached live play and restored a guest in both modes with a playing host and with a dedicated server. The playing host occupies one of the eight slots. One SCTP teardown warning was observed during local WebRTC testing.
+- The arena and split attack suites passed alongside 1,041 acceptance checks. With and without counterfire, each run recorded 1,008 exits, zero first-tick deaths and 948 survivors at tick 150. The earlier control lost 336 on the first tick. The packaged guest cleared the exit on all ten maps. Opponents watching every ground lane and both deck faces can still expose a returning pilot.
+- Eight moving pilots and six loadouts passed on ENet and WebRTC with both playing and dedicated hosts. Clean and impaired packet trials reported zero corrections. The packaged roster test recovered 39 rounds after a deliberately incomplete snapshot. A separate three-client rendering test showed a 270 ms warning and corrections during forced repositioning.
+- Native Windows joined Linux under WSL on one computer. The older 1.2.1 executable logged RPC checksum errors during version rejection and exited normally. The current and earlier ko-27 clients detected host loss. The editor loaded the Windows pack for three moving rejoins and eight-seat roster recovery.
+- Rendered tests covered First Flight, practice, five rematches, HUD accessibility, guest departure and results for hosts, guests and spectators. Room error layout and focus passed 61 cases at each of three sizes. Local mute and motion checks passed. Human listening and comprehension remain unverified.
 
-| Sample | Host time per tick (microseconds) | Snapshot bytes per 60 ticks |
-| --- | ---: | ---: |
-| ENet host, Last Team Standing | 1,909 | 272,384 |
-| ENet dedicated, Elimination | 1,745 | 309,060 |
-| WebRTC host, Last Team Standing | 2,114 | 269,724 |
-| WebRTC dedicated, Elimination | 2,147 | 305,220 |
-
-These samples exclude transport overhead. They measure host work and serialized payloads on the development machine. WAN latency, wire bandwidth and player frame times remain unknown.
+Use the [test tools](../../scripts/tests/README.md) to reproduce focused checks. Local WebRTC and WSL relay exercises cannot establish Internet reachability. The earlier public TURN probes returned no relay candidate. Use the [network procedure](../../SETUP.md#verify-a-session-across-networks) for the field trial.

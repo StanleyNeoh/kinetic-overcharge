@@ -24,7 +24,7 @@ Expect version `4.8.stable.official.6b1d9928d`. Each command must exit with code
 
 Run `bash scripts/linux/run-tests.sh arena` to check team rules, launch cover, five rematches, spectator and pilot feedback, guest command timing, bots, local voice playback controls and sustained fire at six frame rates. This suite runs without network listeners or a physical microphone. Use `bash scripts/linux/run-tests.sh arena movement controls gamepad offline` for the combined local checks. Each invocation writes to `build/logs`.
 
-For paired bot simulations, see the [campaign guide](../../.scratch/overnight/campaign.md). Results stay under `build/overnight/`. Distinguish a game-clock draw from a simulation that hit its tick ceiling.
+For paired bot simulations, see the [campaign guide](../../scripts/tests/campaign.md). Results stay under `build/overnight/`. Distinguish a game-clock draw from a simulation that hit its tick ceiling.
 
 ### Targeted private checks
 

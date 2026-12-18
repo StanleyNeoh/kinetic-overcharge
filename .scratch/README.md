@@ -1,7 +1,11 @@
 # Active work
 
-- [Astra Linux handoff](../ASTRA_HANDOFF.md) and [overnight implementation queue](overnight/spec.md)
-- [FPS audit](fps-audit/spec.md) and [design and feel audit](design-feel/spec.md)
-- [Private playtest backlog](private-playtest/README.md) and [WebRTC follow-up](webrtc-playtest/)
+- [45 · Run the final private playtest](private-playtest/issues/45-final-playtest.md) · Owner · ready-for-human
 
-The [closed feature archive](../docs/history/closed-features/) preserves 20 completed feature folders, 27 resolved tickets and the [1.2.2 index](../docs/history/closed-features/1.2.2/README.md). Check Resolution before selecting work. Closed issues retain their triage labels.
+[Progress](private-playtest/README.md) · [Build hashes](private-playtest/release.md) · [Changelog](../CHANGELOG.md)
+
+Run `.\.scratch\private-playtest\audit.ps1` after updating the active list.
+
+## Historical evidence
+
+Commit `ae205ab` contains the original ticket criteria. Commit `77577e2` contains the earlier test reports and closed-feature archive. For example, run `git show ae205ab:.scratch/fps-audit/issues/02-spawn.md` from the repository root.

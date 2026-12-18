@@ -16,7 +16,7 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 
 ## 2. Five first-time pilots
 
-- [ ] **First flight.** Use fresh profiles and the [five-player table](../../overnight/field-checks.md#first-flight-and-physical-devices). Aim for at least four unaided takeoffs and landings within one minute. Check direct Create and Join access for returning players.
+- [ ] **First flight.** Use fresh profiles and the [five-player table](../field-checks.md#first-flight-and-physical-devices). Aim for at least four unaided takeoffs and landings within one minute. Check direct Create and Join access for returning players.
 - [ ] **Class and HUD.** Before coaching, ask what spends dashes, who takes amplified damage and when armor is risky. Switch roles in lobby, play and respawn. Check preview and saved default after restart. While strafing, identify target, HP, ammo and objective with a missile warning. Try all HUD levels at 960×540, 1280×720 and ultrawide.
 
 ## 3. Two Windows players on separate networks
@@ -28,13 +28,13 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 ## 4. Experienced group
 
 - [ ] **Voice.** With a speaker and two listeners, test microphone permissions, push-to-talk, focus loss, channels and spectator isolation. Mute on one listener, check the indicator, reconnect the speaker to the same seat, then unmute. Verify both listeners hear exactly what they chose.
-- [ ] **Encounters.** Use the [encounter table](../../overnight/field-checks.md#experienced-matches) for all six equipment roles on foot and in flight under delay. Compare healing settings, protected hits, survival, escapes, Reversals and counterplay. Check smoke boundaries and hazards at speed, freeze and release, single and chained Stall against each kit with and without resources, cover, armor, smoke and beacon destruction. Compare melee warnings and finishes at 2.4, 2.6 and 4 m on stationary, fast and vertical approaches against shield, guard and armor locally and under delay. Compare bots against human opponents on both sides before tuning damage. Record kit selection, signature abilities, first contact, stuck time and engagement distance.
+- [ ] **Encounters.** Use the [encounter table](../field-checks.md#experienced-matches) for all six equipment roles on foot and in flight under delay. Compare healing settings, protected hits, survival, escapes, Reversals and counterplay. Check smoke boundaries and hazards at speed, freeze and release, single and chained Stall against each kit with and without resources, cover, armor, smoke and beacon destruction. Compare melee warnings and finishes at 2.4, 2.6 and 4 m on stationary, fast and vertical approaches against shield, guard and armor locally and under delay. Compare bots against human opponents on both sides before tuning damage. Record kit selection, signature abilities, first contact, stuck time and engagement distance.
 - [ ] **4v4.** Finish Last Team Standing and Elimination with eight experienced players and all three classes. Compare both halves, airborne and ground travel, encounters, outcomes, class use and spawn safety. Cover both deck faces, then both flanks. Check orientation and exits on Undertow and Overcharge. Record client frame times, network cost, corrections and accessibility issues.
 - [ ] **Objectives and results.** With sound off, test theft, blocked scoring, teammate recovery, disconnect and last-tick return. Ask the carrier how to score. Verify each ending as host, guest, observer and pad player, including ties, sudden death, timeout, capture limit, elimination and team departure. Try bots and online play, guest exit, replay and lobby return.
 
 ## 5. Finish
 
-- [ ] Review failed runs and retests, prioritize reproducible issues and review older-client version rejection and attach redacted diagnostics to the [release record](../release.md#remaining-checks). Review the original acceptance criteria in Git against the evidence. Record the release decision here. Once all checks pass, close this ticket, remove it from the [active list](../../overnight/open.md) and run `.\.scratch\overnight\audit.ps1` from the repository root.
+- [ ] Review failed runs and retests, prioritize reproducible issues and review older-client version rejection and attach redacted diagnostics to the [release record](../release.md#remaining-checks). Review the original acceptance criteria in Git against the evidence. Record the release decision here. Once all checks pass, close this ticket, remove it from the [active list](../../README.md) and run `.\.scratch\private-playtest\audit.ps1` from the repository root.
 
 ## Session notes
 
@@ -44,4 +44,4 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 
 ## Comments
 
-The original criteria and evidence are in [Git history](../../overnight/open.md#historical-evidence). No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).
+The original criteria and evidence are in [Git history](../../README.md#historical-evidence). No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).

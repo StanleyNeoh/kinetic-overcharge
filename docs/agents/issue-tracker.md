@@ -5,7 +5,7 @@ Use one directory per feature under `.scratch/<feature-slug>/`.
 - Store the spec in `spec.md`.
 - Give each ticket its own `issues/NN-<slug>.md` file, starting at `01`.
 - Put `Status:` near the top using one of the [five triage labels](triage-labels.md).
-- Track ownership in `Claimed by:` and closure in `Resolution:`. Keep the triage label when closing a ticket. See the [playtest backlog](../../.scratch/private-playtest/README.md#integration-progress) for examples of closure.
+- Track ownership in `Claimed by:` and closure in `Resolution:`. Keep the triage label when closing a ticket. Keep the [active list](../../.scratch/README.md) in sync and run [audit.ps1](../../.scratch/private-playtest/audit.ps1) to verify it.
 - Append discussion under `## Comments`.
 
 To publish, create the appropriate file and any missing directories.

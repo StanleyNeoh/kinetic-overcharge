@@ -4,7 +4,7 @@ A first-person movement game about turning a chase around. Dive to build speed, 
 
 [Game version](game/project.godot) · Godot 4.8 Standard · Windows and Linux x86-64, macOS universal · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
-[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Changelog](CHANGELOG.md) · [Playtest backlog](.scratch/private-playtest/README.md)
+[Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Changelog](CHANGELOG.md) · [Playtest progress](.scratch/private-playtest/README.md)
 
 ![First-person view from the starting runway towards the lime course gate and central ring](docs/images/pursuit-prototype.png)
 
@@ -58,5 +58,5 @@ See the [complete command table](SETUP.md#desktop-commands) for individual check
 | Understand movement and class terminology | [Glossary](GLOSSARY.md) |
 | Review design choices and tuning targets | [Design decisions](docs/design-decisions.md) and [prototype plan](docs/prototype.md) |
 | Review playtest sequencing | [Original Pursuit trial](docs/adr/0001-unarmed-online-pursuit.md) and [private team trial](docs/adr/0002-private-team-trial.md) |
-| Pick up remaining work | [Private playtest spec](.scratch/private-playtest/spec.md) and [44 tickets](.scratch/private-playtest/README.md) |
+| Pick up remaining work | [Private playtest spec](.scratch/private-playtest/spec.md) and [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) |
 | See the original visual direction | [Design handoff and concept art](docs/initial-draft/Kinetic_Overcharge_Handoff_v3.md) |
