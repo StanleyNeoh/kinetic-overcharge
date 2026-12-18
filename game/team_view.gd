@@ -178,8 +178,12 @@ func cancel_charge():
 func blinking() -> bool:
 	return game.team_state.get("me",{}).get("blink_channel",0.) > 0
 
+func rebuilding_minigun() -> bool:
+	var info: Dictionary = game.team_state.get("me",{})
+	return info.get("weapon","") == "Rocket launcher" and info.get("cd2",0.) > 0.
+
 func select_slot(slot: int):
-	if blinking(): return
+	if blinking() or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
 	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
@@ -225,7 +229,7 @@ func _input(event: InputEvent):
 			toggle()
 		return
 	if game.practice_mode and game.teams.phase == "result": return
-	if game.menu or blinking() or not event.is_pressed() or event.is_echo(): return
+	if game.menu or blinking() or game.pilot.controlling_rocket() or not event.is_pressed() or event.is_echo(): return
 	if game.equipped_slot == 2 and event.is_action_pressed("ability") and game.team_state.get("me",{}).get("blink_hp",0): return
 	for slot in range(1,4):
 		if event.is_action_pressed("slot_%d" % slot):
@@ -237,7 +241,9 @@ func _input(event: InputEvent):
 			options.scope = clampi(options.scope-step,2,10)
 			persist()
 		else:
-			select_slot(wrapi(game.equipped_slot + step,1,4))
+			var next := wrapi(game.equipped_slot + step,1,4)
+			if next == 2 and rebuilding_minigun(): next += step
+			select_slot(next)
 		return
 	if event.is_action_pressed("fire") and follow_slot:
 		cycle = true
@@ -257,7 +263,6 @@ func _input(event: InputEvent):
 		return
 	if launcher() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
-		game.team_action("detonate")
 		return
 	if katana():
 		if event.is_action_pressed("aim"):
@@ -361,7 +366,7 @@ func refresh(dt: float):
 	var speed: float = pilot.velocity.length()*pilot.motion_rate
 	var paused: bool = game.menu or open or game.chat.editing
 	var roster: Dictionary = state.get("players",{})
-	legs.visible = not paused and not follow_slot and (
+	legs.visible = not pilot.controlling_rocket() and not paused and not follow_slot and (
 		not state.get("active",false) or roster.get(multiplayer.get_unique_id(),{}).get("alive",false))
 	if legs.visible:
 		legs.paint(game.active_role)
@@ -423,7 +428,7 @@ func refresh(dt: float):
 	if not mine.alive or blinking() or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
-	emitter.visible = mine.alive and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
+	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
 	marker = maxf(0,marker-dt)
 	injury = maxf(0,injury-dt)
@@ -598,6 +603,15 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
 				model.material_override.albedo_color = color
 			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
+			if item.kind in ["Minigun","Sentry"]:
+				# The launch starts at eye level. Keep the initial sphere and trail out of the sight.
+				model.visible = game.camera.position.distance_squared_to(item.position) > .36
+				if not model.visible: continue
+				var tail: Vector3 = item.trail[0]
+				if game.camera.position.distance_squared_to(tail) < .36:
+					tail += item.velocity.normalized()*.75
+				fx.tracer(tail,item.position,tint,1.,.038)
+				continue
 			fx.path_tracer(item.trail,item.position,tint,1.)
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
 

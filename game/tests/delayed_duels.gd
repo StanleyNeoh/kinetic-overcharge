@@ -41,7 +41,7 @@ func _initialize():
 	check(boost_lead >= 3 and boost_lead < 12,"guest boost via delayed stream")
 	for approach in ["still","horizontal","down"]:
 		for distance in [2.4,2.6,4.]:
-			for defense in ["open","guard","shield","armor"]:
+			for defense in ["open","guard","shield"]:
 				for blade in [false,true]:
 					await duel(approach,distance,defense,blade)
 		await duel(approach,2.4,"late",false)
@@ -57,9 +57,7 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 	var a: Dictionary = host.teams.players[1]
 	var b: Dictionary = host.teams.players[2]
 	a.next = "Rogue"
-	b.next = "Operator" if defense == "armor" else "Rogue"
-	# A respawn retains the previous Operator cooldown. Begin each trial
-	# with fresh round resources, then activate armor via the guest RPC.
+	b.next = "Rogue"
 	host.teams.combat.reset()
 	for p in [a,b]:
 		host.teams._spawn(p)
@@ -68,7 +66,7 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 	b.body.position.z -= 15
 	for i in 10: await physics_frame
 	host.team_view.select_slot(1 if blade else 3)
-	guest.team_view.select_slot(2 if defense == "armor" else 1)
+	guest.team_view.select_slot(1)
 	var axis := Vector3.DOWN if approach == "down" else Vector3.FORWARD
 	host.yaw = 0
 	host.pitch = -1.56 if approach == "down" else 0.
@@ -79,7 +77,6 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 		guest.pitch = host.pitch
 	for i in 28: await physics_frame
 	if defense == "guard": guest.team_action("guard")
-	if defense == "armor": guest.team_action("ability2")
 	var offset := {"late":-1,"shield":0,"evade":1}
 	for lead in range(12,0,-1):
 		if defense in offset and lead == boost_lead+offset[defense]:
@@ -100,7 +97,6 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 	else:
 		check(absf(gap-distance)<.04,label+" actual reach")
 	if defense == "guard": check(b.blocking and b.look.dot(-axis) > .95,label+" facing guard")
-	if defense == "armor": check(b.armor > 0 and b.body.armored,label+" active armor")
 	if blade: host.team_action("fire")
 	else: host.team_view.strike()
 	var cue := 0
@@ -118,16 +114,15 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 		if guest.team_state.me.incoming_seq > incoming and not receipt: receipt = tick
 		for event in guest.team_state.players[1].get("bursts",[]):
 			if event[2] == ("Slash" if blade else "Strike") and not cue: cue = tick
-	var lethal := (defense == "armor") if blade else (distance < 2.5 and defense in ["open","late"])
+	var lethal := not blade and (distance < 2.5 and defense in ["open","late"])
 	check(lethal == (not b.alive) and lethal == (death > 0),label+" shared result")
 	if lethal: check(cue >= 4 and cue == death,label+" lethal cue timing")
 	if blade:
 		check(cue >= 4 and receipt == cue,label+" blade damage cue")
 		if defense == "guard": check(hp == 100.,label+" timed parry")
-		elif defense != "armor": check(is_equal_approx(hp,35. if defense in ["shield","evade"] else 45.),label+" blade damage")
+		else: check(is_equal_approx(hp,35. if defense in ["shield","evade"] else 45.),label+" blade damage")
 	elif gap > 2.5: check(not cue and not receipt,label+" outside strike reach")
 	elif defense == "shield": check(cue >= 4 and is_equal_approx(hp,90.),label+" shield stops strike")
-	elif defense == "armor": check(cue >= 4 and is_equal_approx(hp,8.),label+" armor mitigates strike")
 	print("DUEL ",label," gap=",gap," hp=",hp," cue=",cue," receipt=",receipt," death=",death)
 
 # Measure positions on the authority at guest command submission and at

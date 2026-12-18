@@ -17,6 +17,25 @@ func capture(page: String):
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("user://training-"+page+".png")
 
+func check_return_fire(ui, index: int):
+	var toggle: Button = ui.options[ui.fields().find("return_fire")]
+	check(toggle.visible and not ui.config.return_fire,"return fire defaults off on "+str(index))
+	var passive = ui.Record.new(index,ui.config,game.practice_tuning)
+	toggle.pressed.emit()
+	check(ui.config.return_fire and toggle.text.ends_with("On"),"course toggle enables return fire")
+	ui.start()
+	await physics_frame
+	var run = game.training
+	check(run.options.return_fire and run.record.key != passive.key,"armed course has separate best")
+	var archer: Dictionary = game.teams.players[4]
+	run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
+	run.targets.age = 113
+	step(50)
+	check(archer.shot_ticks and archer.shot[game.teams.combat.Shot.KIND] == "Bow" and archer.shot[game.teams.combat.Shot.CHARGED],"armed course archer releases full draw "+str(index))
+	game.training_menu()
+	ui.options[ui.fields().find("return_fire")].pressed.emit()
+	check(not ui.config.return_fire,"switch back to passive")
+
 func check_swing(run):
 	var corner: Dictionary = run.course.legs[1]
 	var pilot = game.pilot
@@ -170,6 +189,7 @@ func _initialize():
 		var role: String = game.inventory.ROLES[index%3]
 		ui.classes[role].pressed.emit()
 		ui.config.scored = index==4
+		if index >= 4: await check_return_fire(ui,index)
 		ui.start()
 		await physics_frame
 		var run = game.training
@@ -184,12 +204,11 @@ func _initialize():
 		else:
 			check(run.course.legs.size()==(16 if index==8 else 10),"route length")
 			check(game.teams.players[2].role == "Hacker" and game.teams.players[3].role == "Operator" and game.teams.players[4].role == "Rogue" and game.teams.players[4].slot == 1,"course has sniper, rocket and bow defenders")
-			if index == 4:
-				var archer: Dictionary = game.teams.players[4]
-				run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
-				run.targets.age = 113 # The fourth pilot draws at tick 114 on Normal.
-				step(50)
-				check(archer.shot_ticks and archer.shot[game.teams.combat.Shot.KIND] == "Bow" and archer.shot[game.teams.combat.Shot.CHARGED],"course archer releases full draw")
+			var archer: Dictionary = game.teams.players[4]
+			run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
+			run.targets.age = 113
+			step(50)
+			check(not archer.charging and not archer.shot_ticks,"passive archer holds fire "+str(index))
 			if index==5: check_swing(run)
 			for leg in run.course.legs:
 				for pos in leg.path:
@@ -212,6 +231,7 @@ func _initialize():
 		await process_frame
 		await process_frame
 		check(game.training==null and ui.visible,"results and cleanup")
+		if index >= 4: check(ui.result.text.contains("Passive targets"),"course result identifies return fire")
 		if index==4:
 			ui.start()
 			check(game.training.best>0 and game.training.previous.size()==10,"saved record and splits")

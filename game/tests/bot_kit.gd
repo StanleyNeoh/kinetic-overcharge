@@ -48,7 +48,6 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		p.guard_held = false
 	for tick in 110:
 		if not q.alive: break
-		if tick == 53 and "vent" in needs: b.position.z *= 5
 		var cmd := bot.think(teams,id)
 		if tick < bot.REACTION[bot.difficulty]-1:
 			check(p.commands.is_empty(),key+" early command")
@@ -62,9 +61,8 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		if p.blocking: observed.guard = true
 		if p.swing: observed.slash = true
 		if p.dash: observed.dash = true
-		if p.armor: observed.armor = true
-		if p.recovery: observed.vent = true
-		if p.armor and p.shot_ticks and p.shot[3] == "Flamethrower": observed.blue = true
+		if teams.combat.sentries: observed.sentry = true
+		if p.shot_ticks and p.shot[3] == "Minigun": observed.minigun = true
 		if teams.combat.beacons: observed.beacon = true
 		if teams.combat.clouds and not observed.has("smoke"):
 			check(p.slot == 1 and not p.blocking,key+" smoke requires a shotgun")
@@ -74,7 +72,7 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 	for need in needs:
 		check(observed.has(need),key+" missing "+need)
 	if not enabled:
-		for ability in ["armor","dash","smoke","beacon","blink"]:
+		for ability in ["sentry","dash","smoke","beacon","blink"]:
 			check(not observed.has(ability),key+" illegal "+ability)
 	if hp <= Pilot.BOOST_COST:
 		check(not observed.has("boost") and not observed.has("dash"),key+" unsafe escape")
@@ -88,7 +86,7 @@ func _initialize():
 	await physics_frame
 	for team in 2:
 		encounter("Hacker",team,18.,["secondary","beacon","shotgun","damage"])
-		encounter("Operator",team,10.,["secondary","armor","blue","vent","damage"])
+		encounter("Operator",team,10.,["secondary","minigun","damage"])
 		encounter("Rogue",team,3.,["guard","slash","damage"])
 		encounter("Rogue",team,9.,["dash"])
 		encounter("Hacker",team,10.,["smoke","retreat","sprint"],true,12.)

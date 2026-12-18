@@ -11,7 +11,7 @@ func _initialize():
 	root.add_child(effects)
 	if effects.clips.is_empty(): effects.prepare_audio()
 	assert(not effects.clips.has("Charge"))
-	for key in ["wind","glide","Flamethrower"]:
+	for key in ["wind","glide","Minigun"]:
 		var stream: AudioStreamWAV = effects.clips[key].stream
 		assert(stream.loop_mode == AudioStreamWAV.LOOP_FORWARD)
 		var pcm := stream.data
@@ -19,24 +19,26 @@ func _initialize():
 	var active := {"active":true,"players":{}}
 	for id in [1,2]:
 		active.players[id] = {"alive":true,"online":true,"position":Vector3.FORWARD*10,"armor":0.,
-			"shot":[1,Vector3.ZERO,Vector3.ZERO,"Flamethrower",false,false]}
+			"spin":.1}
 	effects.sustained_mix(active,1,.016)
-	var local = effects.flames[1]
-	var remote = effects.flames[2]
+	var local = effects.motors[1]
+	var remote = effects.motors[2]
 	assert(local is AudioStreamPlayer and remote is AudioStreamPlayer3D)
 	for frame in 180:
 		for id in [1,2]:
-			if frame%6 == 0: active.players[id].shot[0] += 1
-			effects.gunshot("Flamethrower",Vector3.ZERO,id==1)
+			active.players[id].spin = minf(1.,.1+frame/75.)
+			effects.gunshot("Minigun",Vector3.ZERO,id==1)
 		active.players[2].position.x += .1
 		effects.sustained_mix(active,1,1./60.)
-		assert(local == effects.flames[1] and remote == effects.flames[2])
+		assert(local == effects.motors[1] and remote == effects.motors[2])
 		assert(remote.global_position == active.players[2].position)
-		assert(not effects.clips.Flamethrower.playing)
+		assert(not effects.clips.Minigun.playing)
 	assert(local.playing and remote.playing)
+	assert(local.pitch_scale > 1.6)
+	active.players[1].spin = 0.
 	active.players[2].online = false
 	for frame in 20: effects.sustained_mix(active,1,1./60.)
-	assert(effects.flames.is_empty())
+	assert(effects.motors.is_empty())
 	await process_frame
 	if "--capture" in OS.get_cmdline_user_args():
 		await record_mix(effects)

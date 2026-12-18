@@ -64,13 +64,20 @@ func _initialize():
 	host.team_action("ability")
 	for i in 9: await physics_frame
 	for game in [host,guest]:
-		check(game.team_state.players[1].armor > 0,"both views show active armor")
-	host.team_action("ability")
+		check(game.team_state.beacons.size() == 1 and game.team_state.beacons[0].has("aim"),"both views receive sentry")
+	host.team_action("slot_2")
 	for i in 9: await physics_frame
 	for game in [host,guest]:
-		var row = game.team_state.players[1]
-		check(not row.armor and row.recovery > 0,"both views show vent recovery")
-	check(host.pilot.healing_blocked and host.pilot.hp == 10,"no healing while venting")
+		check(game.team_state.beacons.is_empty(),"both views remove retrieved sentry")
+	check(host.team_state.me.weapon == "Minigun","pickup restores weapon")
+	host.team_action("ability")
+	for i in 4: await physics_frame
+	var gun: Dictionary = host.teams.combat.sentries[0]
+	host.teams.combat._damage_beacon(host.teams.players[2],gun,75)
+	for i in 8: await physics_frame
+	host.team_view.select_slot(2)
+	check(host.team_view.rebuilding_minigun() and host.equipped_slot == 1,"destroyed gun cannot be selected")
+	check(host.team_state.me.cd2 > 29. and guest.team_state.beacons.is_empty(),"countdown and marker removal")
 	for scenario in ["pending","draw","expiry"]:
 		host.team_action("settings",{"mode":"lts","respawns":1})
 		host.team_action("start")

@@ -12,27 +12,23 @@ class ShotProbe extends "res://flight_fx.gd":
 		particle_color = _tint
 		used += 1
 
-func check_flame_particles():
+func check_tracers():
 	var fx := ShotProbe.new()
 	fx.camera = Camera3D.new()
 	fx.rays.resize(32)
 	var end := Vector3.FORWARD*12.
-	var event := {"shot":[1,Vector3.ZERO,end,"Flamethrower",false,false],
-		"at":end,"muzzle":Vector3.ZERO,"age":.1,"tint":Color.ORANGE}
-	for own in [true,false]:
-		event.own = own
-		for reduced in [true,false]:
-			fx.reduced = reduced
-			for blue in [false,true]:
-				event.shot[Shot.CHARGED] = blue
+	for kind in ["Minigun","Sentry","Sniper"]:
+		var event := {"shot":[1,Vector3.ZERO,end,kind,false,false],
+			"at":end,"muzzle":Vector3.ZERO,"age":.02,"size":1.,"tint":Color.ORANGE}
+		for own in [true,false]:
+			event.own = own
+			for reduced in [true,false]:
+				fx.reduced = reduced
+				fx.traces = 0
 				fx.used = 0
 				fx.discharge(event)
-				assert(fx.used > 0 and fx.traces == 0)
-				assert(fx.used == (5 if reduced else (50 if blue else 26)))
-				assert((fx.particle_color.b > fx.particle_color.r) == blue)
-	event.shot[Shot.KIND] = "Sniper"
-	fx.discharge(event)
-	assert(fx.traces > 0)
+				if kind == "Sniper": assert(fx.traces > 0)
+				else: assert(fx.used > 0 and not fx.traces)
 	fx.camera.free()
 	fx.free()
 
@@ -121,7 +117,7 @@ func check_edge_roll():
 	model.free()
 
 func _initialize():
-	check_flame_particles()
+	check_tracers()
 	check_edge_roll()
 	await physics_frame
 	preload("res://billow.gdshader").get_shader_uniform_list()
@@ -133,7 +129,7 @@ func _initialize():
 	var model = game.team_view.emitter
 	model.fit_weapon("Rocket launcher")
 	assert(model.casing[0].material_override.albedo_texture != null)
-	model.fit_weapon("Flamethrower")
+	model.fit_weapon("Minigun")
 	assert(model.casing[0].material_override.albedo_texture == null)
 	game.team_view.scoped = true
 	assert(is_equal_approx(game.team_view.look_scale()*game.team_view.options.scope,.75))
@@ -156,13 +152,13 @@ func _initialize():
 	pilot.hp -= 1.
 	assert(pilot.took_damage(100.))
 	pilot.free()
-	for key in ["Flamethrower","fire"]:
+	for key in ["Minigun","fire"]:
 		var sample: AudioStreamWAV = game.sounds.synth(key)
 		var pcm := sample.data
 		var peak := 0.
 		var energy := 0.
-		# The burner runs as a single loop. Only discrete shots overlap.
-		var interval := sample.loop_end if key == "Flamethrower" else 1470
+		# The motor runs as a single loop. Only discrete shots overlap.
+		var interval := sample.loop_end if key == "Minigun" else 1470
 		for i in 22050:
 			var mixed := 0.
 			var j := i%interval
@@ -256,7 +252,7 @@ func _initialize():
 	game.team_view._input(trigger)
 	game._physics_process(1./60.)
 	assert(game.team_state.players[1].shot[Shot.CHARGED] and game.team_state.me.ammo == 5)
-	# Let the shotgun pellets and their impacts expire before isolating armor cues.
+	# Let the shotgun pellets and their impacts expire before isolating deployment cues.
 	for i in 80: game._physics_process(1./60.)
 	if not check_bursts(game):
 		quit(1)
@@ -314,8 +310,9 @@ func _initialize():
 		await capture("critical")
 		game.team_view.select_slot(2)
 		for i in 32: game._physics_process(1./60.)
-		game.team_action("fire")
-		game._physics_process(1./60.)
+		for i in 16:
+			game.team_action("fire")
+			game._physics_process(1./60.)
 		game.team_action("reload")
 		for i in 44:
 			game._physics_process(1./60.)
@@ -422,41 +419,22 @@ func _initialize():
 		await capture("lock")
 		game.team_view.select_slot(2)
 		for i in 14: game._physics_process(1./60.)
-		game.team_action("fire")
-		for i in 4:
+		for i in 76:
+			game.team_action("fire")
 			game._physics_process(1./60.)
 			await process_frame
-		await capture("flame_base")
+		await capture("minigun")
 		game.team_action("ability")
 		for i in 19:
 			game._physics_process(1./60.)
 			await process_frame
-		for i in 11:
-			if i%5 == 0: game.team_action("fire")
-			game._physics_process(1./60.)
-			await process_frame
-		await capture("flame")
+		assert(game.team_state.me.sentry)
+		await capture("sentry")
 		game.team_view.select_slot(2)
-		game.pitch = .09
-		for i in 18:
-			game._physics_process(1./60.)
-			await process_frame
-		var secondary := InputEventMouseButton.new()
-		secondary.button_index = MOUSE_BUTTON_RIGHT
-		secondary.pressed = true
-		game.team_view._input(secondary)
 		game._physics_process(1./60.)
-		assert(game.teams.combat.orbs.is_empty())
-		assert(not game.team_view.aim_latched and game.sounds.hums.has(1))
-		var off := InputEventAction.new()
-		off.action = "ability"
-		off.pressed = true
-		game.team_view._input(off)
-		game._physics_process(1./60.)
-		assert(not game.pilot.armored)
-		# The audio fade uses elapsed seconds, independent of rendering FPS.
+		assert(not game.team_state.me.sentry)
 		await create_timer(.5).timeout
-		assert(not game.sounds.hums.has(1))
+		assert(not game.sounds.motors.has(1))
 		game.restart_practice()
 		game.team_action("class",{"role":"Operator"})
 		game.team_view.select_slot(1)
@@ -496,29 +474,30 @@ func _initialize():
 func check_bursts(game) -> bool:
 	game.team_action("class",{"role":"Operator"})
 	game.team_view.select_slot(2)
+	game._physics_process(1./60.)
 	game.team_action("ability")
 	game._physics_process(1./60.)
-	var armored: Dictionary = game.team_state.players[1]
-	game.team_action("ability")
+	var deployed: Dictionary = game.team_state.players[1]
+	game.team_view.select_slot(2)
 	game._physics_process(1./60.)
 	var first: Dictionary = game.team_state.players[1]
 	for i in 12: game._physics_process(1./60.)
 	var next: Dictionary = game.team_state.players[1]
 	var fx = preload("res://flight_fx.gd").new()
 	fx.active = true
-	# One guest snapshot spans activation and vent. Replay it and the older one.
-	fx.combat(1,armored,true,false)
+	# One guest snapshot spans deployment and pickup. Replay it and the older one.
+	fx.combat(1,deployed,true,false)
 	var cues := []
 	fx.ability_cue.connect(func(kind,at,own): cues.append([kind,at,own]))
 	var shots := []
 	fx.gunshot.connect(func(kind,at,own): shots.append([kind,at,own]))
-	var remote := armored.duplicate()
+	var remote := deployed.duplicate()
 	remote.shot = [42,Vector3.ONE,Vector3.ZERO,"Sniper",true]
 	for i in 2: fx.combat(2,remote,false,true)
 	remote.shot = [41,Vector3.ZERO,Vector3.ONE,"Sniper",true]
 	fx.combat(2,remote,false,true)
 	assert(shots == [["Sniper",Vector3.ONE,false]])
-	assert(cues.size() == 1 and cues[0][0] == "Armor")
+	assert(cues.size() == 1 and cues[0][0] == "Sentry")
 	for cue in game.sounds.ABILITY_CUES:
 		var clip = game.sounds.synth(cue)
 		assert(clip.data.count(0) < clip.data.size()*.95)
@@ -529,7 +508,7 @@ func check_bursts(game) -> bool:
 	var observed: int = fx.events.size() - before
 	fx.free()
 	if observed != 1:
-		printerr("Expected one vent burst, saw ",observed)
+		printerr("Expected one pickup burst, saw ",observed)
 		return false
 	for i in 12: game._physics_process(1./60.)
 	var delayed = preload("res://flight_fx.gd").new()
@@ -537,7 +516,7 @@ func check_bursts(game) -> bool:
 	var received := []
 	delayed.ability_cue.connect(func(kind,at,own): received.append(kind))
 	for repeat in 2: delayed.combat(1,next,true,false)
-	assert(received == ["Armor","Vent"])
+	assert(received == ["Sentry","Pickup"])
 	delayed.free()
 	for i in Combat.BURST_TICKS: game._physics_process(1./60.)
 	if game.team_state.players[1].has("bursts"):

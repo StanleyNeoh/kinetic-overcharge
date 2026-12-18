@@ -1,7 +1,7 @@
 extends Node
 
 const ABILITY_CUES := ["Blink","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
-	"Beacon","Strike","Grapple"]
+	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
 var clips := {}
@@ -17,7 +17,7 @@ var cue_gain := 0.8:
 				if child is AudioStreamPlayer3D:
 					child.volume_linear = 0.
 			for hum in hums.values(): hum.volume_linear = 0.
-			for flame in flames.values(): flame.volume_linear = 0.
+			for motor in motors.values(): motor.volume_linear = 0.
 var wind_gain := 0.45
 
 func _ready():
@@ -33,10 +33,10 @@ func prepare_audio():
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
 	random.seed = 13
-	for key in ABILITY_CUES + ["accept","back","invalid","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Bow"]:
+	for key in ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Bow"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
-		player.max_polyphony = 1 if key in ["wind","glide","Flamethrower","Armor"] else 2
+		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor"] else 2
 		add_child(player)
 		clips[key] = player
 		if key in ["wind","glide"]:
@@ -61,40 +61,24 @@ func play(key: String):
 	if key == "pulse": clips[key].pitch_scale = random.randf_range(0.94,1.04)
 	clips[key].play()
 
-# A pilot owns one voice per sustained sound. Snapshot retries must never
-# restart the stream or leave a stale flame playing after a connection stalls.
-const Shot = preload("res://team_combat.gd").Shot
+# Each pilot has one continuous motor voice, pitched by the replicated spin.
 var hums := {}
-var flames := {}
-var last_flame := {}
-var flame_hold := {}
+var motors := {}
 
 func sustained_mix(state: Dictionary, local_id: int, dt: float):
 	if not clips.has("Armor"): return
 	var roster: Dictionary = state.get("players",{}) if state.get("active",false) else {}
 	var armor := {}
-	var burning := {}
+	var spinning := {}
 	for id in roster:
 		var p: Dictionary = roster[id]
 		if not p.online or not p.alive or cue_gain <= 0: continue
 		if p.armor: armor[id] = p.position
-		var shot: Array = p.get("shot",[])
-		if shot and shot[Shot.KIND] == "Flamethrower":
-			if last_flame.get(id,-1) != shot[Shot.SEQ]:
-				last_flame[id] = shot[Shot.SEQ]
-				# Six ticks between shots plus one 20 Hz snapshot of tolerance.
-				flame_hold[id] = .15
-		elif shot:
-			flame_hold.erase(id)
-		if flame_hold.get(id,0.) > 0.:
-			burning[id] = p.position
-			flame_hold[id] -= dt
-	for id in last_flame.keys():
-		if not roster.has(id) or not roster[id].online or not roster[id].alive:
-			last_flame.erase(id)
-			flame_hold.erase(id)
+		if p.get("spin",0.) > 0: spinning[id] = p.position
 	_mix_voices(hums,armor,local_id,"Armor",.5,dt)
-	_mix_voices(flames,burning,local_id,"Flamethrower",1.,dt)
+	_mix_voices(motors,spinning,local_id,"Minigun",.7,dt)
+	for id in spinning:
+		motors[id].pitch_scale = .45+roster[id].spin*1.25
 
 func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: String, gain: float, dt: float):
 	for id in sources:
@@ -122,11 +106,13 @@ func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: S
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
+	if kind == "Empty":
+		spatial(kind,at)
+		return
 	if own and kind not in ["Strike","Rocket"]: play(kind)
 	else: spatial(kind,at)
 
 func gunshot(kind: String, at: Vector3, own: bool):
-	if kind == "Flamethrower": return
 	if kind == "Laser gun":
 		ability(kind,at,own)
 		return
@@ -175,13 +161,13 @@ func flight(speed: float, deployed: bool, dt: float):
 # Overlap the filtered noise across the seam. The tonal layers complete
 # whole cycles, so a held trigger or long glide has no periodic dip.
 func airflow(key: String) -> AudioStreamWAV:
-	var flame := key == "Flamethrower"
+	var motor := key == "Minigun"
 	var glide := key == "glide"
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.mix_rate = 22050
 	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	sound.loop_end = sound.mix_rate*(2 if flame else 4)
+	sound.loop_end = sound.mix_rate*(2 if motor else 4)
 	var data := PackedByteArray()
 	data.resize(2*sound.loop_end)
 	var fast := 0.
@@ -191,14 +177,14 @@ func airflow(key: String) -> AudioStreamWAV:
 	for i in sound.loop_end+overlap:
 		var t := float(i)/sound.mix_rate
 		var phase := TAU*t
-		fast = lerpf(fast,random.randf_range(-1,1),.16 if flame else .058)
-		soft = lerpf(soft,fast,.19 if flame else .064)
+		fast = lerpf(fast,random.randf_range(-1,1),.16 if motor else .058)
+		soft = lerpf(soft,fast,.19 if motor else .064)
 		drift = lerpf(drift,soft,.026)
 		var air := soft-drift
 		var value: float
-		if flame:
-			var pressure := .93+.045*sin(phase*3.)+.025*sin(phase*5.5)
-			value = pressure*(.072*sin(phase*158.)+.028*sin(phase*316.)+.012*sin(phase*474.)+.21*air)
+		if motor:
+			var pressure := .84+.16*sin(phase*12.)
+			value = pressure*(.072*sin(phase*158.)+.028*sin(phase*316.)+.012*sin(phase*474.)+.08*air)
 		elif glide:
 			value = .017*sin(phase*174.)+.009*sin(phase*261.)+.082*air
 		else:
@@ -212,7 +198,7 @@ func airflow(key: String) -> AudioStreamWAV:
 	return sound
 
 func synth(key: String) -> AudioStreamWAV:
-	if key in ["Flamethrower","wind","glide"]: return airflow(key)
+	if key in ["Minigun","wind","glide"]: return airflow(key)
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.mix_rate = 22050
@@ -230,6 +216,9 @@ func synth(key: String) -> AudioStreamWAV:
 		low = lerpf(low,noise,0.15)
 		var value := 0.0
 		match key:
+			"Empty":
+				var strike := fmod(t,.16)
+				if t < .48: value = (noise*.6+sin(TAU*1320*strike)*.45)*exp(-115*strike)
 			"pulse":
 				# Air displacement with a short, pitched motor tail.
 				rumble = lerpf(rumble,low,.065)
@@ -257,7 +246,7 @@ func synth(key: String) -> AudioStreamWAV:
 				var body := 1260. if key == "accept" else 840.
 				value = (.22*noise+.17*sin(TAU*body*t)+.09*sin(TAU*2400*t))*exp(-235*t)
 				value += (.21*low+.085*sin(TAU*body*.6*contact))*smoothstep(0.,.001,contact)*exp(-155*contact)
-			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
+			"deploy","Sentry": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*.09+low*.81+sin(TAU*192*t)*.22)*exp(-18*t)
 			"landing": value = (sin(TAU*168*t)*.13+low*.68)*exp(-23*t)
@@ -277,7 +266,7 @@ func synth(key: String) -> AudioStreamWAV:
 			"Armor":
 				# Integer cycles across half a second keep the loop seamless.
 				value = .029*sin(TAU*152*t)+.013*sin(TAU*228*t)+.008*sin(TAU*304*t)
-			"Vent": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
+			"Vent","Pickup": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
 			"Rocket": value = (low*1.05+sin(TAU*(245*t-175*t*t))*.24)*exp(-7*t)
 			"Slash": value = low*2.2*sin(PI*minf(1.,t*6.))*exp(-9*t)
 			"Heavy slash": value = (low*2.6+sin(TAU*188*t)*.23)*sin(PI*minf(1.,t*4.))*exp(-6*t)

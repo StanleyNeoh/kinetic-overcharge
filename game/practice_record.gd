@@ -15,6 +15,8 @@ func _init(index: int, options: Dictionary, tuning: String):
 	elif map in [2,3]: limit = [1800,3600,7200][options.duration]
 	# Retain the original all-class key so earlier records and splits still match.
 	key = "%d_%d_%d_%d_%s"%[map,options.difficulty if map>=3 else 0,options.drill,limit,tuning]
+	if map >= 4 and options.get("return_fire",false) != (options.difficulty > 0):
+		key += "_armed" if options.get("return_fire",false) else "_passive"
 	if not FileAccess.file_exists(SAVE): return
 	readable = records.load(SAVE)==OK
 	if not readable: return

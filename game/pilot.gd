@@ -42,13 +42,13 @@ const UTILITY := 8192
 const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
-const DETONATE := 16384
+const GUIDE := 16384
 const BLINK_HOLD := 131072
-const HELD_MASK := BLINK_HOLD | AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
+const HELD_MASK := BLINK_HOLD | AUTO_FIRE | GUIDE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
-	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched"]
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index"]
 var collider: CollisionShape3D
 var crouched := false:
 	set(value):
@@ -132,6 +132,8 @@ var anchor_mobility := 0.0
 var defer_motion := false
 var motion_pending := false
 var motion_flags := 0
+# -1 is idle. -2 waits for release after impact so an older rocket cannot take over.
+var remote_index := -1
 var rockets := []
 # A rocket lives for at most 180 ticks. Keep full magazines within the snapshot budget.
 var rocket_ticks := PackedByteArray()
@@ -159,6 +161,9 @@ func _ready():
 	add_child(collider)
 	reset()
 
+func controlling_rocket() -> bool:
+	return remote_index >= 0 and remote_index < rockets.size() and not disabled and is_operator
+
 func snapshot() -> Array:
 	var values := []
 	for key in SERVER_STATE:
@@ -181,6 +186,7 @@ func reset():
 	hook_position = Vector3.ZERO
 	hook_velocity = Vector3.ZERO
 	hook_ticks = 0
+	remote_index = -1
 	rockets.clear()
 	rocket_ticks.clear()
 	tethered = false
@@ -313,6 +319,17 @@ func step(cmd: Array):
 
 		hp = minf(100,hp+25*DT)
 	if frozen:
+		return
+	if not is_operator or not flags & GUIDE or flags & UTILITY:
+		remote_index = -1
+	elif remote_index == -1 and rockets:
+		remote_index = rockets.size()-1
+	if controlling_rocket():
+		velocity = Vector3.ZERO
+		sprinting = false
+		jump_buffer = 0.
+		Utility.steer(rockets[remote_index],look)
+		Utility.advance_pulses(self)
 		return
 	if flags & PRESS:
 		jump_buffer = 0.1

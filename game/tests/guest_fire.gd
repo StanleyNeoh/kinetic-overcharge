@@ -33,19 +33,18 @@ func _initialize():
 	for tick in 276:
 		stream.receive(stream.tick+1,[held])
 		game.step_roster(idle)
-	check(p.shot_seq-seq == 40 and p.reload == 49 and not p.ammo[1],"guest cadence and reload")
+	check(p.shot_seq-seq == 77 and not p.reload and p.ammo[1] == 43,"guest cadence and ammo")
 	seq = p.shot_seq
-	# A release coinciding with readiness must beat the last held frame.
-	for tick in 48:
-		stream.receive(stream.tick+1,[held])
-		game.step_roster(idle)
+	# The next round is due on tick 278.
+	stream.receive(stream.tick+1,[held])
+	game.step_roster(idle)
 	stream.receive(stream.tick+1,[idle])
 	game.step_roster(idle)
 	check(p.shot_seq == seq,"queued release")
 	stream.receive(stream.tick+1,[held])
 	game.step_roster(idle)
 	check(p.shot_seq == seq+1,"fresh hold after release")
-	for tick in 7: game.step_roster(idle)
+	for tick in 30: game.step_roster(idle)
 	check(p.shot_seq == seq+1,"lost packets cannot sustain fire")
 	# A reliable press arrives before its movement history. The normal
 	# three-frame guest delay must not stretch a two-tick tap into a burst.
@@ -56,7 +55,7 @@ func _initialize():
 	for tick in 12:
 		stream.receive(tick+1,[held if tick < 2 else idle])
 		game.step_roster(idle)
-	check(p.shot_seq == seq+1,"delayed tap replay")
+	check(p.shot_seq == seq,"delayed tap replay")
 	stream = Stream.new()
 	game.inbox[id] = stream
 	game.in_lobby = false
@@ -65,7 +64,7 @@ func _initialize():
 		if tick not in [3,4]: stream.receive(tick,[held if tick < 3 else idle])
 		if tick == 8: game.handle_action(id,"fire",{"press_tick":1},Vector2.ZERO)
 		game.step_roster(idle)
-	check(p.shot_seq == seq+1,"late reliable press cannot replay a shot")
+	check(p.shot_seq == seq,"late reliable press cannot replay a shot")
 	game.round_tick = 1024
 	stream = Stream.new()
 	game.inbox[id] = stream
@@ -74,7 +73,7 @@ func _initialize():
 	for tick in 8:
 		stream.receive(tick+1,[held if tick == 0 else idle])
 		game.step_roster(idle)
-	check(p.shot_seq == seq+1,"first tap on reconnected stream")
+	check(p.shot_seq == seq,"first tap on reconnected stream")
 	game.queue_free()
 	await process_frame
 	print("GUEST FIRE COMPLETE failures=",failures)

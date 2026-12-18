@@ -28,7 +28,7 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 
 const SUIT = preload("res://flight_suit.gd")
 const HOT = Color("ffa579")
-const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Overcharge"],"Rogue":["Dash slash","Blink arrow"]}
+const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Deploy sentry"],"Rogue":["Dash slash","Blink arrow"]}
 
 func caption(at: Vector2, text: String, color := W, px := 15):
 	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
@@ -280,9 +280,11 @@ func marker(at: Vector3, color: Color, title: String):
 		pos.x = 12 if game.camera.to_local(at).x<0 else size.x-12
 		pos.y = size.y/2
 	pos.y -= 42
-	pos = pos.clamp(Vector2(35,116),size-Vector2(35,136))
-	draw_rect(Rect2(pos-Vector2(21,14),Vector2(42,25)),BG)
-	word(pos+Vector2(-10,5),title,14,color,true)
+	var width := bold.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+	var half := maxf(21.,width*.5+7.)
+	pos = pos.clamp(Vector2(half+14,116),size-Vector2(half+14,136))
+	draw_rect(Rect2(pos-Vector2(half,14),Vector2(half*2,25)),BG)
+	word(pos+Vector2(-width*.5,5),title,14,color,true)
 
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
@@ -605,14 +607,16 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
 		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "∞" if info.weapon == "Bow" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
-		if info.weapon == "Rocket launcher" and Input.is_action_pressed("aim") and game.equipped_slot == 1 and not info.reload:
-			status = "DETONATE ON LAUNCH"
+		if game.pilot.controlling_rocket():
+			status = "REMOTE   /   RELEASE "+key("aim")
 		elif info.weapon == "Rocket launcher" and game.pilot.rockets:
-			status = key("aim")+"   DETONATE"
+			status = key("aim")+"   TAKE CONTROL"
 			if info.reload>0: status += "   /   RELOAD %.1fs"%tenths(info.reload)
 		elif info.reload>0: status = "RELOAD   %.1fs"%tenths(info.reload)
 		elif p.armor and not info.ammo: status = key("ability")+" END ARMOR TO RELOAD"
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
+		elif info.weapon == "Minigun" and info.charge > 0: status = "SPIN   %d%%"%roundi(info.charge*100)
+		elif info.get("sentry",false): status = "SENTRY   /   %d ROUNDS"%info.sentry_ammo
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
@@ -636,8 +640,6 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Rocket launcher":
 			if info.reload > 0: label = "RELOAD"
 			elif cd <= 0: label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
-		elif info.weapon == "Flamethrower" and cd <= 0 and game.pilot.hp < Pilot.ARMOR_MIN_HP:
-			label = "LOW HP"
 		elif info.weapon == "Katana":
 			ability += "  %d/3"%info.charges
 			if not info.charges: label = "%.1fs"%tenths(info.recharge)
@@ -649,6 +651,14 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			elif info.placed and cd <= 0: label = "RECALL"
 		word(at+Vector2(14,78),key("ability")+"   "+ability,15,W,true)
 		word(at+Vector2(189+extra_width,78),label,13,L if label=="READY" else DIM,true)
+	if game.pilot.controlling_rocket():
+		caption(size*.5+Vector2(0,72),"ROCKET CAM    /    RELEASE "+key("aim")+" TO EXIT",A.ICE,14)
+	elif info.weapon == "Rocket launcher" and info.cd2 > 0:
+		caption(size*.5+Vector2(0,72),"MINIGUN REBUILDING   /   %.1fs"%tenths(info.cd2),HOT,14)
+	elif info.get("pickup",false):
+		caption(size*.5+Vector2(0,72),key("slot_2")+"   PICK UP SENTRY   /   %d ROUNDS"%info.sentry_ammo,L,14)
+	elif info.get("sentry_ammo",-1) == 0:
+		caption(size*.5+Vector2(0,72),"SENTRY OUT OF AMMO",HOT,14)
 	if game.team_view.katana() and info.blade.guard:
 		caption(size*.5+Vector2(0,56),"REFLECT" if info.reflect else "GUARD  50%",A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:
@@ -661,7 +671,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 				var point: Vector2 = size*.5+axis*radius
 				draw_circle(point,2.,BG)
 				draw_circle(point,1.2,L if info.charge == 1 else A.ICE)
-		if info.charge == 1: caption(size*.5+Vector2(0,-51),"RELEASE",L,13)
+		if info.charge == 1: caption(size*.5+Vector2(0,-51),"FULL SPEED" if info.weapon == "Minigun" else "RELEASE",L,13)
 	var alerts := []
 	if p.has("burning"):
 		var fire := Color("ff873d")

@@ -28,7 +28,7 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Flight school | Boost, stack pulses, ride the launch channel, deploy wings, steer, brake, dive and fold |
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Scope, reload, place and destroy a beacon, fire and charge the shotgun, deploy smoke |
-| Operator | Fire rockets and salvos, detonate midair, land an airshot, lock a missile, burn a target, activate armor and chain a launch into a lock |
+| Operator | Fire rockets and salvos, steer a rocket in third person, land an airshot, lock a missile, hit a target and reach full minigun speed, deploy and retrieve a sentry and chain a launch into a lock |
 | Rogue | Draw the bow, channel Blink, slash, launch a wave, parry, destroy both deployables and dash |
 
 In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Blink Arrow. A close-range slash does not count.
@@ -41,11 +41,11 @@ Press **Esc** or controller **Start** to pause, restart, change drills, switch s
 
 Select **Hacker**, **Operator** or **Rogue** beside **Start training**. This updates your saved class for Free World, aim drills and all five combat courses. School temporarily equips the class and weapon shown in the briefing.
 
-Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Change class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
+Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Change class** to switch immediately. As Operator, hold left-click in slot 2 to spin up the minigun. Press **E** to deploy it as a sentry. Even with Infinite ammo, a deployed sentry has one magazine. Return within 3 m and select **2** to recover it. See the [class abilities](#class-abilities) below.
 
 Impact damage is on by default. In Free World, select **Modifiers → No impact damage** to disable it. **Backspace** or **Esc → Restart training** keeps your chosen modifiers.
 
-The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Easy targets are passive. On Normal and Expert, watch for incoming arrows and break sight before the bow releases. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Blink Arrows.
+The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Blink Arrows.
 
 Choose **Quit to Practice** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
 
@@ -60,7 +60,7 @@ Choose **Quit to Practice** in the pause menu to change course. **Backspace** re
 | Kill House | Clear tight passages, ambushes and multilevel rooms. |
 | Overdrive | Chain 16 sections from the four disciplines. |
 
-The five combat time trials require **three eliminations per section**. Follow the cyan gates in order, clear each group and cross the lime exit. An orange gate means enemies remain. Approach it to bring missed targets onto the exit deck. The timer continues through retries. Easy has passive targets and checkpoints every section. Normal and Expert add incoming fire and save checkpoints every two and four sections respectively. Practice gives a checkpoint every section. Scored runs track personal bests locally. Lobby time trials remain separate.
+The five combat time trials require **three eliminations per section**. Follow the cyan gates in order, clear each group and cross the lime exit. An orange gate means enemies remain. Approach it to bring missed targets onto the exit deck. The timer continues through retries. Easy saves checkpoints every section, Normal every two and Expert every four. Practice gives a checkpoint every section. Scored runs track separate personal bests with and without return fire. Lobby time trials remain separate.
 
 ### Bot match
 
@@ -156,7 +156,7 @@ To bunny hop, tap **Space** for the first jump, then press it again just before 
 | F9 / H | Preview an alternate field of view / open Controls |
 | Esc / Tab | Pause and settings / team scoreboard |
 
-Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
+Outside Unlimited boost rooms, **each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
@@ -204,8 +204,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Rocket launcher, direct against grounded pilots | 3 | 1 |
 | Rocket launcher, direct against airborne pilots | 2 | 1 |
 | Homing missile, direct at any altitude | 3 | No bonus |
-| Flamethrower (Operator slot 2) | 17 direct ticks | No bonus |
-| Blue flame during Overcharge | 7 direct ticks | No bonus |
+| Minigun or sentry | 15 hits | No bonus |
 | Sniper | 2 | 1 |
 | Sniper, fully charged | 1 | 1 |
 | Katana | 2 | No bonus |
@@ -213,13 +212,15 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 3 | No bonus |
 | Dash slash | 2 | No bonus |
 
-When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms, blades and flame still hit. Boost clears an existing burn, but a fresh flame can reignite you.
+When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms and blades still hit.
 
 **Hacker** — The sniper deals 85 body damage. Stay scoped for three seconds to deal 100. Shooting or leaving the scope resets the charge. The pump shotgun fires ten projectiles per shell, each dealing 9 damage on direct contact. Tap every 0.4 seconds at close range. Hold fire for up to 0.8 seconds to narrow the spread from 6° to 0.32° and increase range from 25 to 60 m. Release to fire. Beyond 60 m, use the sniper.
 
-**Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
+**Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. With the launcher equipped, hold **right-click** to follow the latest airborne rocket in third person. Steer with the mouse. Your Operator stays in place and can still take damage. Release to return to your Operator and let the rocket continue straight. Impact or expiry also ends control.
 
-Hold fire in slot 2 for a 12 m flame cone. A 40-unit tank lasts four seconds. Reload with **R** or empty the tank to start a 1.5-second reload. It deals 6 damage ten times a second, enough to take down an unprotected 100 HP target 1.6 seconds after the first hit. Afterburn deals 1 damage three times per second for 10 seconds (30 damage total) and pauses healing. When **ON FIRE** appears, boost (**Q** by default) to extinguish the flames. The usual boost cost applies. Further hits refresh the timer without stacking the burn.
+Hold fire in slot 2 to spin up the **minigun**. The first shot takes 0.25 seconds. The gun accelerates to 20 rounds per second with a 1.8° spread from the crosshair. Each hit deals 7 damage. Both minigun modes fire rounds at 210 m/s with a 12 cm radius. Lead moving targets. Press **R** or empty the 120-round magazine to start a two-second reload.
+
+Press **E** near the floor to deploy the minigun as a **sentry** and switch to rockets. It fires about 7 rounds per second from the remaining magazine with a tighter 0.65° spread. It targets visible enemies within 65 m. When an opponent spots it, their whole team sees the marker. The sentry has 75 HP. Select **2** within 3 m to pick it up. It has only the rounds left in your magazine. When it runs dry, it stays deployed, clicks and alerts you. Picking it up preserves the remaining ammo, even at zero. Press **R** to reload. If an enemy destroys the sentry, slot 2 is unavailable for 30 seconds. The countdown continues through respawns. The replacement arrives with a full magazine.
 
 **Rogue** — Use the katana up close. With the bow, hold left-click for up to 0.8 seconds. Tap, half draw and full draw deal 35, 60 and 90 body damage. Aim above distant targets to compensate for drop.
 
@@ -227,12 +228,12 @@ Empty magazines reload automatically. Press **R** for an early reload. Switch sl
 
 ## Class abilities
 
-In Training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Activating Overcharge instantly refills the shared 40-unit flamethrower tank, even during a reload. Rocket ammo stays unchanged. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Hacker sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Esc > Settings > Pilot**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
+In Training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For missiles, keep aiming through the lock. Right-click toggles zoom on weapons that support it. With the Hacker sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Esc > Settings > Pilot**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
 | Hacker | Load or recall a Beacon Round | Deploy smoke and a moving decoy |
-| Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Toggle armor with **E**. Activation requires at least 30 HP and sets you to **10 HP**. Armor has no passive drain and reduces damage by 80%, including impacts and self-damage. Each boost costs 2 HP. Turn armor off manually or it shuts down at 1 HP or after 30 seconds. The 30-second cooldown and four-second healing pause begin together |
+| Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Deploy the minigun with **E**. Select **2** within 3 m to pick it up. |
 | Rogue | Dash through enemies | Load a Blink Arrow or hold for 5s to teleport |
 
 **Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
@@ -250,7 +251,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
-- **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks, splash and flames bypass guard.
+- **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks and splash bypass guard.
 - **Bow + E** loads a 30 HP Blink Arrow. The shaft turns magenta and two pairs of fins appear while loaded. Press **E** again before firing to cancel. Tap left-click to fire or hold and release for a faster shot. Hold **E** with the bow equipped for five uninterrupted seconds to teleport to a clear landing spot. You can move while your weapons are put away. Enemies can see your hands gather around a glow. Release early to cancel. You can start holding during the arrow's three seconds of flight. Once planted, the arrow stays until you use it, an enemy destroys it or you respawn. Enemy shots and katana energy waves can destroy it in flight or after it sticks, interrupting the teleport. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
 
 ## Exploring the arena

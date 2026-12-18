@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-29"
+const VERSION = "ko-30"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -31,6 +31,8 @@ var local_modifier := 0
 var camera := Camera3D.new()
 var hud := Hud.new()
 var sounds := preload("res://effects.gd").new()
+var rocket_aim := Vector2.ZERO
+var rocket_spent := false
 var yaw := 0.0
 var pitch := -0.16
 const DEFAULT_NAMES = ["Underpass","Hub Circuit","Sky Dive"]
@@ -350,8 +352,13 @@ func _unhandled_input(event: InputEvent):
 	if event is InputEventMouseMotion:
 		var scale_factor := 0.002 * bindings.mouse_speed / 100.0 * (0.7 if pilot.frozen else 1.0)
 		scale_factor *= team_view.look_scale()
-		yaw = wrapf(yaw-event.screen_relative.x*scale_factor,-PI,PI)
-		pitch = clampf(pitch-event.screen_relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
+		var delta: Vector2 = event.screen_relative*scale_factor
+		if bindings.invert_mouse: delta.y *= -1
+		if pilot.controlling_rocket():
+			turn_rocket(delta)
+		else:
+			yaw = wrapf(yaw-delta.x,-PI,PI)
+			pitch = clampf(pitch-delta.y,-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
 		restart_practice()
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and trial_index < 0 and not pilot.team_mode:
@@ -378,6 +385,10 @@ func front_boost() -> bool:
 const controls = {"invert":Pilot.INVERT,"jump":Pilot.PRESS,"reset":Pilot.RESET,
 	"rear_blast":Pilot.BOOST | Pilot.REAR,"forward_blast":Pilot.BOOST | Pilot.FORWARD}
 
+func turn_rocket(delta: Vector2):
+	rocket_aim.x = wrapf(rocket_aim.x-delta.x,-PI,PI)
+	rocket_aim.y = clampf(rocket_aim.y-delta.y,-1.56,1.56)
+
 func input_frame() -> Array:
 	if chat.editing or spectating or menu or (team_view and team_view.open):
 		pending_flight = 0
@@ -386,6 +397,17 @@ func input_frame() -> Array:
 	var look := Input.get_vector("look_left","look_right","look_up","look_down")
 	var turn := look * deg_to_rad(bindings.sensitivity) * Pilot.DT
 	turn *= team_view.look_scale()
+	if not Input.is_action_pressed("aim"): rocket_spent = false
+	elif pilot.remote_index == -2: rocket_spent = true
+	if team_view.launcher() and Input.is_action_pressed("aim") and pilot.rockets and not rocket_spent:
+		if not pilot.controlling_rocket():
+			var direction: Vector3 = pilot.rockets.back()[1].normalized()
+			rocket_aim = Vector2(atan2(-direction.x,-direction.z),asin(clampf(direction.y,-1.,1.)))
+			team_view.cancel_charge()
+		turn_rocket(turn)
+		pending_boosts.clear()
+		pending_flight = 0
+		return [rocket_aim.x,rocket_aim.y,Vector2.ZERO,Pilot.GUIDE]
 	yaw = wrapf(yaw - turn.x,-PI,PI)
 	pitch = clampf(pitch - turn.y,-1.56,1.56)
 	var move := Input.get_vector("left","right","forward","back")
@@ -399,10 +421,8 @@ func input_frame() -> Array:
 	var glide := not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
 	if equipped_slot == 2 and Input.is_action_pressed("ability") and team_state.get("me",{}).get("blink_hp",0):
 		flags |= Pilot.BLINK_HOLD
-	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Flamethrower","Sniper"]:
+	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper"]:
 		flags |= Pilot.AUTO_FIRE
-	if team_view.launcher() and Input.is_action_pressed("aim"):
-		flags |= Pilot.DETONATE
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
 		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
@@ -539,6 +559,20 @@ func course_tick(start: Vector3):
 
 var previous_eye := Vector3.ZERO
 
+func rocket_position(fraction: float) -> Vector3:
+	var rocket: Array = pilot.rockets[pilot.remote_index]
+	return rocket[0]-rocket[1]*Pilot.DT*(1.-fraction)
+
+func follow_rocket(fraction: float):
+	var at := rocket_position(fraction)
+	var heading: Vector3 = pilot.rockets[pilot.remote_index][1].normalized()
+	var basis := Basis.looking_at(heading,Vector3.RIGHT if absf(heading.y) > .9999999 else Vector3.UP)
+	var behind := at+basis*Vector3(0,1.35,5.)
+	var wall := pilot.ray(at,behind)
+	camera.position = wall.position+wall.normal*.15 if wall else behind
+	# Keep the crosshair close to the flight path, with the rocket below it.
+	camera.basis = basis.rotated(basis.x,-.025)
+
 func _process(dt: float):
 	if not dedicated:
 		if is_physics_processing() and not in_lobby and not menu and not spectating and not team_view.follow_slot:
@@ -547,6 +581,7 @@ func _process(dt: float):
 			var eye := pilot.position+pilot.eye_offset
 			camera.position = previous_eye.lerp(eye,Engine.get_physics_interpolation_fraction()) if previous_eye.distance_squared_to(eye) < 16. else eye
 			camera.rotation = Vector3(pitch,yaw,0)
+			if pilot.controlling_rocket(): follow_rocket(Engine.get_physics_interpolation_fraction())
 		tool_view.draw_tools(self,dt)
 
 func _physics_process(_dt):
@@ -632,6 +667,7 @@ func _physics_process(_dt):
 		if deaths != pilot.deaths or cmd[3] & Pilot.RESET: previous_eye = pilot.position+pilot.eye_offset
 		camera.position = pilot.position+pilot.eye_offset
 		camera.rotation = Vector3(pitch,yaw,0)
+		if pilot.controlling_rocket(): follow_rocket(1.)
 		opponent.visible = have_other
 		opponent.rotation.y = remote_yaw
 		for i in 2: opponent.get_child(i).visible = remote_wings
@@ -700,7 +736,7 @@ func restart_practice():
 	wait_for_jump_release = Input.is_action_pressed("jump")
 
 func step_roster(cmd: Array, commands := {}):
-	if 1 in roster: teams.aim(1,cmd[0],cmd[1])
+	if 1 in roster and not cmd[3] & Pilot.GUIDE: teams.aim(1,cmd[0],cmd[1])
 	if teams.active and teams.phase != "trial":
 		# The initial press is reliable. Sustain the cadence on the host's physics clock.
 		for id in roster:
@@ -710,12 +746,9 @@ func step_roster(cmd: Array, commands := {}):
 			if flags & Pilot.BLINK_HOLD and not flags & Pilot.UTILITY:
 				p.commands.blink_hold = true
 			if commands.has(id): continue
-			if p.role == "Operator" and p.slot == 0 and not p.armor:
-				if flags & Pilot.DETONATE and not flags & Pilot.UTILITY: p.commands.detonate_on_launch = true
-				continue
 			# Never turn a held button into a charge or release on a different weapon.
-			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Flamethrower"]: continue
-			if p.reload > 1 or p.cooldown > 1: continue
+			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Minigun"]: continue
+			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
 			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
 				if teams.action(id,"fire",{}) == "" and id != 1:
 					inbox[id].last_auto_tick = inbox[id].tick+1
@@ -1282,6 +1315,7 @@ func submit(tick: int, batch: Array):
 	# Track with the newest validated view, independent of movement playout delay.
 	if stream.queued.has(tick):
 		var cmd: Array = stream.queued[tick]
+		if cmd[3] & Pilot.GUIDE: return
 		headings[id] = cmd[0]
 		teams.aim(id,cmd[0],cmd[1])
 
@@ -1429,6 +1463,17 @@ func apply_team_state(state: Dictionary):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
 	if state.active and not current.is_empty():
+		pilot.is_operator = current.role == "Operator"
+		if state.me.get("sentry_ammo",-1) == 0 and team_state.get("me",{}).get("sentry_ammo",-1) != 0:
+			tell("Sentry out of ammo")
+		var rebuilding: bool = current.role == "Operator" and state.me.cd2 > 0
+		if rebuilding and team_state.get("me",{}).get("sentry",false):
+			tell("Sentry destroyed. Minigun rebuilding.")
+		if (state.me.get("sentry",false) or rebuilding) and equipped_slot == 2:
+			equipped_slot = 1
+			team_view.fire_held = false
+		elif team_state.get("me",{}).get("sentry",false) and state.me.slot == 1:
+			equipped_slot = 2
 		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
 			team_action("class",{"role":inventory.role})
 		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
@@ -1437,7 +1482,7 @@ func apply_team_state(state: Dictionary):
 	tool_view.age = 0.0
 
 # A join or departure can push the roster over a packet boundary. Send one
-# reliable copy of each recipient's own view, leaving the ko-29 RPC stream
+# reliable copy of each recipient's own view, leaving the regular RPC stream
 # intact for existing clients. Ordinary movement never waits for a retry.
 const ROSTER_TAG := 0x4b4f5253
 const ROSTER_HEADER := 16

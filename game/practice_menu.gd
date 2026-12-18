@@ -1,6 +1,7 @@
 extends Panel
 
 const Record = preload("res://practice_record.gd")
+const DIFFICULTIES := ["Easy","Normal","Expert"]
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
 	"Explore Overcharge. Warm up on the two dummies ahead, then follow the signs to moving targets. Change class from the pause menu.",
@@ -26,7 +27,7 @@ var launch: Button
 var classes := {}
 var result: Label
 var modifiers := preload("res://modifier_picker.gd").new()
-var config := {"difficulty":1,"scored":true,"duration":1,"speed":1,"count":2,"ammo":false,"god":false,"instant":false,"disabled":[],"drill":0,"modifiers":0}
+var config := {"return_fire":false,"difficulty":1,"scored":true,"duration":1,"speed":1,"count":2,"ammo":false,"god":false,"instant":false,"disabled":[],"drill":0,"modifiers":0}
 
 func setup(hangar):
 	ui = hangar
@@ -95,13 +96,13 @@ func fields() -> Array:
 	if selected == 1: return ["drill","scored"]
 	if selected == 2: return ["drill","duration","scored"]
 	if selected == 3: return ["difficulty","duration","scored"]
-	return ["difficulty","scored"]
+	return ["difficulty","scored","return_fire"]
 
 func choices(key: String) -> Array:
 	match key:
 		"count": return ["Clear","16","32","40"]
 		"speed": return ["50%","100%","150%","200%"]
-		"difficulty": return ["Easy","Normal","Expert"]
+		"difficulty": return DIFFICULTIES
 		"duration": return ["30 s","60 s","120 s"]
 		"drill": return DRILLS[selected]
 		"scored": return ["Practice","Scored"]
@@ -114,7 +115,7 @@ func cycle(i: int):
 	refresh()
 
 func refresh():
-	var names := {"count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"No ability cooldowns","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
+	var names := {"return_fire":"Enemy return fire","count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"No ability cooldowns","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
 	for i in rows.size(): ui.mark_selection(rows[i],i == selected)
 	title.text = MAPS[selected]
 	for role in classes: ui.mark_selection(classes[role],role == ui.game.inventory.role,ui.PROFILE[role][5])
@@ -134,7 +135,11 @@ func refresh():
 		patterns[i].text = TYPES[i]+"   "+("OFF" if i in config.disabled else "ON")
 	result.position.y = 426
 	result.text = ""
-	if selected == 0: return
+	if selected == 0:
+		if kit.role == "Operator":
+			result.position.y = 566
+			result.text = "Infinite ammo applies to handheld weapons. A sentry uses one magazine."
+		return
 	var record := Record.new(selected,config,ui.game.practice_tuning)
 	var metric := "most kills"
 	if selected == 3: metric = "longest survival"
@@ -143,7 +148,7 @@ func refresh():
 		var interval: int = [1,2,4][config.difficulty] if config.scored else 1
 		result.text = "Pass cyan markers, clear orange targets and cross the lime exit.\n"
 		result.text += "Checkpoint every %d section%s. Retries count toward your time.\n"%[interval,"" if interval==1 else "s"]
-		result.text += "Easy    Passive targets     /     Normal    Return fire     /     Expert    Aggressive fire\n"
+		result.text += "Return fire on and off have separate best times.\n"
 	result.text += "All classes    /    %s tuning    /    %s    /    Personal best    %s\n"%[ui.game.practice_tuning,metric,record.best_text()]
 	if not config.scored: result.text += "Practice runs do not update records."
 	elif not record.readable: result.text += "Records unavailable. This run cannot be saved."

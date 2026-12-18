@@ -4,9 +4,9 @@ const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const START := 120
 const PERIOD := {
-	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"flame":60,"armor":60,
+	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"minigun":60,"sentry":60,
 	"beacon":300,"arrow":84,"blink":420,"smoke":360,"missile":255,"combo":270,"dash":90,
-	"rocket":40,"sniper":54,"airshot":82,"detonate":54,"scope":210,"slash":24,"guard":180,
+	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pull":120,"pulse":105
 }
 var game
@@ -31,7 +31,9 @@ var prior_height := 0.
 
 var had_beacon := false
 var loaded := false
-var detonating := false
+var rocket_heading := Vector3.ZERO
+var steered := false
+var minigun_hit := false
 var opened := false
 var saw_missile := false
 var hits := 0
@@ -56,6 +58,17 @@ func status() -> String:
 		return ("SEEN" if complete else "INCOMING")+"   /   "+game.teams.players[2].role.to_upper()
 	if complete: return "DRILL COMPLETE"
 
+	if key == "guide":
+		if steered: return "RELEASE AIM"
+		if game.pilot.controlling_rocket(): return "STEER"
+		return "TAKE CONTROL" if game.pilot.rockets else "FIRE A ROCKET"
+	if key == "minigun":
+		if not minigun_hit: return "HIT THE TARGET"
+		return "REACH FULL SPEED"
+	if key == "sentry":
+		var me: Dictionary = game.team_state.me
+		if me.sentry: return "PICK UP SENTRY" if me.pickup else "RETURN TO SENTRY"
+		return "DEPLOY SENTRY"
 	if key == "disarm": return "MARKERS   %d / 2"%destroyed.size()
 	if key == "hop": return "JUMPS   %d / 2"%mini(jumps,2)
 	if key == "swap": return "SLOTS   %d / 3"%switches
@@ -90,14 +103,18 @@ func bot(id: int) -> Array:
 		return idle
 	var t := ticks-next_attack
 	if receiving:
-		if p.slot != mini(row[3]-1,1): act("slot_2" if row[3] == 2 else "slot_1")
+		if not (key == "sentry" and game.teams.combat.sentries) and p.slot != mini(row[3]-1,1): act("slot_2" if row[3] == 2 else "slot_1")
 		if t >= 0: t %= int(PERIOD[key])
 	var aim: Vector3 = game.pilot.position-b.position-b.eye_offset
 	var distance := aim.length()
 	if key in ["combo","airshot"] and t <= 0: aim.y -= .9
-	if key in ["rocket","salvo","detonate","airshot"] or (key == "combo" and t == 0):
+	if key in ["rocket","salvo","guide","airshot"] or (key == "combo" and t == 0):
 		aim += game.pilot.velocity*distance/Pilot.Utility.PULSE_SPEED
 
+	if key == "guide" and receiving:
+		if t == 0: aim = aim.rotated(Vector3.UP,.14)
+		elif b.controlling_rocket():
+			aim = game.pilot.position-b.rockets[b.remote_index][0]
 	if key == "pulse": aim = -aim
 	var yaw := atan2(-aim.x,-aim.z)
 	var pitch := asin(aim.normalized().y)
@@ -115,7 +132,7 @@ func bot(id: int) -> Array:
 	if t < 0: return [yaw,pitch,Vector2.ZERO,0]
 	if t == 0: volleys += 1
 	var move := Vector2.ZERO
-	var reach: float = {"melee":2.1,"slash":3.,"heavy":4.5,"dash":9.,"pulse":6.,"flame":9.,"armor":18.,"guard":3.}.get(key,float(row[4])+3.)
+	var reach: float = {"melee":2.1,"slash":3.,"heavy":4.5,"dash":9.,"pulse":6.,"minigun":9.,"sentry":18.,"guard":3.}.get(key,float(row[4])+3.)
 	if distance > reach and not p.dash:
 		move = Vector2.DOWN if key == "pulse" else Vector2.UP
 		if distance > reach+5: flags |= Pilot.SPRINT
@@ -127,15 +144,13 @@ func bot(id: int) -> Array:
 		"charge","heavy","wave","salvo","arrow":
 			if t == 0: act("charge")
 			if t == 52: act("release_charge")
-		"flame","armor":
-			if key == "armor":
-				if p.armor and not p.ammo[1]: act("ability2")
-				elif not p.armor and not p.reload and p.ammo[1]:
-					# Re-arm only the instructor after venting and finishing a real reload.
-					p.armor_cd = 0
-					b.hp = 100.
-					act("ability2")
-			if p.cooldown <= 1 and not p.reload: act("fire")
+		"minigun": act("fire")
+		"sentry":
+			var gun: Dictionary = game.teams.combat._owned(p,"Sentry")
+			if gun and not gun.ammo: act("slot_2")
+			elif p.slot and not gun:
+				if not p.ammo[1]: act("reload")
+				elif not p.reload: act("ability2")
 		"missile":
 			if not p.windup and not p.missile and not p.reload: act("ability1")
 		"smoke":
@@ -159,11 +174,11 @@ func bot(id: int) -> Array:
 		"dash":
 			if t == 0: act("ability1")
 
-		"rocket","sniper","combo","airshot","detonate":
+		"rocket","sniper","combo","airshot","guide":
 			if t == 0: act("fire")
 			if t == 10 and key == "combo": act("ability1")
 			if t == 31 and key == "airshot": act("fire")
-			if t == 21 and key == "detonate": act("detonate")
+			if key == "guide" and t > 0 and b.rockets: flags |= Pilot.GUIDE
 		"scope":
 			if t == 0: act("scope")
 			if t == Combat.SCOPE_TICKS: act("fire")
@@ -185,8 +200,10 @@ func bot(id: int) -> Array:
 	return [yaw,pitch,move,flags]
 
 func before_tick():
-	var p: Dictionary = game.teams.players[1]
-	detonating = p.commands.has("detonate") and not game.pilot.rockets.is_empty()
+	if receiving or key != "guide" or complete: return
+	var body = game.pilot
+	if not body.controlling_rocket() and body.rockets:
+		rocket_heading = body.rockets.back()[1]
 
 func observe(cmd: Array) -> bool:
 	ticks += 1
@@ -199,9 +216,9 @@ func observe(cmd: Array) -> bool:
 		# A successful dodge or interruption counts too. Never require a death.
 		var duration: int = {"blink":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
 		if ticks > START:
-			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.armor or q.blocking or q.casting \
+			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.blocking or q.casting \
 				or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
-				or combat.beacons.size() or combat.clouds.size() or combat.orbs.size()
+				or combat.sentries.size() or combat.beacons.size() or combat.clouds.size() or combat.orbs.size()
 		complete = ticks >= START+duration and (attack_seen or q.deaths > 0 or key in ["missile","combo"])
 		return complete
 	var flags: int = cmd[3]
@@ -259,11 +276,18 @@ func observe(cmd: Array) -> bool:
 			complete = had_beacon and q.beacon_cd == Combat.BEACON_REBUILD
 		"rocket": complete = source == "Direct rocket"
 		"salvo": complete = p.get("salvo_size",0) == 3 and not p.salvo and p.ammo[0] <= 3
-		"detonate": complete = detonating and b.rockets.is_empty()
+		"guide":
+			if b.controlling_rocket():
+				var heading: Vector3 = b.rockets[b.remote_index][1]
+				steered = steered or (not rocket_heading.is_zero_approx() and rocket_heading.angle_to(heading) >= deg_to_rad(2.))
+			complete = steered and not (flags & Pilot.GUIDE) and not b.controlling_rocket()
 		"airshot": complete = p.airshot_until > combat.combat_tick
 		"missile": complete = p.missile > 15
-		"flame": complete = q.burn_owner == 1
-		"armor": complete = b.armored and source == "Flamethrower"
+		"minigun":
+			minigun_hit = minigun_hit or source == "Minigun"
+			complete = minigun_hit and p.slot == 1 and p.charging == Combat.SPIN_MAX
+		"sentry":
+			complete = p.slot == 1 and p.bursts.any(func(entry): return entry.event[Combat.Burst.KIND] == "Pickup")
 		"combo":
 			if q.body.velocity.y > 15 and source in ["Direct rocket","Rocket launcher"]: opened = true
 			if opened and p.missile > 15: saw_missile = true

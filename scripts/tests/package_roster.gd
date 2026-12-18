@@ -42,14 +42,14 @@ func _initialize():
 	var observer = pilots[0]
 	observer.team_action("class",{"role":"Operator"})
 	if not await wait_for_state(func(): return observer.team_state.me.weapon == "Rocket launcher","Operator equipped"): return
-	observer.team_action("slot_2")
-	if not await wait_for_state(func(): return observer.team_state.me.weapon == "Flamethrower" and observer.team_state.me.cooldown <= 0 and observer.team_state.me.ammo == 40,"full magazine"): return
+	observer.team_action("slot_1")
+	if not await wait_for_state(func(): return observer.team_state.me.weapon == "Rocket launcher" and observer.team_state.me.cooldown <= 0 and observer.team_state.me.ammo == 6,"full magazine"): return
 	var before := deliveries
 	var partial := PackedByteArray()
 	partial.resize(observer.PART_BYTES)
 	observer.sync_teams(observer.last_team_tick+600,2048,2,0,partial)
 	observer.team_action("fire")
-	if not await wait_for_state(func(): return deliveries > before and observer.team_state.me.ammo == 39 and observer.fragments.size() == 1,"lost fragment recovery"): return
+	if not await wait_for_state(func(): return deliveries > before and observer.team_state.me.ammo == 5 and observer.fragments.size() == 1,"lost fragment recovery"): return
 	for pilot in pilots: pilot.offline("")
 	await create_timer(.4).timeout
 	print("PACKAGED ROSTER passed deliveries=",deliveries)

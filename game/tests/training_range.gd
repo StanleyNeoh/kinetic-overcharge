@@ -130,10 +130,16 @@ func practice(key: String):
 			act("ability")
 			act("fire")
 		"smoke","dash","missile": act("ability",30)
-		"rocket","flame","sniper": act("fire",16)
-		"armor":
+		"minigun":
+			move(22,Pilot.AUTO_FIRE)
+			check(not guide.drill.complete and guide.drill.minigun_hit,"one hit still requires spin-up")
+			move(54,Pilot.AUTO_FIRE)
+		"rocket","sniper": act("fire",16)
+		"sentry":
 			act("ability")
-			act("fire")
+			check(not guide.drill.complete and game.team_state.me.sentry,"deployment still requires pickup")
+			game.team_view.select_slot(2)
+			tick(2)
 		"combo":
 			game.pitch = -atan2(1.5,12.)
 			act("fire",10)
@@ -143,9 +149,15 @@ func practice(key: String):
 			tick(48)
 			game.pitch = .19
 			act("fire",16)
-		"detonate":
-			act("fire",18)
-			act("detonate")
+		"guide":
+			game.pitch = .2
+			act("fire",5)
+			move(2,Pilot.GUIDE)
+			check(not guide.drill.complete and not guide.drill.steered,"camera alone is not steering")
+			game.yaw += .15
+			move(3,Pilot.GUIDE)
+			check(guide.drill.steered and not guide.drill.complete,"release after steering")
+			move(1)
 		"scope":
 			act("scope",185)
 			act("fire")
@@ -186,7 +198,7 @@ func _initialize():
 	check(game.menu and guide.visible and guide.drill.ticks == 5,"pause stops simulation")
 	press(KEY_ESCAPE)
 	press(KEY_N)
-	check(guide.drill.receiving and guide.drill.key == "flame","next defense")
+	check(guide.drill.receiving and guide.drill.key == "minigun","next defense")
 	press(KEY_BACKSPACE)
 	check(guide.drill.ticks == 0,"restart shortcut")
 	for c in Course.CHAPTERS.size():
@@ -228,9 +240,9 @@ func _initialize():
 						game.pitch = asin(aim.normalized().y)
 						act("fire",2)
 						check(not game.teams.players[2].casting and not game.teams.combat._owned(game.teams.players[2],"Blink"),"shooting cancels instructor teleport")
-				if row[0] in ["missile","flame","beacon","armor"]: await capture("incoming_"+row[0])
+				if row[0] in ["missile","minigun","beacon","sentry"]: await capture("incoming_"+row[0])
 				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
-				if row[0] == "flame": check(game.teams.players[1].burn_owner == 2,"incoming burn")
+				if row[0] == "minigun": check(game.teams.players[2].shot_seq > 0,"incoming minigun fire")
 				if row[0] == "missile":
 					act("ability")
 					var orbs: Array = game.teams.combat.orbs

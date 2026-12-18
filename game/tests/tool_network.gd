@@ -21,7 +21,7 @@ func check(ok: bool, label: String):
 
 # Drive the ordinary prediction and submission stream without sharing Input.
 func send(flags := 0):
-	var cmd := [0.0,-0.035,Vector2.ZERO,flags]
+	var cmd := [guest.yaw if flags & Pilot.GUIDE else 0.0,-0.035,Vector2.ZERO,flags]
 	var batch: Array = guest.prediction.predict(guest.pilot,cmd)
 	guest.submit.rpc_id(1,guest.prediction.tick,batch)
 	await physics_frame
@@ -82,21 +82,14 @@ func _initialize():
 	check(not guest.pilot.tethered,"Mode switch detaches")
 	guest.team_action("class",{"role":"Operator"})
 	guest.team_action("slot_2")
-	guest.team_action("ability")
-	for i in 10: await send()
-	var before_flame: int = host.teams.players[id].shot_seq
-	for i in 20: await send(Pilot.AUTO_FIRE)
-	check(guest.team_state.me.weapon == "Flamethrower" and observer.team_state.players[id].armor>29,"armor kit and remote state")
-	check(host.teams.players[id].shot_seq > before_flame and observer.team_state.players[id].get("shot",[]).size() > Shot.CHARGED and observer.team_state.players[id].shot[Shot.CHARGED],"observer receives Overcharge flame")
-	guest.team_action("slot_1")
-	for i in 30:
-		await send()
-		if guest.team_state.me.slot == 0: break
-	check(guest.team_state.me.slot == 0 and guest.team_state.me.weapon == "Flamethrower","Direct slot replicated")
-	guest.team_action("ability")
+	for i in 20: await send()
+	var initial_seq: int = host.teams.players[id].shot_seq
+	for i in 30: await send(Pilot.AUTO_FIRE)
+	check(guest.team_state.me.weapon == "Minigun" and host.teams.players[id].shot_seq > initial_seq,"guest spins up minigun")
+	check(observer.team_state.players[id].get("shot",[]).size() > Shot.CHARGED and observer.team_state.players[id].shot[Shot.KIND] == "Minigun","observer sees rounds")
 	guest.team_action("slot_1")
 	for i in 20: await send()
-	check(guest.team_state.me.weapon == "Rocket launcher" and not observer.team_state.players[id].armor,"manual armor exit synced")
+	check(guest.team_state.me.weapon == "Rocket launcher","Direct slot replicated")
 	line_up(remote)
 	guest.yaw = 0.
 	guest.pitch = -.035
@@ -121,11 +114,14 @@ func _initialize():
 	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
 	guest.team_view._input(click)
-	for i in 10: await send()
-	check(not guest.team_view.aim_latched and remote.rockets.is_empty() and guest.pilot.rockets.is_empty(),"right click detonates without zoom")
-	check(host.pilot.hp < before and host.pilot.velocity.x > 5,"remote airburst splash and knockback")
-	check(guest.team_state.me.ammo == 4,"detonation costs no extra round")
-	check(observer.team_state.players[id].bursts.any(func(b): return b[2] == "Rocket" and b[1].z > -14),"observer receives airburst")
+	guest.yaw = -.4
+	for i in 8: await send(Pilot.GUIDE)
+	var parked: Vector3 = remote.position
+	for i in 2: await send(Pilot.GUIDE)
+	check(remote.controlling_rocket() and remote.position == parked and guest.pilot.controlling_rocket(),"host and guest agree on remote lock")
+	check(not guest.team_view.aim_latched and remote.rockets and remote.rockets.back()[1].x > 0,"guest guides without zoom")
+	check(host.pilot.hp == before and guest.team_state.me.ammo == 4,"guidance consumes no extra ammo or airburst")
+	guest.yaw = 0.
 	line_up(remote)
 	host.pilot.position.x = 10
 	var target: Pilot = host.roster[observer.multiplayer.get_unique_id()]
@@ -143,16 +139,19 @@ func _initialize():
 	check(host.tool_view.used==0,"disconnect clears rendered cable")
 	line_up(remote)
 	remote.hp = 100.
-	for i in 10: await send(Pilot.DETONATE)
+	for i in 10: await send()
 	guest.team_action("fire")
-	for i in 6: await send(Pilot.DETONATE)
-	check(remote.rockets.is_empty() and remote.hp == 91. and remote.velocity.z > 30. and host.teams.players[id].ammo[0] == 3,"held detonation pushes guest backward at launch")
+	for i in 4: await send()
+	for i in 6: await send(Pilot.GUIDE)
+	check(not remote.rockets.is_empty() and remote.hp == 100. and host.teams.players[id].ammo[0] == 3,"remote control preserves launcher ammo")
+	for i in 8: await send()
+	check(not remote.controlling_rocket(),"release restores guest control")
 	guest.team_action("slot_2")
 	for i in 25: await send()
 	var first: int = host.teams.players[id].shot_seq
 	for i in 60: await send(Pilot.AUTO_FIRE)
 	for i in 15: await send()
-	check(guest.team_state.me.weapon == "Flamethrower" and host.teams.players[id].shot_seq >= first+9 and not guest.team_state.me.reload,"guest sustains flame on host without reload")
+	check(guest.team_state.me.weapon == "Minigun" and host.teams.players[id].shot_seq >= first+6 and not guest.team_state.me.reload,"guest sustains minigun fire on host without reload")
 	for i in Pilot.Utility.MAX_PULSES:
 		remote.rockets.append([Vector3.ZERO,Vector3.FORWARD,3])
 		remote.rocket_ticks.append(60)

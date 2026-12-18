@@ -58,7 +58,7 @@ func _initialize():
 	guest.team_view.select_slot(2)
 	for i in 24: await physics_frame
 	var p: Dictionary = host.teams.players[2]
-	check(guest.team_state.me.weapon == "Flamethrower" and p.slot == 1,"replicated weapon")
+	check(guest.team_state.me.weapon == "Minigun" and p.slot == 1,"replicated weapon")
 	for impaired in [false,true]:
 		if impaired: uplink.movement_filter = impair
 		var seq: int = p.shot_seq
@@ -72,12 +72,13 @@ func _initialize():
 				seq = p.shot_seq
 		trigger(false)
 		var first := int(hits.front()) if hits else 0
-		check(first <= 3,"press delivery delay")
-		check(absi(hits.size()-40) <= 1,"guest tank count")
-		for tick in first: await physics_frame
-		check(p.ammo[1] == 0 and p.reload == 49,"ammo and reload at first shot plus 275 ticks")
-		for tick in 65: await physics_frame
-		check(seq == p.shot_seq and p.ammo[1] == 40 and guest.team_state.me.ammo == 40,"released through reload")
+		check(first >= 14 and first <= 18,"wind-up and press delivery delay")
+		check(absi(hits.size()-77) <= 2,"guest minigun count")
+		for tick in 8: await physics_frame
+		check(p.ammo[1] == 120-hits.size(),"ammo tracks guest shots")
+		guest.team_action("reload")
+		for tick in 135: await physics_frame
+		check(seq == p.shot_seq and p.ammo[1] == 120 and guest.team_state.me.ammo == 120,"released through reload")
 		print("CADENCE impaired=",impaired," shots=",hits.size()," first=",first," ticks=",hits.slice(0,7)," drops=",drops," delays=",stalls)
 	check(drops > 0 and stalls > 0,"movement loss and delayed frames exercised")
 	guest.offline("")

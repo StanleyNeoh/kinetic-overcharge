@@ -204,6 +204,7 @@ func explain(text: String) -> String:
 	var words := {}
 	for action in ["crouch","sprint","jump","boost","fire","aim","ability","reload","slot_1","slot_2","slot_3"]:
 		words[action] = b.prompt(action)
+	words.look = "the right stick" if b.using_pad else "the mouse"
 	words.reverse = "Use "+b.prompt("forward_blast")+" to boost back." if b.using_pad else "Face away to retreat."
 	words.move = "the left stick" if b.using_pad else " / ".join([b.prompt("forward"),b.prompt("left"),b.prompt("back"),b.prompt("right")])
 	words.brake = b.prompt("air_brake" if b.using_pad else "back")
@@ -304,6 +305,7 @@ func launch(side: bool):
 	players[1].slot = mini(slot-1,1)
 	players[2].slot = mini(row[3]-1,1) if side else 0
 	game.apply_team_state(game.view_for(1))
+	game.team_view.active = game.teams.active
 	game.equip(players[1].role)
 	game.equipped_slot = slot
 	game.yaw = 0.

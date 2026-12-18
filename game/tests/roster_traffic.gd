@@ -36,12 +36,12 @@ func recover_ammo(host, observer) -> bool:
 	var id: int = observer.multiplayer.get_unique_id()
 	var pilot: Dictionary = host.teams.players[id]
 	host.teams.action(id,"class",{"role":"Operator"})
-	host.teams.action(id,"slot_2",{})
+	host.teams.action(id,"slot_1",{})
 	for i in 90:
 		await physics_frame
 		var me: Dictionary = observer.team_state.me
-		if me.weapon == "Flamethrower" and me.cooldown <= 0: break
-	if observer.team_state.me.weapon != "Flamethrower" or observer.team_state.me.ammo != 40: return false
+		if me.weapon == "Rocket launcher" and me.cooldown <= 0: break
+	if observer.team_state.me.weapon != "Rocket launcher" or observer.team_state.me.ammo != 6: return false
 	# Hold a partial newer generation open throughout the normal firing
 	# deadline. There is no membership change to trigger a roster update.
 	var partial := PackedByteArray()
@@ -52,10 +52,10 @@ func recover_ammo(host, observer) -> bool:
 	observer.team_action("fire")
 	for i in 60:
 		await physics_frame
-		if observer.team_state.me.ammo == 39: break
+		if observer.team_state.me.ammo == 5: break
 	observer.multiplayer.peer_packet.disconnect(record_roster)
-	if pilot.ammo[1] != 39 or observer.team_state.me.ammo != 39 or updates.is_empty():
-		print("Ammo host=",pilot.ammo[1]," guest=",observer.team_state.me.ammo," replies=",updates.size())
+	if pilot.ammo[0] != 5 or observer.team_state.me.ammo != 5 or updates.is_empty():
+		print("Ammo host=",pilot.ammo[0]," guest=",observer.team_state.me.ammo," replies=",updates.size())
 		return false
 	if observer.fragments.size() != 1 or not host.snapshot_replies.has(id): return false
 	# A second real request may already be queued by the time the first
@@ -74,10 +74,10 @@ func recover_ammo(host, observer) -> bool:
 	for i in 45:
 		if observer.last_team_tick >= retry: break
 		await physics_frame
-	if observer.last_team_tick < retry or observer.team_state.me.ammo != 39: return false
+	if observer.last_team_tick < retry or observer.team_state.me.ammo != 5: return false
 	observer.assembling_tick = observer.last_team_tick
 	observer.fragments.clear()
-	print("ROSTER recovered ammo=39")
+	print("ROSTER recovered ammo=5")
 	return true
 
 func settle(host) -> bool:

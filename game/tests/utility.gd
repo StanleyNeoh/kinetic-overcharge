@@ -38,12 +38,30 @@ func _initialize():
 	p.tool_id = 1
 	target.tool_id = 2
 	test_pulses()
+	test_remote()
 	test_hook()
 	test_players()
 	test_tension()
 	test_winch()
 	print("UTILITY failures=", failures)
 	quit(1 if failures else 0)
+
+func test_remote():
+	p.reset()
+	Pilot.Utility.launch(p,p.position,Vector3.RIGHT)
+	Pilot.Utility.launch(p,p.position,Vector3.FORWARD)
+	p.rocket_ticks[1] = 2
+	tick(Pilot.GUIDE)
+	var saved := p.snapshot()
+	check(p.remote_index == 1,"remote selects newest rocket")
+	tick(Pilot.GUIDE)
+	check(not p.controlling_rocket() and p.rockets.size() == 1,"expire releases camera")
+	tick(Pilot.GUIDE)
+	check(not p.controlling_rocket() and p.rockets[0][1].normalized() == Vector3.RIGHT,"held input never transfers to older rocket")
+	p.restore(saved)
+	check(p.controlling_rocket() and p.remote_index == 1,"snapshot restores selected rocket")
+	tick()
+	check(not p.controlling_rocket(),"release restores pilot")
 
 func test_pulses():
 	p.reset()

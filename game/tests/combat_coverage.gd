@@ -54,9 +54,9 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			p.scoped = true
 			p.charging = combat.SCOPE_TICKS-1
 			teams.action(1,"fire",{})
-		"sniper","flame","blue":
+		"sniper","minigun":
 			p.slot = int(kind != "sniper")
-			if kind == "blue": p.armor = 10
+			if kind == "minigun": p.charging = combat.SPIN_START-1
 			teams.action(1,"fire",{})
 		"pellet","spread","arrow":
 			for i in (10 if kind == "spread" else 1):
@@ -82,6 +82,7 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			q.burn_owner = 1
 			q.burn_until = combat.combat_tick+1+combat.BURN_TICKS-combat.BURN_INTERVAL
 	teams.before_tick()
+	if kind == "minigun": combat._projectiles()
 	# The Boost event grants shield in after_tick, before melee, rockets
 	# and pulses. Earlier fire is resolved before the movement step.
 	if shield == 21:
@@ -123,9 +124,6 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 			q.slot = 0
 			teams.action(2,"guard",{})
 		"shield": q.shield = 2
-		"armor":
-			q.role = "Operator"
-			teams.action(2,"ability2",{})
 	if approach in ["fast","vertical"]: p.body.velocity = axis*60.
 	if approach == "reel":
 		p.body.tethered = true
@@ -144,7 +142,7 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	teams.after_tick()
 	var label := "%s %s %s %.1fm" % [weapon,approach,defense,distance]
 	var hits := weapon == "blade" or (distance <= 2.5 and defense != "shield")
-	var expected := 10. if defense == "armor" else 100.
+	var expected := 100.
 	if hits and defense != "guard":
 		var raw := 55. if weapon == "blade" else expected
 		expected -= q.body.damage_taken(raw)
@@ -156,24 +154,6 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	compare_views(label)
 	return not q.alive
 
-func extinguish():
-	setup("Operator",5.)
-	p.slot = 1
-	teams.action(1,"fire",{})
-	teams.before_tick()
-	teams.after_tick()
-	check(q.burn_owner == 1,"flame ignites")
-	teams.before_tick()
-	q.body.step([0.,0.,Vector2.ZERO,Pilot.BOOST])
-	teams.after_tick()
-	check(not q.burn_owner and q.shield > 0,"Boost extinguishes")
-	q.body.step([0.,0.,Vector2.ZERO,0])
-	p.cooldown = 0
-	teams.action(1,"fire",{})
-	teams.before_tick()
-	teams.after_tick()
-	check(q.burn_owner == 1 and q.shield > 0,"new flame can ignite during shield")
-
 func _initialize():
 	await physics_frame
 	for id in [1,2]:
@@ -182,7 +162,7 @@ func _initialize():
 		teams.join(id,body,str(id))
 	p = teams.players[1]
 	q = teams.players[2]
-	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"flame":6,"blue":15,"pellet":9,"spread":90,"splash":0,
+	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"minigun":7,"pellet":9,"spread":90,"splash":0,
 		"blade":55,"heavy":105,"dash":70,"wave":45,"burn":1,"missile":45}
 	for shield in [21,20,1,0]:
 		for spec in [["grounded",45.,32.],["rocket",90.,32.],["blast",37.,32.],["pulse",45.,13.],["strike",100.,0.]]:
@@ -191,13 +171,12 @@ func _initialize():
 		attack("contact",shield,8.,150.,false)
 		for kind in damage:
 			attack(kind,shield,damage[kind],0.,false)
-	extinguish()
 	for weapon in ["strike","blade"]:
 		for approach in ["still","fast","vertical","reel"]:
 			var finishes := 0
-			for defense in ["open","shield","guard","armor"]:
+			for defense in ["open","shield","guard"]:
 				for distance in [2.4,2.6,4.]:
 					finishes += int(close_range(weapon,approach,defense,distance))
-			print("CLOSE ",weapon," ",approach," finishes=",finishes,"/12")
+			print("CLOSE ",weapon," ",approach," finishes=",finishes,"/9")
 	print("COMBAT COVERAGE COMPLETE failures=",failures)
 	quit(1 if failures else 0)

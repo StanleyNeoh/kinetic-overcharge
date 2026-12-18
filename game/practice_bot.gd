@@ -109,13 +109,9 @@ func engage(teams, p: Dictionary, distance: float):
 					next_beacon = tick+960
 				return
 		"Operator":
-			var can_armor: bool = abilities and not p.armor_cd and p.body.hp >= Pilot.ARMOR_MIN_HP
-			secondary = distance < (24. if p.armor else (20. if can_armor else (12. if p.slot else 10.)))
-			if p.armor and (not secondary or p.ammo[1] == 0):
-				request(teams,p,"ability2","vent")
-				return
-			if p.slot and secondary and not p.armor and can_armor:
-				request(teams,p,"ability2","armor")
+			secondary = distance < 27. and not p.sentry_cd and not teams.combat._owned(p,"Sentry")
+			if abilities and p.slot and secondary and distance > 20. and p.body.ground and p.ammo[1]:
+				request(teams,p,"ability2","sentry")
 				return
 		"Rogue":
 			var can_dash: bool = abilities and p.charges > 0 and not p.redirect and tick >= next_dash
@@ -159,7 +155,7 @@ func engage(teams, p: Dictionary, distance: float):
 		if not p.charging: request(teams,p,"charge","charge")
 		elif p.charging >= (12 if distance < 10 else 48) and p.cooldown <= 1:
 			request(teams,p,"release_charge","release")
-	elif p.cooldown <= 1:
+	elif p.cooldown <= 1 or (p.role == "Operator" and p.slot):
 		request(teams,p,"fire","fire")
 	else:
 		count("blocked_cooldown")

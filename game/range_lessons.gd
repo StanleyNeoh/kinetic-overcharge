@@ -24,13 +24,13 @@ const CHAPTERS = [
 		["fold","Fold wings","Run off the deck. Hold {jump} to glide, then release in the air to return to free fall.",1]
 	]],
 	["Tools and impact","Operator",[
-		["swap","Switch equipment","Select {slot_2} for the flamethrower, {slot_3} for the grapple and {slot_1} for rockets. You can also cycle slots.",1],
+		["swap","Switch equipment","Select {slot_2} for the minigun, {slot_3} for the grapple and {slot_1} for rockets. You can also cycle slots.",1],
 		["hook","Grapple","Aim up at the lime panel. Hold {fire} to attach. Release to detach.",3],
 		["reel","Reel in","Hold {fire} on the overhead beam, then hold {aim} to shorten the rope.",3],
 		["swing","Swing and release","Hook the beam with {fire}. Boost sideways with {boost}, swing and release in the air.",3],
 		["pull","Pull a pilot","Hold {fire} on the bot, then hold {aim} to pull together. Wings resist the pull.",3,16,"The bot will hook and reel you in. Boost sideways or use your own grapple."],
 		["melee","Grapple strike","Aim at the bot within 2.5 m. Tap {ability} in slot 3 for a lethal strike.",3,2,"Stay beyond 2.5 m or pulse {boost} just before a strike. The 0.35 s shield blocks melee, rockets and pulses."],
-		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades, flame or homing missiles."],
+		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades or homing missiles."],
 		["jumpjet","Rocket jump","Aim straight down, jump with {jump} and tap {fire} to launch yourself. Splash costs HP.",1]
 	]],
 	["Hacker","Hacker",[
@@ -46,11 +46,11 @@ const CHAPTERS = [
 	["Operator","Operator",[
 		["rocket","Direct rocket","Tap {fire} for one rocket. Hit the bot directly for 45 body damage. Low hits launch it.",1,16,"Watch the rocket travel and feel the knockback. A grounded direct hit deals 45."],
 		["salvo","Load a salvo","Hold {fire} for 0.8 s to load three rockets, then release. Each rocket has less push.",1,26,"The bot loads a three-round salvo. Move sideways before the rockets reach you."],
-		["detonate","Remote detonation","Fire past the bot, then press {aim} to detonate the newest rocket in flight before impact.",1,48,"A rocket can explode before impact. Watch the airburst and move away from the blast."],
+		["guide","Rocket cam","Fire high with {fire}. Hold {aim}, steer with {look}, then release {aim}. Your Operator stays still.",1,48,"The Operator is stationary while steering a rocket. Dodge late or move behind cover."],
 		["airshot","Manual airshot","Hit the jumping bot directly with {fire}. Airborne body hits deal 90. Try launching it with a foot shot too.",1,16,"The bot aims at your feet, then leads a second rocket. Boost sideways after launch."],
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. Launch one missile for 45 direct damage, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
-		["flame","Flame and afterburn","Hold {fire} within 12 m. A tank lasts 4 s. Press {reload} to refill. Hits ignite the target for 10 s.",2,9,"Watch for ON FIRE. Press {boost} to extinguish the burn before it deals 30 extra damage."],
-		["armor","Armor Overcharge","At 30+ HP press {ability} for 10 HP and 80% resistance. Hit the bot with blue flame within 24 m. Press again to vent.",2,9,"Take cover or back out of the 24 m blue flame cone. Attack when its tank runs dry."],
+		["minigun","Minigun","Hold {fire} to reach full speed and hit the bot. Lead moving targets to allow for bullet travel.",2,9,"Break sightlines before the minigun reaches full speed."],
+		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."]
 	]],
 	["Rogue","Rogue",[
@@ -59,7 +59,7 @@ const CHAPTERS = [
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 45 damage wave. Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash and flames bypass guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
+		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash bypasses guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
 		["disarm","Break deployables","Aim at each floor marker. Hold {fire} for 0.5 s and release a katana wave. Destroy the beacon and Blink Arrow.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
 	]]

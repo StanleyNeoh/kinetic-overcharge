@@ -41,12 +41,25 @@ static func step(p, flags: int, look: Vector3):
 		p.anchor_id = 0
 		p.reel_speed = 0.0
 
+static func steer(rocket: Array, look: Vector3):
+	var velocity: Vector3 = rocket[1]
+	var angle := velocity.angle_to(look)
+	if angle <= .00001: return
+	var axis := velocity.cross(look)
+	if axis.is_zero_approx(): axis = velocity.normalized().cross(Vector3.UP if absf(look.y) < .99 else Vector3.RIGHT)
+	rocket[1] = velocity.rotated(axis.normalized(),minf(angle,PI/60.)).normalized()*PULSE_SPEED
+
+static func remove_rocket(p, index: int):
+	if p.remote_index == index: p.remote_index = -2
+	elif p.remote_index > index: p.remote_index -= 1
+	p.rockets.remove_at(index)
+	p.rocket_ticks.remove_at(index)
+
 # Only the Operator primary weapon can spawn a rocket.
 static func launch(p, origin: Vector3, aim: Vector3, rounds := 1) -> bool:
 	if not p.is_operator: return false
 	if p.rockets.size() >= MAX_PULSES:
-		p.rockets.pop_front()
-		p.rocket_ticks.remove_at(0)
+		remove_rocket(p,0)
 	p.rockets.append([origin,aim*PULSE_SPEED,rounds])
 	p.rocket_ticks.append(PULSE_TICKS)
 	return true
@@ -136,11 +149,10 @@ static func head_hit(point: Vector3, center: Vector3, drop: float) -> bool:
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
 	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
 
-static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, critical := false, on_launch := false) -> Dictionary:
+static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, critical := false) -> Dictionary:
 	var push: float = ROCKET_PUSH[rocket[2]]
 	var direction: Vector3 = rocket[1].normalized()
-	# Launch recoil follows aim so eye height never pushes a level shot downward.
-	p.apply_tool_blast(p.position+direction if on_launch else at,push)
+	p.apply_tool_blast(at,push)
 	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
 		"critical":critical,"direction":direction,"push":push}
 
@@ -184,8 +196,7 @@ static func advance_pulses(p):
 			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
 			if beacon: p.tool_blasts.back().beacon = beacon
 		if collided or p.rocket_ticks[i] <= 0:
-			p.rockets.remove_at(i)
-			p.rocket_ticks.remove_at(i)
+			remove_rocket(p,i)
 		else:
 			pulse[0] = end
 
@@ -199,7 +210,7 @@ const REEL_ACCEL := 380.0
 const MIN_LENGTH := 1.0
 
 static func mobility(body, radial: Vector3) -> float:
-	if body.frozen:
+	if body.frozen or body.controlling_rocket():
 		return 0.0
 	if not body.deployed:
 		return 1.0

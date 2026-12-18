@@ -33,6 +33,9 @@ var message := ""
 var message_until := 0
 var fault := false
 
+func fire_label() -> String:
+	return "Return fire on" if options.get("return_fire",false) else "Passive targets"
+
 func title() -> String:
 	return Menu.MAPS[map].to_upper()
 
@@ -200,6 +203,7 @@ func prepare():
 			me.reload = 0
 		if options.instant:
 			me.armor_cd = 0
+			me.sentry_cd = 0
 			me.missile = 0
 			me.charges = 3
 			me.recharge = 0
@@ -213,7 +217,7 @@ func prepare():
 	if map==1 and not options.drill and stage!=mini(4,int(ticks/720)): drill()
 	if map==2 and options.drill==5: targets.speed = 1.+2.*ticks/limit
 	if map>=4: fault = course.animate(section,ticks/60.,game.pilot.position)
-	var level: int = options.difficulty if map>=4 else 0
+	var level: int = maxi(1,options.difficulty) if map>=4 and options.get("return_fire",false) else 0
 	var wave := 0
 	if map==3:
 		level = options.difficulty+1
@@ -306,7 +310,7 @@ func finish():
 	if map>=4:
 		var pace := value/section
 		var medal := "Platinum" if pace<7 else ("Gold" if pace<12 else ("Silver" if pace<20 else "Bronze"))
-		summary += "\n"+medal+("    /    Flawless" if retries==0 else "")+"\n"
+		summary += "\n"+Menu.DIFFICULTIES[options.difficulty]+"    /    "+fire_label()+"    /    "+medal+("    /    Flawless" if retries==0 else "")+"\n"
 		for i in splits.size():
 			summary += "%02d   %.2f s     "%[i+1,(splits[i]-(splits[i-1] if i else 0))/60.]
 			if i%4==3: summary += "\n"
@@ -347,9 +351,9 @@ func draw_guide(hud):
 	if map>=4 and not finished:
 		var leg: Dictionary = course.legs[section]
 		header += "    %02d / %02d    %s    %.2f s"%[section+1,course.legs.size(),leg.name,ticks/60.]
-		detail = "%d / 3 eliminated     /     "%(3-remaining())
+		detail = "%s   /   %d of 3   /   "%[fire_label(),3-remaining()]
 		detail += "Pass cyan gate" if point<leg.path.size()-1 else ("Clear targets" if remaining() else "Cross exit")
-		if best: detail += "     PB %.2f s"%best
+		if best and ticks>=message_until: detail += "     PB %.2f s"%best
 		if ticks<message_until: detail += "     "+message
 		var distance: float = game.pilot.position.distance_to(gate.position)
 		detail += "    /    %d m"%distance
@@ -368,5 +372,8 @@ func draw_guide(hud):
 		detail = target_detail()
 		var cue := field_hint(hud.size)
 		if cue: hud.caption(cue.at,cue.text,Arena.ICE,14)
+	var gun: Dictionary = game.teams.combat._owned(game.teams.players[1],"Sentry")
+	if gun and not game.pilot.controlling_rocket() and not game.camera.is_position_in_frustum(gun.position):
+		hud.marker(gun.position,Arena.ICE,"Sentry %d m"%roundi(game.pilot.position.distance_to(gun.position)))
 	hud.caption(Vector2(x,39),header,Arena.LIME,19)
 	hud.caption(Vector2(x,75),detail,Arena.WHITE)

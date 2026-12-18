@@ -32,16 +32,16 @@ func _initialize():
 		if seq != p.shot_seq:
 			hits.append(tick)
 			seq = p.shot_seq
-	var expected := []
-	for shot in 40: expected.append(shot*6)
-	check(hits == expected,"Unexpected flame timing %s" % [hits.slice(0,12)])
-	check(p.ammo[1] == 0 and p.reload == 49,"Unexpected ammo/reload %s %s" % [p.ammo,p.reload])
+	var expected := [14,23,32,40,47,53,59,64,68,72]
+	for tick in range(76,276,3): expected.append(tick)
+	check(hits == expected,"Unexpected minigun timing %s" % [hits.slice(0,12)])
+	check(p.ammo[1] == 43 and not p.reload,"Unexpected ammo/reload %s %s" % [p.ammo,p.reload])
 	event.pressed = false
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 	for tick in 64: await physics_frame
-	check(seq == p.shot_seq and p.ammo[1] == 40,"Fire persisted after release")
-	print("FLAME COMPLETE shots=",hits.size()," failures=",failures)
+	check(seq == p.shot_seq and p.ammo[1] == 43 and not p.charging,"Fire persisted after release")
+	print("MINIGUN COMPLETE shots=",hits.size()," failures=",failures)
 	game.queue_free()
 	await process_frame
 	quit(1 if failures else 0)

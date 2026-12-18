@@ -103,9 +103,9 @@ func _initialize():
                 profile("delayed_duels")
                 run("delayed_duels", ["--fixed-fps", "60", "--script", "res://tests/delayed_duels.gd"], "DELAYED DUELS checks=[1-9][0-9]* failures=0")
                 for fps in [30,60,90,120,144,240]:
-                    var key := "flame-%d" % fps
+                    var key := "minigun-%d" % fps
                     profile(key)
-                    run(key, ["--fixed-fps", str(fps), "--script", "res://tests/laser_cadence.gd"], "FLAME COMPLETE shots=40 failures=0")
+                    run(key, ["--fixed-fps", str(fps), "--script", "res://tests/laser_cadence.gd"], "MINIGUN COMPLETE shots=77 failures=0")
                     profile("peer-" + key)
                     run("peer-" + key, ["--fixed-fps", str(fps), "--script", "res://tests/peer_cadence.gd"], "PEER CADENCE COMPLETE failures=0")
                 for fps in [60,120,144]:

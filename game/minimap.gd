@@ -75,6 +75,14 @@ func _draw():
 				if not state.carriers[i]: draw_circle(base,3,tint)
 				if game.team_view.flag_returns[i] > 0:
 					draw_arc(base,12,0,TAU,24,Color.WHITE,2.,true)
+		for gun in state.get("beacons",[]):
+			if not gun.has("aim") or not gun.revealed: continue
+			var point := pin(gun.position)
+			var color := ALLY if gun.team == team else FOE
+			var barrel := Vector2(gun.aim.x,gun.aim.z).rotated(heading).normalized()*10.
+			draw_rect(Rect2(point-Vector2.ONE*6,Vector2.ONE*12),INK)
+			draw_rect(Rect2(point-Vector2.ONE*4,Vector2.ONE*8),color)
+			draw_line(point,point+barrel,color,3.)
 		for key in state.players:
 			var p: Dictionary = state.players[key]
 			if key == id or not p.online or not p.alive or not p.has("position"): continue

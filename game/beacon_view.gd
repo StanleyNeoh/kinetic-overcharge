@@ -8,6 +8,7 @@ var lamp := StandardMaterial3D.new()
 var marker := ShaderMaterial.new()
 const Finish = preload("res://surfaces/finish.gd")
 var mount := Node3D.new()
+var turret := Node3D.new()
 var rotor := Node3D.new()
 var health := Label3D.new()
 
@@ -54,6 +55,12 @@ func _init():
 	add_child(health)
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	build_sensor()
+	add_child(turret)
+	part(turret,Finish.shell(Vector3(.82,.74,.96),.1),metal(Color("334258")),Vector3.ZERO)
+	for i in 6:
+		var at := Vector3.UP.rotated(Vector3.BACK,TAU*i/6)*.22
+		part(turret,Finish.shell(Vector3(.14,.14,1.2),.03),metal(Color("8494a3")),at+Vector3.FORWARD*.94)
+		part(turret,Finish.shell(Vector3(.15,.15,.06),.02),lamp,at+Vector3.FORWARD*1.5)
 
 func metal(color: Color) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
@@ -117,6 +124,12 @@ func build_sensor():
 
 func present(data: Dictionary, friendly: bool, reduced: bool):
 	position = data.position
+	turret.visible = data.has("aim")
+	rotor.visible = not turret.visible
+	mount.position.y = -1. if turret.visible else 0.
+	if turret.visible:
+		var aim: Vector3 = data.aim
+		turret.basis = Basis.looking_at(aim,Vector3.RIGHT if absf(aim.y) > .99 else Vector3.UP)
 	var normal: Vector3 = data.get("normal",Vector3.UP)
 	mount.quaternion = Quaternion(Vector3.UP,normal)
 	lines.scale = Vector3.ONE*data.radius
@@ -127,8 +140,9 @@ func present(data: Dictionary, friendly: bool, reduced: bool):
 	field.albedo_color = Color(tint,.32 if reduced else .56)
 	outline.visible = data.get("revealed",false)
 	lines.visible = outline.visible
-	health.visible = outline.visible and data.hp < preload("res://team_combat.gd").BEACON_HP
+	health.visible = outline.visible and (turret.visible or data.hp < preload("res://team_combat.gd").BEACON_HP)
 	if health.visible:
-		health.text = "%d HP"%data.hp
+		health.text = ("SENTRY  " if turret.visible else "")+"%d HP"%data.hp
+		if data.get("empty",false): health.text += "  EMPTY"
 		health.modulate = tint
-	rotor.rotation.y = 0. if reduced else data.time*1.4
+	rotor.rotation.y = 0. if reduced or turret.visible else data.time*1.4

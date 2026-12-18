@@ -12,7 +12,7 @@ const CAP := 1024
 const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
-const TINT = {"Blink":VIOLET,"Arrow":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Flamethrower":Color("ff7c26"),
+const TINT = {"Blink":VIOLET,"Arrow":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
 	"Sniper":VIOLET,"Missile":AMBER,
 	"Strike":Color.WHITE}
 const MARK_LIMIT := 128
@@ -81,11 +81,11 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 	if p.has("shot") and p.shot[Shot.SEQ] > prev.shot:
 		prev.shot = p.shot[Shot.SEQ]
 		var kind: String = p.shot[Shot.KIND]
-		gunshot.emit(kind,p.shot[Shot.ORIGIN],own)
+		gunshot.emit(kind,p.shot[Shot.ORIGIN],own and kind != "Sentry")
 		if not obscured and kind not in ["Shotgun","Bow"]:
 			if is_inside_tree() and kind == "Sniper" and p.shot[Shot.HIT]:
 				_bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
-			add_event(p.shot[Shot.END],TINT.get(kind,ICE),2.1 if kind == "Sniper" else 1.3,p.shot,own)
+			add_event(p.shot[Shot.END],TINT.get(kind,ICE),2.1 if kind == "Sniper" else 1.3,p.shot,own and kind != "Sentry")
 	for burst in p.get("bursts",[]):
 		if burst[Burst.SEQ] <= prev.burst: continue
 		prev.burst = burst[Burst.SEQ]
@@ -97,7 +97,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 			continue
 		if kind in preload("res://effects.gd").ABILITY_CUES:
 			ability_cue.emit(kind,at,own)
-		if kind in ["Lock","Beacon","Charge","Smoke","Launch"]:
+		if kind in ["Lock","Beacon","Charge","Smoke","Launch","Empty"]:
 			continue
 		if kind in ["Armor","Redirect","Vent"]:
 			if own or not obscured:
@@ -240,31 +240,14 @@ func discharge(e: Dictionary):
 	var kind: String = shot[Shot.KIND]
 	if not e.has("muzzle"):
 		var muzzle := start+aim*.52+Vector3.DOWN*.21+aim.cross(Vector3.UP)*.23
-		if e.own and emitter.visible:
+		if kind == "Sentry": muzzle = start+aim*1.5
+		elif e.own and emitter.visible:
 			muzzle = camera.position+camera.position.direction_to(emitter.to_global(Vector3(0,0,-64)))*.56
 		# Freeze each origin, including shots fired through the sniper scope.
 		e.muzzle = muzzle
 	var muzzle: Vector3 = e.muzzle
-	if kind == "Flamethrower":
-		var blue: bool = shot.size() > Shot.CHARGED and shot[Shot.CHARGED]
-		var core := Color("65eaff") if blue else Color("fff8a6")
-		var edge := Color("164bff") if blue else Color("ff4b12")
-		for i in (5 if reduced else 13):
-			var t := minf(1.,age*3.6+i*.017)
-			var pos := muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i)%32]*t*(3.8 if blue else 1.8)
-			var heat := core.lerp(edge,t)
-			var intensity := 1.-smoothstep(.68,1.,t)
-			glow(pos,.035+(2.2 if blue else 1.05)*t,heat,(.52 if blue else .34)*intensity*smoothstep(.04,.28,t))
-			if not reduced: streak(pos,pos-aim*(.22+t*.72),.04+t*.15,heat,.62*intensity)
-		if blue and not reduced and age < .18:
-			var strength := 1.-smoothstep(.07,.18,age)
-			var last := muzzle
-			for i in range(1,13):
-				var t := pow(i/12.,1.6)
-				var spark: Vector3 = muzzle.lerp(e.at,t)+rays[(shot[Shot.SEQ]+i*7)%32]*sin(t*PI)*1.4
-				streak(last,spark,.17,edge,.48*strength)
-				streak(last,spark,.058,core.lerp(Color.WHITE,.55),strength)
-				last = spark
+	if kind in ["Minigun","Sentry"]:
+		if age < .045: glow(muzzle,.15,e.tint,1.-age/.045)
 		return
 	var lifetime := .48 if kind == "Sniper" else .36
 	var tail := 1.-smoothstep(.045,lifetime,age)

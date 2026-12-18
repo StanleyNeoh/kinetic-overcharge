@@ -15,7 +15,7 @@ func capture(tag: String):
 func audition(effects):
 	var waves := {}
 	effects.random.seed = 13
-	for key in ["accept","back","Sniper","Shotgun","Grapple","Flamethrower","wind","glide","Slash","Bow","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
+	for key in ["accept","back","Sniper","Shotgun","Grapple","Minigun","wind","glide","Slash","Bow","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
 		var clip: AudioStreamWAV = effects.synth(key)
 		var pcm := clip.data
 		var peak := 0.
@@ -24,8 +24,8 @@ func audition(effects):
 		print("CUE ",key," peak ",peak)
 		assert(peak > .015 and peak < .52)
 		if destination.is_empty(): continue
-		if key in ["wind","glide","Flamethrower"]:
-			if key == "Flamethrower": pcm.append_array(pcm.duplicate())
+		if key in ["wind","glide","Minigun"]:
+			if key == "Minigun": pcm.append_array(pcm.duplicate())
 			for i in range(0,pcm.size(),2):
 				var fade := smoothstep(0.,.08,minf(i,pcm.size()-i)/44100.)
 				pcm.encode_s16(i,int(pcm.decode_s16(i)*fade))
@@ -117,7 +117,7 @@ func _initialize():
 	game.hud.hide()
 	var model = view.emitter
 	model.show()
-	for kind in ["Sniper","Shotgun","Rocket launcher","Flamethrower","Grapple","Bow","Katana"]:
+	for kind in ["Sniper","Shotgun","Rocket launcher","Minigun","Grapple","Bow","Katana"]:
 		var info := {"weapon":kind,"slot":0,"ammo":1,"capacity":1,"reload":0,"charge":0.,
 			"blade":{"guard":false,"parry":0.,"swing":0.,"dash":0.,"cut":0,"follow":0.}}
 		model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)

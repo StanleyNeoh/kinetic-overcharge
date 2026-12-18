@@ -99,10 +99,10 @@ A sniper who reveals enemies with Beacon Rounds and carries a pump shotgun and s
 A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.
 
 **Operator**:
-A class that trades health for damage resistance and close-range weapons.
+A class with a rocket launcher and a minigun. Holding Aim takes control of the latest airborne rocket in third person and freezes the Operator in place until release, impact or expiry.
 
-**Armor Overcharge**:
-An **Operator** ability that sets health to 10 HP, reduces damage by 80% and refills the flamethrower tank.
+**Sentry**:
+An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
 A class that uses rapid redirection and temporary outline suppression to escape or reverse a **Pursuit**.

@@ -40,7 +40,8 @@ func draw_tools(game, dt: float):
 			cable(grip,body.anchor if body.tethered else body.hook_position)
 		for i in body.rockets.size():
 			var pair: Array = body.rockets[i]
-			pulse(pair[0],pair[1],Pilot.Utility.rocket_tail(pair[0],pair[1],body.rocket_ticks[i]))
+			var at: Vector3 = game.rocket_position(Engine.get_physics_interpolation_fraction()) if body.controlling_rocket() and i == body.remote_index else pair[0]
+			pulse(at,pair[1],Pilot.Utility.rocket_tail(at,pair[1],body.rocket_ticks[i]))
 	var me := multiplayer.get_unique_id()
 	if (game.connected and age < 0.25) or game.practice_mode:
 		var players: Dictionary = game.team_state.get("players",{})

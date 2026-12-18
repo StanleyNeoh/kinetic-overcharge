@@ -68,6 +68,21 @@ func _initialize():
 	ui.choose(3)
 	check("survival" in ui.result.text,"survival metric")
 	ui.choose(8)
+	for level in 3:
+		ui.config.difficulty = level
+		var legacy := "8_%d_0_0_baseline"%level
+		old.set_value(legacy,"best",70.+level)
+		check(old.save(SAVE) == OK,"seed existing course record")
+		ui.config.return_fire = level > 0
+		var matching = ui.Record.new(8,ui.config,"baseline")
+		check(matching.best == 70.+level,"course best remains on original return fire setting")
+		ui.config.return_fire = not ui.config.return_fire
+		var separate = ui.Record.new(8,ui.config,"baseline")
+		check(not separate.best and separate.save(65.,[3900]),"independent return fire record")
+		ui.config.return_fire = level > 0
+		check(ui.Record.new(8,ui.config,"baseline").best == 70.+level,"opposite setting preserves record")
+	ui.config.return_fire = false
+	ui.refresh()
 	check("fastest" in ui.result.text and "checkpoint" in ui.result.text.to_lower(),"course eligibility")
 	await process_frame
 	check(ui.result.position.y+ui.result.get_minimum_size().y <= ui.launch.position.y,"record details fit above launch")

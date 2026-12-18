@@ -19,7 +19,7 @@ const MODES := {
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Toggle a scanning round. Shoot a surface. Recall after 15 s. Destroyed cores take 30 s to rebuild.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
-	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","At %d+ HP, trade down to %d HP for %d%% resistance and 24 m flame. No healing until 4 s after venting."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
+	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
 	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Load and fire a marker. Hold for 5s to blink. Weapons stay holstered until you finish or release.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
@@ -342,7 +342,7 @@ func deploy():
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
 	var pad: bool = game.bindings.using_pad
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
-	var secondary := "Detonate" if kit.role == "Operator" else "Zoom"
+	var secondary := "Rocket cam" if kit.role == "Operator" else "Zoom"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"

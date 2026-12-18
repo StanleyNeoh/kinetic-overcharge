@@ -242,8 +242,8 @@ func build_bow():
 			vane.rotation.x = -side*.48
 
 func build_receiver(kind: String):
-	var accent := GOLD if kind == "Flamethrower" else TEAL
-	var width := 34. if kind == "Flamethrower" else 26.
+	var accent := GOLD if kind == "Minigun" else TEAL
+	var width := 34. if kind == "Minigun" else 26.
 	plate(attachment,Vector3(0,-3,-7),Vector3(width,33,106),RUBBER)
 	plate(attachment,Vector3(0,6,-18),Vector3(width+2,18,88),ceramic)
 	plate(attachment,Vector3(0,6,31),Vector3(width+1,17,8),accent)
@@ -258,8 +258,10 @@ func build_receiver(kind: String):
 		plate(attachment,Vector3(x+side*2,4,-42),Vector3(2,4,13),core)
 	if kind == "Shotgun":
 		for j in 8: plate(attachment,Vector3(0,16,-50+j*6),Vector3(16,3,4),Suit.INK)
-	elif kind == "Flamethrower":
+	elif kind == "Minigun":
 		for j in 5: plate(attachment,Vector3(0,16,-52+j*10),Vector3(26,5,5),Suit.STEEL)
+
+var drum: Node3D
 
 func fit_weapon(kind: String):
 	if kind == weapon: return
@@ -269,7 +271,7 @@ func fit_weapon(kind: String):
 	if kind == "Bow" and not bow: build_bow()
 	for part in get_children():
 		part.visible = (part == sword) == (kind == "Katana") and (part == bow) == (kind == "Bow")
-	var compact := kind in ["Grapple","Shotgun","Sniper","Flamethrower"]
+	var compact := kind in ["Grapple","Shotgun","Sniper","Minigun"]
 	if compact:
 		for part in get_children():
 			part.visible = part == attachment or part == cell
@@ -338,27 +340,18 @@ func fit_weapon(kind: String):
 				plate(attachment,Vector3(0,26,z),Vector3(12,17,10),Suit.INK)
 			plate(attachment,Vector3(0,35,-49),Vector3(14,6,72),GOLD)
 			plate(attachment,Vector3(0,35,-49),Vector3(15,7,46),Suit.INK)
-		"Flamethrower":
-			sleeve(attachment,-84,54,12,Suit.STEEL)
-			for i in 6: sleeve(attachment,-64-6*i,3,14,Suit.INK)
-			var bell := sleeve(attachment,-124,40,14,Color("bd7039"))
-			bell.mesh.bottom_radius = 24
-			sleeve(attachment,-144,4,25,Suit.STEEL)
-			for i in 12:
-				var vent := Node3D.new()
-				attachment.add_child(vent)
-				vent.rotation.z = TAU*i/12
-				plate(vent,Vector3(0,19,-123),Vector3(4,2,28),RUBBER).rotation.x = .245
-			for side in [-1,1]:
-				var bottle := Node3D.new()
-				attachment.add_child(bottle)
-				bottle.position = Vector3(side*21,-9,-49)
-				bottle.rotation.x = .38
-				sleeve(bottle,0,40,11,GOLD)
-				for z in [-18,18]: sleeve(bottle,z,4,11.5,RUBBER)
-				sleeve(bottle,-24,9,6,Suit.STEEL)
-			plate(attachment,Vector3(0,24,-139),Vector3(4,10,5),Suit.INK)
-			plate(attachment,Vector3(0,31,-139),Vector3(2,6,3),core)
+		"Minigun":
+			drum = Node3D.new()
+			attachment.add_child(drum)
+			for i in 6:
+				var barrel := Node3D.new()
+				drum.add_child(barrel)
+				barrel.position = Vector3.UP.rotated(Vector3.BACK,TAU*i/6)*14.
+				sleeve(barrel,-104,94,6,Suit.STEEL)
+				sleeve(barrel,-152,3,5,Suit.INK)
+			for z in [-66,-126]:
+				sleeve(drum,z,12,22,Suit.INK)
+				sleeve(drum,z,4,23,GOLD)
 		"Grapple":
 			var reel := Node3D.new()
 			attachment.add_child(reel)
@@ -387,7 +380,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var solo := info.is_empty()
 	if solo: info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
 	conduit.albedo_color = Color("ff6249") if boost_lethal else tint
-	if next_weapon == "Flamethrower": conduit.albedo_color = Color("ffb62b")
+	if next_weapon == "Minigun": conduit.albedo_color = Color("ffb62b")
 	if options.dim: conduit.albedo_color = conduit.albedo_color.darkened(0.35)
 	if not previous.is_empty():
 		if previous.slot != info.slot or previous.get("weapon","") != next_weapon:
@@ -426,6 +419,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		seat = 0
 		fold = 0
 	if swap <= .66: fit_weapon(next_weapon)
+	if weapon == "Minigun" and not options.reduced: drum.rotation.z += dt*info.get("charge",0.)*18.
 	if weapon == "Sniper":
 		beacon_lights.visible = next_weapon == weapon and info.get("beacon_loaded",false)
 		beacon_paint.albedo_color = BEACON_LIGHT.darkened(.3 if options.dim else 0.)
@@ -445,7 +439,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	position = Vector3((57+sin(stride)*bob-14*fold+12*dip)*extent,
 		(-65+cos(stride*2)*bob+4*kick-86*dip+9*fold-5*seat)*extent,-109+kick*5)*0.001
 	rotation = Vector3(0.2*kick-.34*dip+.1*seat,0.1+.22*fold,0.16+.76*fold-.52*dip)
-	if weapon in ["Grapple","Shotgun","Sniper","Flamethrower"]:
+	if weapon in ["Grapple","Shotgun","Sniper","Minigun"]:
 		position.x += .016*extent
 		rotation.y += .09
 		if weapon == "Grapple": rotation.z -= .3
