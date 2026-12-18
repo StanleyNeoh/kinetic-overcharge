@@ -2,7 +2,7 @@
 
 A first-person movement game about turning a chase around. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot.
 
-[1.4.0 development](CHANGELOG.md#140-development) · Godot 4.8 Standard · Windows and Linux x86-64, macOS universal · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
+[v1.4.0](changelog/1.4.0/README.md) · Godot 4.8 Standard · Windows and Linux x86-64, macOS universal · Offline practice, bot matches, time trials, two-pilot Pursuit or private teams up to 4v4
 
 [Setup guide](SETUP.md) · [Controls](PLAY.md) · [Play with friends](PLAY.md#play-with-friends) · [Changelog](CHANGELOG.md) · [Playtest progress](.scratch/private-playtest/README.md)
 
@@ -20,7 +20,7 @@ For a runway start, choose **Create lobby > Time trial > Overcharge > Hub Circui
 
 Press **Backspace** to restart. Choose **Esc > Return to lobby** to switch maps. Explore [14 timed routes](PLAY.md#time-trial) solo or with friends.
 
-Choose **First flight** on Home or in **Practice** for a guided takeoff and landing. Open [Practice → School](PLAY.md#school) for 47 guided drills across six chapters. Choose **Receive attack** to experience an opponent's weapons and skills in first person.
+Choose **Practice → First flight** for a guided takeoff and landing. Open [Practice → School](PLAY.md#school) for 47 guided drills across six chapters. Choose **Receive attack** to experience an opponent's weapons and skills in first person.
 
 Open [Practice → Training](PLAY.md#training) for Free World, three timed drills and five combat obstacle courses, or join a bot for a [2v2 Bot match](PLAY.md#bot-match). Press **E** for the weapon ability in **1** or **2**, or a melee strike in **3**.
 

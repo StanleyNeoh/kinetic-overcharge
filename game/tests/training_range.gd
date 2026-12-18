@@ -106,7 +106,9 @@ func practice(key: String):
 			act("fire",50)
 			act("reload",115)
 		"blink":
-			act("ability",8)
+			act("ability")
+			act("charge")
+			act("release_charge",8)
 			act("ability")
 		"beacon":
 			game.pitch = -.2

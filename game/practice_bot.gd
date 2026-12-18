@@ -124,7 +124,7 @@ func engage(teams, p: Dictionary, distance: float):
 				request(teams,p,"ability1","dash")
 				next_dash = tick+90
 				return
-			if abilities and p.slot and distance > 20 and (not p.blink_cd or p.blink_cd == 1185):
+			if abilities and p.slot and distance > 20 and ((not p.blink_cd and not p.blink_loaded) or p.blink_cd == 1185):
 				request(teams,p,"ability2","blink")
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")

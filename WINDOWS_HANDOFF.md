@@ -1,6 +1,6 @@
 # Windows handoff for Kinetic Overcharge
 
-The working tree targets **1.4.0-dev, ko-28**. Use matching development builds to test the new kits and Practice shortcut. The archived pair below uses the previous loadouts and cannot join these sessions.
+Build [v1.4.0](changelog/1.4.0/README.md) from the matching tag for the new kits and Practice menu. All players and servers need protocol `ko-28`. The archived pair below uses the previous loadouts and cannot join these sessions.
 
 Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.3.0, ko-27**. For the tagged build, both manifests must report `v1.3.0`. This pair adds sheltered ground returns when opponents cover the deck and lip. When opponents cover every ground lane as well, the usual deck selection still applies. Check the archive hashes because intermediate builds share the same version and revision label.
 
@@ -35,7 +35,7 @@ Get-Content -LiteralPath "$dest\BUILD.txt"
 
 ## Native acceptance order
 
-1. **First launch and rematch.** Record GPU, display scaling, resolution, frame times and build ID. Start First Flight, complete a route, play a team match and rematch five times. Check Back, focus, results, class changes and return to Home. Watch for stale panels, missing prompts and duplicated input.
+1. **First launch and rematch.** Record GPU, display scaling, resolution, frame times and build ID. Start First Flight from Practice, complete a route, play a team match and rematch five times. Check Back, focus, results, class changes and return to Home. Watch for stale panels, missing prompts and duplicated input.
 2. **Mouse and controller.** Compare the same physical mouse sweep in windowed and fullscreen modes before and after zoom. Check 960×540, 1280×720 and 1920×1080 where supported. When controller work resumes, use a physical controller to navigate menus, remap, fly eight gates, disconnect and reconnect. Reopen the game and confirm saved bindings. Check HUD warnings, flag returns and long prompts.
 3. **Headset and recovery.** Check microphone permission, push-to-talk, mute, action cues and voice levels. In a team match have one listener mute a pilot and another leave them audible. Rejoin the same reserved slot from the original profile. Verify both choices persist independently and unmuting works. A new room or identity is a separate case.
 4. **Cross-platform session.** Use a matched private Linux server and Windows clients on an authorized test network. Follow the [manual commands](game/README.md#manual-commands). Check wrong code, incompatible version with a retained older build if available, full room, three moving disconnects and rejoins, and host exit. Verify no stuck movement or stale roster. Use a separate team session for reserved-slot tests.

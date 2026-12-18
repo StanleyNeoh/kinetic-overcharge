@@ -187,8 +187,9 @@ func build_bow():
 			segment(plate(bow,Vector3.ZERO,Vector3(3,1,2),core),start+Vector3.BACK*4,end+Vector3.BACK*4)
 			start = end
 		strings.append(plate(bow,Vector3.ZERO,Vector3(.75,1,.75),core))
-	shaft = plate(bow,Vector3.ZERO,Vector3(2,2,145),Suit.STEEL)
-	plate(shaft,Vector3(0,0,-69),Vector3(4,4,12),core)
+	shaft = plate(bow,Vector3.ZERO,Vector3(3.5,3.5,145),Suit.STEEL)
+	shaft.mesh.material = shaft.material_override
+	plate(shaft,Vector3(0,0,-69),Vector3(8,8,17),core)
 
 func fit_weapon(kind: String):
 	if kind == weapon: return
@@ -296,6 +297,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		position.z -= .058
 		rotation.z = -.29
 		var nock := Vector3(-6,12,38+48*float(info.get("charge",0.)))
+		shaft.material_override = core if info.get("blink_loaded",false) else null
 		shaft.position = nock+Vector3.FORWARD*72
 		for i in 2: segment(strings[i],nock,Vector3(0,(2*i-1)*110,32))
 	if weapon == "Katana" and next_weapon == weapon:

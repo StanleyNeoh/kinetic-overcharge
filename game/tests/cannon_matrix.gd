@@ -3,7 +3,7 @@ extends "res://tests/team_rules.gd"
 const Hud = preload("res://hud.gd")
 
 # Record the damage accepted by the actual game. Splash has a maximum
-# base power of 8, while each direct pellet deals 16.
+# base power of 8, while each direct pellet deals 18.
 class Meter extends "res://team_combat.gd":
 	var direct := 0.
 	var splash := 0.
@@ -13,7 +13,7 @@ class Meter extends "res://team_combat.gd":
 		super(p,q,amount,critical,blocked,burning,cause)
 		if hp == q.body.hp: return
 		if critical: criticals += 1
-		if amount == 16: direct += hp-q.body.hp
+		if amount == 18: direct += hp-q.body.hp
 		else: splash += hp-q.body.hp
 
 func _initialize():
@@ -71,7 +71,9 @@ func _initialize():
 							if meter.orbs.is_empty(): break
 							meter._projectiles()
 						check(meter.orbs.is_empty() and ends.size()==5 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
-						check(meter.splash <= meter.SPLASH_CAP and meter.direct <= 80,"volley limits")
+						check(meter.splash <= meter.SPLASH_CAP and meter.direct <= 90,"volley limits")
+						if not crouch and height == 0 and d <= 10:
+							check(meter.direct >= 54,"centered close shot lands at least three pellets")
 						if meter.splash: splash_rows += 1
 						if meter.criticals: edge_crits += 1
 						log.store_csv_line([str(d),str(crouch),str(height),str(backdrop),str(draw),str(meter.direct),str(meter.splash),str(meter.criticals),str(ends)])

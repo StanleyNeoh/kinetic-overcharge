@@ -157,6 +157,15 @@ func _initialize():
 	rogue.team_action("ability")
 	for i in 60:
 		await physics_frame
+		if rogue.team_state.me.blink_loaded: break
+	if not rogue.team_state.me.blink_loaded or rogue.team_state.me.blink:
+		printerr("Blink round failed to load")
+		quit(1)
+		return
+	rogue.team_action("charge")
+	rogue.team_action("release_charge")
+	for i in 60:
+		await physics_frame
 		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)): break
 	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)):
 		printerr("Blink arrow missing from client snapshots")

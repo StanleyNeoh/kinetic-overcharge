@@ -50,7 +50,8 @@ func free_world(options: Dictionary):
 		# Keep the launch channel and both support columns clear.
 		var base := Vector3(x,.903,[149,162,222,238,254][row])
 		if n<4:
-			base = Vector3([-28,29,-52,54][n],.903,32)
+			# At z=32 the full lateral sweep crosses the starting pillars.
+			base = Vector3([-28,29,-52,54][n],.903,26)
 		if kind in [4,6,7]: base.y += 15+row*4
 		place(id,kind,base,Vector3.RIGHT,9.)
 		if kind==7:

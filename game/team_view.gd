@@ -567,9 +567,10 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
 			var missile: bool = item.kind == "Missile"
-			if missile != model.has_meta("missile"):
+			var arrow: bool = item.kind in ["Blink","Arrow","Lodged"]
+			if missile != model.has_meta("missile") or arrow != model.has_meta("arrow"):
 				model.queue_free()
-				model = missile_model() if missile else sphere(1,Color.WHITE)
+				model = missile_model() if missile else (arrow_model() if arrow else sphere(1,Color.WHITE))
 				add_child(model)
 				models[i] = model
 			model.position = item.position
@@ -577,11 +578,14 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				var axis: Vector3 = item.velocity.normalized()
 				if axis.length_squared() > 0.9:
 					model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
-			elif item.kind in ["Blink","Arrow","Lodged"]:
+			elif arrow:
 				var axis: Vector3 = item.velocity.normalized()
+				# The shaft trails the point. Hide it while it crosses the camera on release.
+				var eye: Vector3 = game.camera.global_position
+				var nearest := Geometry3D.get_closest_point_to_segment(eye,item.position,item.position-axis*2.2)
+				model.visible = eye.distance_squared_to(nearest) > .09
 				model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
-				model.scale = Vector3(.055,.055,.67)
-				model.material_override.albedo_color = Color("ed92ff") if item.kind == "Blink" else Color("ffcf74")
+				model.get_meta("arrow").albedo_color = Color("ed92ff") if item.kind == "Blink" else Color("ffcf74")
 				if item.kind == "Lodged": continue
 			else:
 				model.scale = Vector3.ONE*.13 if item.kind == "Pellet" else Vector3.ONE*.32
@@ -589,6 +593,33 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
 			fx.path_tracer(item.trail,item.position,tint,1.)
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
+
+func arrow_model() -> Node3D:
+	# Keep the point at the impact position so the shaft remains visible in a wall.
+	var arrow := Node3D.new()
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	arrow.set_meta("arrow",paint)
+	for tip in [true,false]:
+		var part := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.radial_segments = 8
+		mesh.top_radius = 0. if tip else .085
+		mesh.bottom_radius = .22 if tip else .085
+		mesh.height = .48 if tip else 1.65
+		part.mesh = mesh
+		part.material_override = paint
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.rotation.x = -PI/2
+		part.position.z = .24 if tip else 1.305
+		arrow.add_child(part)
+	for i in 2:
+		var fin := sphere(.21,Color.WHITE)
+		fin.scale = Vector3(1,.14,1.25)
+		fin.rotation.z = i*PI/2
+		fin.position.z = 1.91
+		arrow.add_child(fin)
+	return arrow
 
 func missile_model() -> Node3D:
 	var rocket := Node3D.new()

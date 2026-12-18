@@ -96,7 +96,7 @@ Movement along a surface that carries speed through a glancing impact.
 A sniper who reveals enemies with Beacon Rounds and carries an explosive shotgun and smoke decoy.
 
 **Beacon Round**:
-A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recalled or destroyed.
+A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.
 
 **Operator**:
 A class that trades health for damage resistance and close-range weapons.
@@ -115,7 +115,7 @@ A temporary loss of the enemy-visible outline while the player remains visible i
 _Avoid_: Invisibility
 
 **Blink Arrow**:
-A destructible arrow that lets a **Rogue** teleport to its position for three seconds after launch.
+A **Rogue** teleport marker that flies for up to three seconds. Once planted, it remains available until use, destruction or the Rogue’s respawn.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

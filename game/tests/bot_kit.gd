@@ -94,6 +94,6 @@ func _initialize():
 		encounter("Hacker",team,10.,["smoke","retreat","sprint"],true,12.)
 		for role in Teams.ROLES:
 			encounter(role,team,3.,["damage"] if role == "Rogue" else ["secondary","damage"],false)
-			encounter(role,team,50.,[])
+			encounter(role,team,50.,["blink"] if role == "Rogue" else [])
 	print("BOT KIT COMPLETE failures=",failures)
 	quit(1 if failures else 0)

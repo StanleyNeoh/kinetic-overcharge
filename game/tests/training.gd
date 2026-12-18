@@ -51,6 +51,17 @@ func _initialize():
 	await physics_frame
 	step(4)
 	check(game.bots.size()==32 and game.teams.players[2].alive,"target population")
+	# Check the full capsule sweep, including the apex and both ends of each jump.
+	var space = game.pilot.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = 1
+	var sweep := BoxShape3D.new()
+	query.shape = sweep
+	for path in game.training.targets.paths.values():
+		if path.kind != 3: continue
+		sweep.size = Vector3(path.span*2.+.8,4.3,.8)
+		query.transform = Transform3D(Basis.IDENTITY,path.base+Vector3.UP*1.25)
+		check(space.intersect_shape(query,1).is_empty(),"clear Free World jumper lane "+str(path.base))
 	var swing = game.training.targets.paths[11]
 	game.camera.position = swing.base+Vector3(0,5,28)
 	game.camera.rotation = Vector3.ZERO
@@ -63,10 +74,10 @@ func _initialize():
 	step()
 	game.tool_view.draw_tools(game,0.)
 	check(game.tool_view.used==4 and not game.team_state.players[11].has("anchor"),"knockback detaches the training line")
-	game.team_action("charge")
-	game.team_action("release_charge")
+	game.team_action("fire")
 	step()
-	check(game.roster[2].hp==75,"first dummy takes real shot")
+	check(game.roster[2].hp==15,"first dummy takes sniper shot")
+	game.roster[2].hp = 100.
 	var flyer = game.training.targets.paths[8]
 	flyer.time = 2.4
 	step()
@@ -75,7 +86,8 @@ func _initialize():
 	check(game.teams.players[8].alive,"flyby returns")
 	game.team_action("class",{"role":"Operator"})
 	game.pitch = -atan2(1.5,12.)
-	step(16)
+	# Switching class preserves the sniper’s recovery timer.
+	step(24)
 	game.team_action("charge")
 	game.team_action("release_charge")
 	step(10)

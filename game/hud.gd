@@ -748,7 +748,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if not enabled: label = "OFF"
 			elif p.role == "Operator" and i == 0 and not info.slot and info.reload > 0: label = "RELOAD"
 			elif p.role == "Rogue" and i == 0 and info.charges == 0: label = "EMPTY"
-			elif p.role == "Rogue" and i == 1 and info.blink > 0: label = "BLINK"
+			elif p.role == "Rogue" and i == 1 and info.blink_loaded: label = "LOADED"
+			elif p.role == "Rogue" and i == 1 and info.blink_hp > 0: label = "BLINK"
 			elif p.role == "Hacker" and i == 0 and info.beacon_loaded: label = "LOADED"
 			elif p.role == "Hacker" and i == 0 and info.placed and cd<=0: label = "RECALL"
 			elif cd<=0 and i == info.slot and p.role == "Operator" and i == 0:
@@ -774,7 +775,11 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		if p.role=="Rogue":
 			extra = "Dash   %d/3"%info.charges
 			if info.charges < 3: extra += "  +1 in %.1fs"%tenths(info.recharge)
-			if info.blink: extra = "BLINK   %.1fs   /   %d HP"%[tenths(info.blink),info.blink_hp]
+			if info.slot and info.blink_loaded: extra = "FIRE BLINK   /   "+key("ability")+" CANCEL"
+			elif info.blink_hp:
+				extra = key("ability")+" BLINK" if info.slot else "BLINK"
+				if not info.blink_planted: extra += "   %.1fs"%tenths(info.blink)
+				extra += "   /   %d HP"%info.blink_hp
 			elif info.parry_cd and not info.slot: extra += "   Parry %.1fs"%tenths(info.parry_cd)
 		word(at+Vector2(14,140),extra,14,A.ICE,true)
 	if game.team_view.katana() and info.blade.guard:

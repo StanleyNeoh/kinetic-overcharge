@@ -6,7 +6,7 @@ const DIM := Color("b5c7df")
 const INK := Color("081321")
 const ORANGE := Color("ff7845")
 const MODES := {
-	"solo":["Practice","Learn in School or choose a training map, aim drill or combat time trial."],
+	"solo":["Practice","Start with First flight, visit School or choose a training map, aim drill or combat time trial."],
 	"create":["Create lobby","Choose a mode and map, add bots or invite friends with a room code."],
 	"ctf":["Capture the flag","Bring their flag home with yours safe. Same-tick steals block scores. Death returns flags. First to 3 wins. Tied at time means a draw."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
@@ -20,7 +20,7 @@ const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Toggle a scanning round. Shoot a surface. Recall after 15 s. Destroyed cores take 30 s to rebuild.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","At %d+ HP, trade down to %d HP for %d%% resistance and 24 m flame. No healing until 4 s after venting."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
-	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Fire a marker. Press again within 3 s to blink. Enemies can destroy it.",Color("c89bff")]
+	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Load and fire a marker. Press again to blink. Respawning clears your arrow.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Friendly fire"]
@@ -136,10 +136,7 @@ func setup(main):
 		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,48,activate_mode.bind(id),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		modes[id] = row
-	var flight := button(choices,"First flight    /    Guided takeoff",48,311,324,48,start_flight,17)
-	flight.name = "FirstFlight"
-	highlight(flight,true,ORANGE)
-	summary = label(choices,"",48,376,322,17,DIM)
+	summary = label(choices,"",48,320,322,17,DIM)
 	code.placeholder_text = "Room code"
 	code.max_length = 32
 	code.text_submitted.connect(func(_value): deploy())
@@ -244,7 +241,7 @@ func select_mode(id: String):
 	mode = id
 	for entry in modes:
 		mark_selection(modes[entry],mode == entry)
-	summary.position.y = 423 if mode == "join" else 376
+	summary.position.y = 423 if mode == "join" else 320
 	summary.add_theme_color_override("font_color",DIM)
 	summary.text = MODES[id][1]
 	code.visible = mode == "join"

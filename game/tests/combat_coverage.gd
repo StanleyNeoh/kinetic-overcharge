@@ -182,7 +182,7 @@ func _initialize():
 		teams.join(id,body,str(id))
 	p = teams.players[1]
 	q = teams.players[2]
-	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"flame":6,"blue":15,"pellet":16,"spread":80,"splash":4,
+	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"flame":6,"blue":15,"pellet":18,"spread":90,"splash":4,
 		"blade":55,"heavy":105,"dash":70,"wave":45,"burn":1,"missile":45}
 	for shield in [21,20,1,0]:
 		for spec in [["grounded",45.,32.],["rocket",90.,32.],["blast",37.,32.],["pulse",45.,13.],["strike",100.,0.]]:

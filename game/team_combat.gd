@@ -19,7 +19,7 @@ const BLUE_POWER := 15
 const KITS := {
 	"Hacker":[
 		{"name":"Sniper","reach":245,"power":85,"delay":48,"capacity":4,"reload":108},
-		{"name":"Shotgun","reach":25,"charged_reach":90,"power":16,"delay":33,"capacity":6,"reload":66}],
+		{"name":"Shotgun","reach":25,"charged_reach":90,"power":18,"delay":33,"capacity":6,"reload":66}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
 		{"name":"Flamethrower","reach":12,"power":6,"delay":FLAME_INTERVAL,"capacity":40,"reload":90}],
@@ -92,9 +92,10 @@ func full_ammo(role: String) -> Array:
 # Sandbox only. Switching cancels the previous kit's actions without granting
 # a spawn, healing, clearing hostile effects or refilling spent magazines.
 func switch_role(p: Dictionary):
+	p.blink_loaded = false
 	p.beacon_loaded = false
 	p.reflect = 0
-	_remove_blink(p)
+	_clear_deployables(p)
 	p.magazines[p.role] = p.ammo
 	p.role = p.next
 	p.body.is_operator = p.role == "Operator"
@@ -134,12 +135,13 @@ func _vent(p: Dictionary, before_timers := true):
 func spawn(p: Dictionary):
 	p.erase("death")
 	p.blink_used = false
+	p.blink_loaded = false
 	p.airshot_until = 0
 	p.burn_until = 0
 	p.burn_owner = 0
 	p.beacon_loaded = false
 	p.salvo = 0
-	_remove_blink(p)
+	_clear_deployables(p)
 	for timer in TIMERS:
 		if timer not in ["recovery","armor_cd","smoke_cd","blink_cd","beacon_cd","parry_cd"] or not p.has(timer):
 			p[timer] = 0
@@ -227,7 +229,7 @@ func private_state(p: Dictionary) -> Dictionary:
 	var primary: int = p.missile if p.role == "Operator" else (p.beacon_cd if p.role == "Hacker" else p.redirect)
 	var secondary: int = p.armor_cd if p.role == "Operator" else (p.blink_cd if p.role == "Rogue" else p.smoke_cd)
 	return {"beacon_loaded":p.beacon_loaded,"placed":not beacon.is_empty(),
-		"blink":blink.get("time",0)/60.,"blink_hp":blink.get("hp",0),"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
+		"blink_loaded":p.blink_loaded,"blink_planted":blink.has("normal"),"blink":0. if blink.has("normal") else blink.get("time",0)/60.,"blink_hp":blink.get("hp",0),"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
 		"blade":blade_state(p) if weapon == "Katana" else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":float(p.charging)/charge_ticks(weapon),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
@@ -253,6 +255,7 @@ func queue(p: Dictionary, command: String) -> String:
 		p.melee_buffer = 0
 		var current: int = p.commands.get("slot",p.slot)
 		p.commands.slot = 1-current if command == "swap" else int(command == "slot_2")
+		if not p.commands.slot: p.blink_loaded = false
 		return ""
 	if command == "ability":
 		var primary: bool = p.commands.get("slot",p.slot) == 0
@@ -566,7 +569,9 @@ func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 		var direction := aim
 		if i:
 			var offset := rotation+(i-1)*PI*.5+rng.randf_range(-.15,.15)
-			direction = (aim+side.rotated(aim,offset)*tan(spread*rng.randf_range(.82,1.))).normalized()
+			# Keep two opposing pellets close to aim while the outer pair covers strafing.
+			var cone := deg_to_rad(lerpf(2.,1.,draw)) if i%2 else spread
+			direction = (aim+side.rotated(aim,offset)*tan(cone*rng.randf_range(.82,1.))).normalized()
 		_launch(p,"Pellet",eye,direction*speed,ceili(reach*60./speed))
 		orbs.back().merge({"remaining":reach,"volley":volley})
 
@@ -599,6 +604,13 @@ func _fire_bow(p: Dictionary, aim: Vector3, draw: float):
 	var speed := lerpf(55.,95.,draw*2.) if draw < .5 else lerpf(95.,150.,draw*2.-1.)
 	p.cooldown = KITS.Rogue[1].delay
 	_shot(p,eye,eye+aim,"Bow",false,draw >= 1.)
+	if p.blink_loaded and settings.abilities and not p.blink_cd:
+		p.blink_loaded = false
+		_launch(p,"Blink",eye,aim*speed,BLINK_LIFE)
+		orbs.back().hp = BLINK_HP
+		p.blink_cd = BLINK_DELAY
+		_burst(p,p.start,"Launch")
+		return
 	_launch(p,"Arrow",eye,aim*speed,180)
 	orbs.back().power = lerpf(35.,60.,draw*2.) if draw < .5 else lerpf(60.,90.,draw*2.-1.)
 
@@ -617,18 +629,16 @@ func _cores() -> Array:
 		if orb.kind == "Blink": cores.append(orb)
 	return cores
 
-func _remove_blink(p: Dictionary):
+func _clear_deployables(p: Dictionary):
 	var blink := _owned(p,"Blink")
 	if blink: orbs.erase(blink)
+	var beacon := _owned(p,"Beacon")
+	if beacon: beacons.erase(beacon)
 
-func _blink(p: Dictionary, aim: Vector3):
+func _blink(p: Dictionary):
 	var arrow := _owned(p,"Blink")
 	if not arrow:
-		if p.blink_cd: return
-		_launch(p,"Blink",p.start+p.body.eye_offset,aim*95.,BLINK_LIFE)
-		orbs.back().hp = BLINK_HP
-		p.blink_cd = BLINK_DELAY
-		_burst(p,p.start,"Launch")
+		if not p.blink_cd: p.blink_loaded = not p.blink_loaded
 		return
 	var at: Vector3 = arrow.position + arrow.get("normal",Vector3.ZERO)*.95
 	var body: Pilot = p.body
@@ -874,7 +884,10 @@ func _projectiles():
 	for orb in orbs.duplicate():
 		if orb.get("hp",1) <= 0: continue
 		var p = players.get(orb.owner)
-		if not p or not p.body or (orb.kind == "Blink" and (not p.alive or p.role != "Rogue")):
+		# A planted anchor belongs to the Rogue until use, destruction or respawn.
+		if orb.kind == "Blink" and orb.has("normal") and p and p.role == "Rogue" and p.team == orb.team:
+			continue
+		if not p or not p.body or (orb.kind == "Blink" and (not p.alive or p.role != "Rogue" or p.team != orb.team)):
 			orbs.erase(orb)
 			continue
 		orb.time -= 1
@@ -999,8 +1012,8 @@ func _abilities(p: Dictionary):
 	var second: bool = p.commands.has("ability2")
 	match p.role:
 		"Rogue":
-			if second and p.slot == 1:
-				_blink(p,p.commands.ability2)
+			if second and p.commands.get("slot",p.slot) == 1:
+				_blink(p)
 			elif first and not p.slot and p.charges and not p.redirect:
 				p.charges -= 1
 				if not p.recharge: p.recharge = 180

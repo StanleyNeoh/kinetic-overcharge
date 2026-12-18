@@ -22,7 +22,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -131,15 +131,34 @@ func blink_arrows() -> bool:
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
 	var orbs: Array = teams.combat.orbs
-	for trial in 4:
-		var ticks: int = [3,12,12,180][trial]
-		p.blink_cd = 0
+	for armed in [true,false]:
 		teams.action(1,"ability",{})
+		combat_ticks(1)
+		check(teams.state_for(1).me.blink_loaded == armed and orbs.is_empty() and not p.blink_cd,"load or cancel without launching")
+	for trial in 4:
+		var ticks: int = [3,16,16,180][trial]
+		p.blink_cd = 0
+		p.cooldown = 0
+		teams.action(1,"ability",{})
+		teams.action(1,"charge",{})
+		if trial == 3: teams.aim(1,PI,.5)
+		var draw: int = [1,1,24,48][trial]
+		combat_ticks(draw)
+		check(p.blink_loaded and not p.blink_cd and orbs.is_empty(),"drawing keeps blink loaded")
+		teams.action(1,"release_charge",{})
+		combat_ticks(1)
+		check(not p.blink_loaded and p.blink_cd == 1200 and orbs.size() == 1 and orbs[0].time == 180,"release launches one blink and starts timers")
+		check(is_equal_approx(orbs[0].velocity.length(),[55.,55.,95.,150.][trial]),"draw sets blink speed")
 		combat_ticks(ticks)
 		if ticks == 180:
-			check(orbs.is_empty(),"expires in three seconds")
+			check(orbs.is_empty(),"unplanted arrow expires in three seconds")
 			break
-		check(orbs.size() == 1 and orbs[0].hp == 30 and orbs[0].has("normal") == (ticks == 12),"moving and planted blink anchors")
+		check(orbs.size() == 1 and orbs[0].hp == 30 and orbs[0].has("normal") == (ticks == 16),"moving and planted blink anchors")
+		if trial in [1,2]:
+			var at: Vector3 = orbs[0].position
+			combat_ticks(600 if trial == 1 else 1500)
+			var me: Dictionary = teams.state_for(1).me
+			check(me.blink_planted and not me.blink and me.blink_hp == 30 and orbs[0].position == at,"planted anchor has no expiry")
 		if trial < 2:
 			shoot_core(orbs[0])
 			check(orbs.is_empty() and p.blink_cd > 0,"enemy destroys anchor")
@@ -156,6 +175,35 @@ func blink_arrows() -> bool:
 			combat_ticks(1)
 			check(p.blink_used and orbs.is_empty() and p.body.position.z < -10,"safe wall teleport")
 			p.body.position = Vector3(0,80,0)
+	wall.free()
+	return true
+
+func respawn_deployables() -> bool:
+	duel()
+	enter(3)
+	var wall := test_wall()
+	var hacker: Dictionary = teams.players[1]
+	var rogue: Dictionary = teams.players[3]
+	teams.action(3,"class",{"role":"Rogue"})
+	rogue.team = hacker.team
+	rogue.slot = 1
+	rogue.body.position = Vector3(-3,80,0)
+	teams.aim(3,0,0)
+	teams.action(1,"ability",{})
+	teams.action(1,"fire",{})
+	teams.action(3,"ability",{})
+	teams.action(3,"charge",{})
+	teams.action(3,"release_charge",{})
+	combat_ticks(20)
+	check(teams.state_for(2).scanned and teams.state_for(3).me.blink_planted,"teammates have active deployables")
+	var beacon_cd: int = hacker.beacon_cd
+	teams._spawn(hacker)
+	check(teams.combat.beacons.is_empty() and not teams.state_for(2).scanned,"Hacker respawn clears beacon and scan")
+	check(hacker.beacon_cd == beacon_cd and teams.state_for(3).me.blink_planted,"respawn preserves cooldown and teammate arrow")
+	var blink_cd: int = rogue.blink_cd
+	teams._spawn(rogue)
+	check(teams.combat.orbs.is_empty() and not teams.state_for(3).me.blink_hp,"Rogue respawn clears anchor and marker")
+	check(rogue.blink_cd == blink_cd,"Rogue respawn preserves cooldown")
 	wall.free()
 	return true
 
@@ -177,7 +225,7 @@ func shot_counts() -> bool:
 			check(is_equal_approx(orb.velocity.length(),float(row[1])) and is_equal_approx(orb.remaining,float(row[2])),"speed and range")
 			check(rad_to_deg(orb.velocity.angle_to(p.look)) <= row[3]+.01,"spread limit")
 		combat_ticks(30)
-		check(bodies[2].hp < 100 and bodies[2].hp >= 20,"bounded shotgun damage")
+		check(bodies[2].hp <= 46 and bodies[2].hp >= 10,"at least three centered hits at eight metres")
 		bodies[2].hp = 100
 	check(p.ammo[1] == 3,"one shell per volley")
 	return true

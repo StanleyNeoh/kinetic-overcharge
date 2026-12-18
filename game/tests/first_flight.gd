@@ -52,6 +52,8 @@ func _initialize():
 	check(ui.modes.create.get_theme_stylebox("focus").border_color == game.panel.ICE,"shared focus color")
 	ui.select_role("Hacker")
 	check("5\u00a0s" in ui.loadout[1].text,"beacon units")
+	check(not ui.choices.find_child("FirstFlight",false,false),"First Flight is absent from Home")
+	await capture("hangar")
 	ui.select_mode("solo")
 	ui.deploy()
 	var selected = ui.practice.rows[0].get_theme_stylebox("normal")
@@ -60,17 +62,6 @@ func _initialize():
 	check(guided != null and guided.is_visible_in_tree(),"Practice offers guided First Flight")
 	if guided:
 		guided.pressed.emit()
-		await fly()
-		game.go_home()
-		await process_frame
-	ui.select_mode("create")
-	ui.home()
-	await capture("hangar")
-	var button = ui.choices.find_child("FirstFlight",false,false)
-	check(button != null,"optional first flight shortcut")
-	if button:
-		check(not button.get_rect().intersects(ui.modes.solo.get_rect()) and not button.get_rect().intersects(ui.summary.get_rect()),"shortcut fits")
-		button.pressed.emit()
 		game.hud.queue_redraw()
 		await physics_frame
 		await capture("flight-guide")
@@ -86,7 +77,9 @@ func _initialize():
 		await process_frame
 		game.go_home()
 		await process_frame
-		button.pressed.emit()
+		ui.select_mode("solo")
+		ui.deploy()
+		guided.pressed.emit()
 		await fly()
 		await process_frame
 		game.tutorial.play_bots.pressed.emit()
@@ -95,6 +88,7 @@ func _initialize():
 		game.go_home()
 		await process_frame
 	await process_frame
+	ui.select_mode("create")
 	ui.modes.create.pressed.emit()
 	await process_frame
 	check(game.in_lobby,"activate selected lobby")

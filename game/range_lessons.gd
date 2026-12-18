@@ -55,7 +55,7 @@ const CHAPTERS = [
 	]],
 	["Rogue","Rogue",[
 		["arrow","Bow","Draw with {fire} and release. Aim above distant targets to compensate for drop. Full draw deals 90 damage.",2,22,"Watch the arc. Strafe as the arrow leaves the bow."],
-		["blink","Blink arrow","Press {ability} to launch, then again within 3 s to teleport. The 30 HP arrow can be destroyed.",2,28,"Shoot the moving or planted marker to deny the blink."],
+		["blink","Blink arrow","Press {ability} to load, then fire with {fire}. Press {ability} to blink. Respawning clears your arrow.",2,28,"Shoot the moving or planted marker to deny the blink."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 45 damage wave. Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],

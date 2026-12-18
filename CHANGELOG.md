@@ -1,16 +1,8 @@
 # Kinetic Overcharge changelog
 
-## 1.4.0 development
-
-- Added Guided First Flight to Practice. The Home shortcut remains available.
-- Hacker now carries a sniper with recallable Beacon Rounds and a five-pellet explosive shotgun with a smoke decoy. Charging tightens the spread and increases projectile speed and range.
-- Rogue starts with a katana. Timed guards reflect frontal shots, held guards halve damage, and charged waves are narrower. The secondary bow fires arcing arrows and can launch a destructible teleport marker.
-- Updated School, practice bots and combat feedback. Multiplayer uses `ko-28`. All players need the same build.
-
-## Released versions
-
 | Version | Highlights |
 | --- | --- |
+| [1.4.0](changelog/1.4.0/README.md) | Hacker and Rogue loadouts, timed parries, Blink Arrows and Free World target fixes |
 | [1.3.0](changelog/1.3.0/README.md) | Guided first flight, sheltered respawns, clearer match results and improved multiplayer recovery |
 | [1.2.3](changelog/1.2.3/README.md) | Hold jump to glide and automatically run along walls |
 | [1.2.2](changelog/1.2.2/README.md) | Explosive Autocannon spread, faster beacons, smoke and grapple tuning, callsigns, match voice and fullscreen |

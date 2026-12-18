@@ -129,6 +129,8 @@ func bot(id: int) -> Array:
 				act("fire")
 		"blink":
 			if t in [0,45]: act("ability2")
+			if t == 0: act("charge")
+			if t == 15: act("release_charge")
 		"dash":
 			if t == 0: act("ability1")
 

@@ -294,6 +294,8 @@ func _initialize():
 		for i in 18: game._physics_process(1./60.)
 		game.pitch = -.1
 		game.team_action("ability")
+		game.team_action("charge")
+		game.team_action("release_charge")
 		for i in 14:
 			game._physics_process(1./60.)
 			await process_frame

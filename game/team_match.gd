@@ -90,7 +90,7 @@ func join(id: int, body: Pilot, token: String, practice_target := false) -> Stri
 			for other in players.values():
 				if other.cause == p.id: other.cause = id
 				if other.burn_owner == p.id: other.burn_owner = id
-			for b in combat.beacons:
+			for b in combat._cores():
 				if b.owner == p.id: b.owner = id
 			players.erase(p.id)
 			p.body = body

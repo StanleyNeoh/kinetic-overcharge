@@ -20,7 +20,7 @@ A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves t
 
 ### School
 
-For a guided sprint, boost, glide and landing, select **First flight** on Home or in **Practice**. For individual drills, select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
+For a guided sprint, boost, glide and landing, select **Practice → First flight**. For individual drills, select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
 
 | Chapter | Practice |
 | --- | --- |
@@ -206,7 +206,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms, blades and flame still hit. Boost clears an existing burn, but a fresh flame can reignite you.
 
-**Hacker** — The sniper deals 85 body damage. Stay scoped for three seconds to deal 100. Shooting or leaving the scope resets the charge. The explosive shotgun always fires five projectiles for one shell. Each deals 16 direct damage. Splash reaches 2 m and is capped at 20 per target per volley. Hold fire for up to 0.8 seconds to narrow the spread from 8° to 1° and increase range from 25 to 90 m. Release to fire.
+**Hacker** — The sniper deals 85 body damage. Stay scoped for three seconds to deal 100. Shooting or leaving the scope resets the charge. The explosive shotgun always fires five projectiles for one shell. Each deals 18 direct damage. Two pellets stay close to the center shot while two spread wider. Splash reaches 2 m and is capped at 20 per target per volley. Hold fire for up to 0.8 seconds to narrow the spread from 8° to 1° and increase range from 25 to 90 m. Release to fire.
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
@@ -224,7 +224,7 @@ In Training or team matches, choose **1** or **2**, then press **E** to use that
 | --- | --- | --- |
 | Hacker | Load or recall a Beacon Round | Deploy smoke and a moving decoy |
 | Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Toggle armor with **E**. Activation requires at least 30 HP and sets you to **10 HP**. Armor has no passive drain and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP or after 30 seconds. The 30-second cooldown and four-second healing pause begin together |
-| Rogue | Dash through enemies | Launch a Blink Arrow or teleport to it |
+| Rogue | Dash through enemies | Load a Blink Arrow or teleport to it |
 
 **Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
 
@@ -232,7 +232,7 @@ For a guided follow-up, press **E** during rocket recovery and track the target 
 
 **Hacker**
 
-- **Sniper + E** toggles a non-damaging Beacon Round. Shoot a surface within 245 m to place one 45 HP sensor. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. Destruction starts a 30-second rebuild.
+- **Sniper + E** toggles a non-damaging Beacon Round. Shoot a surface within 245 m to place one 45 HP sensor. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
 - **Shotgun + E** creates a 15 m smoke cloud for six seconds and a moving decoy for four. Smoke hides pilots from scans and breaks missile guidance. Only the owner sees through the cloud. The cooldown is 20 seconds.
 
 The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Hackers get direction arrows to scanned enemies.
@@ -242,7 +242,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.4 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks, splash and flames bypass guard.
-- **Bow + E** launches a 30 HP Blink Arrow. Press **E** again within three seconds to teleport to a clear landing spot. Enemies can shoot it in flight or after it sticks. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
+- **Bow + E** loads a 30 HP Blink Arrow. Press **E** again before firing to cancel. Tap left-click to fire or hold and release for a faster shot. Press **E** to teleport to a clear landing spot. You have three seconds in flight. Once planted, the arrow stays until you use it, an enemy destroys it or you respawn. Enemies can shoot it in flight or after it sticks. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
 
 ## Exploring the arena
 
