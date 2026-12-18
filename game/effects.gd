@@ -1,7 +1,7 @@
 extends Node
 
-const ABILITY_CUES := ["Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock","Stall charge",
-	"Beacon","Stall","Strike","Charge","Grapple"]
+const ABILITY_CUES := ["Blink","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
+	"Beacon","Strike","Charge","Grapple"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
 var clips := {}
@@ -29,7 +29,7 @@ func _ready():
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
 	random.seed = 13
-	for key in ABILITY_CUES + ["accept","back","invalid","Laser gun","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
+	for key in ABILITY_CUES + ["accept","back","invalid","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 3
@@ -89,10 +89,10 @@ func armor_mix(state: Dictionary, local_id: int, dt: float):
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
-	if own and kind not in ["Strike","Stall","Rocket"]: play(kind)
+	if own and kind not in ["Strike","Rocket"]: play(kind)
 	else: spatial(kind,at)
 
-const FIRE_PITCH := {"Charged":.51,"Autocannon":.73,"Sniper":.58}
+const FIRE_PITCH := {"Shotgun":.68,"Bow":1.48,"Sniper":.58}
 
 func gunshot(kind: String, at: Vector3, own: bool):
 	if kind in ["Laser gun","Flamethrower"]:
@@ -144,7 +144,7 @@ func synth(key: String) -> AudioStreamWAV:
 	var rumble := 0.0
 	var pressure := 0.0
 	var filtered := 0.
-	var sustained := key in ["Flamethrower","Laser gun"]
+	var sustained := key == "Flamethrower"
 	var samples := 39690 if key=="pulse" else (3969 if sustained else 11025)
 	data.resize(samples*2)
 	for i in samples:
@@ -178,12 +178,10 @@ func synth(key: String) -> AudioStreamWAV:
 			"glide": value = low*0.2 + sin(TAU*188*t)*0.045*(1+sin(TAU*6*t))
 			"landing": value = (sin(360*t)*0.46+low)*exp(-26*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
-			"Redirect": value = (low*1.6+sin(TAU*(540*t-495*t*t))*.43)*exp(-7*t)
+			"Redirect","Blink": value = (low*1.6+sin(TAU*(540*t-495*t*t))*.43)*exp(-7*t)
 			"Smoke": value = (low*1.5+noise*.18+sin(TAU*64*t)*exp(-20*t))*exp(-4*t)
 			"Launch": value = tanh(low*3+sin(TAU*(80*t+270*t*t))*.6)*exp(-5*t)
 			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)
-			"Stall charge": value = sin(TAU*(460*t+580*t*t))*pow(cos(15*t),4)*.34*exp(-3*t)
-			"Stall": value = (sin(TAU*380*t)+sin(TAU*758*t)+low)*.36*exp(-7*t)
 			"Strike": value = tanh(low*3+sin(TAU*88*t))*exp(-15*t)
 			"Grapple": value = (noise*.32+sin(TAU*(1650*t-1360*t*t))*.48)*exp(-12*t)
 			"Charge": value = sin(TAU*(210*t+360*t*t))*.33*exp(-3*t)
@@ -192,8 +190,6 @@ func synth(key: String) -> AudioStreamWAV:
 				value = .085*sin(TAU*76*t)+.032*sin(TAU*114*t)+.014*sin(TAU*152*t)
 			"Vent": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
 			"Rocket": value = tanh(low*4+sin(TAU*(120*t-90*t*t)))*exp(-7*t)
-			"Laser gun":
-				value = (sin(TAU*300*t)+sin(TAU*600*t)*.18)*.135
 			"Flamethrower":
 				rumble = lerpf(rumble,low,.055)
 				value = tanh(rumble*3.1+low*.55)*.34

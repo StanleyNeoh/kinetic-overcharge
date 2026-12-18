@@ -100,7 +100,7 @@ func setup(owner_view):
 	var roles := row(pilots)
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
-	label(pilots,"Hacker     Aerial beacon  /  Stall\nOperator   Lock-on  /  Overcharge\nRogue       Smoke  /  Dash slash",15,DIM,kit_hint)
+	label(pilots,"Hacker     Beacon round  /  Smoke decoy\nOperator   Lock-on  /  Overcharge\nRogue       Dash slash  /  Blink arrow",15,DIM,kit_hint)
 	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME,switch_hint)
 	rules = column(columns,"02   /   MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))

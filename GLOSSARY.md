@@ -31,7 +31,6 @@ A control available with deployed wings that adds braking force to drag from **W
 
 **Glide stall**:
 A loss of lift and steering at low speed during a **Glide**. The pilot descends and regains control as speed builds.
-_Avoid_: Targeted stall (the Hacker ability)
 
 **Boost**:
 A propulsion pulse from behind the player that adds momentum towards the crosshair. Each paid boost costs 16 HP and delays healing for at least 0.55 seconds. Pulses stack without a cooldown and can kill the player.
@@ -94,20 +93,16 @@ Movement along a surface that carries speed through a glancing impact.
 ### Classes
 
 **Hacker**:
-A class that disrupts enemy movement to create opportunities for interception.
+A sniper who reveals enemies with Beacon Rounds and carries an explosive shotgun and smoke decoy.
 
-**Targeted stall**:
-A **Hacker** ability that slows a visible opponent within allied beacon coverage. Five seconds of sustained tracking freezes movement. Lost tracking restores motion at the same rate.
-_Avoid_: Glide stall
-
-**Aerial beacon**:
-A 45 HP sensor that a **Hacker** can place or throw. For up to 30 seconds it shares enemy positions within 75 m and halves hostile homing missile speed in that area. Each charge returns after 15 seconds. Up to three sensors can be active. The owner deals 1.5× body damage immediately, 2× after 5 continuous seconds in one field and 3× after 15 seconds. Only the highest multiplier applies. Headshots stay at 3×.
+**Beacon Round**:
+A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recalled or destroyed.
 
 **Operator**:
 A class that trades health for damage resistance and close-range weapons.
 
 **Armor Overcharge**:
-An **Operator** ability that reduces damage by 70% and drains 10 HP per second. Armor clears Stall and grants free boosts, a flamethrower and replenishing lightning grenades. On shutdown, armor has a three-second cooldown and health regeneration pauses for four seconds.
+An **Operator** ability that sets health to 10 HP, reduces damage by 80% and refills the flamethrower tank.
 
 **Rogue**:
 A class that uses rapid redirection and temporary outline suppression to escape or reverse a **Pursuit**.
@@ -119,8 +114,11 @@ A **Rogue** ability that spends a charge to turn towards the crosshair, gain spe
 A temporary loss of the enemy-visible outline while the player remains visible in direct view.
 _Avoid_: Invisibility
 
+**Blink Arrow**:
+A destructible arrow that lets a **Rogue** teleport to its position for three seconds after launch.
+
 **Smoke decoy**:
-A stationary cloud the **Rogue** creates by spending all remaining charges. The double sprints along the Rogue's heading, jumps and glides. An airborne double flies immediately along the Rogue's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.
+A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.
 
 ### Arena
 

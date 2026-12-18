@@ -30,7 +30,7 @@ func check_flame_particles():
 				assert(fx.used > 0 and fx.traces == 0)
 				assert(fx.used == (5 if reduced else (50 if blue else 26)))
 				assert((fx.particle_color.b > fx.particle_color.r) == blue)
-	event.shot[Shot.KIND] = "Laser gun"
+	event.shot[Shot.KIND] = "Sniper"
 	fx.discharge(event)
 	assert(fx.traces > 0)
 	fx.camera.free()
@@ -40,6 +40,25 @@ func capture(label: String):
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://fx_"+label+".png")
+
+func check_blink_marker(game):
+	var point: Vector3 = game.camera.to_global(Vector3.FORWARD*5.)
+	var midpoint: Vector3 = game.camera.global_position.lerp(point,.5)
+	var smoke := {"own":false,"position":midpoint,"radius":1.}
+	assert(game.hud.blink_visible(point,[]))
+	assert(not game.hud.blink_visible(game.camera.to_global(Vector3.BACK*5.),[]))
+	assert(not game.hud.blink_visible(point,[smoke]))
+	smoke.own = true
+	assert(game.hud.blink_visible(point,[smoke]))
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	wall.add_child(shape)
+	wall.position = midpoint
+	root.add_child(wall)
+	await physics_frame
+	assert(not game.hud.blink_visible(point,[]))
+	wall.free()
 
 func check_beacon_markers(game):
 	var wall := MeshInstance3D.new()
@@ -137,7 +156,7 @@ func _initialize():
 	pilot.hp -= 1.
 	assert(pilot.took_damage(100.))
 	pilot.free()
-	for key in ["Flamethrower","Laser gun","fire"]:
+	for key in ["Flamethrower","fire"]:
 		var sample: AudioStreamWAV = game.sounds.synth(key)
 		var pcm := sample.data
 		var peak := 0.
@@ -161,6 +180,7 @@ func _initialize():
 	for i in 15: await process_frame
 	game.yaw = 0.
 	game.pitch = -.05
+	await check_blink_marker(game)
 	var trigger := InputEventMouseButton.new()
 	trigger.button_index = MOUSE_BUTTON_MIDDLE
 	trigger.pressed = true
@@ -168,8 +188,7 @@ func _initialize():
 	assert(not game.team_view.charging)
 	trigger.button_index = MOUSE_BUTTON_LEFT
 	game.team_view._input(trigger)
-	assert(game.team_view.charging)
-	for i in 24: game._physics_process(1./60.)
+	assert(not game.team_view.charging)
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	game._physics_process(1./60.)
@@ -224,17 +243,20 @@ func _initialize():
 	await capture("own_inside")
 	game.teams.combat.clouds.clear()
 	game.team_action("class",{"role":"Hacker"})
-	game.team_view.select_slot(1)
-	assert(game.team_state.me.ammo == 5)
+	game.team_view.select_slot(2)
+	for i in 15: game._physics_process(1./60.)
+	assert(game.team_state.me.ammo == 6)
 	game.yaw = .25
 	trigger.pressed = true
 	game.team_view._input(trigger)
 	for i in 49: game._physics_process(1./60.)
-	assert(game.team_state.me.charge == 1 and game.team_state.me.ammo == 5)
+	assert(game.team_state.me.charge == 1 and game.team_state.me.ammo == 6)
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	game._physics_process(1./60.)
-	assert(game.team_state.players[1].shot[Shot.CHARGED] and game.team_state.me.ammo == 4)
+	assert(game.team_state.players[1].shot[Shot.CHARGED] and game.team_state.me.ammo == 5)
+	# Let the shotgun pellets and their impacts expire before isolating armor cues.
+	for i in 80: game._physics_process(1./60.)
 	if not check_bursts(game):
 		quit(1)
 		return
@@ -253,72 +275,29 @@ func _initialize():
 			await process_frame
 		await capture("ready")
 		await check_beacon_markers(game)
-		# Preview each victim warning without advancing the practice match.
 		game.team_state.scanned = true
-		for factor in [1.5,2.,3.]:
-			game.team_state.beacon_multiplier = factor
-			game.hud.queue_redraw()
-			await process_frame
-			await capture("scan_%s"%factor)
-		game.team_state.scanned = false
-		game.team_state.erase("beacon_multiplier")
-		game.team_view.select_slot(2)
-		for i in 18:
-			game._physics_process(1./60.)
-			await process_frame
-		game.team_action("fire")
-		game._physics_process(1./60.)
+		game.hud.queue_redraw()
 		await process_frame
-		await capture("laser")
-		game.team_view.select_slot(1)
+		await capture("scan")
+		game.team_state.scanned = false
+		game.pitch = -.45
 		game.team_action("ability")
+		game.team_action("fire")
 		for i in 30:
 			game._physics_process(1./60.)
 			await process_frame
 		assert(game.team_state.contacts.size() == 2)
 		assert(game.team_view.beacons.size() == 1)
-		game.yaw = .25
-		game.team_action("charge")
-		for i in 48: game._physics_process(1./60.)
-		game.team_action("release_charge")
-		for i in 5:
-			game._physics_process(1./60.)
-			await process_frame
 		await capture("beacon")
-		game.yaw = 0.
+		game.team_action("class",{"role":"Rogue"})
 		game.team_view.select_slot(2)
-		game.yaw = .4
-		for i in 38:
+		for i in 18: game._physics_process(1./60.)
+		game.pitch = -.1
+		game.team_action("ability")
+		for i in 14:
 			game._physics_process(1./60.)
 			await process_frame
-		var state: Dictionary = game.team_state
-		assert(not game.hud.stall_hint(state,game.team_view,state.players[1]))
-		game.yaw = 0.
-		game.pitch = -.085
-		for i in 4:
-			game._physics_process(1./60.)
-			await process_frame
-		state = game.team_state
-		assert(not state.me.ready_target and game.hud.stall_hint(state,game.team_view,state.players[1]) == 2)
-		await capture("stall_hint")
-		game.pitch = -.035
-		for i in 4:
-			game._physics_process(1./60.)
-			await process_frame
-		assert(game.team_state.me.ready_target == 2)
-		await capture("stall_ready")
-		var camera: Camera3D = game.camera
-		var near_size: Vector2 = game.hud.stall_bounds(camera.to_global(Vector3.FORWARD*12.)).size
-		assert(near_size.y > near_size.x)
-		for distance in [12.,24.,48.,72.]:
-			var extent: Vector2 = game.hud.stall_bounds(camera.to_global(Vector3.FORWARD*distance)).size
-			assert(extent.distance_to(near_size*12./distance) < .02)
-			print("Stall box at ",distance," m: ",extent," px")
-		for i in 90:
-			if i == 0: game.team_action("ability")
-			game._physics_process(1./60.)
-			await process_frame
-		await capture("stall")
+		await capture("blink")
 		game.team_action("class",{"role":"Operator"})
 		game.team_view.select_slot(1)
 		game.pitch = .013
@@ -347,7 +326,7 @@ func _initialize():
 		game.restart_practice()
 		game.yaw = 0.0
 		game.pitch = -.05
-		game.team_action("class",{"role":"Rogue"})
+		game.team_action("class",{"role":"Hacker"})
 		game.team_view.select_slot(1)
 		game._physics_process(1./60.)
 		game.team_view.aim_latched = true
@@ -360,7 +339,8 @@ func _initialize():
 			await process_frame
 		assert(game.team_state.me.charge == 1)
 		await capture("fullscope")
-		game.team_view.select_slot(2)
+		game.team_action("class",{"role":"Rogue"})
+		game.team_view.select_slot(1)
 		for i in 24:
 			game._physics_process(1./60.)
 			await process_frame
@@ -530,11 +510,11 @@ func check_bursts(game) -> bool:
 	var shots := []
 	fx.gunshot.connect(func(kind,at,own): shots.append([kind,at,own]))
 	var remote := armored.duplicate()
-	remote.shot = [42,Vector3.ONE,Vector3.ZERO,"Laser gun",true]
+	remote.shot = [42,Vector3.ONE,Vector3.ZERO,"Sniper",true]
 	for i in 2: fx.combat(2,remote,false,true)
-	remote.shot = [41,Vector3.ZERO,Vector3.ONE,"Laser gun",true]
+	remote.shot = [41,Vector3.ZERO,Vector3.ONE,"Sniper",true]
 	fx.combat(2,remote,false,true)
-	assert(shots == [["Laser gun",Vector3.ONE,false]])
+	assert(shots == [["Sniper",Vector3.ONE,false]])
 	assert(cues.size() == 1 and cues[0][0] == "Armor")
 	for cue in game.sounds.ABILITY_CUES:
 		var clip = game.sounds.synth(cue)
@@ -575,8 +555,9 @@ func check_packet_size(game):
 	for id in state.players:
 		var p: Dictionary = state.players[id]
 		var end: Vector3 = p.position+Vector3.FORWARD.rotated(Vector3.UP,id*.5)*75
-		var beams := PackedVector3Array([end,end+Vector3.UP,end+Vector3.DOWN,end+Vector3.LEFT,end+Vector3.RIGHT])
-		p.shot = [id,p.position,end,"Autocannon",true,true,beams,31]
+		p.shot = [id,p.position,end,"Shotgun",false,true]
+		for i in 5:
+			state.orbs.append({"position":end+Vector3.RIGHT*i,"velocity":Vector3.FORWARD*130.,"kind":"Pellet","team":p.team,"trail":PackedVector3Array([p.position,end])})
 		p.bursts = []
 		for i in Combat.MAX_BURSTS:
 			p.bursts.append([id+i,end+Vector3.UP*i,"Rocket"])

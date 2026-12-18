@@ -1,6 +1,9 @@
 extends Node3D
 # Camera-local millimetres keep the cuff between the near plane and arena walls.
 const Suit = preload("res://flight_suit.gd")
+var bow := Node3D.new()
+var strings: Array[MeshInstance3D] = []
+var shaft: MeshInstance3D
 var sword := Node3D.new()
 var steel := Node3D.new()
 var sleeves: Array[Node3D] = []
@@ -169,21 +172,41 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	part.position = at
 	return part
 
+func segment(part: MeshInstance3D, a: Vector3, b: Vector3):
+	part.position = (a+b)*.5
+	part.scale.y = a.distance_to(b)
+	part.rotation.x = atan2(b.z-a.z,b.y-a.y)
+
+func build_bow():
+	add_child(bow)
+	plate(bow,Vector3.ZERO,Vector3(10,48,12),RUBBER)
+	for side in [-1,1]:
+		var start := Vector3(0,side*20,0)
+		for end in [Vector3(0,side*43,-15),Vector3(0,side*90,8),Vector3(0,side*110,32)]:
+			segment(plate(bow,Vector3.ZERO,Vector3(8,1,7),ceramic),start,end)
+			segment(plate(bow,Vector3.ZERO,Vector3(3,1,2),core),start+Vector3.BACK*4,end+Vector3.BACK*4)
+			start = end
+		strings.append(plate(bow,Vector3.ZERO,Vector3(.75,1,.75),core))
+	shaft = plate(bow,Vector3.ZERO,Vector3(2,2,145),Suit.STEEL)
+	plate(shaft,Vector3(0,0,-69),Vector3(4,4,12),core)
+
 func fit_weapon(kind: String):
 	if kind == weapon: return
 	weapon = kind
 	for panel in casing:
 		panel.material_override = hazard if kind == "Rocket launcher" else ceramic
-	for part in get_children(): part.visible = (part == sword) == (kind == "Katana")
+	if kind == "Bow" and not bow.get_parent(): build_bow()
+	for part in get_children():
+		part.visible = (part == sword) == (kind == "Katana") and (part == bow) == (kind == "Bow")
 	for part in attachment.get_children(): part.queue_free()
 	match kind:
-		"Autocannon":
+		"Shotgun":
 			sleeve(attachment,-70,24,21,Suit.STEEL)
 			for i in 3: sleeve(attachment,-62-8*i,3,22,core)
-			for i in 6:
+			for i in 5:
 				var tube := Node3D.new()
 				attachment.add_child(tube)
-				tube.position = Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/6)*13
+				tube.position = Vector3.ZERO if i == 4 else Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/4)*13
 				sleeve(tube,-93,28,5,Suit.INK)
 			sleeve(attachment,-99,5,19,Suit.IVORY)
 		"Sniper":
@@ -204,11 +227,6 @@ func fit_weapon(kind: String):
 			for i in 3: sleeve(attachment,-62-13*i,4,radius+1,core)
 			sleeve(attachment,-104,13,radius+3,Suit.INK)
 			sleeve(attachment,-110,4,radius+4,GOLD)
-		"Laser gun":
-			sleeve(attachment,-86,52,7,core)
-			for side in [-1,1]:
-				plate(attachment,Vector3(side*14,0,-88),Vector3(8,19,66),RUBBER)
-				plate(attachment,Vector3(side*14,10,-88),Vector3(4,2,55),core)
 		"Flamethrower":
 			sleeve(attachment,-79,42,15,Suit.INK)
 			for i in 5: sleeve(attachment,-64-8*i,4,17,Suit.STEEL)
@@ -237,7 +255,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var open_cell := smoothstep(.14,.4,progress)*(1-smoothstep(.58,.78,progress))
 	var seat := sin(PI*clampf((progress-.74)/.16,0,1))
 	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
-	if next_weapon == "Laser gun": accent = Color("44ffdc")
+	if next_weapon == "Bow": accent = Color("d78bff")
 	if next_weapon == "Rocket launcher": accent = Color("ffcb48")
 	if next_weapon == "Katana": accent = Color("d78bff")
 	if info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
@@ -274,6 +292,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	position = Vector3((57+sin(stride)*bob-14*fold+12*dip)*extent,
 		(-65+cos(stride*2)*bob+4*kick-86*dip+9*fold-5*seat)*extent,-109+kick*5)*0.001
 	rotation = Vector3(0.2*kick-.34*dip+.1*seat,0.1+.22*fold,0.16+.76*fold-.52*dip)
+	if weapon == "Bow":
+		position.z -= .058
+		rotation.z = -.29
+		var nock := Vector3(-6,12,38+48*float(info.get("charge",0.)))
+		shaft.position = nock+Vector3.FORWARD*72
+		for i in 2: segment(strings[i],nock,Vector3(0,(2*i-1)*110,32))
 	if weapon == "Katana" and next_weapon == weapon:
 		pose_blade(info.blade,info.charge,extent,options.reduced,dt)
 	# Drive the cuff toward the reticle, then ease back into the current tool pose.

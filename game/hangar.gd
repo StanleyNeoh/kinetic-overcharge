@@ -18,9 +18,9 @@ const MODES := {
 }
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Slows missiles 75%. Your body hits deal 1.5× damage, 2× after 5 s and 3× after 15 s.","Stall","Aim at a scanned enemy's chest or head. Track to hold.",Color("54ebff")],
+	"Hacker":["Mark targets and pick your shot.","Beacon round","Toggle a scanning round. Shoot a surface. Recall after 15 s. Destroyed cores take 30 s to rebuild.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","At %d+ HP, trade down to %d HP for %d%% resistance and 24 m flame. No healing until 4 s after venting."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
-	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Spends all dash charges. Your decoy escapes. Smoke blinds allies and enemies, but spares you.","Dash slash","Spend one charge to dash through enemies. Save a charge for smoke.",Color("c89bff")]
+	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Fire a marker. Press again within 3 s to blink. Enemies can destroy it.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Friendly fire"]

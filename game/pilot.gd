@@ -253,6 +253,9 @@ func near_terrain(origin: Vector3) -> bool:
 	query.collision_mask = 1
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
+func out_of_bounds(at: Vector3) -> bool:
+	return maxf(absf(at.x),absf(at.z))>Arena.Catalog.LIMITS[arena_id] or at.y>Arena.CEILING or (Arena.below_course(at) if arena_id == Arena.Catalog.OVERCHARGE else at.y < -1)
+
 func boundary_expired() -> bool:
 	return outside >= 3 or is_equal_approx(outside, 3.0)
 
@@ -453,7 +456,7 @@ func finish_motion():
 	resolve_motion(motion_flags)
 	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
-	if maxf(absf(position.x),absf(position.z))>Arena.Catalog.LIMITS[arena_id] or position.y>Arena.CEILING or (Arena.below_course(position) if arena_id == Arena.Catalog.OVERCHARGE else position.y < -1):
+	if out_of_bounds(position):
 		outside += DT
 	else:
 		outside = 0

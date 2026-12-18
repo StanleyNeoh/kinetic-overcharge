@@ -202,7 +202,9 @@ func prepare():
 			me.armor_cd = 0
 			me.missile = 0
 			me.charges = 3
-			me.beacon_ready.clear()
+			me.beacon_cd = 0
+			me.smoke_cd = 0
+			me.blink_cd = 0
 			me.recovery = 0
 		if options.god: game.pilot.hp = 100
 	if map==1 and not options.drill and stage!=mini(4,int(ticks/720)): drill()

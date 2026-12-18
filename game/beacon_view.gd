@@ -77,4 +77,5 @@ func present(data: Dictionary, friendly: bool, reduced: bool):
 	if health.visible:
 		health.text = "%d HP"%data.hp
 		health.modulate = tint
+	rotor.scale = Vector3.ONE*(1. if reduced else 1.+.17*pow(maxf(0.,cos(data.time*TAU/3.)),10))
 	rotor.rotation.y = 0. if reduced else data.time*1.4

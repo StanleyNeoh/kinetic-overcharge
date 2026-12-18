@@ -28,7 +28,9 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 		p.body.velocity = Vector3.ZERO
 	victim.body.position.z -= 3
 	guest.yaw = 0
-	guest.pitch = -.15
+	var arrow := role == "Rogue" and slot == 1
+	# Lead a falling opponent during the tap arrow’s flight.
+	guest.pitch = -.43 if arrow and flying and guest.modifier_id != guest.Pilot.Modifier.PERMANENT_WINGS else -.15
 	guest.team_action("slot_2" if slot else "slot_1")
 	for i in 20: await physics_frame
 	var label := "%s %d air=%s continuous=%s"%[role,slot,flying,continuous]
@@ -38,7 +40,7 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 	var incoming: int = victim.incoming_seq
 	var self_hits: int = shooter.incoming_seq
 	var press := Engine.get_physics_frames()
-	if role == "Hacker" and slot == 0:
+	if role in ["Hacker","Rogue"] and slot == 1:
 		guest.team_action("charge")
 		await physics_frame
 		guest.team_action("release_charge")
@@ -46,16 +48,20 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 		guest.team_action("fire")
 	var first := 0
 	var hp := 0.
+	var last_hit := incoming
 	for frame in 18:
 		await physics_frame
-		if not first and victim.incoming_seq > incoming:
-			first = Engine.get_physics_frames()-press
+		if victim.incoming_seq > last_hit:
+			last_hit = victim.incoming_seq
+			if not first: first = Engine.get_physics_frames()-press
 			hp = victim.body.hp
-	check(first >= 3 and first <= 12,label+" delayed hit")
+	check(first >= 3 and first <= (15 if arrow else 12),label+" delayed hit")
 	var splash := int(role == "Operator" and slot == 0)
 	var burning := role == "Operator" and slot == 1
 	check(shooter.incoming_seq == self_hits+splash,label+" self splash")
-	check(victim.incoming_seq == incoming+1 and shooter.hit_seq == start+1+splash,label+" single resolution")
+	var hits: int = victim.incoming_seq-incoming
+	var limit := 5 if role == "Hacker" and slot == 1 else 1
+	check(hits >= 1 and hits <= limit and shooter.hit_seq == start+hits+splash,label+" single volley")
 	check(guest.team_state.me.hit_seq == shooter.hit_seq and host.team_state.me.incoming_seq == victim.incoming_seq,label+" shared hit")
 	check((victim.body.hp > hp) == (continuous and not burning),label+" regeneration")
 	print("KIT ",label," delay=",first," hp=",hp," end=",victim.body.hp," hits=",shooter.hit_seq-start)

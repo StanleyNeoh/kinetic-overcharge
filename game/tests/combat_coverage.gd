@@ -42,8 +42,8 @@ func compare_views(label: String):
 # timer value at impact, after before_tick advances the timer.
 func attack(kind: String, shield: int, damage: float, impulse: float, blocked: bool):
 	var role := "Operator"
-	if kind in ["laser","cannon","spread","splash"]: role = "Hacker"
-	if kind in ["sniper","scoped","blade","heavy","wave","dash"]: role = "Rogue"
+	if kind in ["sniper","scoped","pellet","spread","splash"]: role = "Hacker"
+	if kind in ["arrow","blade","heavy","wave","dash"]: role = "Rogue"
 	setup(role,2.)
 	var combat = teams.combat
 	q.shield = 0 if shield == 21 else shield+1
@@ -54,18 +54,19 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			p.scoped = true
 			p.charging = combat.SCOPE_TICKS-1
 			teams.action(1,"fire",{})
-		"sniper","laser","flame","blue":
+		"sniper","flame","blue":
 			p.slot = int(kind != "sniper")
 			if kind == "blue": p.armor = 10
 			teams.action(1,"fire",{})
-		"cannon","spread":
-			p.charging = combat.CHARGE_TICKS if kind == "spread" else 1
-			teams.action(1,"release_charge",{})
+		"pellet","spread","arrow":
+			for i in (5 if kind == "spread" else 1):
+				combat._launch(p,"Arrow" if kind == "arrow" else "Pellet",q.body.position-axis,axis*95.,2)
+				combat.orbs.back().merge({"power":60.,"remaining":10.,"volley":{"splash":{},"hit":false}})
 		"strike":
 			p.look = axis
 			teams.action(1,"melee",{})
 		"blade","heavy":
-			p.slot = 1
+			p.slot = 0
 			p.look = axis
 			if kind == "heavy": p.charging = combat.BLADE_TICKS
 			teams.action(1,"release_charge" if kind == "heavy" else "fire",{})
@@ -91,7 +92,7 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			q.body.ground = kind == "grounded"
 			p.body.tool_blasts.append({"at":q.start-axis,"tail":p.start,"direction":axis,
 				"target":null if kind == "blast" else q.body,"critical":false,"push":1.})
-		"splash": combat._cannon_blast(p,q.start-axis,{})
+		"splash": combat._pellet(p,{"position":q.start-axis,"volley":{"splash":{}}},{},1.)
 		"strike": p.body.tool_equipped = true
 		"contact":
 			teams.settings.contact = true
@@ -119,7 +120,7 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	setup("Rogue",distance,axis)
 	match defense:
 		"guard":
-			q.slot = 1
+			q.slot = 0
 			teams.action(2,"guard",{})
 		"shield": q.shield = 2
 		"armor":
@@ -136,7 +137,7 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 		if approach == "reel": flags |= Pilot.REEL
 		teams.action(1,"melee",{})
 	else:
-		p.slot = 1
+		p.slot = 0
 		teams.action(1,"fire",{})
 	teams.before_tick()
 	p.body.step([0.,-PI/2 if approach == "vertical" else 0.,Vector2.ZERO,flags])
@@ -144,7 +145,7 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	var label := "%s %s %s %.1fm" % [weapon,approach,defense,distance]
 	var hits := weapon == "blade" or (distance <= 2.5 and defense != "shield")
 	var expected := 10. if defense == "armor" else 100.
-	if hits:
+	if hits and defense != "guard":
 		var raw := 55. if weapon == "blade" else expected
 		expected -= q.body.damage_taken(raw)
 	check(is_equal_approx(q.body.hp,expected),label+" HP="+str(q.body.hp))
@@ -181,8 +182,8 @@ func _initialize():
 		teams.join(id,body,str(id))
 	p = teams.players[1]
 	q = teams.players[2]
-	var damage := {"laser":12,"scoped":100,"missile splash":15,"sniper":85,"flame":6,"blue":15,"cannon":25,"spread":100,"splash":8,
-		"blade":55,"heavy":105,"dash":70,"wave":55,"burn":1,"missile":45}
+	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"flame":6,"blue":15,"pellet":16,"spread":80,"splash":4,
+		"blade":55,"heavy":105,"dash":70,"wave":45,"burn":1,"missile":45}
 	for shield in [21,20,1,0]:
 		for spec in [["grounded",45.,32.],["rocket",90.,32.],["blast",37.,32.],["pulse",45.,13.],["strike",100.,0.]]:
 			attack(spec[0],shield,spec[1],spec[2],true)

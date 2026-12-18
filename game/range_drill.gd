@@ -4,8 +4,8 @@ const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const START := 120
 const PERIOD := {
-	"tap":20,"charge":72,"heavy":78,"wave":78,"salvo":108,"laser":60,"flame":60,"armor":60,
-	"beacon":300,"throw":300,"smoke":360,"missile":255,"combo":270,"stall":450,"dash":90,
+	"tap":20,"charge":72,"heavy":78,"wave":78,"salvo":108,"flame":60,"armor":60,
+	"beacon":300,"arrow":84,"blink":300,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"detonate":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pull":120,"pulse":105
 }
@@ -51,10 +51,8 @@ func status() -> String:
 		return ("SEEN" if complete else "INCOMING")+"   /   "+game.teams.players[2].role.to_upper()
 	if complete: return "DRILL COMPLETE"
 
-	if key == "laser": return "HITS   %d / 3"%mini(hits,3)
 	if key == "hop": return "JUMPS   %d / 2"%mini(jumps,2)
 	if key == "swap": return "SLOTS   %d / 3"%switches
-	if key == "stall": return "STALL READY" if game.teams.players[1].ready_target else "AIM AT CHEST"
 	return "PRACTICE   /   "+game.active_role.to_upper()
 
 func act(action: String):
@@ -72,7 +70,6 @@ func bot(id: int) -> Array:
 	var b = p.body
 	if not receiving and key not in ["guard","core"]:
 		if key == "airshot" and ticks%105 == 45: idle[3] = Pilot.JUMP
-		if key == "laser": idle[2] = Vector2.RIGHT*signf(cos(ticks*.032))
 		return idle
 	var t := ticks-next_attack
 	if receiving:
@@ -85,20 +82,18 @@ func bot(id: int) -> Array:
 		aim += game.pilot.velocity*distance/Pilot.Utility.PULSE_SPEED
 
 	if key == "pulse": aim = -aim
-	if key == "stall":
-		aim += game.pilot.eye_offset+Combat.STALL_CHEST_OFFSET
-		if t >= 120: aim = -aim
 	var yaw := atan2(-aim.x,-aim.z)
 	var pitch := asin(aim.normalized().y)
 	game.teams.aim(id,yaw,pitch)
 	var flags := 0
 	if not receiving:
 		if key == "guard" and t >= 0 and t%90 == 0:
-			act("charge")
-			act("release_charge")
-		if key == "core" and ticks == 10: act("ability1")
+			act("fire")
+		if key == "core" and ticks == 10:
+			game.teams.aim(id,yaw,-.15)
+			act("ability1")
+			act("fire")
 		return [yaw,pitch,Vector2.ZERO,flags]
-	if key == "stall" and t == -60: act("ability1")
 	if t < 0: return [yaw,pitch,Vector2.ZERO,0]
 	if t == 0: volleys += 1
 	var move := Vector2.ZERO
@@ -111,10 +106,10 @@ func bot(id: int) -> Array:
 			if t == 0:
 				act("charge")
 				act("release_charge")
-		"charge","heavy","wave","salvo":
+		"charge","heavy","wave","salvo","arrow":
 			if t == 0: act("charge")
 			if t == 52: act("release_charge")
-		"laser","flame","armor":
+		"flame","armor":
 			if key == "armor":
 				if p.armor and not p.ammo[1]: act("ability2")
 				elif not p.armor and not p.reload and p.ammo[1]:
@@ -126,19 +121,16 @@ func bot(id: int) -> Array:
 		"missile":
 			if not p.windup and not p.missile and not p.reload: act("ability1")
 		"smoke":
-			if t == 0: act("ability1")
-			if t >= 90 and t%90 == 0: act("fire")
-		"beacon","throw":
-			if t == 0: act("ability1" if key == "beacon" else "charge_beacon")
-			if key == "throw" and t == 60: act("throw_beacon")
-			if t == 160:
-				act("charge")
-				act("release_charge")
-		"stall":
-			if t == 0 and volleys > 1: act("ability1")
-			if t < 120 and t%30 == 0 and not p.casting: act("ability2")
-		"dash":
 			if t == 0: act("ability2")
+		"beacon":
+			if t == 0:
+				game.teams.aim(id,yaw,-.15)
+				act("ability1")
+				act("fire")
+		"blink":
+			if t in [0,45]: act("ability2")
+		"dash":
+			if t == 0: act("ability1")
 
 		"rocket","sniper","combo","airshot","detonate":
 			if t == 0: act("fire")
@@ -168,7 +160,6 @@ func bot(id: int) -> Array:
 func before_tick():
 	var p: Dictionary = game.teams.players[1]
 	detonating = p.commands.has("detonate") and not game.pilot.rockets.is_empty()
-	if key == "stall" and not receiving and ticks == 2: game.teams.action(1,"ability1",{})
 
 func observe(cmd: Array) -> bool:
 	ticks += 1
@@ -179,7 +170,7 @@ func observe(cmd: Array) -> bool:
 	var b = game.pilot
 	if receiving:
 		# A successful dodge or interruption counts too. Never require a death.
-		var duration: int = {"scope":210,"stall":150,"beacon":190,"throw":125,"smoke":150}.get(key,105)
+		var duration: int = {"scope":210,"beacon":190,"smoke":150}.get(key,105)
 		if ticks > START:
 			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.armor or q.blocking or q.casting \
 				or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
@@ -189,7 +180,7 @@ func observe(cmd: Array) -> bool:
 	var flags: int = cmd[3]
 	var struck: bool = q.incoming_seq > last_incoming and q.loss > 0
 	last_incoming = q.incoming_seq
-	if struck and p.slot == 1: hits += 1
+	if struck: hits += 1
 	var shot: Array = p.shot if p.shot_ticks else []
 	var charged: bool = shot.size() > Combat.Shot.CHARGED and shot[Combat.Shot.CHARGED]
 	match key:
@@ -226,15 +217,14 @@ func observe(cmd: Array) -> bool:
 		"melee": complete = p.melee_cd > 0 and not q.alive
 		"pulse": complete = b.boosted and struck
 		"jumpjet": complete = b.velocity.y > 22 and b.hp < 100 and p.ammo[0] < 6
-		"tap","charge","scope","sniper": complete = struck and not shot.is_empty() and charged == (key in ["charge","scope"]) and p.slot == 0
+		"tap","charge": complete = struck and p.slot == 1 and p.shot[Combat.Shot.CHARGED] == (key == "charge")
+		"scope","sniper": complete = struck and not shot.is_empty() and charged == (key == "scope") and p.slot == 0
 		"reload":
 			if p.reload: loaded = true
-			complete = loaded and not p.reload and p.ammo[0] == 6
-		"laser": complete = p.slot == 1 and hits >= 3
-		"beacon","throw":
-			for core in combat.beacons:
-				if core.owner == 1 and (key == "beacon" or core.velocity != Vector3.ZERO): complete = true
-		"stall": complete = q.body.frozen
+			complete = loaded and not p.reload and p.ammo[0] == 4
+		"beacon": complete = not combat.beacons.is_empty()
+		"arrow": complete = struck and p.slot == 1
+		"blink": complete = p.get("blink_used",false)
 		"core":
 			if not combat.beacons.is_empty(): had_beacon = true
 			complete = had_beacon and combat.beacons.is_empty() and ticks < 1800
@@ -250,9 +240,9 @@ func observe(cmd: Array) -> bool:
 			if opened and p.missile > 15: saw_missile = true
 			complete = saw_missile and struck and p.amount == 45 and not q.body.ground
 		"smoke": complete = not combat.clouds.is_empty()
-		"slash": complete = p.slot == 1 and hits >= 2
+		"slash": complete = p.slot == 0 and hits >= 2
 		"heavy": complete = not q.alive and p.swing > 0
-		"wave": complete = struck and p.slot == 1 and p.amount == 55 and b.position.distance_to(q.body.position) > 6.5
+		"wave": complete = struck and p.slot == 0 and p.amount == 45 and b.position.distance_to(q.body.position) > 6.5
 		"guard": complete = p.parry > 0
 		"dash": complete = p.dash > 0 and struck
 	was_ground = b.ground

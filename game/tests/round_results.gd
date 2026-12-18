@@ -31,11 +31,11 @@ func series():
 		var p: Dictionary = teams.players[guest]
 		check(p.body.hp == 100 and not p.body.disabled and not p.body.healing_blocked,"fresh body")
 		check(not p.armor_cd and not p.recovery and not p.missile,"cooldowns cleared")
-		check(p.charges == 3 and not p.recharge and p.beacon_ready.is_empty(),"abilities replenished")
+		check(p.charges == 3 and not p.recharge and p.beacon_cd == 0,"abilities replenished")
 		check(p.ammo == teams.combat.full_ammo(p.role) and not p.reload,"loaded magazines")
 		p.charges = 0
 		p.recharge = 180
-		p.beacon_ready.append(teams.combat.combat_tick+900)
+		p.beacon_cd = 900
 		p.armor_cd = 1800
 		p.recovery = 240
 		p.missile = 240

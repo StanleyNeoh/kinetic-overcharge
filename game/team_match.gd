@@ -90,6 +90,8 @@ func join(id: int, body: Pilot, token: String, practice_target := false) -> Stri
 			for other in players.values():
 				if other.cause == p.id: other.cause = id
 				if other.burn_owner == p.id: other.burn_owner = id
+			for b in combat.beacons:
+				if b.owner == p.id: b.owner = id
 			players.erase(p.id)
 			p.body = body
 			p.id = id
@@ -548,6 +550,7 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 		state.final_score = final_score.duplicate()
 	share_sightings(state,id)
 	state.merge(combat.scan_state(players.get(id,{})))
+	for target in state.contacts: state.outlines[target] = 1.0
 	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
 		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,"end_reason":end_reason,"winning_team":winning_team,
 		"players":rows if rows else public_roster(),"me":{},"clouds":[],"orbs":[]})
@@ -575,4 +578,5 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 	for orb in combat.orbs:
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
 		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
+		if orb.kind == "Blink": state.orbs.back().hp = orb.hp
 	return state

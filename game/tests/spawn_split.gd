@@ -22,7 +22,7 @@ func check(ok: bool,label: String):
 func wave(side: int, front: int, tactic: int, centered: bool):
 	check(teams.action(1,"sandbox",{}) == "", "sandbox")
 	check(teams.action(1,"settings",{"mode":"ctf"}) == "", "settings")
-	for p in teams.players.values(): check(teams.action(p.id,"class",{"role":"Rogue"}) == "", "class")
+	for p in teams.players.values(): check(teams.action(p.id,"class",{"role":"Hacker"}) == "", "class")
 	check(teams.action(1,"start",{}) == "", "start")
 	var victims := []
 	var snipers := []
@@ -52,7 +52,7 @@ func wave(side: int, front: int, tactic: int, centered: bool):
 	var alive := 0
 	var visible := 0
 	# Fixed volleys every 48 ticks, hold until visible, then hold until
-	# visible against one returning Rogue using smoke after six ticks.
+	# visible against one returning Hacker using smoke after six ticks.
 	var reactive := tactic > 0
 	for q in victims:
 		check(q.alive and not q.body.disabled and q.body.position not in positions,"reserve")
@@ -63,10 +63,12 @@ func wave(side: int, front: int, tactic: int, centered: bool):
 	for tick in 150:
 		var commands := {}
 		var picked := [] # Spread fire across visible targets first.
+		if tactic == 2 and tick == 5:
+			teams.action(victims[0].id,"slot_2",{})
 		if tactic == 2 and tick == 6:
 			for q in victims:
 				if q.alive:
-					check(teams.action(q.id,"ability1",{}) == "","smoke")
+					check(teams.action(q.id,"ability2",{}) == "","smoke")
 					break
 		for p in snipers:
 			commands[p.id] = [0.,0.,Vector2.ZERO,0]

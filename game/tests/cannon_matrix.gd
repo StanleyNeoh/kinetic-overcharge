@@ -3,7 +3,7 @@ extends "res://tests/team_rules.gd"
 const Hud = preload("res://hud.gd")
 
 # Record the damage accepted by the actual game. Splash has a maximum
-# base power of 12, while every direct pellet has a base power of 25.
+# base power of 8, while each direct pellet deals 16.
 class Meter extends "res://team_combat.gd":
 	var direct := 0.
 	var splash := 0.
@@ -13,7 +13,7 @@ class Meter extends "res://team_combat.gd":
 		super(p,q,amount,critical,blocked,burning,cause)
 		if hp == q.body.hp: return
 		if critical: criticals += 1
-		if amount == 25: direct += hp-q.body.hp
+		if amount == 16: direct += hp-q.body.hp
 		else: splash += hp-q.body.hp
 
 func _initialize():
@@ -38,7 +38,7 @@ func _initialize():
 	root.add_child(wall)
 	await physics_frame
 	var log := FileAccess.open("user://pellets.csv",FileAccess.WRITE)
-	log.store_csv_line(["distance","crouch","elevation","wall","exposure","direct","splash","criticals","endpoints"])
+	log.store_csv_line(["distance","crouch","elevation","wall","draw","direct","splash","criticals","endpoints"])
 	var rows := 0
 	var splash_rows := 0
 	var edge_crits := 0
@@ -49,10 +49,7 @@ func _initialize():
 		for crouch in [false,true]:
 			q.body.crouched = crouch
 			for height in [-4,0,4]:
-				for exposure in [-1,0,300,900]:
-					meter.beacons.clear()
-					if exposure >= 0:
-						meter.beacons.append({"position":q.start,"team":p.team,"owner":1,"exposure":{2:exposure}})
+				for draw in [0.,.25,.5,1.]:
 					for d in range(1,181):
 						p.start = q.start+Vector3(0,-height,d)
 						p.body.position = p.start
@@ -62,24 +59,25 @@ func _initialize():
 						meter.direct = 0
 						meter.splash = 0
 						meter.criticals = 0
-						meter._cannon(p,eye,aim,meter.KITS.Hacker[0],true)
-						var ends: PackedVector3Array = p.shot[meter.Shot.PELLETS]
-						check(ends.size()==5 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
-						if not backdrop: check(meter.splash==0,"clear sky")
+						meter._shotgun(p,eye,aim,draw)
+						var ends := PackedVector3Array()
+						for pellet in meter.orbs:
+							var ray: Vector3 = pellet.velocity.normalized()
+							ends.append(eye+ray*pellet.remaining)
+							for fov in [60.,78.,110.]:
+								var actual := 360.*tan(ray.angle_to(aim))/tan(deg_to_rad(fov*.5))
+								check(actual <= Hud.spread_radius(720,fov,draw)+.02,"reticle boundary")
+						for step in 60:
+							if meter.orbs.is_empty(): break
+							meter._projectiles()
+						check(meter.orbs.is_empty() and ends.size()==5 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
+						check(meter.splash <= meter.SPLASH_CAP and meter.direct <= 80,"volley limits")
 						if meter.splash: splash_rows += 1
 						if meter.criticals: edge_crits += 1
-						if not backdrop and not crouch and not height and exposure == -1:
-							for i in range(1,5):
-								var ray := eye.direction_to(ends[i])
-								for fov in [60.,78.,110.]:
-									var actual := 360.*tan(ray.angle_to(aim))/tan(deg_to_rad(fov*.5))
-									check(absf(actual-Hud.spread_radius(720,fov))<.02,"reticle error")
-							if d in [40,60,80]:
-								check(q.body.hp=={40:25,60:-25,80:75}[d],"distance %d hp %s"%[d,q.body.hp])
-						log.store_csv_line([str(d),str(crouch),str(height),str(backdrop),str(exposure),str(meter.direct),str(meter.splash),str(meter.criticals),str(ends)])
+						log.store_csv_line([str(d),str(crouch),str(height),str(backdrop),str(draw),str(meter.direct),str(meter.splash),str(meter.criticals),str(ends)])
 						rows += 1
 	log.close()
-	check(splash_rows > 0 and edge_crits > 0,"sweep coverage")
+	check(splash_rows > 0 and edge_crits == 0,"sweep coverage")
 	for body in bodies.values(): body.free()
 	wall.free()
 	print("CANNON rows=",rows," splash=",splash_rows," critical=",edge_crits," failures=",failed)

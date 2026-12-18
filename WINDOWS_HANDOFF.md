@@ -1,5 +1,7 @@
 # Windows handoff for Kinetic Overcharge
 
+The working tree targets **1.4.0-dev, ko-28**. Use matching development builds to test the new kits and Practice shortcut. The archived pair below uses the previous loadouts and cannot join these sessions.
+
 Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.3.0, ko-27**. For the tagged build, both manifests must report `v1.3.0`. This pair adds sheltered ground returns when opponents cover the deck and lip. When opponents cover every ground lane as well, the usual deck selection still applies. Check the archive hashes because intermediate builds share the same version and revision label.
 
 **Next goal** — complete [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) with the verified builds. See the [Windows verification report](.scratch/private-playtest/README.md#local-evidence) before rebuilding. Keep the builds private. Leave publication, external services and invitations to the owner.

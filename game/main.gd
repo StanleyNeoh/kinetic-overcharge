@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-27"
+const VERSION = "ko-28"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -395,7 +395,7 @@ func input_frame() -> Array:
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
 	var glide := not pilot.ground and not bindings.using_pad and (held or modifier_id == Pilot.Modifier.PERMANENT_WINGS)
-	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Flamethrower","Laser gun","Sniper"]:
+	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Flamethrower","Sniper"]:
 		flags |= Pilot.AUTO_FIRE
 	if team_view.launcher() and Input.is_action_pressed("aim"):
 		flags |= Pilot.DETONATE
@@ -726,7 +726,7 @@ func step_roster(cmd: Array, commands := {}):
 				if flags & Pilot.DETONATE and not flags & Pilot.UTILITY: p.commands.detonate_on_launch = true
 				continue
 			# Never turn a held button into a charge or release on a different weapon.
-			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Laser gun","Sniper","Flamethrower"]: continue
+			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Flamethrower"]: continue
 			if p.reload > 1 or p.cooldown > 1: continue
 			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
 				if teams.action(id,"fire",{}) == "" and id != 1:
@@ -1448,7 +1448,7 @@ func apply_team_state(state: Dictionary):
 	tool_view.age = 0.0
 
 # A join or departure can push the roster over a packet boundary. Send one
-# reliable copy of each recipient's own view, leaving the ko-27 RPC stream
+# reliable copy of each recipient's own view, leaving the ko-28 RPC stream
 # intact for existing clients. Ordinary movement never waits for a retry.
 const ROSTER_TAG := 0x4b4f5253
 const ROSTER_HEADER := 16

@@ -92,25 +92,27 @@ func practice(key: String):
 			game.pitch = -1.55
 			move(1,Pilot.JUMP)
 			act("fire",6)
-		"charge","heavy","wave","salvo","core":
-			if key == "core":
-				tick(10)
-				game.pitch = atan2(17.4,22.)
+		"charge","heavy","wave","salvo","arrow":
 			act("charge",55)
 			act("release_charge",45)
-		"reload":
-			act("charge")
-			act("release_charge",18)
-			act("reload",100)
-		"laser":
-			for i in 20:
-				var to: Vector3 = game.teams.players[2].body.position-game.pilot.position
+		"core":
+			tick(12)
+			if not game.teams.combat.beacons.is_empty():
+				var to: Vector3 = game.teams.combat.beacons[0].position-game.pilot.position-game.pilot.eye_offset
 				game.yaw = atan2(-to.x,-to.z)
-				act("fire")
-		"throw":
-			act("charge_beacon",30)
-			act("throw_beacon")
-		"beacon","smoke","dash","missile": act("ability",30)
+				game.pitch = asin(to.normalized().y)
+				act("fire",10)
+		"reload":
+			act("fire",50)
+			act("reload",115)
+		"blink":
+			act("ability",8)
+			act("ability")
+		"beacon":
+			game.pitch = -.2
+			act("ability")
+			act("fire")
+		"smoke","dash","missile": act("ability",30)
 		"rocket","flame","sniper": act("fire",16)
 		"armor":
 			act("ability")
@@ -133,7 +135,9 @@ func practice(key: String):
 		"slash":
 			act("fire",22)
 			act("fire")
-		"guard": act("guard",145)
+		"guard":
+			tick(112)
+			act("guard",20)
 		_: return
 	check(guide.drill.complete,"objective "+key)
 
@@ -181,23 +185,17 @@ func _initialize():
 			if row[0] == "tap":
 				game.team_action("charge")
 				game.team_action("release_charge")
-				tick(2)
+				tick(18)
 				check(guide.drill.complete and guide.done(row),"tap complete")
 				guide.restart()
 				tick(3)
 				check(not guide.drill.complete and game.teams.players[2].body.hp == 100,"restart")
-			if row[0] == "stall":
-				game.pitch = 0.
-				game.team_action("ability")
-				tick(1)
-				check(guide.drill.complete,"freeze scanned bot")
 			if row.size() > 5:
 				guide.launch(true)
 				tick(135)
-				if row[0] in ["stall","missile","flame","beacon","armor"]: await capture("incoming_"+row[0])
+				if row[0] in ["missile","flame","beacon","armor"]: await capture("incoming_"+row[0])
 				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
 				if row[0] == "flame": check(game.teams.players[1].burn_owner == 2,"incoming burn")
-				if row[0] == "stall": check(game.teams.players[1].slow > 0,"incoming Stall")
 				if row[0] == "missile":
 					act("ability")
 					var orbs: Array = game.teams.combat.orbs
@@ -205,11 +203,7 @@ func _initialize():
 				if row[0] == "beacon":
 					check(game.team_state.scanned,"active scan before smoke")
 					act("ability")
-					check(not game.team_state.scanned,"smoke hides Rogue from beacon")
-				if row[0] == "combo":
-					act("ability",10)
-					var orbs: Array = game.teams.combat.orbs
-					check(orbs.size() == 1 and not orbs[0].target and is_equal_approx(orbs[0].velocity.length(),19.5),"Hacker jams and slows missile")
+					check(not game.team_state.scanned,"smoke hides Hacker from beacon")
 				tick(355)
 				var p: Dictionary = game.teams.players[1]
 				print("RECEIVE ",row[0]," hp=",game.pilot.hp," deaths=",p.deaths," seen=",guide.drill.attack_seen)
@@ -218,7 +212,7 @@ func _initialize():
 				check(guide.drill.volleys >= 2,"repeat "+row[0])
 			await process_frame
 	var saved := ConfigFile.new()
-	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 48 and saved.get_section_keys("receive").size() == 25,"all progress saved")
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 47 and saved.get_section_keys("receive").size() == 24,"all progress saved")
 	guide.pause(true)
 	guide.advance()
 	check(guide.visible,"final drill returns to browser")

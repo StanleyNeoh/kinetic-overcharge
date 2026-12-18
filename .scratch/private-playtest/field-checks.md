@@ -37,6 +37,6 @@ Complete Last Team Standing and Elimination with eight experienced players and a
 | | | | | | |
 
 - Test split attacks on both deck faces and then both ground flanks. Record time to orient, immediate damage, exit and travel back to play. Include Undertow and Overcharge.
-- Try all six equipment roles. Record the first usable escape against single and chained Stall, freeze and release cues, and smoke boundary and hazard visibility at speed. Compare melee warnings on stationary, fast and vertical approaches. Repeat bot comparisons against people.
+- Try all six equipment roles. On ko-28, compare timed and held guard, close and charged shotgun spread, beacon recall and destruction, and shooting down a visible Blink Arrow before teleport. Check smoke boundaries and hazard visibility at speed. Compare melee warnings on stationary, fast and vertical approaches. Repeat bot comparisons against people.
 - Record the result, deciding rule and available actions independently as host, guest and observer. Include a tie, sudden death, guest departure, rematch and return to lobby. In a separate muted flag match, ask the blocked carrier how to score before anyone helps.
 - Attach client frame times, traffic, corrections, accessibility issues and prioritized failures per mode. Link evidence in the session notes on #45. Run `./.scratch/private-playtest/audit.ps1` after updating resolutions, then review the evidence against each criterion.

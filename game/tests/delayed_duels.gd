@@ -67,8 +67,8 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 		p.body.velocity = Vector3.ZERO
 	b.body.position.z -= 15
 	for i in 10: await physics_frame
-	host.team_view.select_slot(2 if blade else 3)
-	guest.team_view.select_slot(1 if defense == "armor" else 2)
+	host.team_view.select_slot(1 if blade else 3)
+	guest.team_view.select_slot(2 if defense == "armor" else 1)
 	var axis := Vector3.DOWN if approach == "down" else Vector3.FORWARD
 	host.yaw = 0
 	host.pitch = -1.56 if approach == "down" else 0.
@@ -118,12 +118,13 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 		if guest.team_state.me.incoming_seq > incoming and not receipt: receipt = tick
 		for event in guest.team_state.players[1].get("bursts",[]):
 			if event[2] == ("Slash" if blade else "Strike") and not cue: cue = tick
-	var lethal := (defense == "armor") if blade else (distance < 2.5 and defense in ["open","guard","late"])
+	var lethal := (defense == "armor") if blade else (distance < 2.5 and defense in ["open","late"])
 	check(lethal == (not b.alive) and lethal == (death > 0),label+" shared result")
 	if lethal: check(cue >= 4 and cue == death,label+" lethal cue timing")
 	if blade:
 		check(cue >= 4 and receipt == cue,label+" blade damage cue")
-		if defense != "armor": check(is_equal_approx(hp,29. if defense in ["shield","evade"] else 45.),label+" blade damage")
+		if defense == "guard": check(hp == 100.,label+" timed parry")
+		elif defense != "armor": check(is_equal_approx(hp,29. if defense in ["shield","evade"] else 45.),label+" blade damage")
 	elif gap > 2.5: check(not cue and not receipt,label+" outside strike reach")
 	elif defense == "shield": check(cue >= 4 and is_equal_approx(hp,84.),label+" shield stops strike")
 	elif defense == "armor": check(cue >= 4 and is_equal_approx(hp,8.),label+" armor mitigates strike")
@@ -144,10 +145,10 @@ func guest_attack(initial: float, blade: bool):
 	for i in 10: await physics_frame
 	guest.yaw = 0.
 	guest.pitch = 0.
-	guest.team_view.select_slot(2 if blade else 3)
+	guest.team_view.select_slot(1 if blade else 3)
 	for i in 40: await physics_frame
 	var label := "guest %s from %.1f" % ["blade" if blade else "strike",initial]
-	check(a.body.tool_equipped != blade and (not blade or a.slot == 1),label+" ready")
+	check(a.body.tool_equipped != blade and (not blade or a.slot == 0),label+" ready")
 	var entry: float = a.body.position.z-b.body.position.z
 	check(absf(entry-initial) < .04,label+" initial gap")
 	a.body.velocity = b.body.velocity+Vector3.FORWARD*60.

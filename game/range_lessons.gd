@@ -34,14 +34,14 @@ const CHAPTERS = [
 		["jumpjet","Rocket jump","Aim straight down, jump with {jump} and tap {fire} to launch yourself. Splash costs HP.",1]
 	]],
 	["Hacker","Hacker",[
-		["tap","Autocannon tap","Tap {fire} for an explosive 25 damage round. Burst four body hits or aim at the head for triple damage.",1,18,"Watch the directional hit cue. Four body hits eliminate a pilot. Strafe behind cover."],
-		["charge","Explosive spread","Hold {fire} for 0.8 s and fire five explosive laser shots for 25 damage each. Reach up to 180 m.",1,36,"The cross marks five shots. High pellets can crit at range. Keep away from walls to avoid splash."],
-		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically. Swap slots to cancel.",1,18],
-		["laser","Laser tracking","Hold {fire} on the moving pilot. Track three hits. The laser reaches 36 m.",2,22,"The laser deals 12 per tick. Break line of sight behind a side barrier."],
-		["beacon","Place a beacon","Tap {ability} to scan 90 m for 30 s. Body damage rises from 1.5x to 2x at 5 s and 3x at 15 s.",1,22,"Press {ability} for Rogue smoke. Stay inside to hide from scans and reset the damage bonus."],
-		["throw","Throw a beacon","Hold {ability} for at least 0.25 s, aim and release. Keep up to three active. The field breaks missile guidance and cuts speed by 75%.",1,32,"Stay inside for 5 s to reveal the core until it expires. Two tap shots destroy it."],
-		["stall","Stall and freeze","Aim at the upper chest or head. When it turns green, tap {ability} to freeze the bot. Keep aiming to hold it.",2,24,"Dodge the lock or take cover. If frozen, press {ability} for armor to break free immediately."],
-		["core","Disable a scan","Look above the bot. Tap {fire} twice and hit the 45 HP beacon to stop its scan.",1,22]
+		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
+		["scope","Charged scope","Use {aim} to scope. Hold the sight for 3 s before firing a 100 damage round. Zoom slows movement.",1,54,"The bot scopes for three seconds. Break sight or guard before the lethal shot."],
+		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
+		["beacon","Beacon round","Toggle {ability} and fire into the floor near a target. Scan 60 m. Recall with {ability} after 15 s.",1,22,"Use the shotgun's smoke to hide from a scan. Find the pulsing core."],
+		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
+		["tap","Explosive shotgun","Tap {fire} for five explosive pellets. Lead moving targets. Maximum range is 25 m.",2,12,"Move away from nearby surfaces to avoid splash."],
+		["charge","Tighten spread","Hold {fire} for 0.8 s and release. A tight volley reaches 90 m.",2,36,"Strafe before the pellets arrive."],
+		["smoke","Smoke and decoy","Press {ability} for a 6 s cloud and a 4 s decoy. Smoke hides you from scans and blinds teammates too.",2,28,"Follow the decoy as it leaves the cloud."]
 	]],
 	["Operator","Operator",[
 		["rocket","Direct rocket","Tap {fire} for one rocket. Aim at the body for 45 damage or at the feet to launch the bot.",1,16,"Watch the rocket travel and feel the knockback. A grounded direct hit deals 45."],
@@ -51,16 +51,15 @@ const CHAPTERS = [
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. A missile costs one round and deals 45, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
 		["flame","Flame and afterburn","Hold {fire} within 12 m. A tank lasts 4 s. Press {reload} to refill. Hits ignite the target for 10 s.",2,9,"Watch for ON FIRE. Press {boost} to extinguish the burn before it deals 30 extra damage."],
 		["armor","Armor Overcharge","Press {ability} to refill fuel and gain 80% resistance at 10 HP. Fire blue flames up to 24 m. Press again to vent before reloading.",2,9,"Take cover or back out of the 24 m blue flame cone. Attack when its tank runs dry."],
-		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Tap {ability} for a Hacker beacon before launch. It breaks guidance and cuts missile speed by 75%. Strafe to dodge."]
+		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Toggle {ability} and fire a beacon into the floor before launch. It breaks guidance and cuts missile speed by 75%. Strafe to dodge."]
 	]],
 	["Rogue","Rogue",[
-		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
-		["scope","Charged scope","Use {aim} to scope. Hold the sight for 3 s before firing a 100 damage round. Zoom slows movement.",1,54,"The bot scopes for three seconds. Break sight or guard before the lethal shot."],
-		["smoke","Smoke and decoy","Press {ability} to spend all charges on smoke and a running decoy. You see through it. Allies and enemies are blinded. Smoke breaks locks.",1,28,"Watch the decoy leave the smoke. Track its jump and wing deployment while the pilot stays hidden."],
-		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",2,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
-		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",2,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
-		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 55 damage wave. Walls stop it.",2,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Guard and deflect","Face the bot and hold {aim}. Deflect its shot in the front 120 degrees. Splash and flames bypass guard.",2,18,"The bot guards. Tap {fire} to see a deflection, then aim at the floor for splash."],
-		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. Smoke and dash share three charges, one returns every 3 s.",2,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
+		["arrow","Bow","Draw with {fire} and release. Aim above distant targets to compensate for drop. Full draw deals 90 damage.",2,22,"Watch the arc. Strafe as the arrow leaves the bow."],
+		["blink","Blink arrow","Press {ability} to launch, then again within 3 s to teleport. The 30 HP arrow can be destroyed.",2,28,"Shoot the moving or planted marker to deny the blink."],
+		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
+		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
+		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 45 damage wave. Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
+		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash and flames bypass guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
+		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
 	]]
 ]

@@ -53,19 +53,19 @@ func _initialize():
 	for i in 10: await physics_frame
 	# Both games share Input. The host remains online with its own controls paused.
 	host.show_menu(true)
-	guest.team_action("class",{"role":"Hacker"})
+	guest.team_action("class",{"role":"Operator"})
 	for i in 6: await physics_frame
 	guest.team_view.select_slot(2)
 	for i in 24: await physics_frame
 	var p: Dictionary = host.teams.players[2]
-	check(guest.team_state.me.weapon == "Laser gun" and p.slot == 1,"replicated weapon")
+	check(guest.team_state.me.weapon == "Flamethrower" and p.slot == 1,"replicated weapon")
 	for impaired in [false,true]:
 		if impaired: uplink.movement_filter = impair
 		var seq: int = p.shot_seq
 		var hits := []
 		trigger(true)
 		check(guest.team_view.fire_held and not host.team_view.fire_held,"only guest presses fire")
-		for tick in 600:
+		for tick in 276:
 			await physics_frame
 			if seq != p.shot_seq:
 				hits.append(tick)
@@ -73,11 +73,11 @@ func _initialize():
 		trigger(false)
 		var first := int(hits.front()) if hits else 0
 		check(first <= 3,"press delivery delay")
-		check(absi(hits.size()-112) <= 1,"guest ten-second count")
+		check(absi(hits.size()-40) <= 1,"guest tank count")
 		for tick in first: await physics_frame
-		check(p.ammo[1] == 0 and p.reload == 49,"ammo and reload at first shot plus 599 ticks")
+		check(p.ammo[1] == 0 and p.reload == 49,"ammo and reload at first shot plus 275 ticks")
 		for tick in 65: await physics_frame
-		check(seq == p.shot_seq and p.ammo[1] == 28 and guest.team_state.me.ammo == 28,"released through reload")
+		check(seq == p.shot_seq and p.ammo[1] == 40 and guest.team_state.me.ammo == 40,"released through reload")
 		print("CADENCE impaired=",impaired," shots=",hits.size()," first=",first," ticks=",hits.slice(0,7)," drops=",drops," delays=",stalls)
 	check(drops > 0 and stalls > 0,"movement loss and delayed frames exercised")
 	guest.offline("")

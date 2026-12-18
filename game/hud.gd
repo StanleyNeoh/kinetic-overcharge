@@ -28,7 +28,7 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 
 const SUIT = preload("res://flight_suit.gd")
 const HOT = Color("ffa579")
-const ABILITIES = {"Hacker":["Beacon","Stall"],"Operator":["Lock-on","Overcharge"],"Rogue":["Smoke decoy","Dash slash"]}
+const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Overcharge"],"Rogue":["Dash slash","Blink arrow"]}
 
 func caption(at: Vector2, text: String, color := W, px := 15):
 	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
@@ -410,12 +410,26 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
+func blink_visible(point: Vector3, clouds: Array) -> bool:
+	if not game.camera.is_position_in_frustum(point): return false
+	var eye: Vector3 = game.camera.global_position
+	if game.pilot.ray(eye,point): return false
+	for cloud in clouds:
+		if cloud.own: continue
+		var closest := Geometry3D.get_closest_point_to_segment(cloud.position,eye,point)
+		if closest.distance_to(cloud.position) < cloud.radius: return false
+	return true
+
 func scan_arrows(state: Dictionary, mine: Dictionary):
-	var left := INF
-	for b in state.beacons:
-		if b.own: left = minf(left,b.time)
-	if left < INF:
-		caption(Vector2(26+radar.size.x*.5,radar.position.y+radar.size.y+16),"BEACON   %.1fs"%tenths(left),A.ICE,13)
+	for orb in state.get("orbs",[]):
+		if orb.kind != "Blink" or not blink_visible(orb.position,state.clouds): continue
+		var at: Vector2 = game.camera.unproject_position(orb.position)
+		var tint := A.ICE if mine.team == orb.team else HOT
+		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
+		draw_arc(at,15.,0.,TAU,28,tint,2,true)
+		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
+		caption(at-Vector2(0,27),"BLINK   %d HP"%orb.hp,tint,13)
 	if mine.role != "Hacker": return
 	var center := size*.5
 	for id in state.contacts:
@@ -436,57 +450,10 @@ func scan_arrows(state: Dictionary, mine: Dictionary):
 		var side := direction.orthogonal()
 		var points := PackedVector2Array([anchor-direction*7-side*10,anchor+direction*3,anchor-direction*7+side*10])
 		draw_polyline(points,A.INK,8,true)
-		var amplified: bool = id in state.amplified
-		draw_polyline(points,Color("ff2648") if amplified else Color("ff805a"),4,true)
+		draw_polyline(points,Color("ff805a"),4,true)
 		if offscreen or id in state.me.obscured:
 			caption(anchor-direction*23,"%d m"%roundi(offset.length()),HOT,12)
-		elif amplified:
-			caption(anchor-direction*23,str(state.amplified[id])+"×",Color("ff5267"),16)
 
-# A near miss can suggest where to aim. Only the host can mark a target ready.
-func stall_hint(state: Dictionary, view, mine: Dictionary) -> int:
-	if mine.role != "Hacker" or not mine.alive or mine.casting or not state.settings.abilities: return 0
-	if state.me.slot != 1 or game.equipped_slot != 2 or state.me.blind or state.phase in ["result","break"]: return 0
-	if state.me.ready_target: return state.me.ready_target
-	var cursor := size*.5
-	var best := size.y*.075
-	var target := 0
-	for id in state.contacts:
-		if id in state.me.obscured or not view.suits.has(id): continue
-		var suit = view.suits[id]
-		if not suit.visible or state.players[id].armor or game.camera.is_position_behind(suit.position): continue
-		var head: Vector3 = suit.spine.global_position+Vector3.UP*.6
-		var top: Vector2 = game.camera.unproject_position(head)
-		var feet: Vector2 = game.camera.unproject_position(suit.position-Vector3.UP*.9)
-		var nearest := Geometry2D.get_closest_point_to_segment(cursor,top,feet)
-		var distance := cursor.distance_to(nearest)
-		if distance >= best or game.pilot.ray(game.camera.position,head): continue
-		if game.pilot.ray(game.camera.position,suit.position): continue
-		best = distance
-		target = id
-	return target
-
-# Project the same head-to-chest capsule used by the host.
-func stall_bounds(head: Vector3) -> Rect2:
-	var camera: Camera3D = game.camera
-	var top := camera.unproject_position(head)
-	var chest := camera.unproject_position(head+Combat.STALL_CHEST_OFFSET)
-	var edge := camera.unproject_position(head+camera.global_basis.x*Combat.STALL_RADIUS)
-	return Rect2(top,Vector2.ZERO).expand(chest).grow(top.distance_to(edge))
-
-func stall_box(box: Rect2, ready: bool):
-	var tint := L if ready else Color("ffbf52")
-	var center := box.get_center()
-	var radius := box.size.x*.5
-	var stroke := minf(2.,radius*.25)
-	draw_rect(box,A.INK,false,stroke*2.)
-	draw_rect(box,tint,false,stroke)
-	var side := -1. if center.x < size.x*.5-radius-10. else 1.
-	var label := key("ability")+"  STALL" if ready else "AIM HERE"
-	var width := bold.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
-	caption(center+Vector2(side*(radius+16+width*.5),0),label,tint,14)
-
-# The private recap and the outcome replace all aiming, movement and hit cues.
 func recap_lines(state: Dictionary, view) -> Array[String]:
 	var id := multiplayer.get_unique_id()
 	var mine: Dictionary = state.players.get(id,{})
@@ -588,7 +555,6 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 		caption(at+Vector2(0,102 if recap[1] else 56),recap[2],W,16)
 		return
 	scan_arrows(state,mine)
-	var hint := stall_hint(state,view,mine)
 	var labels: Array[Rect2] = []
 	var pilots: Array[Rect2] = []
 	var incoming: bool = info.warning in ["Lock","Missile"]
@@ -605,19 +571,14 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 		if incoming:
 			var radius := maxf(12.,pos.distance_to(game.camera.unproject_position(suit.position)))
 			pilots.append(Rect2(pos-Vector2(radius,0),Vector2(radius*2,radius*2)))
-		var winding: bool = mine.casting in ["Lock","Stall"] and mine.target == other
+		var winding: bool = mine.casting == "Lock" and mine.target == other
 		var ready: bool = info.ready_target == other and game.equipped_slot == info.slot+1
-		if mine.alive and state.phase not in ["result","break"] and (ready or winding or hint == other):
+		if mine.alive and state.phase not in ["result","break"] and (ready or winding):
 			var center: Vector2 = game.camera.unproject_position(suit.position)
 			var pixels_per_meter := center.distance_to(pos)
 			var radius := clampf(pixels_per_meter+10,32,82)
 			var missile: bool = mine.role == "Operator"
-			var skill := "MISSILE" if missile else "STALL"
-			var box := Rect2()
-			if not missile:
-				box = stall_bounds(suit.spine.global_position+Vector3.UP*.6)
-				center = box.get_center()
-				radius = clampf(box.size.y*.5,14.,64.)
+			var skill := "MISSILE"
 			if winding:
 				var remaining := clampf(mine.windup*60./Combat.LOCK_TICKS,0,1) if missile else 1.-float(p.slow)
 				var ring := radius+12*remaining
@@ -629,11 +590,6 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 				if missile:
 					caption(pos-Vector2(0,17),"%s LOCK   %.2f"%[skill,mine.windup],tint,15)
 					pos.y -= 30
-				else:
-					caption(center+Vector2(0,ring+18),"FROZEN   /   KEEP AIM",tint,15)
-			elif not missile:
-				stall_box(box,ready)
-				pos.y = minf(pos.y,box.position.y-4.)
 			else:
 				for dx in [-1,1]:
 					for dy in [-1,1]:
@@ -657,11 +613,11 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 		var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
 		var hp: Vector2 = info.health.get(other,Vector2.ZERO)
 		var show_health: bool = mine.alive and hp.y > 0 and game.pilot.ray(game.camera.position,suit.position).is_empty()
-		if game.training and not (ready or winding or hint == other or show_health):
+		if game.training and not (ready or winding or show_health):
 			var center: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP*1.5)
 			draw_colored_polygon(PackedVector2Array([center+Vector2(-5,-6),center+Vector2(5,-6),center]),HOT)
 			continue
-		if not (ready or winding or hint == other or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:
+		if not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:
 			var group := distant.find_custom(func(item): return item.at.distance_to(pos)<55)
 			if group >= 0: distant[group].count += 1
 			else: distant.append({"at":pos,"count":1,"label":tag.strip_edges(),"team":p.team})
@@ -715,8 +671,8 @@ func symbol(at: Vector2, team: int):
 	if team==0: draw_colored_polygon([at+Vector2.UP*8,at+Vector2(7,6),at+Vector2(-7,6)],SUIT.COLORS[team])
 	else: draw_rect(Rect2(at-Vector2.ONE*6,Vector2.ONE*12),SUIT.COLORS[team])
 
-static func spread_radius(height: float, vertical_fov: float) -> float:
-	return height*.5*tan(Combat.CANNON_SPREAD)/tan(deg_to_rad(vertical_fov*.5))
+static func spread_radius(height: float, vertical_fov: float, draw := 1.) -> float:
+	return height*.5*tan(deg_to_rad(lerpf(8.,4.,draw*2.) if draw<.5 else lerpf(4.,1.,draw*2.-1.)))/tan(deg_to_rad(vertical_fov*.5))
 
 func draw_salvo(info: Dictionary):
 	var gold := Color("ffca49")
@@ -751,7 +707,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var armor_label := "ARMOR   %d%% RESIST"%roundi(Pilot.ARMOR_RESISTANCE*100)
 		caption(size*.5+Vector2(0,89),("ARMOR ENDING" if remaining <= 1.5 else armor_label)+"   %.1fs"%tenths(remaining),gold,15)
 	if minimal and game.equipped_slot != 3:
-		var ammo := "" if info.weapon == "Katana" else "   %d / %d"%[info.ammo,info.capacity]
+		var ammo := "" if info.weapon in ["Katana","Bow"] else "   %d / %d"%[info.ammo,info.capacity]
 		caption(size-Vector2(156,64),info.weapon+ammo,W,15)
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
@@ -761,7 +717,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var at := size-Vector2(293+extra_width,276)
 		draw_rect(Rect2(at,Vector2(267+extra_width,159)),BG)
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
-		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
+		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "∞" if info.weapon == "Bow" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
 		if info.weapon == "Rocket launcher" and Input.is_action_pressed("aim") and game.equipped_slot == 1 and not info.reload:
 			status = "DETONATE ON LAUNCH"
@@ -770,16 +726,17 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if info.reload>0: status += "   /   RELOAD %.1fs"%tenths(info.reload)
 		elif info.reload>0: status = "RELOAD   %.1fs"%tenths(info.reload)
 		elif p.armor and not info.ammo: status = key("ability")+" END ARMOR TO RELOAD"
-		elif info.weapon in ["Laser gun","Flamethrower"]: status = "HOLD TO FIRE"
+		elif info.weapon == "Flamethrower": status = "HOLD TO FIRE"
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
-		elif info.weapon == "Autocannon" and info.charge == 1: status = "RELEASE   /   5 SHOTS"
+		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   5 SHOTS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
-		elif info.weapon == "Katana" and info.blade.guard: status = "DEFLECTED" if info.blade.parry else "BLOCKING"
+		elif info.weapon == "Katana" and info.blade.guard: status = "REFLECT" if info.reflect else "GUARD  50%"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
-		elif info.weapon == "Autocannon": status = key("fire")+"   TAP / HOLD FOR SPREAD"
+		elif info.weapon == "Bow": status = key("fire")+"   HOLD TO DRAW"
+		elif info.weapon == "Shotgun": status = key("fire")+"   HOLD TO TIGHTEN"
 		elif info.weapon == "Rocket launcher": status = key("fire")+"   TAP / HOLD FOR SALVO"
 		elif info.weapon == "Katana": status = key("fire")+"   TAP / HOLD TO CHARGE"
 		elif info.weapon == "Sniper": status = key("aim")+"   SCOPE TO CHARGE"
@@ -790,17 +747,18 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			var label := "READY" if cd<=0 else "%.1fs"%tenths(cd)
 			if not enabled: label = "OFF"
 			elif p.role == "Operator" and i == 0 and not info.slot and info.reload > 0: label = "RELOAD"
-			elif p.role=="Rogue" and info.charges==0: label = "EMPTY"
-			elif p.freeze>0 and p.role=="Rogue" and i==1: label = "HELD"
-			elif cd<=0 and i == info.slot and ((p.role == "Hacker" and i == 1) or (p.role == "Operator" and i == 0)):
-				label = "TRACK" if p.casting=="Stall" else "LOCK" if p.windup else ("READY" if info.ready_target else "AIM HIGH" if p.role == "Hacker" else "AIM")
+			elif p.role == "Rogue" and i == 0 and info.charges == 0: label = "EMPTY"
+			elif p.role == "Rogue" and i == 1 and info.blink > 0: label = "BLINK"
+			elif p.role == "Hacker" and i == 0 and info.beacon_loaded: label = "LOADED"
+			elif p.role == "Hacker" and i == 0 and info.placed and cd<=0: label = "RECALL"
+			elif cd<=0 and i == info.slot and p.role == "Operator" and i == 0:
+				label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
 			var offset := at+Vector2(14,83+i*25)
 			var prefix := key("ability") if i == info.slot else key("slot_%d"%(i+1))
 			var ability: String = ABILITIES[p.role][i]
 			if p.role == "Operator" and i == 1 and not p.armor:
 				ability += "  %d HP"%Pilot.ARMOR_MIN_HP
 				if enabled and cd <= 0 and game.pilot.hp < Pilot.ARMOR_MIN_HP: label = "LOW HP"
-			if p.role == "Hacker" and i == 0: ability += "  %d/3"%info.beacon_slots
 			if p.armor > 0:
 				prefix = key("ability") if i == 0 else key("fire")
 				ability = "End armor" if i == 0 else "Blue flame"
@@ -808,25 +766,25 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			word(offset,prefix+"   "+ability,15,W if i == info.slot or p.armor else DIM)
 			word(offset+Vector2(175+extra_width,0),label,14,L if label=="READY" else DIM,true)
 		var extra := key("slot_3")+"   /   "+"Grapple"
-		if p.role=="Hacker" and info.beacon_recharge>0: extra = "+1 beacon    /    %.1fs"%tenths(info.beacon_recharge)
-		if p.role=="Hacker" and info.slot == 0 and enabled and info.beacon_slots > 0:
-			extra = key("ability")+"   TAP PLACE / HOLD CHARGE"
-			if game.team_view.beacon_pressed:
-				extra = "RELEASE TO PLACE" if info.beacon_speed == 0 else "THROW   %.1f m/s   /   30s"%info.beacon_speed
+		if p.role=="Hacker" and not info.slot and enabled:
+			extra = key("ability")+"   LOAD BEACON"
+			if info.beacon_loaded: extra = "SHOOT SURFACE   /   "+key("ability")+" CANCEL"
+			elif info.placed: extra = "SCANNING" if info.cd1 else "SCANNING   /   "+key("ability")+" RECALL"
+			elif info.cd1: extra = "REBUILDING BEACON"
 		if p.role=="Rogue":
-			extra = "Shared   %d/3"%info.charges
-			if enabled and not info.slot and info.charges:
-				extra += "   Smoke all   %d m / %d s"%[Combat.smoke_radius(info.charges),Combat.smoke_ticks(info.charges)/60]
-			elif info.charges < 3: extra += "  +1 in %.1fs"%tenths(info.recharge)
+			extra = "Dash   %d/3"%info.charges
+			if info.charges < 3: extra += "  +1 in %.1fs"%tenths(info.recharge)
+			if info.blink: extra = "BLINK   %.1fs   /   %d HP"%[tenths(info.blink),info.blink_hp]
+			elif info.parry_cd and not info.slot: extra += "   Parry %.1fs"%tenths(info.parry_cd)
 		word(at+Vector2(14,140),extra,14,A.ICE,true)
 	if game.team_view.katana() and info.blade.guard:
-		caption(size*.5+Vector2(0,56),"DEFLECTED" if info.blade.parry else "BLOCKING",A.ICE,14)
+		caption(size*.5+Vector2(0,56),"REFLECT" if info.reflect else "GUARD  50%",A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:
 		draw_salvo(info)
 	elif info.charge > 0 and info.weapon != "Sniper" and game.equipped_slot != 3:
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
-		if info.weapon == "Autocannon":
-			var radius := spread_radius(size.y,game.camera.fov)
+		if info.weapon == "Shotgun":
+			var radius := spread_radius(size.y,game.camera.fov,info.charge)
 			for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 				var point: Vector2 = size*.5+axis*radius
 				draw_circle(point,2.,BG)
@@ -840,17 +798,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(warning,"ON FIRE   %.1fs    /    %s"%[tenths(p.burning),hint],fire,17)
 		bar(warning+Vector2(-110,18),220,p.burning/10.,fire)
 	if game.team_state.get("scanned",false):
-		var factor: float = game.team_state.beacon_multiplier
-		var danger := Color("ffab52").lerp(Color("ff435b"),(factor-1.5)/1.5)
-		if not game.team_view.options.dim:
-			draw_rect(Rect2(Vector2.ZERO,size),Color(danger,.035*factor))
-		caption(Vector2(size.x*.5,size.y*.21),"ENEMY BEACON   /   %s× BODY DAMAGE"%factor,danger,24)
+		caption(Vector2(size.x*.5,size.y*.21),"REVEALED   /   ENEMY BEACON",HOT,20)
 	if info.warning and info.warning not in ["Lock","Missile"]: alerts.append(info.warning.to_upper())
-	if p.slow > 0:
-		var status := "FROZEN" if p.freeze else ("TIME SLOW" if p.tracked else "RECOVERING")
-		var center := Vector2(size.x*.5,size.y*.68)
-		caption(center,"%s   %d%%"%[status,floori(p.slow*100)],A.ICE,16)
-		bar(center+Vector2(-86,15),172,p.slow,A.ICE)
 	if p.casting == "Lock": alerts.append("%s    %.1fs"%[p.casting.to_upper(),ceilf(p.windup*10.)/10.])
 	for pair in [["recovery","NO REGEN"],["shield","PULSE / ROCKET / MELEE"],["hidden","CONCEALED"],["blind","SMOKE"]]:
 		var duration: float = p.get(pair[0],info.get(pair[0],0))

@@ -276,7 +276,7 @@ func launch(side: bool):
 	players[2].next = "Hacker"
 	if side:
 		players[2].next = group[1]
-		players[1].next = {"stall":"Operator","missile":"Rogue","beacon":"Rogue","scope":"Rogue"}.get(row[0],"Hacker")
+		players[1].next = {"scope":"Rogue"}.get(row[0],"Hacker")
 	game.team_view.clear()
 	game.pending_boosts.clear()
 	game.pending_flight = 0
@@ -285,7 +285,7 @@ func launch(side: bool):
 		p.commands.clear()
 		p.body.tool_equipped = false
 	game.teams.action(1,"sandbox",{})
-	var slot: int = (2 if row[0] in ["stall","scope"] else 1) if side else row[3]
+	var slot: int = (2 if row[0] in ["beacon","missile","combo"] else 1) if side else row[3]
 	players[1].slot = mini(slot-1,1)
 	players[2].slot = mini(row[3]-1,1) if side else 0
 	game.apply_team_state(game.view_for(1))

@@ -30,7 +30,7 @@ func _initialize():
 	bodies.clear()
 	wall.free()
 	for scenario in [elimination_timeout, final_reserve, pending_win, rematch_rules, restore_slots, kit_timers,
-			dash_chain, smoke_expiry, frozen_contact, pulse_controls, contact_matrix]:
+			dash_chain, smoke_expiry, pulse_controls, contact_matrix]:
 		teams = Teams.new()
 		duel()
 		if scenario.call() != true:
@@ -60,6 +60,7 @@ func traversal_kits():
 			check(p.slot == 1 and p.body.wall_running == wall and p.body.deployed != wall,"swap keeps traversal "+role)
 			check(p.body.velocity.z < -10 and p.body.position.z < 28,"forward momentum "+role)
 			if role == "Rogue":
+				p.slot = 0
 				p.hidden = 120
 				teams.action(1,"fire",{})
 				tick(flags)
@@ -164,7 +165,7 @@ func restore_slots() -> bool:
 
 func kit_timers() -> bool:
 	var p = teams.players[1]
-	p.beacon_ready.append(120)
+	p.beacon_cd = 120
 	p.charges = 1
 	p.recharge = 100
 	p.armor_cd = 1800
@@ -175,7 +176,7 @@ func kit_timers() -> bool:
 		tick({},5)
 	check(p.charges == 1 and p.recharge == 70,"Rogue recharge across roles")
 	check(p.armor_cd == 1770 and p.recovery == 210 and p.missile == 30,"Operator recovery across roles")
-	check(p.beacon_ready == [120] and teams.combat.combat_tick == 30,"beacon deadline unchanged")
+	check(p.beacon_cd == 90 and teams.combat.combat_tick == 30,"beacon deadline unchanged")
 	return true
 
 func dash_chain() -> bool:
@@ -187,7 +188,7 @@ func dash_chain() -> bool:
 	teams.aim(1,0,0)
 	for index in 3:
 		if index: combat_ticks(18)
-		teams.action(1,"ability2",{})
+		teams.action(1,"ability1",{})
 		combat_ticks(1)
 		check(p.body.axis.is_equal_approx(Vector3.FORWARD) and is_equal_approx(-p.body.velocity.z,64.+24*index),"dash realigns wings and adds speed")
 		check(p.charges == 2-index and p.hidden == 240 and p.redirect_seq == index+1,"refresh concealment once")
@@ -195,10 +196,9 @@ func dash_chain() -> bool:
 	tick({1:Pilot.BOOST})
 	check(p.body.boosted and not p.charges,"ordinary boost with empty dash pool")
 	combat_ticks(18)
-	teams.action(1,"ability2",{})
 	teams.action(1,"ability1",{})
 	combat_ticks(1)
-	check(p.redirect_seq == 3 and teams.combat.clouds.is_empty(),"empty pool denies smoke and dash")
+	check(p.redirect_seq == 3 and teams.combat.clouds.is_empty(),"empty pool denies dash")
 	combat_ticks(219)
 	check(p.hidden == 1 and p.charges == 1,"first recharge precedes visibility")
 	combat_ticks(1)
@@ -207,15 +207,14 @@ func dash_chain() -> bool:
 
 func smoke_expiry() -> bool:
 	enter(3)
-	teams.action(1,"class",{"role":"Rogue"})
+	teams.action(1,"class",{"role":"Hacker"})
 	for id in [1,2,3]:
 		bodies[id].position = Vector3(id*2,100,0)
-	teams.players[1].charges = 1
-	teams.players[1].recharge = 100
-	teams.action(1,"ability1",{})
+	teams.players[1].slot = 1
+	teams.action(1,"ability2",{})
 	combat_ticks(1)
-	check(teams.combat.clouds[0].time == 300,"five second cloud")
-	combat_ticks(299)
+	check(teams.combat.clouds[0].time == 360,"six second cloud")
+	combat_ticks(359)
 	for id in [2,3]:
 		check(1 in teams.state_for(id).me.obscured,"enemy and ally obscured through last tick")
 	combat_ticks(1)
@@ -224,33 +223,6 @@ func smoke_expiry() -> bool:
 	combat_ticks(59)
 	for id in [2,3]:
 		check(not teams.state_for(id).me.blind,"both observers recover together")
-	return true
-
-func frozen_contact() -> bool:
-	teams.action(2,"class",{"role":"Rogue"})
-	var target = teams.players[2]
-	bodies[1].position = Vector3(0,80,0)
-	bodies[2].position = Vector3(0,80,-10)
-	target.charges = 1
-	target.recharge = 60
-	teams.action(1,"ability1",{})
-	combat_ticks(1)
-	teams.action(1,"ability2",{})
-	combat_ticks(1)
-	check(target.freeze == 1,"Stall acquired")
-	enter(3)
-	bodies[3].position = bodies[2].position+Vector3.LEFT*.8
-	bodies[3].velocity = Vector3.RIGHT*20
-	var at: Vector3 = bodies[2].position
-	tick()
-	check(bodies[3].velocity.x < 0 and bodies[2].position == at,"frozen pilot deflects contact")
-	bodies[3].position = at+Vector3.FORWARD*2
-	tick({3:Pilot.BOOST})
-	check(bodies[2].position == at and bodies[2].velocity.is_zero_approx(),"no pulse displacement while frozen")
-	check(target.recharge == 56,"charge timer advances while frozen")
-	teams.action(2,"ability1",{})
-	combat_ticks(2)
-	check(not target.freeze and teams.combat.clouds.size() == 1,"smoke ends freeze")
 	return true
 
 func pulse_controls() -> bool:

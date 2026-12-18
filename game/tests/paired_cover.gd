@@ -74,11 +74,14 @@ func _initialize():
 			p.body.velocity = Vector3.FORWARD*22
 		victim.body.position.z = -3
 		shooter.hidden = 120
-		guest.pitch = -.15
+		guest.pitch = -.43 if slot else -.15
 		guest.team_action("slot_2" if slot else "slot_1")
 		for i in 20: await physics_frame
 		var before: int = victim.incoming_seq
-		guest.team_action("fire")
+		if slot:
+			guest.team_action("charge")
+			guest.team_action("release_charge")
+		else: guest.team_action("fire")
 		for i in 18: await physics_frame
 		check(shooter.body.position.z < -8 and not shooter.body.ground,"moving airborne pursuit")
 		check(victim.incoming_seq == before+1 and guest.team_state.me.hit_seq == shooter.hit_seq,"one mirrored pursuit hit")

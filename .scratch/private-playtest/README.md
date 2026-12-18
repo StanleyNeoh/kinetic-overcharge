@@ -4,7 +4,9 @@
 
 ## Integration progress
 
-**Version 1.3.0 is ready for private testing.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
+**Development build 1.4.0-dev, ko-28** adds Guided First Flight to Practice and revises both combat kits. See the [development changelog](../../CHANGELOG.md#140-development). Local checks covered 414 team rules assertions, 8,640 shotgun cases, 47 School exercises, 24 incoming demonstrations, guided flight from both menus, and an eight-player local session with reconnect. The new kits still need human balance testing on matching builds.
+
+**Archived 1.3.0 builds use ko-27.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
 
 Of the original 96 tickets, 48 passed acceptance, 20 passed local checks, 25 transferred their remaining checks to #45 and three covered retired mechanics. [Git history](../README.md#historical-evidence) preserves the original criteria. The final review and release decision still depend on physical devices, five first-time pilots, separate networks, bidirectional relay gameplay and experienced 4v4 sessions.
 

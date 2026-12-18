@@ -38,12 +38,14 @@ func _initialize():
 	trigger.pressed = false
 	game.team_view._input(trigger)
 	advance(1)
-	check(target.body.hp == 75 and game.team_state.me.ammo == 5,"quick mouse tap fires one explosive round")
+	check(target.body.hp < 100 and game.team_state.me.ammo == 3,"quick mouse tap fires one sniper round")
+	game.team_view.select_slot(2)
+	advance(15)
 	game.team_action("charge")
 	advance(48)
 	game.team_action("release_charge")
 	advance(1)
-	check(target.body.hp < 75 and game.team_state.players[1].shot[Combat.Shot.PELLETS].size() == 5,"charged spread hits target")
+	check(game.teams.combat.orbs.size() == 5,"charged shotgun launches five pellets")
 	game.start_practice(false)
 	advance(10)
 	target = game.teams.players[2]
@@ -55,38 +57,16 @@ func _initialize():
 	ability.pressed = false
 	game.team_view._input(ability)
 	advance(1)
-	check(game.teams.combat.beacons.size() == 1 and game.teams.combat.beacons[0].velocity == Vector3.ZERO,"tap places a stationary beacon")
-	ability.pressed = true
-	game.team_view._input(ability)
-	advance(45)
-	check(game.team_state.me.beacon_speed == 35.5,"half charge previews 35.5 m/s")
-	check(game.team_state.me.beacon_slots == 2,"holding reserves no beacon")
-	var yaw: float = game.yaw
+	check(game.team_state.me.beacon_loaded,"tap loads a beacon round")
 	var pitch: float = game.pitch
-	game.yaw = -PI/2
-	game.pitch = 0.
-	ability.pressed = false
-	game.team_view._input(ability)
-	game.yaw = yaw
-	game.pitch = pitch
-	advance(1)
-	check(game.team_state.me.beacon_slots == 1 and game.teams.combat.beacons.back().velocity.is_equal_approx(Vector3.RIGHT*35.5),"throw uses release direction")
-	game.team_view.select_slot(2)
-	advance(1)
-	game.pitch = 0.
-	game.team_action("ability")
-	advance(10)
-	check(target.body.frozen,"instant Stall")
-	game.pitch = pitch
-	game.team_view.select_slot(2)
-	advance(13)
-	game.team_action("ability")
+	game.pitch = -.5
 	game.team_action("fire")
-	advance(25)
-	check(2 in game.team_state.contacts and target.body.hp == 2,"beacon immediately boosts laser damage to 18")
-	for i in 5:
-		game.team_action("fire")
-		advance(6)
+	advance(2)
+	check(game.teams.combat.beacons.size() == 1 and 2 in game.team_state.contacts,"ground beacon scans target")
+	game.pitch = pitch
+	advance(48)
+	game.team_action("fire")
+	advance(1)
 	check(not target.alive and target.respawn > 0,"elimination")
 	advance(180)
 	check(target.alive and target.body.hp == 100 and game.pilot.hp == 100,"passive respawn")
@@ -103,10 +83,12 @@ func _initialize():
 	advance(1)
 	var flame: Array = game.team_state.players[1].get("shot",[])
 	check(game.pilot.armored and flame.size() > Combat.Shot.CHARGED and flame[Combat.Shot.CHARGED],"armor fires blue flames")
-	game.team_action("class",{"role":"Rogue"})
+	game.team_action("class",{"role":"Hacker"})
+	game.team_view.select_slot(2)
+	advance(14)
 	game.team_action("ability")
 	advance(1)
-	check(game.team_state.clouds[0].has("decoy"),"sniper smoke decoy")
+	check(game.team_state.clouds[0].has("decoy"),"shotgun smoke decoy")
 	advance(8)
 	await process_frame
 	await process_frame
@@ -121,7 +103,6 @@ func _initialize():
 	game.restart_practice()
 	await process_frame
 	game.team_action("class",{"role":"Rogue"})
-	game.team_view.select_slot(2)
 	game.team_action("ability")
 	advance(1)
 	check(game.teams.players[1].hidden > 0,"dash slash")

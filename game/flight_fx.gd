@@ -12,9 +12,9 @@ const CAP := 1024
 const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
-const TINT = {"Charged":Color("71ffe1"),"Autocannon":AMBER,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Laser gun":Color("44ffdc"),"Flamethrower":Color("ff7c26"),
+const TINT = {"Blink":VIOLET,"Arrow":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Flamethrower":Color("ff7c26"),
 	"Sniper":VIOLET,"Missile":AMBER,
-	"Stall":VIOLET,"Strike":Color.WHITE}
+	"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
 var events := []
@@ -80,25 +80,12 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 	var prev: Dictionary = seen.get(id,{"shot":0,"burst":0})
 	if p.has("shot") and p.shot[Shot.SEQ] > prev.shot:
 		prev.shot = p.shot[Shot.SEQ]
-		var charged: bool = p.shot.size() > Shot.CHARGED and p.shot[Shot.CHARGED]
 		var kind: String = p.shot[Shot.KIND]
-		var charged_cannon := charged and kind == "Autocannon"
-		gunshot.emit("Charged" if charged_cannon else kind,p.shot[Shot.ORIGIN],own)
-		if not obscured:
-			if is_inside_tree() and kind in ["Sniper","Laser gun","Autocannon"]:
-				if p.shot[Shot.HIT]: _bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
-			var size := 2.1 if kind in ["Autocannon","Sniper"] else 1.3
-			if kind == "Autocannon" and p.shot.size() > Shot.IMPACTS:
-				var points: PackedVector3Array = p.shot[Shot.PELLETS]
-				for i in points.size():
-					var ray: Array = p.shot.slice(0,Shot.PELLETS)
-					ray[Shot.END] = points[i]
-					ray[Shot.HIT] = bool(p.shot[Shot.IMPACTS] & (1 << i))
-					if ray[Shot.HIT]:
-						explosion.emit(points[i],"Charged")
-					add_event(points[i],TINT.Charged if charged else TINT.Autocannon,1.4 if charged else size,ray,own)
-			else:
-				add_event(p.shot[Shot.END],TINT.Charged if charged_cannon else TINT.get(kind,ICE),2.5 if charged_cannon else size,p.shot,own)
+		gunshot.emit(kind,p.shot[Shot.ORIGIN],own)
+		if not obscured and kind not in ["Shotgun","Bow"]:
+			if is_inside_tree() and kind == "Sniper" and p.shot[Shot.HIT]:
+				_bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
+			add_event(p.shot[Shot.END],TINT.get(kind,ICE),2.1 if kind == "Sniper" else 1.3,p.shot,own)
 	for burst in p.get("bursts",[]):
 		if burst[Burst.SEQ] <= prev.burst: continue
 		prev.burst = burst[Burst.SEQ]
@@ -110,7 +97,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 			continue
 		if kind in preload("res://effects.gd").ABILITY_CUES:
 			ability_cue.emit(kind,at,own)
-		if kind in ["Lock","Stall charge","Beacon","Charge","Smoke","Launch"]:
+		if kind in ["Lock","Beacon","Charge","Smoke","Launch"]:
 			continue
 		if kind in ["Armor","Redirect","Vent"]:
 			if own or not obscured:
@@ -120,7 +107,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 			explosion.emit(burst[Burst.POSITION],kind)
 			if is_inside_tree(): _scorch(at,kind)
 		if not obscured or kind in ["Missile","Rocket"]:
-			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Autocannon" else 3.)
+			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Pellet" else 3.)
 			if kind in ["Slash","Heavy slash"]: events.back().blade = true
 			if not obscured and burst.size() > Burst.TRAIL: events.back().trail = burst[Burst.TRAIL]
 	seen[id] = prev
@@ -279,9 +266,9 @@ func discharge(e: Dictionary):
 				streak(last,spark,.058,core.lerp(Color.WHITE,.55),strength)
 				last = spark
 		return
-	var lifetime := .48 if kind == "Sniper" else (.22 if kind == "Laser gun" else .36)
+	var lifetime := .48 if kind == "Sniper" else .36
 	var tail := 1.-smoothstep(.045,lifetime,age)
-	var width := .045 if kind == "Laser gun" else .078
+	var width := .078
 	if e.own and not reduced and muzzle.distance_to(e.at)>2.:
 		# Split the nearby part so the feathered core remains visible in perspective.
 		var dir := muzzle.direction_to(e.at)
@@ -292,12 +279,6 @@ func discharge(e: Dictionary):
 		tracer(far,e.at,e.tint,tail,width)
 	else:
 		tracer(muzzle,e.at,e.tint,tail,width)
-	if kind == "Laser gun" or (kind == "Autocannon" and shot.size() > Shot.CHARGED and shot[Shot.CHARGED]):
-		var beam := 1.-smoothstep(.07,.15,age)
-		streak(muzzle,e.at,.13,e.tint,.38*beam)
-		streak(muzzle,e.at,.06,Color.WHITE,beam)
-		if shot[Shot.HIT]: glow(e.at,.52,e.tint,beam)
-		return
 	if age > .09: return
 	var size: float = e.size*(.26 if e.own else .53)
 	var fade := 1.-smoothstep(.008,.09,age)

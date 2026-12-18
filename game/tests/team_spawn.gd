@@ -15,7 +15,7 @@ func check(ok: bool, label: String):
 func opening_shot(actor: int, victim: int):
 	var teams = game.teams
 	check(teams.action(1,"sandbox",{}) == "", "sandbox")
-	check(teams.action(actor,"class",{"role":"Rogue"}) == "", "choose sniper")
+	check(teams.action(actor,"class",{"role":"Hacker"}) == "", "choose sniper")
 	check(teams.action(1,"start",{}) == "", "start")
 	var p: Dictionary = teams.players[actor]
 	var q: Dictionary = teams.players[victim]

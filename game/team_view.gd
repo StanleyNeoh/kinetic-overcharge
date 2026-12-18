@@ -36,7 +36,6 @@ var melee_delay := 0.0
 var active := false
 var aim_latched := false
 var scoped := false
-var beacon_pressed := false
 var emitter := preload("res://flight_emitter.gd").new()
 var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
@@ -130,7 +129,6 @@ func clear():
 	popups.clear()
 	last_damage = 0
 	critical_marker = 0
-	beacon_pressed = false
 	charging = false
 	guarding = false
 	for model in decoys.values(): model.queue_free()
@@ -167,12 +165,9 @@ func launcher() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Rocket launcher"
 
 func katana() -> bool:
-	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon","") == "Katana"
+	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Katana"
 
 func cancel_charge():
-	if beacon_pressed:
-		beacon_pressed = false
-		game.team_action("cancel_beacon")
 	if guarding:
 		guarding = false
 		game.team_action("unguard")
@@ -207,13 +202,6 @@ func overcharged() -> bool:
 	return active and game.pilot.armored
 
 func _input(event: InputEvent):
-	if beacon_pressed and event.is_action_released("ability"):
-		beacon_pressed = false
-		if active and not (game.chat.editing or game.spectating or game.menu or open) and game.equipped_slot == 1 and game.team_state.me.weapon == "Autocannon":
-			game.team_action("throw_beacon")
-		else:
-			game.team_action("cancel_beacon")
-		return
 	if event.is_action_released("fire"): fire_held = false
 	if game == null or game.chat.editing: return
 	if game.spectating and not game.menu and not open:
@@ -277,14 +265,11 @@ func _input(event: InputEvent):
 		aim_latched = not aim_latched
 	if not active: return
 	var action := ""
-	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Autocannon","Rocket launcher"]:
+	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Shotgun","Bow","Rocket launcher"]:
 		if guarding: return
 		action = "charge"
 		charging = true
 		fire_held = false
-	elif event.is_action_pressed("ability") and game.team_state.me.weapon == "Autocannon":
-		beacon_pressed = true
-		action = "charge_beacon"
 	elif event.is_action_pressed("ability"): action = "ability"
 	elif event.is_action_pressed("reload") or event.is_action_pressed("reset") and game.bindings.using_pad: action = "reload"
 	elif event.is_action_pressed("fire"):
@@ -428,8 +413,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Autocannon","Katana","Rocket launcher"]: charging = false
-	if not mine.alive or info.weapon != "Autocannon": beacon_pressed = false
+	if not mine.alive or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -472,8 +456,8 @@ func refresh(dt: float):
 		suit.outline.set_shader_parameter("enemy",p.team != mine.team)
 		suit.outline.set_shader_parameter("opacity",opacity)
 		var clear_view: bool = suit.visible and key not in vision.obscured and not vision.blind
-		var amplified: bool = clear_view and not occluded and key in state.amplified
-		suit.pose(p,dt,clear_view and occluded and opacity > 0 and not options.reduced,options.dim,amplified)
+		var scanned: bool = key in state.contacts
+		suit.pose(p,dt,clear_view and occluded and opacity > 0 and (scanned or not options.reduced),options.dim,clear_view and scanned and not occluded)
 		if clear_view and not occluded and p.has("burning"):
 			fx.embers(suit.position,p.burning)
 		if p.armor > 0 and suit.visible and not occluded and key not in vision.obscured:
@@ -546,7 +530,7 @@ func present_decoys(smoke: Array, dt: float):
 		var d: Dictionary = cloud.decoy
 		var key: Vector3 = cloud.position
 		var axis: Vector3 = d.velocity.normalized()
-		var data := {"role":"Rogue","team":cloud.team,"position":d.position,"velocity":d.velocity,
+		var data := {"role":"Hacker","team":cloud.team,"position":d.position,"velocity":d.velocity,
 			"axis":axis,"yaw":atan2(-axis.x,-axis.z),"deployed":d.flying,"ground":not d.flying and not d.get("jumping",false),
 			"pulse_seq":0,"redirect_seq":0,"freeze":0,"armor":0,"shield":0,"recovery":0}
 		if key not in decoys:
@@ -593,12 +577,18 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				var axis: Vector3 = item.velocity.normalized()
 				if axis.length_squared() > 0.9:
 					model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
+			elif item.kind in ["Blink","Arrow","Lodged"]:
+				var axis: Vector3 = item.velocity.normalized()
+				model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
+				model.scale = Vector3(.055,.055,.67)
+				model.material_override.albedo_color = Color("ed92ff") if item.kind == "Blink" else Color("ffcf74")
+				if item.kind == "Lodged": continue
 			else:
-				model.scale = Vector3.ONE*.32
+				model.scale = Vector3.ONE*.13 if item.kind == "Pellet" else Vector3.ONE*.32
 				model.material_override.albedo_color = color
 			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
 			fx.path_tracer(item.trail,item.position,tint,1.)
-			fx.exhaust(item.position,item.velocity,tint)
+			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
 
 func missile_model() -> Node3D:
 	var rocket := Node3D.new()

@@ -41,9 +41,9 @@ Story numbers follow the original private playtest tickets in [Git history](../R
 21. As a Operator player, I want to compare the two Operator equipment roles, so that I can sustain pressure without losing movement parity.
 22. As a Rogue player, I want to transition between precision positioning and close encounters, so that a reversal remains playable at either distance.
 23. As a Rogue player, I want to spend a charge to redirect momentum, so that I can reverse a pursuit without a standard boost pulse.
-24. As a Rogue player, I want to spend remaining charges on a stationary cloud, so that I can break sightlines instead of redirecting.
-25. As a Hacker player, I want to interrupt a pursuit with targeted stall, so that I can force an interception without permanent loss of control.
-26. As a Hacker player, I want to temporarily disable equipment in a moving group, so that I can interrupt multiple glides while they retain recovery options.
+24. As a Rogue player, I want to blink to an arrow while enemies have a chance to shoot it down.
+25. As a Hacker player, I want to place a single sensor with a sniper round and recall it after 15 seconds.
+26. As a Hacker player, I want to deploy smoke and a decoy with the shotgun to escape attackers.
 27. As a Operator player, I want to survive a dangerous approach temporarily, so that I can trade short protection for delayed recovery.
 28. As a Operator player, I want to see and use my limited Overcharge actions, so that the temporary opportunity has a clear ending.
 29. As an opposing pilot, I want to recognise and respond to the Operator’s second ability, so that ordinary movement offers counterplay for every class.

@@ -56,6 +56,13 @@ func _initialize():
 	ui.deploy()
 	var selected = ui.practice.rows[0].get_theme_stylebox("normal")
 	check(selected.bg_color != ui.practice.launch.get_theme_stylebox("normal").bg_color and selected.border_width_left > selected.border_width_top,"selected row differs from main action")
+	var guided = ui.practice.find_child("FirstFlight",false,false)
+	check(guided != null and guided.is_visible_in_tree(),"Practice offers guided First Flight")
+	if guided:
+		guided.pressed.emit()
+		await fly()
+		game.go_home()
+		await process_frame
 	ui.select_mode("create")
 	ui.home()
 	await capture("hangar")

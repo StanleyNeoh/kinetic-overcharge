@@ -15,7 +15,7 @@ func _initialize():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.create_lobby()
-	game.add_bot(1,"Hacker")
+	game.add_bot(1,"Operator")
 	var id: int = game.bots.keys()[0]
 	game.teams.action(1,"sandbox",{})
 	var p: Dictionary = game.teams.players[id]
@@ -30,10 +30,10 @@ func _initialize():
 		game.step_roster(idle)
 	var seq: int = p.shot_seq
 	game.teams.action(id,"fire",{})
-	for tick in 600:
+	for tick in 276:
 		stream.receive(stream.tick+1,[held])
 		game.step_roster(idle)
-	check(p.shot_seq-seq == 112 and p.reload == 49 and not p.ammo[1],"guest cadence and reload")
+	check(p.shot_seq-seq == 40 and p.reload == 49 and not p.ammo[1],"guest cadence and reload")
 	seq = p.shot_seq
 	# A release coinciding with readiness must beat the last held frame.
 	for tick in 48:

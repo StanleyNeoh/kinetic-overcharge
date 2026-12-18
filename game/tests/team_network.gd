@@ -44,14 +44,14 @@ func _initialize():
 	remote.team_action("pursuit")
 	var roles := ["Hacker","Operator","Rogue"]
 	for i in games.size():
-		games[i].team_action("class",{"role":roles[i%3] if i!=7 else "Rogue"})
+		games[i].team_action("class",{"role":roles[i%3] if i!=7 else "Hacker"})
 	for i in 30: await physics_frame
 	var id = remote.multiplayer.get_unique_id()
 	for game in games:
 		var spawns := []
 		for player in game.team_state.players.values():
 			if player.position not in spawns: spawns.append(player.position)
-		if not game.team_state.active or game.team_state.players[id].role!="Rogue" or spawns.size()!=8:
+		if not game.team_state.active or game.team_state.players[id].role!="Hacker" or spawns.size()!=8:
 			print("Missing class, authority or distinct spawns")
 			quit(1)
 			return
@@ -77,12 +77,6 @@ func _initialize():
 		origins[game.multiplayer.get_unique_id()] = game.pilot.position
 		game.yaw = wrapf(game.yaw + (i-3.5)*0.055,-PI,PI)
 		game.pitch = 0.05+i*0.02
-	# Wait for host confirmation before starting the timed movement segment.
-	for game in games:
-		if game.team_state.me.weapon == "Autocannon": game.team_action("charge")
-	for i in 90:
-		await physics_frame
-		if games.all(func(g): return g.team_state.me.weapon != "Autocannon" or g.team_state.me.charge == 1): break
 	Input.action_press("forward")
 	for slot in 2:
 		if slot:
@@ -91,13 +85,16 @@ func _initialize():
 				await physics_frame
 				if games.all(func(g): return g.team_state.me.slot == slot and g.team_state.me.cooldown <= 0): break
 		for game in games:
-			game.team_action("release_charge" if game.team_state.me.weapon == "Autocannon" else "fire")
+			if game.team_state.me.weapon in ["Shotgun","Bow"]:
+				game.team_action("charge")
+				game.team_action("release_charge")
+			else: game.team_action("fire")
 		for i in 60:
 			await physics_frame
-			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon == "Katana" or g.team_state.me.ammo < g.team_state.me.capacity)): break
+			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana","Bow"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
-			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon != "Katana"):
+			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon not in ["Katana","Bow"]):
 				var actor: int = game.multiplayer.get_unique_id()
 				var actual: Dictionary = host.view_for(actor).me
 				print("Loadout replication failed ", me.weapon," ",me.ammo," slot=",me.slot," expected=",slot,
@@ -117,79 +114,65 @@ func _initialize():
 	print("TEAM_PLAY moving=8 loadouts=6")
 	var hacker = games[3]
 	var hacker_id = hacker.multiplayer.get_unique_id()
-	# The spawn decks are 192 m apart. Place an opponent inside the 90 m sphere.
+	# The spawn decks are 192 m apart. Place an opponent inside the 60 m sphere.
 	var contact_id: int = 0
 	for key in host.teams.players:
 		if host.teams.players[key].team != host.teams.players[hacker_id].team:
 			contact_id = key
 			break
 	hacker.team_view.select_slot(1)
-	hacker.team_action("charge_beacon")
-	for i in 90:
+	hacker.pitch = -1.45
+	for i in 75:
 		await physics_frame
-		if hacker.team_state.me.beacon_speed >= 10.: break
-	# Keep the target inside the beacon radius and near the apex of its arc
-	# during Stall acquisition, even when eight clients delay the aim update.
-	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,22,0)
+		if hacker.team_state.me.slot == 0 and not hacker.team_state.me.cooldown and i > 12: break
+	host.roster[contact_id].position = host.roster[hacker_id].position+Vector3(18,8,0)
 	host.roster[contact_id].velocity = Vector3.ZERO
-	for count in range(1,4):
-		hacker.team_action("throw_beacon" if count == 1 else "ability")
-		for j in 45:
-			await physics_frame
-			if host.teams.combat.beacons.size() >= count: break
 	hacker.team_action("ability")
+	hacker.team_action("fire")
 	for i in 60:
 		await physics_frame
-		if games.all(func(g): return g.team_state.beacons.size() == 3): break
+		if games.all(func(g): return g.team_state.beacons.size() == 1): break
 	for game in games:
 		var state: Dictionary = game.team_state
 		var own_team: bool = state.players[game.multiplayer.get_unique_id()].team == state.players[hacker_id].team
-		if game.multiplayer.get_unique_id() == contact_id and (not state.scanned or state.get("beacon_multiplier",0.) != 1.5):
-			printerr("Missing initial damage warning on scanned client")
+		if game.multiplayer.get_unique_id() == contact_id and (not state.scanned):
+			printerr("Missing scan warning on scanned client")
 			quit(1)
 			return
-		if state.beacons.size() != 3 or state.beacons[0].own != (game == hacker) or (contact_id in state.contacts) != own_team or (not own_team and not state.contacts.is_empty()):
+		if state.beacons.size() != 1 or state.beacons[0].own != (game == hacker) or (contact_id in state.contacts) != own_team or (not own_team and not state.contacts.is_empty()):
 			printerr("Beacon visibility failed ",state.beacons.size()," ",state.contacts)
 			quit(1)
 			return
-		if state.beacons.any(func(b): return b.time <= 25. or b.time > 30. or b.hp != 45):
-			printerr("Thrown and placed beacon lifetimes failed to replicate")
+		if state.beacons[0].hp != 45 or state.beacons[0].radius != 60:
+			printerr("Beacon properties failed to replicate")
 			quit(1)
 			return
-	print("TEAM_BEACONS three per Hacker synchronized on eight clients")
-	var contact = host.roster[contact_id]
-	var head_test_position: Vector3 = contact.position
-	hacker.team_view.select_slot(2)
-	# Keep the head stationary while the reliable ability press is in transit.
-	for i in 60:
-		if not contact.frozen:
-			contact.position = head_test_position
-			contact.velocity = Vector3.ZERO
-		var aim: Vector3 = host.roster[hacker_id].position.direction_to(contact.position)
-		hacker.yaw = atan2(-aim.x,-aim.z)
-		hacker.pitch = asin(aim.y)
-		if i == 8: hacker.team_action("ability")
-		await physics_frame
-		if i >= 35 and games.all(func(g): return g.team_state.players[contact_id].freeze): break
-	for game in games:
-		var target: Dictionary = game.team_state.players[contact_id]
-		if not target.tracked or target.slow != 1. or not target.freeze:
-			printerr("Stall replication failed ",target.slow)
-			quit(1)
-			return
-		if game.multiplayer.get_unique_id() == contact_id and game.pilot.motion_rate >= 1.:
-			printerr("Stall missing from movement prediction")
-			quit(1)
-			return
-	print("TEAM_STALL instant freeze synchronized on eight clients")
-	remote.pitch = .6
-	remote.team_action("charge")
+	print("TEAM_BEACONS beacon round synchronized on eight clients")
+	var rogue = games[2]
+	# Keep the wave clear of buildings for its full lifetime.
+	var shooter = host.roster[rogue.multiplayer.get_unique_id()]
+	shooter.position.y += 130.
+	shooter.velocity = Vector3.ZERO
+	rogue.pitch = .6
+	rogue.team_action("ability")
 	for i in 60:
 		await physics_frame
-		if remote.team_state.me.charge == 1: break
-	remote.team_action("release_charge")
+		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)): break
+	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)):
+		printerr("Blink arrow missing from client snapshots")
+		quit(1)
+		return
+	rogue.team_view.select_slot(1)
+	for i in 60:
+		await physics_frame
+		if rogue.team_state.me.slot == 0 and not rogue.team_state.me.cooldown: break
+	rogue.team_action("charge")
+	for i in 60:
+		await physics_frame
+		if rogue.team_state.me.charge == 1: break
+	rogue.team_action("release_charge")
 	var wave_seen := {}
-	for i in 45:
+	for i in 95:
 		await physics_frame
 		for game in games:
 			for orb in game.team_state.orbs:
@@ -226,7 +209,7 @@ func _initialize():
 		return
 	var current: Dictionary = remote.team_state
 	var player: Dictionary = current.players[remote.multiplayer.get_unique_id()]
-	if current.phase!="live" or current.effective!=previous.effective or player.role!="Rogue" or player.slot_id!=previous.players[id].slot_id or player.team!=previous.players[id].team:
+	if current.phase!="live" or current.effective!=previous.effective or player.role!="Hacker" or player.slot_id!=previous.players[id].slot_id or player.team!=previous.players[id].team:
 		print("Lost match identity or team resources")
 		quit(1)
 		return
@@ -272,7 +255,8 @@ func smoke_sync(remote, id: int) -> bool:
 		received.append(cues)
 		fx.ability_cue.connect(func(kind,at,own):
 			if kind == "Smoke": cues.append([at,own]))
-	remote.team_action("slot_1")
+	remote.team_action("slot_2")
+	for i in 30: await physics_frame
 	remote.team_action("ability")
 	var synced := true
 	# Allow for round-trip latency before the first cloud snapshot.

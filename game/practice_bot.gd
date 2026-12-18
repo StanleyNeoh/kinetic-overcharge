@@ -99,9 +99,15 @@ func engage(teams, p: Dictionary, distance: float):
 	match p.role:
 		"Hacker":
 			secondary = distance < (35. if p.slot else 30.)
-			if abilities and secondary and not p.slot and tick >= next_beacon and p.beacon_ready.size() < teams.combat.MAX_BEACONS:
+			if abilities and p.slot and not p.smoke_cd and p.body.hp < 35:
+				request(teams,p,"ability2","smoke")
+			if abilities and not p.slot and not p.beacon_cd and tick >= next_beacon and not p.reload and not p.cooldown:
 				request(teams,p,"ability1","beacon")
-				next_beacon = tick+600
+				if not teams.combat._owned(p,"Beacon"):
+					teams.aim(p.id,atan2(-p.look.x,-p.look.z),-.35)
+					request(teams,p,"fire","fire")
+					next_beacon = tick+960
+				return
 		"Operator":
 			var can_armor: bool = abilities and not p.armor_cd and p.body.hp >= Pilot.ARMOR_MIN_HP
 			secondary = distance < (24. if p.armor else (20. if can_armor else (12. if p.slot else 10.)))
@@ -112,37 +118,31 @@ func engage(teams, p: Dictionary, distance: float):
 				request(teams,p,"ability2","armor")
 				return
 		"Rogue":
-			if abilities and p.charges and p.body.hp < 30 and distance < 24:
-				if p.slot:
-					request(teams,p,"slot_1","swap")
-				else:
-					request(teams,p,"ability","smoke")
-				return
-			var can_dash: bool = abilities and p.charges > 0 and not p.freeze and not p.redirect and tick >= next_dash and p.body.hp >= 30
-			secondary = distance <= 4.2 or p.dash > 0 or (distance < 11 and can_dash) or (p.slot and distance < 7)
-			if p.slot and can_dash and distance > 4.2 and distance < 11:
-				request(teams,p,"ability2","dash")
+			var can_dash: bool = abilities and p.charges > 0 and not p.redirect and tick >= next_dash
+			secondary = not (distance <= 4.2 or p.dash > 0 or (distance < 11 and can_dash) or (not p.slot and distance < 7))
+			if not p.slot and can_dash and distance > 4.2 and distance < 11:
+				request(teams,p,"ability1","dash")
 				next_dash = tick+90
 				return
+			if abilities and p.slot and distance > 20 and (not p.blink_cd or p.blink_cd == 1185):
+				request(teams,p,"ability2","blink")
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
 		return
-	if p.slot and p.role == "Rogue":
+	if not p.slot and p.role == "Rogue":
 		if p.cooldown > 1 or distance > 4.2:
 			if not p.freeze and not p.guard_held and not p.swing and not p.dash:
 				request(teams,p,"guard","guard")
 			return
 		if p.guard_held: teams.action(p.id,"unguard",{})
 	if abilities and p.ready_target == target and not p.casting:
-		if p.role == "Hacker" and p.slot:
-			request(teams,p,"ability2","stall")
-		elif p.role == "Operator" and not p.slot and not p.missile:
+		if p.role == "Operator" and not p.slot and not p.missile:
 			request(teams,p,"ability1","missile")
 			return
 	# At range, wait for a charged body shot instead of repeatedly
 	# sending a wounded enemy into smoke before the follow-up.
-	if p.role == "Rogue" and not p.slot and not p.reload and p.ammo[0]:
+	if p.role == "Hacker" and not p.slot and not p.reload and p.ammo[0]:
 		if distance >= 14 or (p.scoped and distance >= 11):
 			if not p.scoped: request(teams,p,"scope","scope")
 			if p.charging < teams.combat.SCOPE_TICKS: return
@@ -155,9 +155,9 @@ func engage(teams, p: Dictionary, distance: float):
 		count("blocked_windup" if p.windup else "blocked_reload")
 	elif not p.ammo[p.slot]:
 		request(teams,p,"reload","reload")
-	elif p.role == "Hacker" and not p.slot:
+	elif p.role in ["Hacker","Rogue"] and p.slot:
 		if not p.charging: request(teams,p,"charge","charge")
-		elif p.charging == teams.combat.charge_ticks("Autocannon") and p.cooldown <= 1:
+		elif p.charging >= (12 if distance < 10 else 48) and p.cooldown <= 1:
 			request(teams,p,"release_charge","release")
 	elif p.cooldown <= 1:
 		request(teams,p,"fire","fire")
@@ -252,7 +252,7 @@ func think(teams, id: int) -> Array:
 		count("contact_ticks")
 		if not stats.has("first_contact"): stats.first_contact = tick
 		stats.distance_sum = stats.get("distance_sum",0.) + distance
-		var spacing := 3. if p.role == "Rogue" and p.slot else (8. if p.role == "Operator" and p.slot else 13.)
+		var spacing := 3. if p.role == "Rogue" and not p.slot else (8. if p.role == "Operator" and p.slot else 13.)
 		move = Vector2(0.55*sin(wave*0.65),clampf((spacing-distance)/8,-1,0.6)).limit_length()
 		if seen < REACTION[difficulty]: count("blocked_reaction")
 		elif p.blind or p.body.utility_only: count("blocked_status")

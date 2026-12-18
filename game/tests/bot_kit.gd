@@ -18,6 +18,13 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 	bot.difficulty = 2
 	var a := Pilot.new()
 	var b := Pilot.new()
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(100,1,120)
+	floor_body.add_child(shape)
+	floor_body.position.y = 148.5
+	root.add_child(floor_body)
 	root.add_child(a)
 	root.add_child(b)
 	var id := 9 if team else 1
@@ -50,6 +57,7 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		if cmd[2].y > .7: observed.retreat = true
 		teams.before_tick()
 		teams.after_tick()
+		if p.blink_cd: observed.blink = true
 		if p.slot: observed.secondary = true
 		if p.blocking: observed.guard = true
 		if p.swing: observed.slash = true
@@ -59,33 +67,33 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		if p.armor and p.shot_ticks and p.shot[3] == "Flamethrower": observed.blue = true
 		if teams.combat.beacons: observed.beacon = true
 		if teams.combat.clouds and not observed.has("smoke"):
-			check(p.slot == 0 and not p.blocking,key+" smoke requires a primary switch")
+			check(p.slot == 1 and not p.blocking,key+" smoke requires a shotgun")
 			observed.smoke = true
-		if q.tracked: observed.stall = true
-		if p.shot_ticks and p.shot[3] == "Laser gun": observed.laser = true
+		if p.shot_ticks and p.shot[3] == "Shotgun": observed.shotgun = true
 		if b.hp < 100.: observed.damage = true
 	for need in needs:
 		check(observed.has(need),key+" missing "+need)
 	if not enabled:
-		for ability in ["armor","dash","smoke","beacon","stall"]:
+		for ability in ["armor","dash","smoke","beacon","blink"]:
 			check(not observed.has(ability),key+" illegal "+ability)
 	if hp <= Pilot.BOOST_COST:
 		check(not observed.has("boost") and not observed.has("dash"),key+" unsafe escape")
-	if distance > 40.: check(not observed.has("secondary"),key+" wrong range")
+	if distance > 40.: check(observed.has("secondary") == (role == "Rogue"),key+" wrong range")
 	print("KIT ",key," ",observed," ",bot.get("stats"))
+	floor_body.free()
 	a.free()
 	b.free()
 
 func _initialize():
 	await physics_frame
 	for team in 2:
-		encounter("Hacker",team,18.,["secondary","beacon","stall","laser","damage"])
+		encounter("Hacker",team,18.,["secondary","beacon","shotgun","damage"])
 		encounter("Operator",team,10.,["secondary","armor","blue","vent","damage"])
-		encounter("Rogue",team,3.,["secondary","guard","slash","damage"])
+		encounter("Rogue",team,3.,["guard","slash","damage"])
 		encounter("Rogue",team,9.,["dash"])
-		encounter("Rogue",team,10.,["smoke","retreat","sprint"],true,12.)
+		encounter("Hacker",team,10.,["smoke","retreat","sprint"],true,12.)
 		for role in Teams.ROLES:
-			encounter(role,team,3.,["secondary","damage"],false)
+			encounter(role,team,3.,["damage"] if role == "Rogue" else ["secondary","damage"],false)
 			encounter(role,team,50.,[])
 	print("BOT KIT COMPLETE failures=",failures)
 	quit(1 if failures else 0)

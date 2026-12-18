@@ -173,7 +173,6 @@ func prepare(fire_level: int,wave: int):
 		game.teams.aim(id,yaw,asin(aim.y))
 		if (age+id*29)%interval: continue
 		if p.role=="Hacker":
-			game.teams.action(id,"charge",{})
-			game.teams.action(id,"release_charge",{})
+			game.teams.action(id,"fire",{})
 		elif wave>0 and not p.missile and p.ammo[0]: game.teams.action(id,"ability1",{})
 		else: game.teams.action(id,"fire",{})
