@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex (spawn)
-Resolution: Open
+Resolution: Closed
 
 P0 · Measured
 
@@ -66,3 +66,11 @@ The integrated Linux test failed 252 assertions in split_gate.74JHHDDd before th
 - 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows arena regression passed 20 shots, 160 lane checks, 300 exits and 40 route waves. This does not resolve split attacks on a returning pilot. Keep the experienced defender comparison open.
 
 - 2026-12-18. Rejected a mirrored ramp behind each base on maps 0 and 2. The prototype moved returning pilots to |z| = 110 behind 22 m wide ramps at |z| = 105. Across 72 matched control waves (288 pilots), immediate deaths fell from 96 to zero but exits fell from 190 to 162 and 150-tick survivors from 24 to 19. The prototype failed 21 exit checks. See local `build/accept-1c11a2f/ramp.gd` and `build/logs/windows/split-ramp.log`. Maps and respawn rules are unchanged.
+
+- 2026-12-18. The [reserve selector](../../../game/team_match.gd) now considers sheltered ground beside the launch deck only if the best existing deck or lip choice remains exposed. It verifies floor support and excludes watched or occupied lanes. On Overcharge the first three experimental lanes stopped at a tunnel pillar, so the final positions clear the tunnel. Opening spawns, practice overrides, damage and immunity are unchanged.
+
+- [Split attacks](../../../game/tests/spawn_split.gd) passed 252 waves in each of two runs with and without counterfire. Each had 1,008 exits, zero first-tick deaths and 948 survivors at tick 150. The earlier control had 336 immediate deaths. The initial test failed 108 assertions requiring snipers to fire through solid cover. Fixed volleys must still fire. Reactive snipers may hold only when they make no attempt. The test now requires no open head rays, no immediate deaths, every pilot outside the deck by the end and a grounded path past the tunnel for survivors at tick 80.
+
+- The 20 original lethal shots, 160 lane checks, 300 exits, 40 timed routes and 40 single-face waves passed again. [Route tests](../../../game/tests/spawn_routes.gd) also cover repeated deaths, occupied lanes and guards on both flanks. [Rendered ENet guests](../../overnight/package_spawn.gd) saw the return and walked out on five maps. These complete the ticket’s spawn checks. A pilot can still be exposed if opponents cover every ground lane and both deck faces. Experienced-player fairness and live match results remain in [trial 42](../../private-playtest/issues/42-validate-an-experienced-4v4-session.md).
+
+- 2026-12-18. All ten maps passed the [packaged guest checks](../../overnight/windows-acceptance.md#sheltered-returns) at 960×540. Confirmed full health, synchronized return and clear exit on both peers.

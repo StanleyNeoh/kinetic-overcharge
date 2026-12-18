@@ -8,7 +8,7 @@
 
 **Claimed by:** Codex
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
 
 **Parent:** [Private playtest spec](../spec.md) · Story 25
 
@@ -16,7 +16,7 @@
 
 - [x] Require beacon coverage and a precise initial hit. Check immediate freeze, tracking, cover and loss of coverage.
 - [x] Verify five-second recovery, fresh acquisition and smoke and armor escape.
-- [ ] Check whether a moving player can recognize the freeze and recovery cues during chained attacks.
+- **Moved to #45.** Check whether a moving player can recognize the freeze and recovery cues during chained attacks.
 
 ## Comments
 

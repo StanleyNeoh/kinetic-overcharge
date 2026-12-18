@@ -6,13 +6,15 @@
 
 **Status:** ready-for-human
 
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
+
 **Parent:** [Private playtest spec](../spec.md) · Story 10
 
 ## Acceptance criteria
 
-- [ ] Prove a reachable hosted session using the existing dedicated option or a relay. Document setup, endpoint, cost and teardown. Keep LAN play available.
-- [ ] Two Windows clients on distinct networks join with a private code, see each other move and swap roles without client port forwarding.
-- [ ] Save redacted session evidence, build IDs and reconnect results. A loopback run alone cannot pass this check.
+- **Moved to #45.** Prove a reachable hosted session using the existing dedicated option or a relay. Document setup, endpoint, cost and teardown. Keep LAN play available.
+- **Moved to #45.** Two Windows clients on distinct networks join with a private code, see each other move and swap roles without client port forwarding.
+- **Moved to #45.** Save redacted session evidence, build IDs and reconnect results. A loopback run alone cannot pass this check.
 
 ## Comments
 

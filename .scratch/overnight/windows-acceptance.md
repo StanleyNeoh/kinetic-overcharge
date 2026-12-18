@@ -1,8 +1,39 @@
 # Windows acceptance · 18 December 2026
 
-Use the [private build record](../private-playtest/release.md#build-identity) for revision and archive hashes. The initial desktop measurements below used ko-27 at `1c11a2f`. The follow-up changed ENet roster delivery on top of that revision. No balance changes, public sessions or uploads.
+Use the [private build record](../private-playtest/release.md#build-identity) for revision and archive hashes. Initial measurements used ko-27 at `1c11a2f`. The first follow-up changed ENet roster delivery. The latest build adds sheltered returns on top of `d64c505`. No public sessions or uploads.
 
-## Desktop verification
+## Sheltered returns
+
+Run `.\scripts\windows\run-tests.ps1 -Suites spawn-split,arena,acceptance`. Both split attack runs passed, with and without counterfire. Each scenario set covered 252 waves. The baseline lost 336 pilots on the opening tick. The new return rule lost none on that tick. In each run all 1,008 pilots exited and 948 survived 150 ticks. The original 20 lethal shots, 160 lane checks, 300 exits, 40 timed routes and 40 single-face waves passed. The acceptance suite passed 1,041 checks.
+
+The new positions use existing floor beside the deck. Early Overcharge positions hit a tunnel pillar. The revised lanes clear it. A second test covers occupied lanes and guards on both flanks. If every lane is exposed the game keeps the best deck choice. Check that case with [experienced players](../private-playtest/issues/42-validate-an-experienced-4v4-session.md).
+
+### Desktop and network checks on the sheltered return build
+
+Both extracted archives matched the sidecars, manifest revision and common PCK in the [release record](../private-playtest/release.md#build-identity). The deliberate negative test was detected and all desktop suites passed. Clean and impaired packet trials reported zero corrections, including the streams with seven and four drops. Four eight-player simulations exercised six loadouts each. These are host samples from one computer.
+
+| Transport | Host microseconds per tick | Snapshot bytes per 60 ticks |
+| --- | ---: | ---: |
+| ENet hosted | 2,765 | 268,899 |
+| ENet dedicated | 2,651 | 307,112 |
+| WebRTC hosted | 3,176 | 255,987 |
+| WebRTC dedicated | 3,178 | 258,227 |
+
+The native Windows Home screen at 1280×720 reported 98–101 FPS. Windows Godot loaded the extracted PCK for rendered First Flight, practice route, rematch (60 checks) and HUD accessibility. All passed. The headless mute and motion fixtures passed, including 36 motion checks.
+
+The Windows executable joined the packaged Linux server under WSL. The historical 1.2.1 client encountered RPC checksum errors, received the incompatibility message and exited normally. Both the clean ko-27 client and the new one detected host loss. The WSL wrapper returned no numeric server status. Client markers and logs under `build/covered-return/` showed successful wrong-code, ko-26 and full-room rejection, three moving rejoins and eight seats with three returns. After a deliberately incomplete snapshot the Operator's ammunition recovered to 39. The roster stream includes membership changes and repairs.
+
+    PACKAGED RECOVERY PASSED ko-27
+    PASS lost fragment recovery
+    PACKAGED ROSTER passed deliveries=19
+
+The [results fixture](package_results.gd) used three local ENet peers. The initial attempt missed the online host confirmation and timed out. After exercising the confirmation, the host, guest and connected spectator agreed on elimination, sudden death, timed draw and capture limit. The guest left after the capture result, rejoined the lobby and then disconnected during live play. Expiring the seat produced Team left on the two remaining peers. The fixture forces match conditions to check presentation. It does not measure a complete human match.
+
+Run the Windows editor with the extracted PCK and `--script .scratch/overnight/package_results.gd -- --viewer=observer`, repeating with `host` and `guest` in isolated test profiles. All three rendered runs passed at 1280×720. Directly assigning the team score in the first fixture skipped personal capture credit. The revised test places the carrier at alternating bases, exercises three flag pickups and returns, and checks all peers credit three captures. The observer screenshot showed Volt wins, 3–0 and three captures for Pilot 01. Host and guest captures showed the correct actions for each role.
+
+The [spawn fixture](package_spawn.gd) uses the same setup with `--arena=0` through `--arena=9` at 960×540. All ten runs recorded guest death, recovery at 100 HP beside the deck, agreement with the host and forward movement past z = −82 on both peers. Each peer has a separate world and temporary identity. Earlier shared cameras drew another pilot in the guest's view. The isolated views show a clear forward path. Map 3 showed a 270 ms warning during the local run. This three-client rendering setup also logged prediction corrections during forced repositioning. Use the separate packet trials for network comparisons. Logs and captures are under `build/covered-return/`. No crash dumps were found there.
+
+## Desktop verification on the earlier build
 
 Windows x64, NVIDIA GeForce RTX 2060, OpenGL 3.3 driver 560.94, 1920×1080 at 144 Hz and 96 DPI. Visual Studio supplied Git for the process. Windows initially denied the editor data directory in the sandbox. The preserved import log is in `build/before-1c11a2f/`. Normal Windows access fixed the import. The editor reported 4.8.stable.official.6b1d9928d.
 
@@ -97,7 +128,7 @@ The first glide probe measured distance after rocket recoil. Sampling before fir
 
 All eight focused loadout repeats also passed against the final extracted Windows PCK, compared with four of eight on the previous PCK. The same six loadouts and eight moving pilots ran through the same firing deadline in both sets. The local logs are under `build/snapshot-recovery/ammo-queued/` and `build/roster-fix/ammo/`. This verifies the observed local failure and leaves field reliability open.
 
-The [latest archives](../private-playtest/release.md#build-identity) passed checksum, manifest, PCK and desktop verification. Both report `v1.2.3-4-g1c11a2f-dirty`. The host and dedicated tests passed eight moving pilots and six loadouts on both ENet and WebRTC. The updated host recovered missing fragments in the packaged test. Packet trials completed with zero corrections both on clean runs and with seven and four packets dropped in the respective directions.
+The [previous pair](../private-playtest/release.md#previous-pair-with-snapshot-recovery) passed checksum, manifest, PCK and desktop verification. Both report `v1.2.3-4-g1c11a2f-dirty`. The host and dedicated tests passed eight moving pilots and six loadouts on both ENet and WebRTC. The updated host recovered missing fragments in the packaged test. Packet trials completed with zero corrections both on clean runs and with seven and four packets dropped in the respective directions.
 
 Windows Home at 1280×720 reported 100 FPS and 10.00 ms per frame. Windows Godot with the extracted PCK passed First Flight, practice route, five rematches, HUD accessibility, the mute fixture and 36 motion checks. The last two used local ENet rooms. No physical microphone was used.
 

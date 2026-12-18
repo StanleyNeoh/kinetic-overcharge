@@ -6,14 +6,16 @@
 
 **Status:** ready-for-human
 
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
+
 **Parent:** [Private playtest spec](../spec.md) · Story 14
 
 ## Acceptance criteria
 
-- [ ] Two friends complete the course, use air and ground routes and play free pursuit followed by tag with identical kits. Compare damage on and off.
-- [ ] Record a 15-minute chase with at least two genuine reversals by each pilot. Record separately whether each would choose another 15 minutes.
-- [ ] Resolve reproducible traps and persistent disagreement. If the session falls short, retain findings, change one variable and rerun before advancing.
-- [ ] If a run fails, preserve it as evidence and keep this ticket open until the test passes.
+- **Moved to #45.** Two friends complete the course, use air and ground routes and play free pursuit followed by tag with identical kits. Compare damage on and off.
+- **Moved to #45.** Record a 15-minute chase with at least two genuine reversals by each pilot. Record separately whether each would choose another 15 minutes.
+- **Moved to #45.** Resolve reproducible traps and persistent disagreement. If the session falls short, retain findings, change one variable and rerun before advancing.
+- **Moved to #45.** If a run fails, preserve it as evidence and keep this ticket open until the test passes.
 
 ## Comments
 

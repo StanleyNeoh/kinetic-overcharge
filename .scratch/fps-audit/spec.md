@@ -1,5 +1,7 @@
 # Kinetic Overcharge · FPS design audit
 
+The findings below preserve the original audit. Record all remaining field checks in [final playtest #45](../private-playtest/issues/45-final-playtest.md).
+
 18 December 2026 · v1.2.2 · Windows · Godot 4.8
 
 **Fix competitive fairness and match transitions before tuning class damage.** The game already has an identifiable movement skill, three distinct kits and a useful private play loop. The weakest points are the first second of a fight, the last second of a round and the moments when a player loses control. A visual upgrade alone would leave those problems intact.

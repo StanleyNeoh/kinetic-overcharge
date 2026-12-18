@@ -4,7 +4,16 @@
 
 ## Build identity
 
-The latest private pair in `build/releases/` uses **1.2.3, ko-27** with Godot 4.8.stable.official.6b1d9928d. The working tree includes reliable ENet roster updates, recovery from incomplete team snapshots, remote wall-run poses and corrected direct rocket feedback. The revision `v1.2.3-4-g1c11a2f-dirty` also identifies intermediate builds. Compare hashes before testing. The common PCK has SHA-256 `cbbda66e6130e49e2219341c4a18c232ad3bee0e45e841c486e65be898ea7c35`.
+The latest private pair in `build/releases/` uses **1.2.3, ko-27** with Godot 4.8.stable.official.6b1d9928d. Both manifests report `v1.2.3-5-gd64c505-dirty`. This build adds [sheltered returns](../overnight/windows-acceptance.md#sheltered-returns) when opponents cover both sides of the deck. The common PCK has SHA-256 `633ca49f696972b4c72113470e18aec6444d300df800c8dfd54a21344c0dd889`.
+
+| Archive | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `KineticOvercharge-v1.2.3-windows-x86_64.zip` | 42,446,166 | `0e2dd400d7e79ea4b95b57d9707c9405960f7cde28b0441568c93762469035ab` |
+| `KineticOvercharge-v1.2.3-linux-x86_64.zip` | 35,437,815 | `0abbfcaebd4310e7f16d12f9d75dd2eeab357465d57e8d63f2918c8b1ee022d0` |
+
+## Previous pair with snapshot recovery
+
+The verified pair in `build/covered-return/previous/` includes reliable ENet roster updates, recovery from incomplete team snapshots, remote wall-run poses and corrected direct rocket feedback. The revision `v1.2.3-4-g1c11a2f-dirty` also identifies intermediate builds. Compare hashes before testing. The common PCK has SHA-256 `cbbda66e6130e49e2219341c4a18c232ad3bee0e45e841c486e65be898ea7c35`.
 
 | Archive | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -72,14 +81,7 @@ Additional regression checks ran on `ddb9045`.
 
 ## Remaining checks
 
-| Ticket | Evidence still needed |
-| --- | --- |
-| [07](issues/07-fly-the-course-with-a-controller.md) | Physical controller navigation and flight remain on hold. Plan for keyboard and mouse. |
-| [10](issues/10-join-a-private-session-across-networks.md) | Two Windows players on separate networks must host and join by code, see each other move, swap roles and reconnect without port forwarding. |
-| [14](issues/14-prove-unarmed-pursuit-with-friends.md) | Record a 15-minute human chase, two genuine Reversals each and both independent decisions about another run in the [trial sheet](trial.md). |
-| [31](issues/31-exercise-all-six-equipment-roles-online.md) | Compare all six roles on foot and in flight under delay, including both healing settings and disagreements between players. |
-| [42](issues/42-validate-an-experienced-4v4-session.md) | Experienced players must complete both 4v4 modes and report spawn safety, routes, comfort, performance and network behaviour. |
-| [44](issues/44-prepare-a-private-release-candidate.md) | Review the older client's RPC checksum diagnostics, gather field evidence and complete the open trials. |
+Record all field results in [final playtest #45](issues/45-final-playtest.md). Attach redacted diagnostics and the release decision here after the last retest. Until then the pair is for private evaluation only.
 
 Keep codes, network addresses and session identifiers private. Anyone with the code can try to join. Public services and peers may see network addresses. A network restriction or service outage can prevent a connection. See [room setup](../../SETUP.md#room-codes).
 

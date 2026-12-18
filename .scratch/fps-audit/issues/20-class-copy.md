@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex
-Resolution: Open
+Resolution: Closed as consolidated. Outstanding checks moved to [final playtest #45](../../private-playtest/issues/45-final-playtest.md).
 
 P2 · Rendered and source
 

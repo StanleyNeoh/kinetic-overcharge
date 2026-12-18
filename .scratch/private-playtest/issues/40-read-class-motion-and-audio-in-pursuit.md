@@ -6,14 +6,14 @@
 
 **Status:** ready-for-agent
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
 
 **Parent:** [Private playtest spec](../spec.md) · Story 40
 
 ## Acceptance criteria
 
 - [x] Replace placeholder pilots with distinct original armoured infantry and animated mechanical wings. Match deployed, retracted, crouching and wall-running motion on both clients.
-- [ ] Distinguish discrete boost pulses, wind, landings and gliding through sound and motion. Test glancing passes and backwards flight with unchanged body clearance.
+- **Moved to #45.** Distinguish discrete boost pulses, wind, landings and gliding through sound and motion. Test glancing passes and backwards flight with unchanged body clearance.
 
 ## Comments
 

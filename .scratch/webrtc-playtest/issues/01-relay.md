@@ -4,7 +4,7 @@ Status: needs-triage
 
 Claimed by: Codex
 
-Resolution: Open
+Resolution: Closed as consolidated. Outstanding checks moved to [final playtest #45](../../private-playtest/issues/45-final-playtest.md).
 
 On Windows, game/tests/public_ice_live.gd gathered a direct STUN candidate but no relay candidate. The separate [relay probes](../relay.gd) also returned no candidate for Metered UDP 80 and UDP 443. Live PeerJS signaling and same-machine gameplay passed.
 

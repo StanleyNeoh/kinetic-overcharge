@@ -120,6 +120,49 @@ func crossfire(side: int, behind: bool):
 	check(escaped.size() == 4,"all can leave under fire")
 	waves += 1
 
+func repeated_returns(side: int):
+	start()
+	var pilots := []
+	var snipers := []
+	var axis := 1 if side == 0 else -1
+	for p in teams.players.values():
+		if p.team == side:
+			pilots.append(p)
+		else:
+			var i := snipers.size()
+			p.body.position = Vector3((-7 if i%2 == 0 else 7)*axis,12.903,(88.5 if i < 2 else 95.)*axis)
+			snipers.append(p)
+	for attempt in 2:
+		for p in pilots:
+			teams._death(p)
+			p.respawn = 1
+		teams.before_tick()
+		teams.after_tick()
+		var occupied := []
+		for p in pilots:
+			var at: Vector3 = p.body.position
+			check(at.y < 1. and at not in occupied,"four sheltered lanes on repeat")
+			occupied.append(at)
+			for enemy in snipers:
+				check(not enemy.body.ray(enemy.body.position+enemy.body.eye_offset,at+Vector3.UP*.75).is_empty(),"covered return")
+			var floor_hit: Dictionary = p.body.ray(at,at-Vector3.UP)
+			check(not floor_hit.is_empty() and floor_hit.normal.y > .99,"supported return")
+	# One camper on the ground closes that flank. A free lane on the
+	# opposite side must win, even if it was the last death site.
+	var victim: Dictionary = pilots[0]
+	var original: Vector3 = victim.body.position
+	for p in pilots:
+		p.body.position = Vector3(0,120,0)
+	snipers[0].body.position = original
+	victim.death_site = Vector3(-original.x,original.y,original.z)
+	var alternative: Vector3 = teams._deck_spawn(victim)
+	check(alternative.y < 1 and alternative != victim.death_site,"avoid prior death when another lane is free")
+	pilots[1].body.position = alternative
+	var chosen: Vector3 = teams._deck_spawn(victim)
+	check(chosen == victim.death_site,"reuse only covered free lane")
+	snipers[2].body.position = chosen
+	check(teams._deck_spawn(victim).y > 12,"no sheltered ground when both sides watched")
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -150,6 +193,7 @@ func _initialize():
 		for side in 2:
 			crossfire(side,false)
 			crossfire(side,true)
+			repeated_returns(side)
 	game.queue_free()
 	await process_frame
 	print("SPAWN ROUTES COMPLETE routes=",routes," waves=",waves," failures=",failed)

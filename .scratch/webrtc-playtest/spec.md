@@ -1,6 +1,8 @@
 # WebRTC playtest
 
-## Open work
+## Final playtest
+
+Track both checks in [owner ticket #45](../private-playtest/issues/45-final-playtest.md).
 
 - [Verify public TURN reachability](issues/01-relay.md). Neither public endpoint returned a relay candidate on the original Windows network. Repeat the [endpoint probe](relay.gd) from an independent network with `-- 0` and `-- 1` in separate runs.
 - [Test Pursuit across two networks](../../SETUP.md#verify-a-session-across-networks) with matching builds. Record movement, role swaps and rejoining in the [trial sheet](../private-playtest/trial.md). Keep room codes and credentials private.

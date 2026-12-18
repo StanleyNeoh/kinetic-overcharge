@@ -1,5 +1,7 @@
 # Kinetic Overcharge · Design and feel audit
 
+The findings below preserve the original audit. Record all remaining field checks in [final playtest #45](../private-playtest/issues/45-final-playtest.md).
+
 18 December 2026 · v1.2.2 · Windows · Godot 4.8 Standard
 
 **Start with aim consistency and trustworthy flight feedback.** A window resize changed turn distance, a lethal boost lost its warning, and the HUD described falling and gliding at the same time. These are moments when a pilot needs to trust the controls at a glance. Keep the movement constants stable while addressing them.

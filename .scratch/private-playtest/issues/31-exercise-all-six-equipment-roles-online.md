@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
+
 **Claimed by:** Codex
 
 **Parent:** [Private playtest spec](../spec.md) · Story 31
@@ -14,7 +16,7 @@
 
 - [x] Run each provisional pairing on foot and in flight with classes and regeneration enabled. Compare delayed healing to the continuous test variant.
 - [x] Verify protected-hit feedback, suppression, equipment availability and single resolution across delayed peers. Bound compensation and record any disagreements.
-- [ ] Report route, engagement duration, escapes, reversals and class counterplay before changing balance.
+- **Moved to #45.** Report route, engagement duration, escapes, reversals and class counterplay before changing balance.
 
 ## Comments
 

@@ -8,7 +8,7 @@
 
 **Claimed by:** Codex
 
-**Resolution:** Packaged and locally verified on ko-27. Acceptance pending trial 42.
+**Resolution:** Closed locally on ko-27. Field acceptance moved to [final playtest #45](45-final-playtest.md).
 
 **Parent:** [Private playtest spec](../spec.md) · Story 44
 
@@ -45,3 +45,5 @@
 - 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows and Linux archives passed verification. The Windows EXE joined the Linux server and detected host loss. The older EXE received Incompatible game version with RPC checksum errors. The Windows editor loaded the packaged PCK and reported PACKAGED RECOVERY PASSED ko-27 after three moving rejoins. No crash observed. Keep open for field diagnostics and human acceptance.
 
 - 2026-12-18. [Latest pair](../release.md#build-identity) passed Windows native startup and Ubuntu 24.04 WSL compatibility, rejection, three moving returns, eight seats and 14 roster changes. The new PCK beginning `cbbda66e` also recovered 39 rounds after losing a snapshot fragment. See [redacted diagnostics](../../overnight/windows-acceptance.md#final-package-checks). No crash or dump observed. The earlier 1.2.1 executable logged an RPC table mismatch and exited normally after rejection. Current and prior ko-27 clients reported host loss cleanly. Keep open for the experienced trial.
+
+- 2026-12-18. The [sheltered return pair](../release.md#build-identity) passed desktop verification and the [Windows and WSL checks](../../overnight/windows-acceptance.md#sheltered-returns). All ten maps passed the packaged guest return test. The prior pair remains available for rollback. Trial 42 and field diagnostics still block acceptance.

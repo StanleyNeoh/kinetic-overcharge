@@ -28,6 +28,15 @@ func _initialize():
             "signal": signaling()
             "webrtc": webrtc()
             "team-network": teams()
+            "spawn-split":
+                for respond in [false,true]:
+                    var job := "spawn-split-" + ("counterfire" if respond else "control")
+                    profile(job)
+                    var split_args := ["--script","res://tests/spawn_split.gd"]
+                    if respond: split_args.append_array(["--","--counterfire"])
+                    start(job,split_args)
+                    finish(job,"SPLIT COMPLETE waves=252 returns=1008 instant=0 exits=1008 survivors=[0-9]+ failures=0",240)
+                    if respond: expect(job,"COUNTERFIRE attempts=[1-9][0-9]* attackers_lost=[1-9][0-9]*")
             "roster-traffic":
                 for dedicated in [false,true]:
                     var job := "roster-traffic-" + ("dedicated" if dedicated else "host")

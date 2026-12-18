@@ -6,12 +6,14 @@
 
 **Status:** ready-for-human
 
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
+
 **Parent:** [Private playtest spec](../spec.md) · Story 7
 
 ## Acceptance criteria
 
 - [x] Provide remappable movement, view, wings, braking, both boosts and menu actions with sensitivity and dead zone settings.
-- [ ] Demonstrate a lap, a return flick and a reconnect without stuck input. Record comfort issues separately from physics changes.
+- **Moved to #45.** Demonstrate a lap, a return flick and a reconnect without stuck input. Record comfort issues separately from physics changes.
 
 ## Comments
 

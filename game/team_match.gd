@@ -147,6 +147,7 @@ func _deck_spawn(p: Dictionary) -> Vector3:
 	var best := preferred
 	var least := INF
 	var deck_exposure := players.size()
+	var best_exposure := 0
 	for i in 16:
 		# Consider the lip only if the best deck position is exposed.
 		# A tie keeps the wave together on the usual side of the wall.
@@ -180,8 +181,41 @@ func _deck_spawn(p: Dictionary) -> Vector3:
 		if fallback and exposure: risk += exit_exposure*16.
 		if risk < least:
 			if not fallback: deck_exposure = exposure
+			best_exposure = exposure
 			best = at
 			least = risk
+	if best_exposure > 0:
+		return _sheltered_return(p,best)
+	return best
+
+# When rifles cover both faces of the launch wall, the deck itself can
+# screen a ground-level return. Overcharge needs room to clear the tunnel.
+func _sheltered_return(p: Dictionary, fallback: Vector3) -> Vector3:
+	var body: Pilot = p.body
+	var side := signf(BASES[p.team].z)
+	var width := 30.5 if body.arena_id == Pilot.Arena.Catalog.OVERCHARGE else 21.5
+	var best := fallback
+	var clearance := 0.
+	for i in 4:
+		var lane: int = (p.slot_id-1+i)%4
+		var x := (width+1.5*(lane >> 1))*(1 if lane%2 == 0 else -1)
+		var at := Vector3(x*side,.903,BASES[p.team].z)
+		var floor_hit := body.ray(at+Vector3.UP,at-Vector3.UP)
+		if floor_hit.is_empty() or absf(floor_hit.position.y) > .05: continue
+		# Prefer a different return site, but never rule out the only free
+		# covered lane just because the pilot died there on a prior life.
+		var space := maxf(1.,at.distance_to(p.death_site))
+		for other in players.values():
+			if other.id == p.id or not other.alive or not other.body: continue
+			space = minf(space,at.distance_to(other.body.position))
+			if other.team == p.team: continue
+			var eye: Vector3 = other.body.position+other.body.eye_offset
+			if body.ray(eye,at+Vector3.UP*.75).is_empty():
+				space = 0.
+				break
+		if space >= 1. and space > clearance:
+			clearance = space
+			best = at
 	return best
 
 func _spawn(p: Dictionary):

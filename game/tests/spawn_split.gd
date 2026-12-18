@@ -28,6 +28,7 @@ func wave(side: int, front: int, tactic: int, centered: bool):
 	var snipers := []
 	var axis := 1 if side==0 else -1
 	var shots := 0
+	var attempts := 0
 	for p in teams.players.values():
 		if p.team == side:
 			victims.append(p)
@@ -92,10 +93,11 @@ func wave(side: int, front: int, tactic: int, centered: bool):
 			commands[p.id] = [yaw,pitch,Vector2.ZERO,0]
 			teams.aim(p.id,yaw,pitch)
 			check(teams.action(p.id,"fire",{}) == "","shoot")
+			attempts += 1
 		for q in victims:
 			var flags := Pilot.SPRINT
 			var z: float = q.body.position.z*axis
-			if q.body.ground and z > 91 and z < 94.5:
+			if q.body.ground and q.body.position.y > 10 and z > 91 and z < 94.5:
 				flags |= Pilot.JUMP | Pilot.PRESS
 			commands[q.id] = [0. if axis==1 else PI,0.,Vector2.UP,flags]
 		# After a 200 ms reaction, keep sprinting down the same lane
@@ -128,17 +130,20 @@ func wave(side: int, front: int, tactic: int, centered: bool):
 		game.step_roster(commands[1],commands)
 		for q in victims:
 			if tick == 0 and not q.alive: deaths += 1
+			if tick == 80 and q.alive:
+				check(q.body.ground and q.body.position.z*axis < 75,"clear ground route")
 			if q.alive and q.body.position.z*axis < 85: escaped[q.id] = true
 			if q.alive and tick == 149: alive += 1
 	for p in snipers:
 		shots += p.shot_seq
 		if not p.alive: attackers_lost += 1
 	var label := str([game.arena_id,side,front,tactic,centered])
-	var fewest := mini(front,4-front)
-	check(shots > 0,"no shots "+label)
-	check(visible <= 4*fewest,"unnecessary sightlines "+label)
-	check(deaths <= fewest,"excess lethal opening shots "+label)
-	if front == 1: check(escaped.size() >= 3,"blocked exit "+label)
+	# Reactive snipers hold fire behind solid cover. Fixed volleys always
+	# shoot, including when the whole returning wave stays out of sight.
+	check(shots > 0 or (reactive and attempts == 0),"no shots "+label)
+	check(visible == 0,"exposed opening "+label)
+	check(deaths == 0,"lethal opening "+label)
+	check(escaped.size() == victims.size(),"blocked exit "+label)
 	returns += victims.size()
 	instant += deaths
 	departures += escaped.size()

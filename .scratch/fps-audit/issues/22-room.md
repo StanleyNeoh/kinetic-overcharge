@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex
-Resolution: Open
+Resolution: Closed as consolidated. Outstanding checks moved to [final playtest #45](../../private-playtest/issues/45-final-playtest.md).
 
 P2 · Rendered and source
 
@@ -39,3 +39,5 @@ The first long attempt (peer_soak.7uOSGdls) reached the CTF time limit, so the f
 2026-12-18 · All four eight-pilot ENet and WebRTC host configurations passed in build/vps/network.log. One dedicated WebRTC 60-tick sample averaged 17.331 ms. [Measurements and limitations](../../overnight/vps.md). Independent-network and relay validation remain pending.
 
 - 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Native Windows detected Linux host exit. Recovery with the Windows pack cleared motion over three rejoins under WSL. Independent networks remain open.
+
+- 2026-12-18. [Recovery menu checks](../../overnight/package_errors.gd) passed in three window sizes. Injecting room failure messages returned focus to the visible code field or launch button, including timeouts and host loss. No signaling service was contacted. The separate-network requirement remains open.

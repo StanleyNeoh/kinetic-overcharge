@@ -2,7 +2,7 @@
 
 Copy this sheet per run. Keep failed and interrupted attempts. Remove IP addresses, room codes, names, account IDs and launch commands from shared evidence.
 
-**Decision pending.** Only evidence from two friends playing over separate networks can clear [14](issues/14-prove-unarmed-pursuit-with-friends.md). Local replay and loopback results belong in the individual tickets.
+**Decision pending.** Attach this record to [final playtest #45](issues/45-final-playtest.md). The Pursuit check requires two friends on separate networks. Keep local replays and loopback evidence separate.
 
 ## Before the chase
 

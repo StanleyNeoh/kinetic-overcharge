@@ -8,7 +8,7 @@
 
 **Claimed by:** Codex
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Resolution:** Closed as consolidated. Outstanding checks moved to [final playtest #45](45-final-playtest.md).
 
 **Parent:** [Private playtest spec](../spec.md) · Story 24
 
@@ -16,7 +16,7 @@
 
 - [x] Check zero-charge rejection, full consumption, recharge and radius and lifetime at each charge count.
 - [x] Test airborne placement, cover, owner visibility, ally and enemy blindness and recovery.
-- [ ] Confirm nearby hazards and the smoke boundary are readable at speed.
+- **Moved to #45.** Confirm nearby hazards and the smoke boundary are readable at speed.
 - [x] Compare outline and blindness expiry for both teams.
 
 ## Comments

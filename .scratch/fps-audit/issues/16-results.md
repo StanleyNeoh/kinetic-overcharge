@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex
-Resolution: Open
+Resolution: Closed as consolidated. Outstanding checks moved to [final playtest #45](../../private-playtest/issues/45-final-playtest.md).
 
 P1 · Rendered and source
 
@@ -33,3 +33,5 @@ Test every end condition as host, guest, pad player and observer. The host can r
 2026-12-18 · round_results passed 54 checks. Five host replays, guest denial and disconnect passed via RPC. Physical pad and full observer combinations remain open. See [follow-up evidence](../../overnight/followup.md).
 
 - 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Five scripted rematches with class changes passed in the rendered Windows pack. Host and guest also agreed on pending-return wins, a draw and expiry on a death tick. Physical pad and remote participants remain open.
+
+- 2026-12-18. Three [rendered ENet runs](../../overnight/windows-acceptance.md#sheltered-returns) passed at 1280×720, with host, guest and spectator views. Verified elimination, sudden death, timed draw, three flag captures with individual credit, guest departure after results, confirmed lobby return, reconnect and Team left after reservation expiry. Physical controller navigation and human online play remain open.

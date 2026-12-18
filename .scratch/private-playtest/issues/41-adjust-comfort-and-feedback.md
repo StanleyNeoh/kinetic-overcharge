@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-**Resolution:** Local criteria verified on ko-27. Acceptance pending the listed dependencies.
+**Resolution:** Closed locally on ko-27. Field acceptance moved to [final playtest #45](45-final-playtest.md).
 
 **Parent:** [Private playtest spec](../spec.md) · Story 41
 

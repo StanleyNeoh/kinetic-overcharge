@@ -2,7 +2,7 @@
 
 **Goal** — Make a complete session of Kinetic Overcharge fairer, more legible and more repeatable, backed by reproducible Linux simulations and independent review. Follow the [Astra handoff](../../ASTRA_HANDOFF.md) for the eight-hour ceiling, 80% usage stop and operating procedures. The budget includes every reviewer, retry and resumed session.
 
-## Work queue
+## Original work queue
 
 The [FPS audit](../fps-audit/spec.md) and [design and feel audit](../design-feel/spec.md) are the canonical tickets for their 34 findings. Keep the original evidence intact. The tickets below cover missing experiment and review infrastructure. Dependencies refer to this directory only.
 
@@ -21,7 +21,7 @@ The [FPS audit](../fps-audit/spec.md) and [design and feel audit](../design-feel
 2. Repair [mouse scaling](../design-feel/issues/01-mouse.md), [lethal Boost feedback](../design-feel/issues/02-boost.md), [flight state](../design-feel/issues/05-flight.md), [death HUD](../fps-audit/issues/05-death.md) and [Back navigation](../design-feel/issues/04-back.md). Check inputs on both sides of a scene transition.
 3. Build the simulator and bot coverage while improving the game. Pick a battle-supported change after each significant comparison. When a tuning decision lacks evidence, continue with independently reproducible fixes. Address gameplay and presentation together when a rule changes.
 4. Review remaining P1 and P2 findings, especially class counterplay, kit descriptions, pause and settings, lobby authority, spectators, warnings, voice control, controls and the first playable minute. Add narrowly scoped improvements when reviewers identify a real need. Avoid changing match identity, public services, monetization or release packaging.
-5. Run the relevant checks again and reconcile results. A successful test launch is not evidence of improved player experience. Attach the remaining human, hardware and real-network tests to their tickets.
+5. Run the relevant checks again and reconcile results. A successful test launch is not evidence of improved player experience. Record remaining human, hardware and real-network tests in [final playtest #45](../private-playtest/issues/45-final-playtest.md).
 
 ## Simulation contract
 
@@ -43,4 +43,4 @@ Report paired changes in both directions by map, role, difficulty and side. Incl
 
 ## What counts as finished
 
-Close a ticket only for its verified scope. If code is in place but physical or remote acceptance is outstanding, keep Resolution open and record what passed. Keep a durable handoff even after a partial run. State which of deadline, usage, convergence or a concrete blocker stopped further work.
+Close a ticket only for its verified scope. Record local verification separately from field acceptance. Keep #45 open for every outstanding playtest check and link the original criteria there. Keep a durable handoff even after a partial run. State which of deadline, usage, convergence or a concrete blocker stopped further work.
