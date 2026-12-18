@@ -1,4 +1,7 @@
-param([switch]$LocalFile)
+param(
+    [switch]$LocalFile,
+    [switch]$Hosted
+)
 
 & "$PSScriptRoot\setup-godot.ps1" -Web -InstallOnly
 . "$PSScriptRoot\common.ps1"
@@ -7,7 +10,6 @@ param([switch]$LocalFile)
 $originalAppData = $env:APPDATA
 $source = $game
 $game = Join-Path $root ("build\web-project-" + [guid]::NewGuid().ToString('N'))
-$output = Join-Path $root 'build\web'
 $releases = Join-Path $root 'build\releases'
 [void][IO.Directory]::CreateDirectory($game)
 try {
@@ -25,14 +27,30 @@ try {
     foreach ($name in 'index.html','index.js','index.wasm','index.pck','Godot-Licenses.txt') {
         if (!(Get-Item -LiteralPath "$stage\$name").Length) { throw "Empty web export file $name" }
     }
-    [void][IO.Directory]::CreateDirectory($output)
     [void][IO.Directory]::CreateDirectory($releases)
-    $archive = Join-Path $releases "KineticOvercharge-v$version-web.zip"
-    Compress-Archive -Path "$stage\*" -DestinationPath $archive -Force
-    Copy-Item "$stage\*" -Destination $output -Force
-    Write-Host "Web build in $output and $archive"
-    if ($LocalFile) {
-        & "$PSScriptRoot\package-local-web.ps1" -SourceDirectory $stage -Destination "$releases\KineticOvercharge-v$version-local-web.zip"
+    if (!$Hosted -or $LocalFile) {
+        $archive = Join-Path $releases "KineticOvercharge-v$version-local-web.zip"
+        & "$PSScriptRoot\package-local-web.ps1" -SourceDirectory $stage -Destination $archive
+        $output = Join-Path $root 'build\local-web'
+        [void][IO.Directory]::CreateDirectory($output)
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        try {
+            foreach ($name in 'index.html','Godot-Licenses.txt') {
+                $entry = $zip.GetEntry($name)
+                if (!$entry.Length) { throw "Missing or empty $name in $archive" }
+                if ($entry.Length -gt 200000000) { Write-Warning "$name exceeds the default itch.io file size limit." }
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$output\$name", $true)
+            }
+        } finally { $zip.Dispose() }
+        Write-Host "Open $output\index.html in Chrome to play."
+    }
+    if ($Hosted) {
+        $output = Join-Path $root 'build\web'
+        [void][IO.Directory]::CreateDirectory($output)
+        $archive = Join-Path $releases "KineticOvercharge-v$version-web.zip"
+        Compress-Archive -Path "$stage\*" -DestinationPath $archive -Force
+        Copy-Item "$stage\*" -Destination $output -Force
+        Write-Host "Hosted web build in $output and $archive"
     }
 } finally {
     $env:APPDATA = $originalAppData

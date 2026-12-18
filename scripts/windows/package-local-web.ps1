@@ -1,4 +1,4 @@
-# Package a single-threaded Godot web export for opening from disk.
+# Package a single-threaded Godot web export for local play and itch.io.
 param(
     [Parameter(Mandatory)][string]$SourceDirectory,
     [Parameter(Mandatory)][string]$Destination
@@ -71,7 +71,7 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($temp, 'Create')
     try {
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$source\Godot-Licenses.txt", 'Godot-Licenses.txt')
-        $writer = [IO.StreamWriter]::new($zip.CreateEntry('KineticOvercharge.html').Open())
+        $writer = [IO.StreamWriter]::new($zip.CreateEntry('index.html').Open())
         try {
             $writer.Write($html.Substring(0, $position))
             $writer.Write($reader)
@@ -86,7 +86,7 @@ try {
     Move-Item -LiteralPath $temp -Destination $destinationPath -Force
     $hash = (Get-FileHash -LiteralPath $destinationPath).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$destinationPath.sha256", "$hash  $([IO.Path]::GetFileName($destinationPath))`n")
-    Write-Host "Local browser game in $destinationPath"
+    Write-Host "Browser ZIP for local play and itch.io in $destinationPath"
 } finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
 }

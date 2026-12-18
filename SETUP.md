@@ -31,11 +31,13 @@ For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside t
 
 From the repository root, run `.\scripts\windows\build-web.ps1` in PowerShell. The first build downloads the official Godot 4.8 editor and template archive if needed and verifies their checksums. For offline setup, point `KO_ARCHIVES` at the folder containing the archives described above.
 
-For a friend who wants to play from disk, run `.\scripts\windows\build-web.ps1 -LocalFile`. Share the additional `build/releases/KineticOvercharge-v<version>-local-web.zip` and its SHA-256 checksum. Extract the ZIP and open **KineticOvercharge.html** in desktop Chrome. It includes the engine, game and audio scripts. Local play works without a server. Room codes require an internet connection and matching versions. If the browser restricts features on local pages, use the hosted build below.
+The default build puts the engine, game and audio scripts in **index.html**. Open `build/local-web/index.html` in desktop Chrome to play from disk. Local play needs no web server. To share the game, send `build/releases/KineticOvercharge-v<version>-local-web.zip` and its SHA-256 checksum. Players extract the ZIP and open `index.html`.
 
-To preview the standard hosted build with Python 3, run `py -m http.server 8000 --bind 127.0.0.1 --directory build/web` and open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. The standard `index.html` needs a web server to load its files.
+For [itch.io](https://itch.io/docs/creators/html5), choose **HTML Game** and upload that same ZIP with `index.html` and `Godot-Licenses.txt` at the root. Mark the upload for browser play. Use **Click to launch in fullscreen** for a larger viewport.
 
-For friends, upload the contents of `build/releases/KineticOvercharge-v<version>-web.zip` to a private HTTPS static host. Keep `index.html` at the root and serve `.wasm` as `application/wasm`. Share the hosted URL. Use a desktop browser with WebGL 2, a mouse and a keyboard. For multiplayer, use **Invite friends** and **Join lobby** with matching versions. Browser clients use WebRTC and cannot join direct UDP sessions.
+For a web server that serves the engine and assets separately, run `.\scripts\windows\build-web.ps1 -Hosted`. Deploy the contents of `build/releases/KineticOvercharge-v<version>-web.zip` to an HTTPS static host. Keep `index.html` at the root and serve `.wasm` as `application/wasm`. To preview, run `py -m http.server 8000 --bind 127.0.0.1 --directory build/web` and open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. Pass `-LocalFile -Hosted` to build both packages together.
+
+Use a desktop browser with WebGL 2, a mouse and a keyboard. For online multiplayer, use **Invite friends** and **Join lobby** with matching versions and an internet connection. Browser clients use WebRTC and cannot join direct UDP sessions.
 
 For an embedded game, enable pointer lock on the host page (`allow-pointer-lock` for sandboxed iframes). Click the game to recapture the mouse after switching tabs or leaving pointer lock. That click is reserved for capture. Esc opens the menu once the browser has released the pointer.
 

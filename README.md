@@ -8,7 +8,7 @@ A first-person movement game for up to eight players. Dive to build speed, skim 
 
 ## Play
 
-Extract the entire game ZIP and launch **KineticOvercharge**. Choose **Practice → First flight** to learn takeoff and landing. Open **Practice → School** for guided drills.
+Extract the entire ZIP. Open **index.html** in desktop Chrome for the [browser build](SETUP.md#browser-build-on-windows) or launch **KineticOvercharge** for a desktop build. Choose **Practice → First flight** to learn takeoff and landing. Open **Practice → School** for guided drills.
 
 To [play with friends](PLAY.md#play-with-friends), use matching builds, create a lobby and share the room code privately. Choose a team and class before the host launches the match.
 

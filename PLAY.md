@@ -1,6 +1,8 @@
 # Kinetic Overcharge • Play with friends
 
-Extract the **whole ZIP** into a new folder. Keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows, `KineticOvercharge.x86_64` on Linux or `Kinetic Overcharge.app` on macOS. Use matching revisions from `BUILD.txt` on all peers. No editor, Steam or Epic account required.
+Extract the **whole ZIP** into a new folder. For the browser build, open `index.html` in desktop Chrome. Use matching game versions when playing together.
+
+For desktop builds, keep the game, PCK and WebRTC library together. Launch `KineticOvercharge.exe` on Windows, `KineticOvercharge.x86_64` on Linux or `Kinetic Overcharge.app` on macOS. Use matching revisions from `BUILD.txt` on all peers. No editor, Steam or Epic account required.
 
 The Mac playtest build is ad hoc signed and unnotarized. macOS may block it on first launch. Verify the ZIP checksum and source before using **System Settings → Privacy & Security → Open Anyway**.
 

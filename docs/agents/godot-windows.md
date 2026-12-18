@@ -16,6 +16,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\windows\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |
 | `.\scripts\windows\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
+| `.\scripts\windows\build-web.ps1` | Build the [browser ZIP](../../SETUP.md#browser-build-on-windows) for local play and itch.io. Open `build/local-web/index.html`. Use `-Hosted` for separate web assets. |
 | `.\scripts\windows\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
 | `.\scripts\windows\build.ps1 -Platform macOS` | Export the universal app ZIP under `build/macos/` and test its PCK. Use `All` for all three targets. |
 | `.\scripts\windows\release.ps1 macos` | Package the [Mac playtest build](../../SETUP.md#macos-playtest-builds) with notices and a checksum. |
