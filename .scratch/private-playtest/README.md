@@ -1,16 +1,16 @@
 # Private playtest progress
 
-[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../WINDOWS_HANDOFF.md) · [Changes](../../changelog/1.2.3/README.md#private-playtest-build)
+[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../WINDOWS_HANDOFF.md) · [Changes](../../changelog/1.3.0/README.md)
 
 ## Integration progress
 
-**Ready for private testing.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
+**Version 1.3.0 is ready for private testing.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
 
 Of the original 96 tickets, 48 passed acceptance, 20 passed local checks, 25 transferred their remaining checks to #45 and three covered retired mechanics. [Git history](../README.md#historical-evidence) preserves the original criteria. The final review and release decision still depend on physical devices, five first-time pilots, separate networks, bidirectional relay gameplay and experienced 4v4 sessions.
 
 ## Local evidence
 
-On 18 December 2026, the Windows and Linux ko-27 archives matched their checksums and shared one PCK. The [release record](release.md) identifies the exact pair and rollback build.
+On 18 December 2026, the pre-release 1.2.3 Windows and Linux ko-27 archives matched their checksums and shared one PCK. The [release record](release.md) lists this pair for rollback. Results below refer to that pre-release build.
 
 - The arena and split attack suites passed alongside 1,041 acceptance checks. With and without counterfire, each run recorded 1,008 exits, zero first-tick deaths and 948 survivors at tick 150. The earlier control lost 336 on the first tick. The packaged guest cleared the exit on all ten maps. Opponents watching every ground lane and both deck faces can still expose a returning pilot.
 - Eight moving pilots and six loadouts passed on ENet and WebRTC with both playing and dedicated hosts. Clean and impaired packet trials reported zero corrections. The packaged roster test recovered 39 rounds after a deliberately incomplete snapshot. A separate three-client rendering test showed a 270 ms warning and corrections during forced repositioning.

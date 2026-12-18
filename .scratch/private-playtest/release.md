@@ -4,27 +4,30 @@
 
 ## Build identity
 
-The latest private pair in `build/releases/` uses **1.2.3, ko-27** with Godot 4.8.stable.official.6b1d9928d. Both manifests report `v1.2.3-5-gd64c505-dirty`. This build adds [sheltered returns](README.md#local-evidence) when opponents cover both sides of the deck. The common PCK has SHA-256 `633ca49f696972b4c72113470e18aec6444d300df800c8dfd54a21344c0dd889`.
+Use the [1.3.0 release](../../changelog/1.3.0/README.md) with protocol `ko-27` and Godot 4.8. From the clean `v1.3.0` tag, run `.\scripts\windows\release.ps1 all` or `bash scripts/linux/release.sh all`. The scripts write the archives to `build/releases/`.
+
+| Platform | Archive |
+| --- | --- |
+| Windows | `KineticOvercharge-v1.3.0-windows-x86_64.zip` |
+| Linux | `KineticOvercharge-v1.3.0-linux-x86_64.zip` |
+| macOS | `KineticOvercharge-v1.3.0-macos-universal.zip` |
+
+Read SHA-256 from each matching `.zip.sha256` file. Rebuilds can change archive hashes. Verify the checksum and require `Revision v1.3.0` in `BUILD.txt` for the tagged build. Record the hashes used for each trial in [#45](issues/45-final-playtest.md). See [macOS setup](../../SETUP.md#macos-playtest-builds) before testing on a Mac.
+
+## Rollback pair with sheltered returns
+
+The earlier private pair in `build/releases/` uses **1.2.3, ko-27** with Godot 4.8.stable.official.6b1d9928d. Both manifests report `v1.2.3-5-gd64c505-dirty`. This build adds [sheltered returns](README.md#local-evidence) when opponents cover both sides of the deck. The common PCK has SHA-256 `633ca49f696972b4c72113470e18aec6444d300df800c8dfd54a21344c0dd889`.
 
 | Archive | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `KineticOvercharge-v1.2.3-windows-x86_64.zip` | 42,446,166 | `0e2dd400d7e79ea4b95b57d9707c9405960f7cde28b0441568c93762469035ab` |
 | `KineticOvercharge-v1.2.3-linux-x86_64.zip` | 35,437,815 | `0abbfcaebd4310e7f16d12f9d75dd2eeab357465d57e8d63f2918c8b1ee022d0` |
 
-## Previous pair with snapshot recovery
-
-The verified pair in `build/covered-return/previous/` includes reliable ENet roster updates, recovery from incomplete team snapshots, remote wall-run poses and corrected direct rocket feedback. The revision `v1.2.3-4-g1c11a2f-dirty` also identifies intermediate builds. Compare hashes before testing. The common PCK has SHA-256 `cbbda66e6130e49e2219341c4a18c232ad3bee0e45e841c486e65be898ea7c35`.
-
-| Archive | Bytes | SHA-256 |
-| --- | ---: | --- |
-| `KineticOvercharge-v1.2.3-windows-x86_64.zip` | 42,444,924 | `f09af9686b21ee5c8e040225c77c6657193d8bac7b7bc858a435b51fa853ecdf` |
-| `KineticOvercharge-v1.2.3-linux-x86_64.zip` | 35,436,572 | `42c1209939a46566ad4bac0ac62dd2acc191e97ecfa6c3fd408c14b08dab0394` |
-
 For rollback, verify the previous pair against its own sidecars, extract into fresh directories and switch all peers together. No packages were published.
 
 ## Local results
 
-See the [verification summary](README.md#local-evidence) for the current pair. Native Windows joined Linux under WSL. The editor loaded the extracted game data for scripted checks. Separate-network testing remains open.
+See the [verification summary](README.md#local-evidence) for the 1.2.3 rollback pair. Native Windows joined Linux under WSL. The editor loaded the extracted game data for scripted checks. Separate-network testing remains open.
 
 The game generates arena geometry, suits, audio and effects in code. The [preview renderer](../../game/tests/render_gallery.gd) captures the arena images. Both archives include Godot notices, the platform library matching the [WebRTC 1.2.2 digest](../../game/addons/webrtc_native/README.md) and seven matching licence files.
 

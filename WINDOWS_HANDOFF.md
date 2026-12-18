@@ -1,6 +1,6 @@
 # Windows handoff for Kinetic Overcharge
 
-Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.2.3, ko-27**. Both manifests report `v1.2.3-5-gd64c505-dirty`. This pair adds sheltered ground returns when opponents cover the deck and lip. When opponents cover every ground lane as well, the usual deck selection still applies. Check the archive hashes because intermediate builds share the same version and revision label.
+Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.3.0, ko-27**. For the tagged build, both manifests must report `v1.3.0`. This pair adds sheltered ground returns when opponents cover the deck and lip. When opponents cover every ground lane as well, the usual deck selection still applies. Check the archive hashes because intermediate builds share the same version and revision label.
 
 **Next goal** — complete [final playtest #45](.scratch/private-playtest/issues/45-final-playtest.md) with the verified builds. See the [Windows verification report](.scratch/private-playtest/README.md#local-evidence) before rebuilding. Keep the builds private. Leave publication, external services and invitations to the owner.
 
@@ -22,7 +22,7 @@ Setup installs local Godot 4.8 Standard, imports the project and installs export
 The verifier replaces same-version archives under `build/releases/`. Preserve earlier candidates separately. Check the fresh archive against its own sidecar and launch from a new directory.
 
 ```powershell
-$zip = '.\build\releases\KineticOvercharge-v1.2.3-windows-x86_64.zip'
+$zip = '.\build\releases\KineticOvercharge-v1.3.0-windows-x86_64.zip'
 $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw 'Release checksum mismatch' }
 $dest = Join-Path $env:TEMP ('ko-27-' + [guid]::NewGuid().ToString('N'))
