@@ -84,11 +84,15 @@ func setup(main):
 	cfg.load(PATH)
 	callsign.text = str(cfg.get_value("pilot","name",""))
 	saved_name = callsign.text
+	var defaults := {"scale":1} if OS.has_feature("web") else {"msaa":2}
 	for key in GRAPHICS:
-		var value = cfg.get_value("graphics",key,2 if key == "msaa" and not OS.has_feature("web") else 0)
+		var value = cfg.get_value("graphics",key,defaults.get(key,0))
 		if value is int: choices[key].select(clampi(value,0,choices[key].item_count-1))
 	apply_graphics()
-	if choices.fullscreen.selected: apply_display()
+	if OS.has_feature("web"):
+		# Fullscreen needs a fresh browser gesture on every visit.
+		choices.fullscreen.select(0)
+	elif choices.fullscreen.selected: apply_display()
 
 func option(parent, key: String, title: String, items: Array):
 	var line = game.panel.row(parent)
@@ -126,7 +130,8 @@ func save_settings():
 	if cfg.save(PATH) != OK: game.tell("Could not save settings")
 
 func toggle_fullscreen():
-	choices.fullscreen.select(1-choices.fullscreen.selected)
+	# Escape can leave browser fullscreen without changing the option.
+	choices.fullscreen.select(0 if get_window().mode == Window.MODE_FULLSCREEN else 1)
 	apply_display()
 	save_settings()
 

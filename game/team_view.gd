@@ -118,7 +118,6 @@ func toggle():
 	open = not open
 	game.show_menu(false)
 	if open:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		sheet.show_sheet()
 	else:
 		sheet.hide()
@@ -215,6 +214,7 @@ func overcharged() -> bool:
 func _input(event: InputEvent):
 	if event.is_action_released("fire"): fire_held = false
 	if game == null or game.chat.editing: return
+	if game.mouse_free and event is InputEventMouse: return
 	if game.spectating and not game.menu and not open:
 		if event.is_action_pressed("fire"): cycle = true
 		return

@@ -231,7 +231,7 @@ func go_home():
 	pitch = -0.16
 	menu = true
 	panel.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	capture_mouse(false)
 	if not hangar:
 		hangar = preload("res://hangar.gd").new()
 		hud.add_child(hangar)
@@ -285,6 +285,41 @@ func setup_menu():
 	hud.add_child(chat)
 	chat.setup(self)
 
+var web_pointer
+var pointer_callback
+var mouse_free := false
+var capture_hint: Label
+
+func capture_mouse(active: bool):
+	if OS.has_feature("web"):
+		if not pointer_callback:
+			web_pointer = JavaScriptBridge.get_interface("koPointer")
+			pointer_callback = JavaScriptBridge.create_callback(pointer_changed)
+		if web_pointer:
+			web_pointer.setCapture(active,pointer_callback)
+			return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if active else Input.MOUSE_MODE_VISIBLE
+
+func pointer_changed(args: Array):
+	mouse_free = args[0]
+	if not mouse_free:
+		if capture_hint: capture_hint.hide()
+		return
+	team_view.fire_held = false
+	team_view.cancel_charge()
+	pending_flight = 0
+	pending_boosts.clear()
+	if not capture_hint:
+		capture_hint = Label.new()
+		hud.add_child(capture_hint)
+		capture_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		capture_hint.text = "Click to capture mouse    /    Esc for menu"
+		capture_hint.add_theme_font_size_override("font_size",20)
+		capture_hint.add_theme_constant_override("outline_size",7)
+		capture_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		capture_hint.position.y = 110
+	capture_hint.visible = not bindings.using_pad
+
 func show_menu(open: bool):
 	if open and team_view: team_view.fire_held = false
 	if tutorial:
@@ -292,12 +327,12 @@ func show_menu(open: bool):
 		return
 	if hangar and hangar.visible:
 		menu = true
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		capture_mouse(false)
 		return
 	menu = open
 	if open: panel.open()
 	else: panel.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	capture_mouse(not open and not (team_view and team_view.open))
 
 func tell(words: String):
 	message = words
@@ -351,6 +386,7 @@ func _unhandled_input(event: InputEvent):
 		return
 	if menu or spectating:
 		return
+	if mouse_free and event is InputEventMouse: return
 	if event.is_action_pressed("boost"):
 		pending_boosts.append(Pilot.REAR)
 	if equipped_slot == 3:
@@ -580,6 +616,7 @@ func follow_rocket(fraction: float):
 
 func _process(dt: float):
 	if not dedicated:
+		if mouse_free: capture_hint.visible = not bindings.using_pad
 		if is_physics_processing() and not in_lobby and not menu and not spectating and not team_view.follow_slot:
 			# Keep aim current even between simulation steps. Only blend
 			# consecutive eye positions, never a respawn or large correction.

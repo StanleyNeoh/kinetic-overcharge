@@ -18,7 +18,7 @@ try {
     $stage = Join-Path $game '.web'
     [void][IO.Directory]::CreateDirectory($stage)
     Invoke-GodotCheck 'export-web' @('--export-release','Web',"$stage\index.html")
-    Copy-Item "$root\scripts\shared\startup.css","$root\scripts\shared\room-code.js" -Destination $stage
+    Copy-Item "$root\scripts\shared\startup.css","$root\scripts\shared\room-code.js","$root\scripts\shared\pointer.js" -Destination $stage
     Invoke-GodotCheck 'licenses-web' @('--script',"$root\scripts\shared\licenses.gd",'--',"$stage\Godot-Licenses.txt")
     foreach ($name in 'index.html','index.js','index.wasm','index.pck','Godot-Licenses.txt') {
         if (!(Get-Item -LiteralPath "$stage\$name").Length) { throw "Empty web export file $name" }

@@ -130,7 +130,10 @@ func setup(main):
 	label(choices,"KINETIC",94,20,232,34,WHITE).add_theme_font_override("font",display_font)
 	label(choices,"OVERCHARGE",247,20,345,34,LIME).add_theme_font_override("font",display_font)
 	button(choices,"Settings",983,24,135,39,game.settings.open)
-	button(choices,"Quit",1126,24,106,39,get_tree().quit)
+	if OS.has_feature("web"):
+		button(choices,"Fullscreen",1126,24,106,39,game.settings.toggle_fullscreen,15)
+	else:
+		button(choices,"Quit",1126,24,106,39,get_tree().quit)
 	label(choices,"01     /     PLAY",48,105,340,15,ORANGE,true)
 	for id in ["create","join","solo"]:
 		var n := modes.size()

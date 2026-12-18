@@ -35,6 +35,10 @@ To preview with Python 3, run `py -m http.server 8000 --bind 127.0.0.1 --directo
 
 For friends, upload the contents of `build/releases/KineticOvercharge-v<version>-web.zip` to a private HTTPS static host. Keep `index.html` at the root and serve `.wasm` as `application/wasm`. Share the hosted URL. Use a desktop browser with WebGL 2, a mouse and a keyboard. For multiplayer, use **Invite friends** and **Join lobby** with matching versions. Browser clients use WebRTC and cannot join direct UDP sessions.
 
+For an embedded game, enable pointer lock on the host page (`allow-pointer-lock` for sandboxed iframes). Click the game to recapture the mouse after switching tabs or leaving pointer lock. That click is reserved for capture. Esc opens the menu once the browser has released the pointer.
+
+Web builds start at 85% 3D resolution with MSAA off. **Settings > Graphics** lets players change these defaults. Try 70% on slower GPUs. WebGL skips directional shadows, the central reflection probe and triplanar surface detail. The first arena load can still pause for shader compilation.
+
 ## Versioned releases
 
 Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.

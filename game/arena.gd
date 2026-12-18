@@ -241,7 +241,7 @@ func _ready():
 	sun.rotation_degrees = Vector3(elevation,-32+climate*29,0)
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_normal_bias = 1.2
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not OS.has_feature("web")
 	sun.directional_shadow_max_distance = 235
 	sun.light_color = Color(palette[3])
 	sun.light_energy = .31 if night else (.34 if climate == Catalog.AVALANCHE else .46)
@@ -259,12 +259,13 @@ func _ready():
 		return
 	underpass()
 	# A static capture gives the central district local reflections on metal.
-	var probe := ReflectionProbe.new()
-	probe.position = Vector3(0,18,0)
-	probe.size = Vector3(210,68,240)
-	probe.intensity = .48
-	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	add_child(probe)
+	if not OS.has_feature("web"):
+		var probe := ReflectionProbe.new()
+		probe.position = Vector3(0,18,0)
+		probe.size = Vector3(210,68,240)
+		probe.intensity = .48
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		add_child(probe)
 	for i in range(-120,121,12):
 		for side in [-1,1]:
 			box(Vector3(i,0.008,70*side),Vector3(0.09,0.01,128),WHITE,false)

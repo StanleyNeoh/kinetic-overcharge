@@ -230,7 +230,7 @@ func pause(open: bool):
 		return
 	visible = open
 	game.menu = open
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	game.capture_mouse(not open)
 	if open:
 		game.team_view.cancel_charge()
 		game.team_view.fire_held = false

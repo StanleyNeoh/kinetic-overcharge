@@ -109,13 +109,13 @@ func open(team: bool):
 	field.show()
 	field.grab_focus()
 	field.edit()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	game.capture_mouse(false)
 
 func close():
 	editing = false
 	field.clear()
 	field.hide()
-	if not game.menu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not game.menu: game.capture_mouse(true)
 
 func handle(event: InputEvent) -> bool:
 	if held and event.is_action_released("push_to_talk" if team_voice else "match_voice"): stop_mic()
