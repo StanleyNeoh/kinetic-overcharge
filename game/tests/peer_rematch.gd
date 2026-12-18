@@ -73,7 +73,7 @@ func _initialize():
 	guest.team_action("team",{"team":1})
 	for i in 6: await physics_frame
 	guest.settings.open()
-	guest.settings.show_comfort()
+	guest.settings.select_page("Comfort")
 	host.team_action("launch_room")
 	for i in 6: await physics_frame
 	check(guest.team_state.get("phase") == "live","guest launched")
@@ -125,7 +125,7 @@ func _initialize():
 				check(state.players[runner].captures == int(final_death),"runner credit")
 	guest.show_menu(true)
 	guest.settings.open()
-	guest.settings.show_comfort()
+	guest.settings.select_page("Comfort")
 	host.multiplayer.multiplayer_peer.peer_disconnected.emit(2)
 	guest.multiplayer.server_disconnected.emit()
 	for frame in 3: await physics_frame

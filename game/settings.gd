@@ -8,8 +8,10 @@ var window_rect := Rect2i()
 const GRAPHICS := ["msaa","fps","scale","fullscreen"]
 var choices := {}
 var cards: HBoxContainer
-var comfort: HBoxContainer
-var more: Button
+var tabs := {}
+var pages := {}
+var current := "Pilot"
+var preview_index := 0
 var back: Button
 var controls: Button
 var opener: Control
@@ -26,15 +28,29 @@ func setup(main):
 	page.add_theme_constant_override("separation",14)
 	add_child(page)
 	panel.text(page,"SETTINGS",30,panel.WHITE)
-	cards = panel.row(page)
+	var layout = panel.row(page)
+	var nav := VBoxContainer.new()
+	nav.custom_minimum_size.x = 176
+	nav.add_theme_constant_override("separation",8)
+	layout.add_child(nav)
+	cards = panel.row(layout)
+	cards.custom_minimum_size = Vector2(490,386)
+	for title in ["Pilot","Graphics","Audio","Comfort"]:
+		var tab = panel.button(nav,title,select_page.bind(title))
+		tab.toggle_mode = true
+		tab.add_theme_stylebox_override("pressed",panel.surface(panel.ICE,7))
+		tab.add_theme_color_override("font_pressed_color",panel.INK)
+		tabs[title] = tab
+	controls = panel.button(nav,"Controls",func(): hide(); game.bindings.open())
 	var graphics = panel.card(cards,"GRAPHICS",panel.LIME)
 	var play = panel.card(cards,"PILOT",panel.ICE)
+	pages.Pilot = play.get_parent()
+	pages.Graphics = graphics.get_parent()
 	option(graphics,"fullscreen","Display",["Windowed","Fullscreen"])
 	var name_row = panel.row(play)
 	panel.text(name_row,"Callsign",17).custom_minimum_size.x = 210
 	name_row.add_child(callsign)
-	choices.fullscreen.focus_neighbor_right = choices.fullscreen.get_path_to(callsign)
-	callsign.focus_neighbor_left = callsign.get_path_to(choices.fullscreen)
+	tabs.Pilot.focus_neighbor_right = tabs.Pilot.get_path_to(callsign)
 	callsign.max_length = 16
 	callsign.placeholder_text = "Pilot"
 	callsign.custom_minimum_size = Vector2(206,42)
@@ -46,21 +62,23 @@ func setup(main):
 	for degree in range(60,111): angles.append("%d°"%degree)
 	option(play,"fov","Field of view",angles)
 	option(play,"reduced","Reduced effects",["Off","On"])
-	controls = panel.button(play,"Controls",func(): hide(); game.bindings.open())
-	more = panel.button(graphics,"Audio and comfort",show_comfort)
+	var zoom := []
+	for n in range(2,11): zoom.append("%dx"%n)
+	option(play,"scope","Sniper zoom",zoom)
 	panel.text(play,"Reduced effects hide trails and outlines.",15)
-	comfort = panel.row(page)
-	var sound = panel.card(comfort,"AUDIO",panel.LIME)
-	var access = panel.card(comfort,"COMFORT",panel.ICE)
+	var sound = panel.card(cards,"AUDIO",panel.LIME)
+	var access = panel.card(cards,"COMFORT",panel.ICE)
+	pages.Audio = sound.get_parent()
+	pages.Comfort = access.get_parent()
 	var levels := []
 	for i in 11: levels.append("%d%%"%(i*10))
 	for key in ["master","cues","wind","voice"]:
 		option(sound,key,{"master":"Master","cues":"Effects","wind":"Wind and ambience","voice":"Incoming voice"}[key],levels)
-	panel.button(sound,"Preview effects",game.sounds.play.bind("gate"))
+	panel.button(sound,"Preview effects",preview_effect)
+	panel.text(sound,"Cycle through boost, shotgun, sniper and bow.",15)
 	for key in ["steady","dim","numbers","minimal","weapon","help"]:
 		option(access,key,{"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","weapon":"Show weapon","help":"Control hints"}[key],["Off","On"])
-	comfort.hide()
-	back = panel.button(page,"Done",close,true)
+	back = panel.button(page,"Done",close.bind(true),true)
 	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
@@ -86,6 +104,7 @@ func option(parent, key: String, title: String, items: Array):
 			if key == "fov":
 				view.preview = false
 				view.options.fov = 60+index
+			elif key == "scope": view.options.scope = index+2
 			elif key in ["master","cues","wind","voice"]: view.options[key] = index*10
 			else: view.options[key] = bool(index)
 			game.team_view.persist()
@@ -134,12 +153,21 @@ func edit_callsign():
 		if editing: show(), CONNECT_ONE_SHOT)
 	game.pad_keyboard.open(callsign,"Callsign")
 
-func show_comfort():
-	cards.hide()
-	comfort.show()
-	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
-	back.text = "Back"
-	choices.master.grab_focus()
+func select_page(title: String):
+	current = title
+	for key in tabs:
+		tabs[key].set_pressed_no_signal(key == title)
+		pages[key].visible = key == title
+	tabs.Pilot.focus_neighbor_right = tabs.Pilot.get_path_to(callsign) if title == "Pilot" else NodePath()
+	if title == "Audio": choices.master.grab_focus()
+	elif title == "Comfort": choices.steady.grab_focus()
+	elif title == "Graphics": choices.fullscreen.grab_focus()
+	else: callsign.grab_focus()
+
+func preview_effect():
+	var cues := ["pulse","Shotgun","Sniper","Bow"]
+	game.sounds.play(cues[preview_index])
+	preview_index = (preview_index+1)%cues.size()
 
 func open():
 	var returning := editing
@@ -153,23 +181,20 @@ func open():
 	choices.fov.select(clampi(opts.fov-60,0,50))
 	choices.fov.text = str(opts.fov)+"°"
 	for key in choices:
-		if key in GRAPHICS or key == "fov": continue
+		if key in GRAPHICS or key in ["fov","scope"]: continue
 		choices[key].select(int(opts[key]) if opts[key] is bool else roundi(opts[key]/10.))
-	comfort.hide()
-	cards.show()
-	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
-	back.text = "Done"
+	choices.scope.select(opts.scope-2)
 	show()
+	select_page("Pilot")
+	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
 	if returning: controls.grab_focus()
-	else: choices.fullscreen.grab_focus()
+	else: tabs.Pilot.grab_focus()
 
 func close(leaving_room := false):
-	if comfort.visible and not leaving_room:
-		comfort.hide()
-		cards.show()
-		set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
-		back.text = "Done"
-		more.grab_focus()
+	if current != "Pilot" and not leaving_room:
+		var previous = tabs[current]
+		select_page("Pilot")
+		previous.grab_focus()
 		return
 	save_settings()
 	hide()

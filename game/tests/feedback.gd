@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 # Run with an isolated user data directory. This test saves comfort settings.
 
 func key(code: Key):
@@ -38,11 +38,13 @@ func _initialize():
 		key(KEY_TAB)
 		await process_frame
 		assert(game.team_view.open and root.gui_get_focus_owner() != null)
-		press("Minimal HUD    /    OFF")
-		press("Reduced flashes    /    OFF")
-		press("Damage numbers    /    ON")
-		await process_frame
-		press("Damage numbers    /    OFF")
+		key(KEY_TAB)
+		key(KEY_ESCAPE)
+		press("Settings")
+		press("Comfort")
+		for option in ["minimal","dim","numbers"]:
+			game.settings.choices[option].item_selected.emit(1)
+		game.settings.close(true)
 		key(KEY_ESCAPE)
 		assert(not game.team_view.open and not game.menu)
 		key(KEY_F9)
@@ -56,18 +58,27 @@ func _initialize():
 		await physics_frame
 		key(KEY_TAB)
 		await process_frame
+		key(KEY_TAB)
+		key(KEY_ESCAPE)
+		press("Match rules")
 		press("Team sandbox")
-		await physics_frame
-		await physics_frame
+		for tick in 12:
+			await physics_frame
+			if game.team_view.sheet.switch_class.is_visible_in_tree(): break
 		await process_frame
+		press("Switch characters")
 		press("Rogue")
+		await physics_frame
+		await physics_frame
+		assert(game.team_state.players[1].role == "Rogue")
+		press("Hacker")
 		press("Last team standing")
 		key(KEY_TAB)
 		await physics_frame
 		await physics_frame
 		await process_frame
 		assert(game.team_state.settings.mode == "elimination")
-		assert(game.team_state.players[1].role == "Rogue")
+		assert(game.team_state.players[1].role == "Hacker")
 		zoom()
 		for i in 4: await process_frame
 		var zoomed: float = game.camera.fov
@@ -81,14 +92,17 @@ func _initialize():
 		zoom()
 		for i in 4: await process_frame
 		assert(not game.team_view.scoped and game.camera.fov > zoomed)
+		key(KEY_2)
+		await physics_frame
+		await physics_frame
 		key(KEY_E)
 		await physics_frame
 		await physics_frame
-		assert(game.team_state.me.charges == 0 and game.team_state.clouds[0].own)
+		assert(game.team_state.me.cd2 > 0 and game.team_state.clouds[0].own)
 		key(KEY_3)
 		key(KEY_E)
 		for i in 4: await physics_frame
-		assert(game.team_state.me.melee_cd > 0 and game.team_state.me.charges == 0)
+		assert(game.team_state.me.melee_cd > 0 and game.team_state.me.cd2 > 0)
 		assert(game.team_view.melee_cooldown() >= game.team_state.me.melee_cd)
 		key(KEY_1)
 		key(KEY_P)

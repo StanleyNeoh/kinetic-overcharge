@@ -49,6 +49,10 @@ var route: Label
 var route_note: Label
 var record: Label
 var classes := {}
+var change_class: Button
+var match_rules: Button
+var picking := false
+var picks: HBoxContainer
 var class_status: Label
 var description: Label
 var equipment: Label
@@ -141,6 +145,13 @@ func setup(main):
 	resume.custom_minimum_size.y = 54
 	resume.add_theme_font_override("font",strong)
 	resume.add_theme_font_size_override("font_size",21)
+	change_class = button(nav,"Change class",func():
+		picking = not picking
+		refresh()
+		if picking: classes[game.inventory.role].grab_focus())
+	match_rules = button(nav,"Match rules",func():
+		game.team_view.toggle()
+		game.team_view.sheet.toggle_options())
 	restart = button(nav,"Restart training",restart_training)
 	damage = button(nav,"",toggle_damage)
 	practice_maps = button(nav,"Training maps",func(): game.training_menu())
@@ -185,10 +196,11 @@ func setup(main):
 	class_card = kit.get_parent()
 	class_card.custom_minimum_size.x = 666
 	kit_heading = kit.get_child(0)
-	var picks := row(kit)
+	picks = row(kit)
 	for role in game.inventory.ROLES:
 		var pick := button(picks,role,choose.bind(role))
 		pick.toggle_mode = true
+		pick.tooltip_text = Hangar.PROFILE[role][0]
 		pick.custom_minimum_size.y = 48
 		pick.add_theme_font_override("font",strong)
 		var color: Color = Hangar.PROFILE[role][5]
@@ -387,6 +399,7 @@ func cancel_exit():
 	exit_source = null
 
 func open():
+	picking = false
 	show()
 	refresh()
 	reset_size()
@@ -442,10 +455,13 @@ func refresh():
 	if share.visible: share.text = "Copy code    /    "+game.room
 	if host and game.rtc and game.rtc.broker and game.rtc.broker.offline and not status.text:
 		status.text = game.rtc.OFFLINE_NOTICE
-	class_card.visible = not trial and (game.in_lobby or not game.spectating)
+	match_rules.visible = teams.visible and game.can_manage() and not game.spectating and not trial
+	change_class.visible = not game.in_lobby and not trial and not game.spectating
+	class_card.visible = game.in_lobby or change_class.visible
+	picks.visible = game.in_lobby or picking
 	observer_row.visible = game.in_lobby
-	kit_heading.text = "YOUR CLASS" if game.in_lobby else "PILOT CLASS"
-	for detail in [description,equipment,abilities,class_status]: detail.visible = not game.in_lobby
+	kit_heading.text = "SELECT YOUR CLASS" if game.in_lobby else ("CHANGE CLASS" if picking else "LOADOUT")
+	for detail in [description,equipment,abilities]: detail.visible = not game.in_lobby
 	side_row.visible = game.in_lobby
 	invite.visible = game.in_lobby and game.local_room
 	invite.disabled = game.local_room and game.rtc != null
@@ -524,7 +540,7 @@ func refresh():
 	if game.in_lobby: role = game.lobby_roles.get(multiplayer.get_unique_id(),role)
 	for key in classes: classes[key].set_pressed_no_signal(key == role)
 	var profile: Array = Hangar.PROFILE[role]
-	class_status.text = "Current    /    " + role
+	class_status.text = ("Selected    /    " + role + "      ·      " + inventory.equipment(1,role) + "   +   " + inventory.equipment(2,role)) if game.in_lobby else "Current    /    " + role
 	if active and mine:
 		class_status.text = "Current    /    " + mine.role
 		if mine.next != mine.role:

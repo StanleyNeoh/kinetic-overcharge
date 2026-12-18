@@ -143,7 +143,7 @@ func _initialize():
 	var rocket = game.team_view.missile_model()
 	assert(rocket.get_child_count() == 4)
 	rocket.free()
-	assert(game.sounds.synth("pulse").get_length() > 1.7)
+	assert(game.sounds.synth("pulse").get_length() <= .5)
 	game.sounds.random.seed = 13
 	var pilot := preload("res://pilot.gd").new()
 	pilot.frozen = true
@@ -161,13 +161,14 @@ func _initialize():
 		var pcm := sample.data
 		var peak := 0.
 		var energy := 0.
-		# Sum repeated shots at the fastest cadence, before the safety limiter.
+		# The burner runs as a single loop. Only discrete shots overlap.
+		var interval := sample.loop_end if key == "Flamethrower" else 1470
 		for i in 22050:
 			var mixed := 0.
-			var j := i%1470
+			var j := i%interval
 			while j <= i and 2*j < pcm.size():
 				mixed += pcm.decode_s16(2*j)/32768.
-				j += 1470
+				j += interval
 			peak = maxf(peak,absf(mixed))
 			energy += mixed*mixed
 		print("MIX ",key," peak=",peak," rms=",sqrt(energy/22050.))
@@ -558,7 +559,7 @@ func check_packet_size(game):
 		var p: Dictionary = state.players[id]
 		var end: Vector3 = p.position+Vector3.FORWARD.rotated(Vector3.UP,id*.5)*75
 		p.shot = [id,p.position,end,"Shotgun",false,true]
-		for i in 5:
+		for i in 10:
 			state.orbs.append({"position":end+Vector3.RIGHT*i,"velocity":Vector3.FORWARD*130.,"kind":"Pellet","team":p.team,"trail":PackedVector3Array([p.position,end])})
 		p.bursts = []
 		for i in Combat.MAX_BURSTS:

@@ -45,7 +45,7 @@ func _initialize():
 	advance(48)
 	game.team_action("release_charge")
 	advance(1)
-	check(game.teams.combat.orbs.size() == 5,"charged shotgun launches five pellets")
+	check(game.teams.combat.orbs.size() == 10,"charged shotgun launches ten pellets")
 	game.start_practice(false)
 	advance(10)
 	target = game.teams.players[2]

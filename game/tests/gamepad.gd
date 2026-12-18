@@ -45,7 +45,7 @@ func _initialize():
 	assert(root.gui_get_focus_owner().text == "Resume")
 	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
-	assert(root.gui_get_focus_owner().text == "Restart training")
+	assert(root.gui_get_focus_owner().text == "Change class")
 	activate("Quit to Home")
 	activate(session.hangar.modes.join.text)
 	await process_frame
@@ -105,7 +105,7 @@ func _initialize():
 	session.pitch = 0.
 	tap(JOY_BUTTON_DPAD_DOWN)
 	for i in 40: await physics_frame
-	assert(session.teams.players[2].slow > 0)
+	assert(session.teams.players[1].smoke_cd > 0 and session.teams.combat.clouds.size() == 1)
 	axis(JOY_AXIS_TRIGGER_RIGHT,1)
 	for i in 4: await physics_frame
 	assert(session.pilot.hp == 84 and session.pilot.velocity.length() > 10)
@@ -169,10 +169,10 @@ func _initialize():
 	tap(JOY_BUTTON_A)
 	tap(JOY_BUTTON_B)
 	assert(name_field.has_focus() and session.settings.visible)
-	activate("Audio and comfort")
+	activate("Audio")
 	assert(session.settings.choices.master.has_focus())
 	tap(JOY_BUTTON_B)
-	assert(session.settings.more.has_focus())
+	assert(session.settings.tabs.Audio.has_focus())
 	activate("Controls")
 	assert(root.gui_get_focus_owner().text == "Gamepad")
 	tap(JOY_BUTTON_A)
@@ -230,6 +230,7 @@ func _initialize():
 	assert(session.team_state.players[1].respawn > 0)
 	assert("LB" in session.hud.recap_lines(session.team_state,view)[2])
 	tap(JOY_BUTTON_LEFT_SHOULDER)
+	activate("Switch characters")
 	view.sheet.pilot_buttons[2].grab_focus()
 	tap(JOY_BUTTON_A)
 	tap(JOY_BUTTON_B)
@@ -254,6 +255,7 @@ func _initialize():
 	assert(view.sheet.start.has_focus() and not session.bindings.using_pad and view.sheet.back.text.ends_with("Tab"))
 	assert("Tab" in session.hud.recap_lines(session.team_state,view)[2])
 	Input.joy_connection_changed.emit(0,true)
+	activate("Switch characters")
 	view.sheet.pilot_buttons[1].grab_focus()
 	tap(JOY_BUTTON_A)
 	assert(session.team_state.players[1].next == session.inventory.ROLES[1])

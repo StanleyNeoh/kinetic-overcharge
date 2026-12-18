@@ -18,6 +18,7 @@ func pose(role: String):
 	var rogue := role == "Rogue"
 	suit = Suit.new({"role":role,"team":int(heavy),"position":Vector3(0,1,0),"pulse_seq":0,"redirect_seq":0})
 	add_child(suit)
+	suit.seams.albedo_color = PALETTE[role][1]
 	suit.rotation.y = PI + (.32 if heavy else (-.42 if rogue else -.24))
 	suit.scale = Vector3.ONE * (1.04 if heavy else (1.11 if rogue else 1.06))
 	for i in 2:

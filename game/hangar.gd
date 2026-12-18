@@ -11,7 +11,7 @@ const MODES := {
 	"ctf":["Capture the flag","Bring their flag home with yours safe. Same-tick steals block scores. Death returns flags. First to 3 wins. Tied at time means a draw."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
 	"pursuit":["Pursuit","Two pilots, grapples only. Each catch scores. The host can swap roles and reset the count."],
-	"sandbox":["Team sandbox","Try both teams and class abilities. Open Teams for match settings."],
+	"sandbox":["Team sandbox","Try both teams and class abilities. Use Esc to open Match rules."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
 	"join":["Join lobby","Type or paste the 8-character code from your host."]

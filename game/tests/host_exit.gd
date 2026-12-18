@@ -23,7 +23,7 @@ func _initialize():
 	var view = game.team_view
 	view.options.fov = 88
 	view.toggle_fov()
-	view.sheet.adjust("fov",1)
+	game.settings.choices.fov.item_selected.emit(30)
 	check(not view.preview and game.camera.fov == 90,"FOV adjustment commits over preview")
 	game.create_lobby()
 	game.add_bot(1)

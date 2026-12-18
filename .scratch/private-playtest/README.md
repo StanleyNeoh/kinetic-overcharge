@@ -1,14 +1,14 @@
 # Private playtest progress
 
-[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../WINDOWS_HANDOFF.md) · [Changes](../../changelog/1.4.0/README.md)
+[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../SETUP.md#windows-automation)
 
 ## Integration progress
 
-**Version 1.4.0, ko-28** moves Guided First Flight from Home to Practice and revises both combat kits. See the [release notes](../../changelog/1.4.0/README.md). Local checks covered 435 team rules assertions, 8,640 shotgun cases, 47 School exercises, 24 incoming demonstrations, guided flight from Practice, and an eight-player local session with reconnect. The new kits still need human balance testing on matching builds.
+Use matching builds for human balance testing.
 
 **Archived 1.3.0 builds use ko-27.** [#45](issues/45-final-playtest.md) is the only active ticket. Record results there using the [two-player record](trial.md) and [field worksheets](field-checks.md). Distribution, invitations and service access stay with the owner. Controller testing is on hold under [ADR 0002](../../docs/adr/0002-private-team-trial.md).
 
-Of the original 96 tickets, 48 passed acceptance, 20 passed local checks, 25 transferred their remaining checks to #45 and three covered retired mechanics. [Git history](../README.md#historical-evidence) preserves the original criteria. The final review and release decision still depend on physical devices, five first-time pilots, separate networks, bidirectional relay gameplay and experienced 4v4 sessions.
+The final review and release decision still depend on physical devices, five first-time pilots, separate networks, bidirectional relay gameplay and experienced 4v4 sessions.
 
 ## Local evidence
 

@@ -84,28 +84,28 @@ func _initialize():
 	game.team_view.toggle()
 	var sheet = game.team_view.sheet
 	check("Victory" in sheet.title.text and "3–0" in sheet.title.text and "Capture limit" in sheet.title.text,"host summary")
-	check("CAP" in sheet.stats.text and not sheet.rules.visible,"compact objective roster")
+	check(sheet.boards[0][0][4].text == "CAP" and not sheet.rules.visible,"compact objective roster")
 	check(sheet.start.visible and sheet.start.has_focus(),"rematch focus")
 	await process_frame
 	check(sheet.start.has_focus(),"focused rematch survives refresh")
 	sheet.result_options.pressed.emit()
-	check(sheet.rules.visible and sheet.settings_box.visible,"host can change match settings")
+	check(sheet.rules.visible,"host can change match settings")
 	sheet.result_options.pressed.emit()
-	check(not sheet.rules.visible and not sheet.settings_box.visible,"return to compact summary")
+	check(not sheet.rules.visible,"return to compact summary")
 	game.team_action("settings",{"mode":"lts"})
 	sheet.refresh()
-	check("CAP" in sheet.stats.text and "3–0" in sheet.title.text,"preserve finished objective")
+	check(sheet.boards[0][0][4].text == "CAP" and "3–0" in sheet.title.text,"preserve finished objective")
 	# Exercise the same presentation paths without opening a network listener.
 	game.connected = false
 	game.team_state.players[1].team = 1
 	game.bindings.using_pad = true
 	sheet.refresh()
 	check("Defeat" in sheet.title.text and not sheet.start.visible and not sheet.return_lobby.visible,"guest sees no host actions")
-	check("host" in sheet.hint.text and sheet.pilot_buttons[0].visible,"guest can choose next class")
+	check("host" in sheet.hint.text and sheet.switch_class.visible,"guest can choose next class")
 	game.spectating = true
 	game.team_state.players.erase(1)
 	sheet.refresh()
-	check("Volt wins" in sheet.title.text and not sheet.pilot_buttons[0].visible,"neutral observer")
+	check("Volt wins" in sheet.title.text and not sheet.switch_class.visible,"neutral observer")
 	game.connected = true
 	sheet.refresh()
 	check(sheet.return_lobby.visible and not sheet.start.visible,"observer manager can return to lobby")

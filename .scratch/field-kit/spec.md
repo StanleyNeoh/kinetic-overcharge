@@ -1,0 +1,1 @@
+Review the game's visuals and effects from an offline folder. Keep captures reproducible from the game and make individual sound changes easy to audition.

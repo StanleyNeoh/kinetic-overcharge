@@ -79,6 +79,7 @@ static func _panel(a,p,size,tint,lamp,kind=0):
 		mat.set_shader_parameter("tint",tint)
 		mat.set_shader_parameter("light",lamp)
 		mat.set_shader_parameter("surface",kind)
+		mat.set_shader_parameter("brushing",preload("res://surfaces/Metal009_1K-JPG_NormalGL.jpg"))
 		a.slabs[key] = mat
 	var mesh = a.box(p,size,tint,kind!=3)
 	mesh.material_override = a.slabs[key]
@@ -273,6 +274,7 @@ static func _yard(a):
 
 
 static func _shed(a,p,s):
+	for z in [-48,0,48]: a.fixture(p+Vector3(0,22,z),a.ICE,39.,.9)
 	for side in [-1,1]:
 		_panel(a,p+Vector3(side*36,14,0),Vector3(2,28,144),STEEL,GOLD,2)
 		for z in range(-72,73,24):

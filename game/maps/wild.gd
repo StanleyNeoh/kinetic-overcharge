@@ -61,6 +61,26 @@ static func trial(id: int) -> Dictionary:
 	return {}
 
 static func build(a, id: int):
+	# World projection keeps the grain continuous across cliff layers and ramps.
+	if id != 5:
+		for tint in [MOSS,BASALT,BRICK,SAND,SNOW,Color("913d39"),Color("e68653"),Color("ce6843"),Color("876675")]:
+			var mat := StandardMaterial3D.new()
+			mat.uv1_triplanar = true
+			mat.uv1_world_triplanar = true
+			mat.uv1_scale = Vector3.ONE*(.095 if tint == MOSS else .046)
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			mat.albedo_color = tint
+			if tint == MOSS:
+				mat.albedo_texture = preload("res://surfaces/Ground037_1K-JPG_Color.jpg")
+				mat.albedo_color = Color("99eb92")
+			elif tint != SNOW:
+				mat.albedo_texture = preload("res://surfaces/Rock030_1K-JPG_Color.jpg")
+				mat.albedo_color = tint.lightened(.16)
+			mat.normal_enabled = true
+			mat.normal_texture = preload("res://surfaces/Ground037_1K-JPG_NormalGL.jpg") if tint == MOSS else preload("res://surfaces/Rock030_1K-JPG_NormalGL.jpg")
+			mat.normal_scale = .17 if tint == SNOW else .76
+			mat.roughness = .9
+			a.materials[tint] = mat
 	var course := trial(id)
 	match id:
 		2: _freefall(a, course)
@@ -329,6 +349,7 @@ static func _reactor(a, course: Dictionary):
 		if i%2:
 			_vent(a,offset*289)
 			_rock(a,offset*30+Vector3.UP*807,4,4,1550,STEEL)
+	a.fixture(Vector3(0,14,0),a.ICE,52.,1.3)
 	# Four service bays between the cardinal exits open into the outer vent lane.
 	for i in 4:
 		var yaw := (i*2+1)*PI/4
@@ -341,6 +362,7 @@ static func _reactor(a, course: Dictionary):
 			a.box(foot+Vector3.UP*9,Vector3(2,15,61),a.ICE,false,Vector3(0,yaw,0))
 		a.box(radial*103+Vector3.UP*32,Vector3(70,4,64),STEEL,true,Vector3(0,yaw,0))
 		a.box(radial*103+Vector3.UP*31,Vector3(36,1,65),a.ICE,false,Vector3(0,yaw,0))
+		a.fixture(radial*103+Vector3.UP*23,a.ICE,32.,1.1)
 		a.label(radial*70+Vector3.UP*24,"0%d" % (i+1),a.ICE,0.092,yaw+PI)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -450,6 +472,7 @@ static func _avalanche(a):
 			a.box(p+Vector3(s*67,19,0),Vector3(9,15,7),RED)
 		a.box(p+Vector3.UP*61,Vector3(147,7,9),STEEL)
 		a.box(p+Vector3.UP*56,Vector3(102,2,2),a.ICE,false)
+		if i in [1,5]: a.fixture(p+Vector3.UP*48,a.ICE,58.,.84)
 	_slope(a,foot.lerp(top,0.45)+Vector3.UP*71,foot.lerp(top,0.599)+Vector3.UP*71,171,SNOW,8)
 	_peak(a,Vector3(0,0,-882),272,679,0.61)
 	var snow := CPUParticles3D.new()
@@ -473,7 +496,7 @@ static func _batch_static(a):
 	var unit_box := BoxMesh.new()
 	for node in a.get_children():
 		if not node is MeshInstance3D: continue
-		if not (node.mesh is BoxMesh or node.mesh is TorusMesh): continue
+		if not (node.mesh is BoxMesh or node.mesh is TorusMesh or node.mesh is ArrayMesh): continue
 		var mesh: Mesh = unit_box if node.mesh is BoxMesh else node.mesh
 		if not batches.has(mesh): batches[mesh] = {}
 		var material: Material = node.material_override

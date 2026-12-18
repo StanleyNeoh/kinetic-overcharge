@@ -2,11 +2,13 @@ shader_type spatial;
 uniform vec4 tint : source_color;
 uniform vec4 light : source_color;
 uniform int surface;
+uniform sampler2D brushing : hint_normal, repeat_enable, filter_linear_mipmap;
 varying vec2 panel;
 varying float roof;
 
 void vertex() {
 	vec3 axis = abs(NORMAL);
+	if (UV2.x >= 1.) axis = vec3(UV2.x - 1., UV2.y, 2. - UV2.x - UV2.y);
 	panel = axis.x * VERTEX.zy + axis.y * VERTEX.xz + axis.z * VERTEX.xy;
 	roof = axis.y;
 	if (surface == 3) {
@@ -28,14 +30,20 @@ void fragment() {
 	float window = step(edge.x,.46) * step(edge.y,.32) * fade;
 	ALBEDO = tint.rgb;
 	ROUGHNESS = .44;
+	if (surface != 3) {
+		NORMAL_MAP = texture(brushing,panel*.32).rgb;
+		NORMAL_MAP_DEPTH = .23;
+	}
 	if (surface == 3) {
-		vec2 wave = panel * .49;
-		float swell = sin(wave.x + .6 * sin(wave.y) + TIME) + cos(wave.y - TIME);
-		float ripples = sin(wave.y * 4. + swell * 5. + TIME);
-		ALBEDO *= 1. + swell * .26 + ripples * .14;
-		EMISSION = light.rgb * smoothstep(2.44,3.,swell + ripples) * fade;
-		NORMAL = normalize(NORMAL + vec3(.13 * swell,0.,ripples * .12));
-		ROUGHNESS = .23;
+		vec2 wave = panel * .21;
+		float tide = sin(dot(wave,vec2(.28,.57)) + TIME*.56);
+		float swell = sin(dot(wave,vec2(.53,.9)) + tide + TIME) + cos(dot(wave,vec2(-.6,.33)) - TIME*.8);
+		vec2 ripples = texture(brushing, panel*.027 + vec2(.013,.026)*TIME).rg - .5;
+		ALBEDO *= .74 + swell*.09 + tide*.11;
+		EMISSION = light.rgb * smoothstep(2.4,3.,swell + tide) * .12;
+		NORMAL = normalize(NORMAL + vec3(.04*swell,0.,.05*tide) + vec3(ripples,0.)*.54);
+		ROUGHNESS = .33;
+		SPECULAR = .68;
 	} else if (surface == 2) {
 		float rib = sin(panel.x * 10.);
 		ALBEDO *= 1. + .28 * rib * fade;

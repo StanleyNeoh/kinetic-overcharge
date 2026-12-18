@@ -59,6 +59,7 @@ func bake() -> MeshInstance3D:
 		mat.vertex_color_use_as_albedo = true
 		mat.roughness = 0.38
 		mat.metallic = 0.23
+		if not i: preload("res://surfaces/finish.gd").coat(mat,2.)
 		if i: mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		surfaces[i].set_material(mat)
 		surfaces[i].generate_normals()

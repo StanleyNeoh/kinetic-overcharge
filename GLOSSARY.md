@@ -93,7 +93,7 @@ Movement along a surface that carries speed through a glancing impact.
 ### Classes
 
 **Hacker**:
-A sniper who reveals enemies with Beacon Rounds and carries an explosive shotgun and smoke decoy.
+A sniper who reveals enemies with Beacon Rounds and carries a pump shotgun and smoke decoy.
 
 **Beacon Round**:
 A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.

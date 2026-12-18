@@ -26,7 +26,7 @@ Both processes must exit with code 0, log no errors and print `NETWORK frames=10
 
 Run these commands from the repository root after [Linux setup](../SETUP.md#linux-automation).
 
-Launch with `scripts/linux/godot.sh -- --tuning=baseline` (default) or `scripts/linux/godot.sh -- --tuning=quick`. Quick raises the boost impulse from 12 to 13.5 m/s before modifiers. See [movement tuning](../docs/prototype.md#movement) for the other limits. A room uses its host’s preset until you return to solo training.
+Launch with `scripts/linux/godot.sh -- --tuning=baseline` (default) or `scripts/linux/godot.sh -- --tuning=quick`. Quick raises the boost impulse from 12 to 13.5 m/s before modifiers. A room uses its host’s preset until you return to solo training.
 
 Run `scripts/linux/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and hold wings from tick 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
 

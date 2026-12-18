@@ -119,7 +119,7 @@ func nested(opener: Button):
 	var controls = game.bindings
 	if not await activate(opener): return
 	audit(settings)
-	if not await activate(settings.more): return
+	if not await activate(settings.tabs.Audio): return
 	audit(settings)
 	for key in values:
 		check(settings.choices[key].selected == values[key],"restored option "+key)
@@ -156,8 +156,9 @@ func exercise():
 	var settings = game.settings
 	var opener := button_named(game.hangar,"Settings")
 	if not await activate(opener): return
-	if not await activate(settings.more): return
+	if not await activate(settings.tabs.Audio): return
 	for key in ["master","steady","dim","minimal"]:
+		if key == "steady" and not await activate(settings.tabs.Comfort): return
 		var choice: OptionButton = settings.choices[key]
 		var selected := choice.selected
 		if not await activate(choice): return
@@ -168,7 +169,7 @@ func exercise():
 		if not check(not popup.visible and choice.selected != selected,"set "+key): return
 		values[key] = choice.selected
 	await tap(BACK)
-	check(settings.more.has_focus(),"back from comfort")
+	check(settings.tabs.Comfort.has_focus(),"back from comfort")
 	await tap(BACK)
 	check(opener.has_focus(),"back from settings")
 

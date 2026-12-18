@@ -1,7 +1,11 @@
 extends Node3D
 # Camera-local millimetres keep the cuff between the near plane and arena walls.
+const Finish = preload("res://surfaces/finish.gd")
+const TEAL = Color("16bdb5")
+const VIOLET = Color("9566dd")
+var pump: Node3D
 const Suit = preload("res://flight_suit.gd")
-var bow := Node3D.new()
+var bow: Node3D
 var strings: Array[MeshInstance3D] = []
 var shaft: MeshInstance3D
 var sword := Node3D.new()
@@ -46,7 +50,8 @@ func build_hazard_paint():
 
 func _init():
 	hide()
-	ceramic.albedo_color = Suit.IVORY
+	ceramic.albedo_color = Color("d6d6ce")
+	Finish.coat(ceramic,.026)
 	build_hazard_paint()
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	conduit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -97,12 +102,17 @@ func _init():
 		plate(steel,Vector3(0,-40+i*7,0),Vector3(13,3,12),Suit.STEEL).rotation.z = .32
 		plate(steel,Vector3(0,-37+i*7,6),Vector3(3,3,1),core).rotation.z = PI/4
 	plate(steel,Vector3(0,16,0),Vector3(47,5,23),Suit.INK)
-	plate(steel,Vector3(0,19,0),Vector3(45,2,22),GOLD)
+	plate(steel,Vector3(0,19,0),Vector3(45,2,22),VIOLET)
+	for side in [-1,1]:
+		plate(steel,Vector3(20*side,17,0),Vector3(6,7,24),ceramic)
+		plate(steel,Vector3(20*side,17,12),Vector3(4,4,2),core).rotation.z = PI/4
 	plate(steel,Vector3(0,24,0),Vector3(17,9,9),Suit.STEEL)
 	# Continuous straight bevels and a single tapered point.
 	plate(steel,Vector3(0,120,0),Vector3(12,184,4),Suit.IVORY)
 	plate(steel,Vector3(3.5,120,0),Vector3(5,184,5),Suit.STEEL)
 	plate(steel,Vector3(-5.5,120,0),Vector3(2,184,5),core)
+	for i in 3:
+		plate(steel,Vector3(-1,38+i*6,2.25),Vector3(5,2,1),VIOLET).rotation.z = .52
 	var tip := plate(steel,Vector3(0,224,0),Vector3.ONE,Suit.IVORY)
 	var taper := PrismMesh.new()
 	taper.size = Vector3(12,24,4)
@@ -148,7 +158,7 @@ func build_glove(side: int):
 
 func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint) -> MeshInstance3D:
 	var shell := CylinderMesh.new()
-	shell.radial_segments = 12
+	shell.radial_segments = 32
 	shell.rings = 0
 	shell.top_radius = radius
 	shell.bottom_radius = radius
@@ -160,11 +170,11 @@ func sleeve(parent: Node3D, z: float, depth: float, radius: float, paint) -> Mes
 
 func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
-	part.mesh = BoxMesh.new()
-	part.mesh.size = size
+	part.mesh = Finish.shell(size,1.4)
 	if paint is Color:
 		part.material_override = StandardMaterial3D.new()
 		part.material_override.albedo_color = paint
+		Finish.coat(part.material_override,.028,paint == RUBBER)
 	else:
 		part.material_override = paint
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -178,6 +188,7 @@ func segment(part: MeshInstance3D, a: Vector3, b: Vector3):
 	part.rotation.x = atan2(b.z-a.z,b.y-a.y)
 
 func build_bow():
+	bow = Node3D.new()
 	add_child(bow)
 	plate(bow,Vector3.ZERO,Vector3(10,48,12),RUBBER)
 	for side in [-1,1]:
@@ -186,53 +197,147 @@ func build_bow():
 			segment(plate(bow,Vector3.ZERO,Vector3(8,1,7),ceramic),start,end)
 			segment(plate(bow,Vector3.ZERO,Vector3(3,1,2),core),start+Vector3.BACK*4,end+Vector3.BACK*4)
 			start = end
+		var cam := Node3D.new()
+		bow.add_child(cam)
+		cam.position = start
+		cam.rotation.y = PI/2
+		sleeve(cam,0,10,10,RUBBER)
+		sleeve(cam,0,11,7,VIOLET)
+		sleeve(cam,0,12,4,core)
+		plate(bow,Vector3(0,side*43,-15),Vector3(13,15,13),VIOLET)
+		for j in 3:
+			plate(bow,Vector3(0,side*(56+5*j),-8+2.5*j),Vector3(10,2,10),Suit.INK)
 		strings.append(plate(bow,Vector3.ZERO,Vector3(.75,1,.75),core))
 	shaft = plate(bow,Vector3.ZERO,Vector3(3.5,3.5,145),Suit.STEEL)
-	shaft.mesh.material = shaft.material_override
+	shaft.mesh.surface_set_material(0,shaft.material_override)
 	plate(shaft,Vector3(0,0,-69),Vector3(8,8,17),core)
+
+func build_receiver(kind: String):
+	var accent := GOLD if kind == "Flamethrower" else TEAL
+	var width := 34. if kind == "Flamethrower" else 26.
+	plate(attachment,Vector3(0,-3,-7),Vector3(width,33,106),RUBBER)
+	plate(attachment,Vector3(0,6,-18),Vector3(width+2,18,88),ceramic)
+	plate(attachment,Vector3(0,6,31),Vector3(width+1,17,8),accent)
+	plate(attachment,Vector3(0,0,43),Vector3(width,31,9),Suit.INK)
+	plate(attachment,Vector3(0,9,48),Vector3(width-9,3,1),accent)
+	for side in [-1,1]:
+		var x: float = (width*.5+1)*side
+		plate(attachment,Vector3(x,-4,-11),Vector3(3,6,70),accent)
+		for i in 3:
+			plate(attachment,Vector3(x,8,-7+i*6),Vector3(2,10,3),RUBBER).rotation.x = .44
+		plate(attachment,Vector3(x,2,-42),Vector3(3,15,19),Suit.STEEL)
+		plate(attachment,Vector3(x+side*2,4,-42),Vector3(2,4,13),core)
+	if kind == "Shotgun":
+		for j in 8: plate(attachment,Vector3(0,16,-50+j*6),Vector3(16,3,4),Suit.INK)
+	elif kind == "Flamethrower":
+		for j in 5: plate(attachment,Vector3(0,16,-52+j*10),Vector3(26,5,5),Suit.STEEL)
 
 func fit_weapon(kind: String):
 	if kind == weapon: return
 	weapon = kind
 	for panel in casing:
 		panel.material_override = hazard if kind == "Rocket launcher" else ceramic
-	if kind == "Bow" and not bow.get_parent(): build_bow()
+	if kind == "Bow" and not bow: build_bow()
 	for part in get_children():
 		part.visible = (part == sword) == (kind == "Katana") and (part == bow) == (kind == "Bow")
-	for part in attachment.get_children(): part.queue_free()
+	var compact := kind in ["Grapple","Shotgun","Sniper","Flamethrower"]
+	if compact:
+		for part in get_children():
+			part.visible = part == attachment or part == cell
+	cell.scale = Vector3(.74,.74,.88) if compact else Vector3.ONE
+	for part in attachment.get_children():
+		part.hide()
+		part.queue_free()
+	if compact: build_receiver(kind)
 	match kind:
 		"Shotgun":
-			sleeve(attachment,-70,24,21,Suit.STEEL)
-			for i in 3: sleeve(attachment,-62-8*i,3,22,core)
-			for i in 5:
+			for y in [-10,9]:
 				var tube := Node3D.new()
 				attachment.add_child(tube)
-				tube.position = Vector3.ZERO if i == 4 else Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/4)*13
-				sleeve(tube,-93,28,5,Suit.INK)
-			sleeve(attachment,-99,5,19,Suit.IVORY)
+				tube.position.y = y
+				sleeve(tube,-105,98,8.7,Suit.STEEL)
+				sleeve(tube,-153,5,9.3,Suit.INK)
+			plate(attachment,Vector3(0,19,-144),Vector3(4,5,8),TEAL)
+			pump = Node3D.new()
+			attachment.add_child(pump)
+			pump.position.y = -7
+			sleeve(pump,-97,58,15,TEAL)
+			for i in 10: sleeve(pump,-72-5.6*i,2.6,16.4,TEAL)
+			for side in [-1,1]:
+				plate(pump,Vector3(14*side,6,-97),Vector3(4,12,53),TEAL)
+				for i in 8:
+					plate(pump,Vector3(16*side,6,-76-6*i),Vector3(2,14,2),Suit.INK)
 		"Sniper":
-			var length := 62
-			sleeve(attachment,-60-length*.5,length,9,Suit.STEEL)
-			sleeve(attachment,-60-length,12,12,Suit.INK)
-			sleeve(attachment,-63-length,3,12.5,core)
-			plate(attachment,Vector3(0,22,-26),Vector3(12,11,22),RUBBER)
+			sleeve(attachment,-126,134,3.4,core)
+			for side in [-1,1]:
+				plate(attachment,Vector3(0,side*10,-124),Vector3(12,6,136),ceramic)
+				plate(attachment,Vector3(0,side*7,-124),Vector3(13,2,133),Suit.STEEL)
+				plate(attachment,Vector3(0,side*10,-184),Vector3(15,8,17),Suit.INK)
+				plate(attachment,Vector3(0,side*10,-180),Vector3(16,9,3),TEAL)
 			var optic := Node3D.new()
 			attachment.add_child(optic)
-			optic.position.y = 32
-			sleeve(optic,-24,56,10,Suit.INK)
-			sleeve(optic,4,6,12,Suit.STEEL)
-			sleeve(optic,7,1,9,core)
+			optic.position.y = 33
+			sleeve(optic,-38,86,9,Suit.INK)
+			for z in [-62,-19]:
+				plate(attachment,Vector3(0,23,z),Vector3(14,12,10),RUBBER)
+				sleeve(optic,z,8,11,Suit.STEEL)
+			sleeve(optic,-80,25,14,ceramic)
+			sleeve(optic,-3,19,13,ceramic)
+			for i in 5: sleeve(optic,-3+2*i,1.4,13.6,RUBBER)
+			sleeve(optic,7,3,12,Suit.INK)
+			sleeve(optic,9,1,9,Color("085373"))
+			sleeve(optic,9.6,1,4,core)
 		"Rocket launcher":
-			var radius := 23
-			sleeve(attachment,-79,42,radius,hazard)
-			for i in 3: sleeve(attachment,-62-13*i,4,radius+1,core)
-			sleeve(attachment,-104,13,radius+3,Suit.INK)
-			sleeve(attachment,-110,4,radius+4,GOLD)
+			sleeve(attachment,-85,68,24,ceramic)
+			for z in [-61,-105]:
+				sleeve(attachment,z,10,25,GOLD)
+				sleeve(attachment,z-6,3,25.5,Suit.INK)
+			sleeve(attachment,-128,20,29,Suit.STEEL)
+			sleeve(attachment,-137,7,31,GOLD)
+			for z in [-80,-18]:
+				plate(attachment,Vector3(0,26,z),Vector3(12,17,10),Suit.INK)
+			plate(attachment,Vector3(0,35,-49),Vector3(14,6,72),GOLD)
+			plate(attachment,Vector3(0,35,-49),Vector3(15,7,46),Suit.INK)
 		"Flamethrower":
-			sleeve(attachment,-79,42,15,Suit.INK)
-			for i in 5: sleeve(attachment,-64-8*i,4,17,Suit.STEEL)
-			sleeve(attachment,-105,12,21,core)
-			sleeve(attachment,-113,7,23,Suit.INK)
+			sleeve(attachment,-84,54,12,Suit.STEEL)
+			for i in 6: sleeve(attachment,-64-6*i,3,14,Suit.INK)
+			var bell := sleeve(attachment,-124,40,14,Color("bd7039"))
+			bell.mesh.bottom_radius = 24
+			sleeve(attachment,-144,4,25,Suit.STEEL)
+			for i in 12:
+				var vent := Node3D.new()
+				attachment.add_child(vent)
+				vent.rotation.z = TAU*i/12
+				plate(vent,Vector3(0,19,-123),Vector3(4,2,28),RUBBER).rotation.x = .245
+			for side in [-1,1]:
+				var bottle := Node3D.new()
+				attachment.add_child(bottle)
+				bottle.position = Vector3(side*21,-9,-49)
+				bottle.rotation.x = .38
+				sleeve(bottle,0,40,11,GOLD)
+				for z in [-18,18]: sleeve(bottle,z,4,11.5,RUBBER)
+				sleeve(bottle,-24,9,6,Suit.STEEL)
+			plate(attachment,Vector3(0,24,-139),Vector3(4,10,5),Suit.INK)
+			plate(attachment,Vector3(0,31,-139),Vector3(2,6,3),core)
+		"Grapple":
+			var reel := Node3D.new()
+			attachment.add_child(reel)
+			reel.position = Vector3(0,5,-53)
+			reel.rotation.y = PI/2
+			for i in 11: sleeve(reel,-15+3*i,3,15,TEAL if i%2 else Color("098682"))
+			for side in [-1,1]:
+				sleeve(reel,17*side,4,16,ceramic)
+				sleeve(reel,20*side,4,10,Suit.STEEL)
+				sleeve(reel,23*side,3,6,TEAL)
+			sleeve(attachment,-91,61,4,TEAL)
+			sleeve(attachment,-127,21,9,Suit.STEEL)
+			for i in 3:
+				var claw := Node3D.new()
+				attachment.add_child(claw)
+				claw.rotation.z = .6+TAU*i/3
+				plate(claw,Vector3(0,20,-135),Vector3(9,43,9),ceramic).rotation.x = -.56
+				plate(claw,Vector3(0,37,-136),Vector3(7,8,24),Suit.STEEL).rotation.x = -.24
+				plate(claw,Vector3(0,34,-126),Vector3(6,8,8),TEAL)
 
 var previous := {}
 
@@ -256,10 +361,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var open_cell := smoothstep(.14,.4,progress)*(1-smoothstep(.58,.78,progress))
 	var seat := sin(PI*clampf((progress-.74)/.16,0,1))
 	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
+	if next_weapon in ["Shotgun","Sniper","Grapple"]: accent = Color("48fff2")
 	if next_weapon == "Bow": accent = Color("d78bff")
 	if next_weapon == "Rocket launcher": accent = Color("ffcb48")
 	if next_weapon == "Katana": accent = Color("d78bff")
-	if info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
+	if next_weapon in ["Grapple","Sniper","Shotgun","Rocket launcher"]: conduit.albedo_color = accent
+	elif info.slot >= 2: conduit.albedo_color = accent.darkened(0.35) if options.dim else accent
 	core.albedo_color = accent if (info.ammo and not loading) or progress > .56 else Color("ff644a")
 	if info.get("charge",0)>0: core.albedo_color = accent.lerp(Color("c5ff38"),info.charge)
 	if solo: core.albedo_color = conduit.albedo_color
@@ -279,6 +386,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		seat = 0
 		fold = 0
 	if swap <= .66: fit_weapon(next_weapon)
+	if weapon == "Shotgun": pump.position.z = 14.*sin(kick*PI)
 	cell.position = Vector3(-6,29,10)*open_cell
 	cell.rotation.x = -.38*open_cell
 	coils.position.z = kick*10 - fold*12 + seat*5
@@ -293,6 +401,10 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	position = Vector3((57+sin(stride)*bob-14*fold+12*dip)*extent,
 		(-65+cos(stride*2)*bob+4*kick-86*dip+9*fold-5*seat)*extent,-109+kick*5)*0.001
 	rotation = Vector3(0.2*kick-.34*dip+.1*seat,0.1+.22*fold,0.16+.76*fold-.52*dip)
+	if weapon in ["Grapple","Shotgun","Sniper","Flamethrower"]:
+		position.x += .016*extent
+		rotation.y += .09
+		if weapon == "Grapple": rotation.z -= .3
 	if weapon == "Bow":
 		position.z -= .058
 		rotation.z = -.29

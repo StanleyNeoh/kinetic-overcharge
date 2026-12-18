@@ -413,7 +413,7 @@ func _input(event: InputEvent):
 	refresh()
 	if code == KEY_ESCAPE or code == 0: return
 	if code == KEY_TAB:
-		hint.text = "Tab opens teams and settings."
+		hint.text = "Tab opens teams. Escape opens settings."
 		return
 	var other := conflict(draft, action, code)
 	if not other.is_empty():

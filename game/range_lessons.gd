@@ -39,8 +39,8 @@ const CHAPTERS = [
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
 		["beacon","Beacon round","Toggle {ability} and fire into the floor near a target. Scan 60 m. Recall with {ability} after 15 s.",1,22,"Use the shotgun's smoke to hide from a scan. Find the pulsing core."],
 		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
-		["tap","Explosive shotgun","Tap {fire} for five explosive pellets. Lead moving targets. Maximum range is 25 m.",2,12,"Move away from nearby surfaces to avoid splash."],
-		["charge","Tighten spread","Hold {fire} for 0.8 s and release. A tight volley reaches 90 m.",2,36,"Strafe before the pellets arrive."],
+		["tap","Pump shotgun","Tap {fire} for ten direct-hit pellets. Lead moving targets. Maximum range is 25 m.",2,12,"Strafe out of the spread."],
+		["charge","Tighten spread","Hold {fire} for 0.8 s and release. A tight volley reaches 60 m.",2,36,"Strafe before the pellets arrive."],
 		["smoke","Smoke and decoy","Press {ability} for a 6 s cloud and a 4 s decoy. Smoke hides you from scans and blinds teammates too.",2,28,"Follow the decoy as it leaves the cloud."]
 	]],
 	["Operator","Operator",[

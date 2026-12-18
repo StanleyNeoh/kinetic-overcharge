@@ -19,7 +19,7 @@ const BLUE_POWER := 15
 const KITS := {
 	"Hacker":[
 		{"name":"Sniper","reach":245,"power":85,"delay":48,"capacity":4,"reload":108},
-		{"name":"Shotgun","reach":25,"charged_reach":90,"power":18,"delay":33,"capacity":6,"reload":66}],
+		{"name":"Shotgun","reach":25,"charged_reach":60,"power":9,"delay":24,"capacity":6,"reload":66}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
 		{"name":"Flamethrower","reach":12,"power":6,"delay":FLAME_INTERVAL,"capacity":40,"reload":90}],
@@ -50,8 +50,7 @@ const BLINK_HP := 30
 const BLINK_LIFE := 180
 const BLINK_DELAY := 1200
 const SMOKE_DELAY := 1200
-const SPLASH_CAP := 20.
-const BLAST_RADIUS := {"Pellet":2.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
+const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
 const LOCK_DOT := cos(deg_to_rad(25.))
 const TRACK_DOT := cos(deg_to_rad(35.))
 const LOCK_TICKS := 12
@@ -468,8 +467,6 @@ func _equipment(p: Dictionary):
 			p.charging = maxi(1,p.charging)
 		elif p.charging and (kit.name == "Katana" or "release_charge" not in p.commands):
 			p.charging = mini(charge_ticks(kit.name),p.charging+1)
-			if p.charging == 7 and "release_charge" not in p.commands:
-				_burst(p,p.start,"Charge")
 		if "release_charge" in p.commands and p.charging:
 			draw = 0. if p.charging == 1 else float(p.charging)/charge_ticks(kit.name)
 			charged = p.charging == charge_ticks(kit.name)
@@ -560,44 +557,32 @@ func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p.slot_id,p.shot_seq,combat_tick])
 	var rotation := rng.randf_range(0,TAU)
-	var spread := deg_to_rad(lerpf(8.,4.,draw*2.) if draw < .5 else lerpf(4.,1.,draw*2.-1.))
-	var speed := lerpf(65.,95.,draw*2.) if draw < .5 else lerpf(95.,130.,draw*2.-1.)
-	var reach := lerpf(25.,50.,draw*2.) if draw < .5 else lerpf(50.,90.,draw*2.-1.)
+	var spread := shotgun_spread(draw)
+	var speed := lerpf(82.,140.,draw)
+	var reach := lerpf(KITS.Hacker[1].reach,KITS.Hacker[1].charged_reach,draw)
 	_shot(p,eye,eye+aim,"Shotgun",false,draw >= 1.)
-	var volley := {"splash":{},"hit":false}
-	for i in 5:
+	var volley := {"hit":false}
+	# A central pellet, five close to aim and four covering a wider ring.
+	for i in 10:
 		var direction := aim
 		if i:
-			var offset := rotation+(i-1)*PI*.5+rng.randf_range(-.15,.15)
-			# Keep two opposing pellets close to aim while the outer pair covers strafing.
-			var cone := deg_to_rad(lerpf(2.,1.,draw)) if i%2 else spread
-			direction = (aim+side.rotated(aim,offset)*tan(cone*rng.randf_range(.82,1.))).normalized()
+			var inner := i <= 5
+			var offset := rotation + TAU*(i-1)/(5. if inner else 4.)
+			var cone := spread*(.29 if inner else 1.)
+			direction = (aim+side.rotated(aim,offset)*tan(cone*rng.randf_range(.86,1.))).normalized()
 		_launch(p,"Pellet",eye,direction*speed,ceili(reach*60./speed))
 		orbs.back().merge({"remaining":reach,"volley":volley})
 
 func _pellet(p: Dictionary, orb: Dictionary, hit: Dictionary, scale: float):
-	var at: Vector3 = orb.position
 	var power: float = KITS.Hacker[1].power
 	if hit.has("player"):
 		_damage(p,hit.player,power*scale,false,false,false,"Shotgun")
 		if p.has("range_stats") and not orb.volley.hit: p.range_stats.hits += 1
 		orb.volley.hit = true
 	elif hit.has("beacon"): _damage_beacon(p,hit.beacon,power)
-	_burst(p,at,"Pellet")
-	for q in live + _cores():
-		var pilot: bool = q.has("body")
-		if q == p or q == hit.get("player") or q == hit.get("beacon"): continue
-		if q.team == p.team and (not settings.friendly or not pilot): continue
-		var point: Vector3 = q.start if pilot else q.position
-		var distance := at.distance_to(point)
-		if distance >= BLAST_RADIUS.Pellet or p.body.ray(at,point): continue
-		var key: int = q.id if pilot else -q.owner*2-int(q.has("kind"))
-		var spent: float = orb.volley.splash.get(key,0.)
-		var damage := minf(SPLASH_CAP-spent,roundf(8.*(1.-distance/BLAST_RADIUS.Pellet)))
-		if damage <= 0: continue
-		orb.volley.splash[key] = spent+damage
-		if pilot: _damage(p,q,damage,false,false,false,"Shotgun")
-		else: _damage_beacon(p,q,damage)
+
+static func shotgun_spread(draw: float) -> float:
+	return deg_to_rad(lerpf(6.,.32,draw))
 
 func _fire_bow(p: Dictionary, aim: Vector3, draw: float):
 	var eye: Vector3 = p.start+p.body.eye_offset

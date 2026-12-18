@@ -16,7 +16,7 @@ The prototype already has a greybox, eight course gates, a movement controller, 
 
 ## User Stories
 
-Story numbers follow the original private playtest tickets in [Git history](../README.md#historical-evidence). The active checklist is [#45](issues/45-final-playtest.md).
+The active checklist is [#45](issues/45-final-playtest.md).
 
 1. As a pilot, I want to replay a fixed route under named tuning settings, so that I can compare movement changes fairly.
 2. As a pilot, I want to steer through perpendicular and backwards glides, so that a camera flick never silently reverses my flight.

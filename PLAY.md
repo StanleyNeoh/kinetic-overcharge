@@ -93,7 +93,7 @@ In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return 
 
 Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Use **F11** or **Settings > Graphics > Display** to toggle fullscreen. Change your callsign under **Settings > Pilot** from home or the lobby. Both settings persist between sessions. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
-**Online** play continues while the menu is open. Choose **Teams / Tab** for team settings. **Quit to Home** leaves the session and ends it for everyone if you host.
+**Online** play continues while the menu is open. Press **Tab** for team rosters, kills, deaths and respawn status. Select **Switch characters** to pick your next class. Hosts can open **Esc > Match rules**. **Quit to Home** leaves the session and ends it for everyone if you host.
 
 ## Private room modifiers
 
@@ -147,13 +147,13 @@ To bunny hop, tap **Space** for the first jump, then press it again just before 
 | R | Reload your weapon |
 | E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
 | F9 / H | Preview an alternate field of view / show or hide controls |
-| Esc / Tab | Session, class and controls / settings and online teams |
+| Esc / Tab | Pause and settings / team scoreboard |
 
 Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 16 HP and can kill you at 16 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
-Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Reduced effects** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and ambience and **Cues** for sounds such as boosts and hits. **Settings → Audio and comfort** also includes master and incoming voice volume, a sound preview, weapon visibility and control hints. F9 leaves your saved field of view unchanged.
+Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Esc > Settings > Pilot**. **Reduced flashes** dims bursts and tracers. **Reduced effects** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and ambience and **Cues** for sounds such as boosts and hits. **Settings → Audio and comfort** also includes master and incoming voice volume, a sound preview, weapon visibility and control hints. F9 leaves your saved field of view unchanged.
 
 ### Movement tools
 
@@ -172,7 +172,7 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 ## Team matches • 1v1 to 4v4
 
 1. In the lobby, choose **Team sandbox**, **Last team standing**, **Capture the flag** or **Elimination**. Choose a team and class. Duplicate classes are allowed.
-2. Select **Launch game**. Lobby team assignments stay fixed. For custom rules, launch Team sandbox and open **Tab** to edit the timer, returns and team options.
+2. Select **Launch game**. Lobby team assignments stay fixed. For custom rules, launch Team sandbox and open **Esc > Match rules** to edit the timer, returns and team options.
 3. Use **Tab > Rematch** after the result or **Esc > Return to lobby** to change the roster.
 
 | Mode | Default rules |
@@ -189,7 +189,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 | Weapon | Body hits | Headshots |
 | --- | ---: | ---: |
-| Shotgun, all five direct hits | 2 | No bonus |
+| Shotgun, all ten direct hits | 2 | No bonus |
 | Bow, tap | 3 | 2 |
 | Bow, full draw | 2 | 1 |
 | Rocket launcher, direct against grounded pilots | 3 | 1 |
@@ -206,7 +206,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 
 When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms, blades and flame still hit. Boost clears an existing burn, but a fresh flame can reignite you.
 
-**Hacker** — The sniper deals 85 body damage. Stay scoped for three seconds to deal 100. Shooting or leaving the scope resets the charge. The explosive shotgun always fires five projectiles for one shell. Each deals 18 direct damage. Two pellets stay close to the center shot while two spread wider. Splash reaches 2 m and is capped at 20 per target per volley. Hold fire for up to 0.8 seconds to narrow the spread from 8° to 1° and increase range from 25 to 90 m. Release to fire.
+**Hacker** — The sniper deals 85 body damage. Stay scoped for three seconds to deal 100. Shooting or leaving the scope resets the charge. The pump shotgun fires ten projectiles per shell, each dealing 9 damage on direct contact. Tap every 0.4 seconds at close range. Hold fire for up to 0.8 seconds to narrow the spread from 6° to 0.32° and increase range from 25 to 60 m. Release to fire. Beyond 60 m, use the sniper.
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
@@ -218,7 +218,7 @@ Empty magazines reload automatically. Press **R** for an early reload. Switch sl
 
 ## Class abilities
 
-In Training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Activating Overcharge instantly refills the shared 40-unit flamethrower tank, even during a reload. Rocket ammo stays unchanged. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Hacker sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Tab → Comfort**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
+In Training or team matches, choose **1** or **2**, then press **E** to use that weapon's ability. Green brackets appear over a valid missile target. For missiles, keep aiming through the lock. During Armor Overcharge, hold left-click in either weapon slot to fire a 24 m cone of blue flame dealing 15 damage per tick. Activating Overcharge instantly refills the shared 40-unit flamethrower tank, even during a reload. Rocket ammo stays unchanged. End armor and select slot 2 to reload. Right-click has no weapon action while armor is active. Press **E** to end armor. Outside Overcharge, right-click toggles zoom on weapons that support it. With the Hacker sniper scope open, scroll to adjust magnification from 2x to 10x. You can also set **Sniper zoom** under **Esc > Settings > Pilot**. Clear **Tap to zoom** in **Esc > Settings > Controls** for hold-to-zoom.
 
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |

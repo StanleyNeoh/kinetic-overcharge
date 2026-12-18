@@ -44,4 +44,4 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 
 ## Comments
 
-The original criteria and evidence are in [Git history](../../README.md#historical-evidence). No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).
+No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).

@@ -290,7 +290,8 @@ func _process(dt: float):
 			Billow.atmosphere(banks,game.Catalog.climate(game.arena_id),options.dim or options.reduced)
 			haze.material_override.set_shader_parameter("field",Billow.field)
 	refresh(dt)
-	game.sounds.armor_mix(game.team_state,multiplayer.get_unique_id(),dt)
+	var silent: bool = game.in_lobby or ((game.menu or open) and (game.local_room or game.solo))
+	game.sounds.sustained_mix({} if silent else game.team_state,multiplayer.get_unique_id(),dt)
 	fx.finish(dt)
 
 func present_flags(state: Dictionary, dt: float):
@@ -361,7 +362,7 @@ func refresh(dt: float):
 		legs.paint(game.active_role)
 		legs.present(dt,pilot,game.camera.position,game.yaw)
 	melee_delay = maxf(0,melee_delay-dt)
-	game.sounds.flight(0 if paused else speed,pilot.deployed)
+	game.sounds.flight(0 if paused else speed,pilot.deployed,dt)
 	if pilot.ground and not last_ground and drop > 3.0:
 		game.sounds.play("landing")
 		impulse = 0.12
@@ -651,7 +652,7 @@ func missile_model() -> Node3D:
 func present_emitter(dt: float, info: Dictionary):
 	var pilot = game.pilot
 	if game.equipped_slot == 3:
-		info = {"slot":3,"reload":0,"weapon":"","strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
+		info = {"slot":3,"reload":0,"weapon":"Grapple","strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
 	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot,pilot.boost_lethal)
 
 func front_boost() -> bool:

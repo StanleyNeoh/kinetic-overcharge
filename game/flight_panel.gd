@@ -5,12 +5,13 @@ const LIME = Color("ccff47")
 const DIM = Color("b6c9e0")
 const MODES = {"lts":"Last team standing","elimination":"Elimination","ctf":"Capture the flag"}
 const OPTIONS = {"friendly":"Friendly fire","impact":"Impact damage","abilities":"Class abilities","balance":"Auto balance","contact":"Contact","knockback":"Pulse push","protection":"Pulse shield","continuous":"Continuous healing"}
-const COMFORT = {"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","reduced":"Reduced effects"}
+var boards := []
+var headings := []
+var switch_class := Button.new()
+var picking := false
 var view
 var game
 var title := Label.new()
-var roster := Label.new()
-var stats := Label.new()
 var hint := Label.new()
 var host := []
 var values := {}
@@ -20,8 +21,6 @@ var back := Button.new()
 var result_options := Button.new()
 var return_lobby := Button.new()
 var expanded := false
-var settings_box: VBoxContainer
-var kit_hint := Label.new()
 var start_pending_until := 0
 var voice_menu := MenuButton.new()
 var pilot_buttons := []
@@ -29,8 +28,6 @@ var team_buttons := []
 var sandbox := Button.new()
 var pursuit := Button.new()
 var rules: VBoxContainer
-var comfort_title: Label
-var switch_hint := Label.new()
 
 func style(tint: Color, border := 0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -88,21 +85,43 @@ func setup(owner_view):
 	label(body,"",22,LIME,title)
 	var columns := row(body)
 	columns.add_theme_constant_override("separation",24)
-	var pilots := column(columns,"01   /   FLIGHT ROSTER",350)
+	var pilots := VBoxContainer.new()
+	pilots.add_theme_constant_override("separation",14)
+	columns.add_child(pilots)
 	var board := row(pilots)
-	roster.custom_minimum_size = Vector2(183,221)
-	label(board,"",15,Color.WHITE,roster)
-	label(board,"",15,DIM,stats)
-	stats.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	board.add_theme_constant_override("separation",18)
+	for side in 2:
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel",style(Color("142439")))
+		board.add_child(panel)
+		var group := column(panel,"",406)
+		var heading: Label = group.get_child(0)
+		heading.add_theme_color_override("font_color",ICE if side == 0 else Color("ff9965"))
+		headings.append(heading)
+		var grid := GridContainer.new()
+		grid.columns = 6
+		grid.add_theme_constant_override("v_separation",10)
+		grid.custom_minimum_size.y = 180
+		group.add_child(grid)
+		var rows := []
+		for i in 5:
+			var cells := []
+			for width in [114,74,30,30,78,52]:
+				var cell := Label.new()
+				label(grid,"",15,DIM,cell)
+				cell.custom_minimum_size.x = width
+				cell.clip_text = true
+				cells.append(cell)
+			rows.append(cells)
+		boards.append(rows)
 	var teams := row(pilots)
 	for t in 2:
 		team_buttons.append(button(teams,game.TeamMatch.TEAM_NAMES[t],game.team_action.bind("team",{"team":t})))
+	button(pilots,"Switch characters",toggle_classes,switch_class)
 	var roles := row(pilots)
 	for role in game.inventory.ROLES:
 		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
-	label(pilots,"Hacker     Beacon round  /  Smoke decoy\nOperator   Lock-on  /  Overcharge\nRogue       Dash slash  /  Blink arrow",15,DIM,kit_hint)
-	label(pilots,"Switch now in sandbox or on next spawn.",14,LIME,switch_hint)
-	rules = column(columns,"02   /   MATCH RULES",326)
+	rules = column(columns,"MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
 	values.mode = host.back()
 	for key in ["size","respawns","duration"]:
@@ -117,20 +136,6 @@ func setup(owner_view):
 	for key in OPTIONS:
 		values[key] = button(rules,"",change.bind(key,1))
 		host.append(values[key])
-	settings_box = column(columns,"03   /   COMFORT",288)
-	comfort_title = settings_box.get_child(0)
-	for key in ["fov","scope","wind","cues"]:
-		var line := row(settings_box)
-		button(line,"−",adjust.bind(key,-1))
-		var value := Label.new()
-		value.custom_minimum_size.x = 174
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label(line,"",15,Color.WHITE,value)
-		values[key] = value
-		button(line,"+",adjust.bind(key,1))
-	for key in COMFORT:
-		values[key] = button(settings_box,"",adjust.bind(key,1))
-	label(settings_box,"Reduced effects hide outlines through\ncover. Minimal HUD keeps critical\nalerts, health and match state.",14)
 	label(body,"",15,LIME,hint)
 	var footer := row(body)
 	voice_menu.about_to_popup.connect(voice_choices)
@@ -166,15 +171,38 @@ func change(key: String, direction: int):
 		_: value = not value
 	game.team_action("settings",{key:value})
 
-func adjust(key: String, direction: int):
-	var opts: Dictionary = view.options
-	if key == "fov":
-		view.preview = false
-		opts[key] = clampi(opts[key]+direction*2,60,110)
-	elif key == "scope": opts[key] = clampi(opts[key]+direction,2,10)
-	elif key in ["wind","cues"]: opts[key] = clampi(opts[key]+direction*10,0,100)
-	else: opts[key] = not opts[key]
-	view.persist()
+func toggle_classes():
+	picking = not picking
+	refresh()
+	if picking: pilot_buttons[0].grab_focus()
+	else: switch_class.grab_focus()
+
+func draw_teams(players: Dictionary, id: int, captures: bool):
+	for side in 2:
+		var ids := []
+		var alive := 0
+		for key in players:
+			var p: Dictionary = players[key]
+			if p.team != side: continue
+			ids.append(key)
+			if p.online and p.alive: alive += 1
+		headings[side].text = "%s     %d / %d alive"%[game.TeamMatch.TEAM_NAMES[side].to_upper(),alive,ids.size()]
+		for i in 5:
+			var cells: Array = boards[side][i]
+			var words := ["PILOT","CLASS","K","D","CAP" if captures else "STATUS","K/D"]
+			var tint := DIM
+			if i > 0:
+				words = ["","","","","",""]
+				if i <= ids.size():
+					var key = ids[i-1]
+					var p: Dictionary = players[key]
+					var status := "Alive" if p.alive else ("%.1f s"%p.respawn if p.respawn > 0 else "Out")
+					if not p.online: status = "Offline"
+					tint = LIME if key == id else (Color.WHITE if p.online and p.alive else DIM)
+					words = [("• " if key == id else "")+game.pilot_name(key,p.slot_id),p.role,str(p.kills),str(p.deaths),str(p.captures) if captures else status,"%.2f"%(float(p.kills)/p.deaths) if p.deaths else "—"]
+			for j in cells.size():
+				cells[j].text = words[j]
+				if cells[j].get_theme_color("font_color") != tint: cells[j].add_theme_color_override("font_color",tint)
 
 func toggle_options():
 	expanded = not expanded
@@ -182,6 +210,7 @@ func toggle_options():
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
 
 func show_sheet():
+	picking = false
 	expanded = false
 	refresh()
 	show()
@@ -204,21 +233,16 @@ func refresh():
 	var finished := phase == "result"
 	var editable: bool = manage and not game.spectating and phase in ["sandbox","result"]
 	title.text = "KINETIC    /    %s      +      %s" % [phase.to_upper(), "HOST" if manage else ("SOLO" if game.solo else "GUEST")]
-	rules.visible = game.practice_mode != "solo" and (not finished or expanded and editable)
-	settings_box.visible = not finished or expanded
-	kit_hint.visible = not finished
-	result_options.visible = finished
-	result_options.text = "Summary" if expanded else ("Match settings" if editable else "Comfort")
+	rules.visible = expanded and manage
+	result_options.visible = finished and editable
+	result_options.text = "Summary" if expanded else "Match settings"
 	return_lobby.visible = finished and manage
-	comfort_title.text = "03   /   COMFORT" if rules.visible else "02   /   COMFORT"
-	switch_hint.visible = rules.visible
 	for button_node in [pursuit,sandbox]: button_node.visible = rules.visible
 	start.visible = rules.visible if not finished else not game.spectating and (manage or game.practice_mode == "bots")
-	for button_node in team_buttons: button_node.visible = rules.visible and not finished
+	for button_node in team_buttons: button_node.visible = phase == "sandbox" and game.practice_mode == "" and not game.spectating
 	if game.practice_mode == "solo": title.text = "KINETIC    /    "+(game.training.title() if game.training else "TRAINING")
-	hint.text = game.bindings.prompt("menu")+" → Home for online play." if game.solo else (
-		"Choose Team sandbox to pick teams and classes before a match." if manage else "The host sets the rules. Choose Back to return to play.")
-	if editable: hint.text = "Pick a class and a team. The host can start once both teams have pilots."
+	hint.text = "K   Kills      D   Deaths      •   Your pilot"
+	if rules.visible: hint.text = "Set match rules in the sandbox before starting."
 	if game.practice_mode:
 		hint.text = "Bots paused. Change class for your next spawn." if game.practice_mode == "bots" else "Training paused. Choose a class to try it now."
 	if phase == "result":
@@ -239,23 +263,11 @@ func refresh():
 		if state.winning_team >= 0:
 			outcome = state.result if game.spectating or mine.is_empty() else ("Victory" if state.winning_team == mine.team else "Defeat")
 		title.text = "%s    /    Volt %d–%d Ember    /    %s" % [outcome,state.final_score[0],state.final_score[1],state.end_reason]
-	for b in pilot_buttons: b.visible = not finished or (not mine.is_empty() and not game.spectating)
-	var show_captures: bool = finished and state.final_mode == "ctf"
-	roster.text = "TEAM  /  PILOT    CLASS\n"
-	stats.text = "K  /  D      CAP\n" if show_captures else "K  /  D       STATE\n"
-	if players.is_empty(): roster.text += "\nWaiting for a private room"
-	for p_id in players:
-		if game.training and p_id>8:
-			roster.text += "+ %d more targets"%(players.size()-8)
-			break
-		var p = players[p_id]
-		var status := "YOU" if id==p_id else ""
-		if not p.online: status = "%ds"%ceili(p.grace)
-		elif not p.alive: status = "%.1fs"%p.respawn if p.respawn>0 else "OUT"
-		if show_captures: status = str(p.captures) + ("  YOU" if p_id == id else "")
-		roster.text += "%s / %s  %s\n"%[game.TeamMatch.TEAM_NAMES[p.team],game.pilot_name(p_id,p.slot_id).left(12),p.role]
-		stats.text += "%d  /  %d        %s\n"%[p.kills,p.deaths,status]
-	if mine and mine.next != mine.role: roster.text += "Next   /   "+mine.next
+	switch_class.visible = not mine.is_empty() and not game.spectating and state.get("active",false)
+	switch_class.text = "Hide classes" if picking else "Switch characters"
+	for b in pilot_buttons: b.visible = switch_class.visible and picking
+	draw_teams(players,id,finished and state.final_mode == "ctf")
+	if mine and mine.next != mine.role: hint.text = "Next class    /    "+mine.next
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox" or game.practice_mode != ""
 	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("active",false)
 	for b in host: b.disabled = not editable
@@ -274,13 +286,6 @@ func refresh():
 				if settings.mode=="lts": values[key].text = "1 respawn per pilot" if v == 1 else "%d respawns per pilot"%v
 			"duration": values[key].text = "Timer    %02d:%02d"%[int(v/60),int(v)%60]
 			_: values[key].text = OPTIONS[key] + ("    /    ON" if v else "    /    OFF")
-	var opts: Dictionary = view.options
-	values.fov.text = "Field of view    %d°"%opts.fov
-	values.scope.text = "Sniper zoom    %dx"%opts.scope
-	values.wind.text = "Wind    %d%%"%opts.wind
-	values.cues.text = "Cues    %d%%"%opts.cues
-	for key in COMFORT: values[key].text = COMFORT[key]+("    /    ON" if opts[key] else "    /    OFF")
-
 
 func start_match():
 	if start.disabled or not visible: return

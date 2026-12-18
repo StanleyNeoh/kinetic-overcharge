@@ -1,6 +1,6 @@
 # Kinetic Overcharge setup
 
-**Playing a downloaded build?** Extract the whole ZIP into a fresh folder. Follow the [player guide](PLAY.md) or the [Windows handoff](WINDOWS_HANDOFF.md). Share the ZIP and checksum privately. No editor or game account required.
+**Playing a downloaded build?** Extract the whole ZIP into a fresh folder. Follow the [player guide](PLAY.md). Share the ZIP and checksum privately. No editor or game account required.
 
 | Starting point | Instructions |
 | --- | --- |
@@ -29,8 +29,6 @@ For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside t
 ## Versioned releases
 
 Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
-
-Write release notes in `changelog/<version>/README.md` using the same version number without the `v` prefix. Link the new folder from the [changelog index](CHANGELOG.md).
 
 On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and all three desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/linux/setup-godot.sh` with no flags. Then choose one command from the repository root.
 

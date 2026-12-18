@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field kit · Kinetic Overcharge</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="audio/waves.js"></script>
+<script defer src="gallery.js"></script>
+</head>
+<body>
+<header><a href="#overview" class="brand"><svg viewBox="0 0 48 32" width="44" aria-hidden="true"><path fill="currentColor" d="M0 29 14 3h10L10 29zm15 0L29 3h17L31 16l4 13H24l-2-7-4 7z"/></svg>Kinetic Overcharge</a><span>Field kit &nbsp; / &nbsp; Godot 4.8</span></header>
+<main>
+<nav aria-label="Collections"></nav>
+<section id="intro"><div><small>Design review</small><h1>Field kit</h1><p>Explore the game’s weapons, pilots, arenas and interface. Audition individual effects in the sound library.</p></div></section>
+<section id="sound" hidden>
+<h1>Sound library</h1>
+<p>Isolated effects before game volume and distance adjustments. Select a clip to play it, or select it again to restart.</p>
+<div class="transport"><strong id="now">Menu click</strong><audio controls preload="metadata" src="audio/accept.wav"></audio><button id="full">Play all</button><label><input type="checkbox" id="loop"> Loop</label><a id="wav" href="audio/accept.wav" download>Save WAV ↓</a></div>
+<div id="clips"></div>
+</section>
+<div id="collections"></div>
+</main>
+<dialog aria-label="Image viewer"><div><strong></strong><a target="_blank" rel="noopener">Original ↗</a><button aria-label="Close">✕</button></div><img alt=""><div><button aria-label="Previous">←</button><span></span><button aria-label="Next">→</button></div></dialog>
+</body></html>

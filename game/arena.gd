@@ -49,25 +49,37 @@ const CHANNELS = [
 	Vector3(460,820,460), Vector3(-460,820,-460),
 	Vector3(-460,1220,460), Vector3(460,1220,-460)
 ]
+const Finish = preload("res://surfaces/finish.gd")
+var shells := {}
 var materials := {}
 var slabs := {}
 var footprints: Array[AABB] = []
 var gates := []
 
 func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var model := MeshInstance3D.new()
-	model.mesh = mesh
-	if solid and color in [WHITE,SHADE] and not slabs.has(color):
+	if solid and minf(size.x,minf(size.y,size.z)) >= .35:
+		if not shells.has(size): shells[size] = Finish.shell(size,.105)
+		model.mesh = shells[size]
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		model.mesh = mesh
+	if solid and color in [WHITE,SHADE,DARK,INK,ORANGE,BLUE] and not slabs.has(color):
 		var slab := ShaderMaterial.new()
 		slab.shader = preload("res://concrete.gdshader")
 		slab.set_shader_parameter("tint",color)
+		slab.set_shader_parameter("painted",color not in [WHITE,SHADE])
+		slab.set_shader_parameter("aggregate",preload("res://surfaces/Concrete023_1K-JPG_Color.jpg"))
+		slab.set_shader_parameter("bumps",preload("res://surfaces/Concrete023_1K-JPG_NormalGL.jpg"))
+		slab.set_shader_parameter("grain",preload("res://surfaces/Concrete023_1K-JPG_Roughness.jpg"))
 		slabs[color] = slab
 	if not color in materials:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.85
+		Finish.coat(mat,.32)
+		mat.metallic = .18
+		mat.roughness = .95
 		if color in [ICE, LIME]:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materials[color] = mat
@@ -171,6 +183,26 @@ func set_spawn_cover(enabled: bool):
 		spawn_cover.append(wall)
 		var stripe := box(at+Vector3.UP*1.04,Vector3(23.02,.2,1.02),BLUE if side==1 else ORANGE,false)
 		stripe.reparent(wall)
+		for face in [-1,1]:
+			for x in [-9,-4.5,0,4.5,9]:
+				var plate := box(at+Vector3(x,-.12,.51*face),Vector3(4.26,1.67,.055),SHADE,false)
+				plate.reparent(wall)
+				for j in 3:
+					var vent := box(at+Vector3(x+.24*(j-1),-.16,.55*face),Vector3(.105,.47,.03),INK,false,Vector3(0,0,-.42))
+					vent.reparent(wall)
+
+# Keep interior pools small and unshadowed. The sun handles occlusion.
+func fixture(at: Vector3, tint: Color, reach: float, energy: float):
+	var lamp := OmniLight3D.new()
+	lamp.position = at
+	lamp.light_color = tint
+	lamp.light_energy = energy
+	lamp.omni_range = reach
+	lamp.omni_attenuation = 1.4
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = reach*5.
+	lamp.distance_fade_length = reach*2.
+	add_child(lamp)
 
 func _ready():
 	var palette: Array = Catalog.SKY[Catalog.climate(arena_id)]
@@ -184,20 +216,35 @@ func _ready():
 	sky.sky_curve = 0.13
 	sky.ground_horizon_color = sky.sky_horizon_color
 	env.sky.sky_material = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	var climate := Catalog.climate(arena_id)
+	var night := climate in [Catalog.NEON_DISTRICT,Catalog.ORBIT,Catalog.REACTOR]
+	sky.ground_bottom_color = Color(palette[2]).darkened(.75)
+	sky.ground_curve = .25
+	sky.sun_angle_max = 8.
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = .18 if night else .38
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 5.
+	env.tonemap_exposure = .9
 	env.ambient_light_color = Color(palette[2])
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = .3 if night else .22
 	env.fog_enabled = palette[4] > 0
 	env.fog_density = palette[4]
 	env.fog_light_color = Color("c0eaff") if arena_id == Catalog.OVERCHARGE else sky.sky_horizon_color
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50,-32,0)
+	var elevation := -43.
+	if climate in [Catalog.VERTIGO,Catalog.RIFT]: elevation = -24.
+	if night: elevation = -58.
+	sun.rotation_degrees = Vector3(elevation,-32+climate*29,0)
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_normal_bias = 1.2
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 235
 	sun.light_color = Color(palette[3])
-	sun.light_energy = 0.36 if arena_id == Catalog.AVALANCHE else 0.52
+	sun.light_energy = .31 if night else (.34 if climate == Catalog.AVALANCHE else .46)
 	add_child(sun)
 
 	if training_course: return
@@ -211,6 +258,13 @@ func _ready():
 		course(0)
 		return
 	underpass()
+	# A static capture gives the central district local reflections on metal.
+	var probe := ReflectionProbe.new()
+	probe.position = Vector3(0,18,0)
+	probe.size = Vector3(210,68,240)
+	probe.intensity = .48
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	add_child(probe)
 	for i in range(-120,121,12):
 		for side in [-1,1]:
 			box(Vector3(i,0.008,70*side),Vector3(0.09,0.01,128),WHITE,false)
@@ -273,6 +327,7 @@ func sector(s: int):
 	for x in [26,46]:
 		box(Vector3(s*x,6,s*66),Vector3(6,12,35),WHITE)
 	box(Vector3(s*36,13,s*66),Vector3(26,2,35),accent)
+	for z in [56,76]: fixture(Vector3(s*36,10,s*z),ICE,12.,.8)
 	for j in 6:
 		box(Vector3(s*36,11.92,s*(51+5*j)),Vector3(13,0.1,0.3),ICE,false)
 	# Channel with side openings
@@ -306,6 +361,11 @@ func sector(s: int):
 		var w := 3 + i%5
 		box(Vector3(x,h*0.5,z),Vector3(w,h,w),WHITE if i%3 else DARK)
 		box(Vector3(x,h-4,z),Vector3(w+0.12,5,w+0.12),accent,false)
+		for y in [h-6.6,h-1.4]:
+			box(Vector3(x,y,z),Vector3(w+.16,.24,w+.16),INK,false)
+		var edge := Vector3(x,0,z)-Vector3.RIGHT*s*(w*.5+.08)
+		box(edge+Vector3.UP*(h-4),Vector3(.04,3.1,w*.48),DARK,false)
+		box(edge+Vector3.UP*(h-4)-Vector3.RIGHT*s*.03,Vector3(.04,2.4,.24),ICE,false)
 	for k in [Vector3(19,0,34),Vector3(-16,0,21),Vector3(59,0,34),Vector3(20,0,93)]:
 		var b: Vector3 = k * s
 		box(b+Vector3.UP*19,Vector3(5,38,5),WHITE)
@@ -402,12 +462,18 @@ func underpass():
 	box(Vector3(0,-7,0), Vector3(24,2,12), DARK)
 	box(Vector3(0,-0.5,0), Vector3(24,1,12), SHADE)
 	for s in [-1,1]:
+		# Recessed strip housings and floor guides follow the existing passage.
+		box(Vector3(0,-5.96,4.7*s),Vector3(23.8,.025,.1),ORANGE,false)
+		box(Vector3(0,-1.04,5.5*s),Vector3(24,.1,.95),INK,false)
+		for k in [-1,1]:
+			box(Vector3(6*k,-1.105,5.5*s),Vector3(5,.04,.14),ICE,false)
 		box(Vector3(0,-4,404*s), Vector3(1604,8,796), SHADE)
 		box(Vector3(419*s,-4,0), Vector3(766,8,12), SHADE)
 		# Place the top face exactly between the street and the passage floor.
 		var tilt: float = s*atan(0.25)
 		var center := Vector3(24*s,-3,0) - Vector3.UP.rotated(Vector3.BACK,tilt)
 		box(center,Vector3(Vector2(24,6).length(),2,12),DARK,true,Vector3(0,0,tilt))
+		fixture(Vector3(s*6,-3,s*4.8),ICE,5.,.62)
 		for i in range(-10,11,5):
 			box(Vector3(i,-3.5,s*5.96),Vector3(0.25,4,0.08),ICE,false)
 

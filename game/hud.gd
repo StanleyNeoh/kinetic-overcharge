@@ -141,26 +141,9 @@ func _draw():
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if view.scoped: return
 	if hints and not active: course_keys()
-	var spread: float = 0 if view.options.reduced else view.thrust*11
-	for side in [-1,1]:
-		var start := center+Vector2(side*(8+spread),0)
-		draw_line(start,start+Vector2(side*9,0),BG,5,true)
-		draw_line(start,start+Vector2(side*9,0),W,2,true)
-	if not minimal:
-		var direction := 1 if view.front_boost() else -1
-		var tip := center+Vector2(0,-18+direction*(4+spread))
-		var tail := Vector2(7,-direction*5)
-		var arrow := PackedVector2Array([tip+tail,tip,tip+Vector2(-tail.x,tail.y)])
-		draw_polyline(arrow,A.INK,5,true)
-		draw_polyline(arrow,view.boost_color(),2.5,true)
-	draw_circle(center,4,A.INK)
-	draw_circle(center,2.4,W)
-	draw_arc(center,26,0.3,PI-0.3,45,BG,5,true)
-	if p.deployed:
-		draw_arc(center,26,0.3,0.301+(PI-0.6)*p.alignment(),45,L,3,true)
-		if not minimal and p.velocity.length()*p.motion_rate>4: flight_path(p.velocity)
-	else:
-		for radius in [24,28]: draw_arc(center,radius,0.3,PI-0.3,45,W,1,true)
+	for axis in [Vector2.RIGHT,Vector2.DOWN]:
+		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
+		draw_line(center-axis*5,center+axis*5,W,1,true)
 
 func draw_scope(center: Vector2, zoom: int):
 	var radius := minf(size.x,size.y)*.43
@@ -254,7 +237,7 @@ func course_info(minimal: bool):
 	if game.have_other:
 		marker(game.opponent.position,A.ICE,opponent_name())
 	if game.notice<=0:
-		var shortcut := "%s   Menu & class     /     %s   %s" % [key("menu"),key("roster"),"Settings" if game.solo else "Teams & settings"]
+		var shortcut := "%s   Menu & settings     /     %s   Teams" % [key("menu"),key("roster")]
 		caption(Vector2(x/2,51),shortcut,L)
 
 func standings(x: float):
@@ -378,24 +361,6 @@ func combat_keys() -> Rect2:
 		word(at+Vector2(13,23+i*24),lines[i][0],14,L,true)
 		word(at+Vector2(label_x,23+i*24),lines[i][1],14,W)
 	return bounds
-
-func flight_path(velocity: Vector3):
-	var local: Vector3 = game.camera.basis.inverse()*velocity.normalized()
-	var pos: Vector2
-	var center := size/2
-	if local.z < -0.001:
-		pos = game.camera.unproject_position(game.camera.position+velocity)
-	else:
-		var drift := Vector2(local.x,-local.y)
-		pos = center + (Vector2.DOWN if drift.length()<0.04 else drift.normalized())*size.length()
-	var bounded := pos.clamp(Vector2(21,111),size-Vector2(21,115))
-	for width in [5,2]:
-		var tint := A.INK if width==5 else A.ICE
-		draw_arc(bounded,8,0,TAU,24,tint,width,true)
-		for s in [-1,1]: draw_line(bounded+Vector2(8*s,0),bounded+Vector2(17*s,0),tint,width,true)
-		draw_line(bounded+Vector2(0,-8),bounded+Vector2(0,-15),tint,width,true)
-	if local.z>=0:
-		caption(bounded+Vector2(0,24),"AFT",A.ICE,12)
 
 func marker(at: Vector3, color: Color, title: String):
 	var pos: Vector2 = game.camera.unproject_position(at)
@@ -672,7 +637,7 @@ func symbol(at: Vector2, team: int):
 	else: draw_rect(Rect2(at-Vector2.ONE*6,Vector2.ONE*12),SUIT.COLORS[team])
 
 static func spread_radius(height: float, vertical_fov: float, draw := 1.) -> float:
-	return height*.5*tan(deg_to_rad(lerpf(8.,4.,draw*2.) if draw<.5 else lerpf(4.,1.,draw*2.-1.)))/tan(deg_to_rad(vertical_fov*.5))
+	return height*.5*tan(preload("res://team_combat.gd").shotgun_spread(draw))/tan(deg_to_rad(vertical_fov*.5))
 
 func draw_salvo(info: Dictionary):
 	var gold := Color("ffca49")
@@ -730,7 +695,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
-		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   5 SHOTS"
+		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard: status = "REFLECT" if info.reflect else "GUARD  50%"

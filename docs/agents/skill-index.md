@@ -1,6 +1,6 @@
 # Game development skill index
 
-Kinetic Overcharge uses [Godot 4.8 Standard](../../game/project.godot), GDScript and a 3D arena. [ADR 0001](../adr/0001-unarmed-online-pursuit.md) prioritizes online Pursuit and Reversals with identical movement kits before class combat.
+Kinetic Overcharge uses [Godot 4.8 Standard](../../game/project.godot), GDScript and a 3D arena. [ADR 0001](../adr/0001-unarmed-online-pursuit.md) defines Pursuit with identical movement kits.
 
 Choose the row that matches the problem and read the linked `SKILL.md`. Add another skill only when it covers a separate part of the task. If the request spans several disciplines and the starting point is unclear, use [router](../../.agents/skills/router/SKILL.md).
 
@@ -34,7 +34,7 @@ For example, if a Reversal stutters only for the guest, start with multiplayer a
 | Fix anchors, containers, themes or focus neighbours in [hud.gd](../../game/hud.gd) or [pad_keyboard.gd](../../game/pad_keyboard.gd) | [godot-ui-control](../../.agents/skills/godot-ui-control/SKILL.md) |
 | Improve HUD readability at speed, menu flow or controller accessibility | [game-ui-ux](../../.agents/skills/game-ui-ux/SKILL.md) |
 | Choose lighting, particles or material treatments to make Sectors easier to distinguish | [game-visuals](../../.agents/skills/game-visuals/SKILL.md) |
-| Create, source and validate art files such as icons or textures using the [concept art](../initial-draft/assets/) as reference | [create-game-assets](../../.agents/skills/create-game-assets/SKILL.md) |
+| Create, source and validate art files such as icons or textures using the [field kit](../field-kit/index.html) as reference | [create-game-assets](../../.agents/skills/create-game-assets/SKILL.md) |
 | Fix Godot shader syntax, built-ins or material bindings for [concrete](../../game/concrete.gdshader) or [Sector markings](../../game/sector.gdshader) | [godot-shaders](../../.agents/skills/godot-shaders/SKILL.md) |
 | Work out the maths behind an outline, rim light or post-processing effect | [shader-programming](../../.agents/skills/shader-programming/SKILL.md) |
 | Animate a HUD transition or configure tweens, AnimationPlayer or AnimationTree | [godot-animation](../../.agents/skills/godot-animation/SKILL.md) |

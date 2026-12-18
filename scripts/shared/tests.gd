@@ -86,6 +86,8 @@ func _initialize():
                     "bot_objective": "BOT OBJECTIVE COMPLETE failures=0",
                     "combat_coverage": "COMBAT COVERAGE COMPLETE failures=0",
                     "comfort": "COMFORT COMPLETE",
+                    "field_kit": "FIELD KIT COMPLETE",
+                    "audio_mix": "AUDIO MIX COMPLETE",
                     "smoke_cost": "SMOKE COST failures=0",
                     "cannon_matrix": "CANNON rows=8640 .* failures=0",
                     "follow_vision": "FOLLOW VISION COMPLETE",

@@ -4,7 +4,7 @@
 
 ## Build identity
 
-Use the [1.3.0 release](../../changelog/1.3.0/README.md) with protocol `ko-27` and Godot 4.8. From the clean `v1.3.0` tag, run `.\scripts\windows\release.ps1 all` or `bash scripts/linux/release.sh all`. The scripts write the archives to `build/releases/`.
+Use the 1.3.0 release with protocol `ko-27` and Godot 4.8. From the clean `v1.3.0` tag, run `.\scripts\windows\release.ps1 all` or `bash scripts/linux/release.sh all`. The scripts write the archives to `build/releases/`.
 
 | Platform | Archive |
 | --- | --- |
@@ -43,4 +43,4 @@ Record all field results in [final playtest #45](issues/45-final-playtest.md). A
 
 Keep codes, network addresses and session identifiers private. Anyone with the code can try to join. Public services and peers may see network addresses. A network restriction or service outage can prevent a connection. See [room setup](../../SETUP.md#room-codes).
 
-Follow the [Windows handoff](../../WINDOWS_HANDOFF.md#evidence-and-remaining-work) for redaction and rollback. Keep crash dumps private. Commit `050fb82` records the earlier `c7a053a` checksums.
+Remove room codes, addresses, tokens, TURN credentials and personal profile paths from reports. Keep crash dumps private. To roll back, extract the previous verified builds into fresh directories and switch all peers together.

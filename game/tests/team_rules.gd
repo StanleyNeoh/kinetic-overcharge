@@ -214,18 +214,18 @@ func shot_counts() -> bool:
 	bodies[1].position = Vector3(0,80,0)
 	bodies[2].position = Vector3(0,80,-8)
 	teams.aim(1,0,-.07)
-	for row in [[1,65,25,8],[24,95,50,4],[48,130,90,1]]:
+	for row in [[1,82,25,6],[24,111,42.5,3.16],[48,140,60,.32]]:
 		p.cooldown = 0
 		teams.action(1,"charge",{})
 		combat_ticks(row[0])
 		teams.action(1,"release_charge",{})
 		combat_ticks(1)
-		check(teams.combat.orbs.size() == 5 and bodies[2].hp == 100,"five projectiles before impact")
+		check(teams.combat.orbs.size() == 10 and bodies[2].hp == 100,"ten projectiles before impact")
 		for orb in teams.combat.orbs:
 			check(is_equal_approx(orb.velocity.length(),float(row[1])) and is_equal_approx(orb.remaining,float(row[2])),"speed and range")
 			check(rad_to_deg(orb.velocity.angle_to(p.look)) <= row[3]+.01,"spread limit")
 		combat_ticks(30)
-		check(bodies[2].hp <= 46 and bodies[2].hp >= 10,"at least three centered hits at eight metres")
+		check(bodies[2].hp <= 46 and bodies[2].hp >= 10,"at least six centered hits at eight metres")
 		bodies[2].hp = 100
 	check(p.ammo[1] == 3,"one shell per volley")
 	return true

@@ -1,9 +1,5 @@
-# Build the private team trial before human evaluation
+# Evaluate team combat separately
 
-Accepted 2026-12-16 for the friends build.
+Private matches support class abilities and teams of up to four. Keep [Pursuit](0001-unarmed-online-pursuit.md) available separately so pilots can isolate movement and network corrections.
 
-[ADR 0001](0001-unarmed-online-pursuit.md) deferred class work until two players demonstrated Reversals with identical kits. Waiting would leave friends without the team modes they need to evaluate. The owner requested implementation of the remaining tickets now, skipping infeasible checks and putting controller work on hold.
-
-Proceed with team play and private packaging. Keep unarmed Pursuit available separately so players can still isolate movement and network corrections. This changes the order of implementation only. A Catch or scripted swap still cannot count as a Reversal.
-
-Keep the [original trial](../../.scratch/private-playtest/trial.md) and open acceptance criteria. Class effects could mask movement problems, and local sessions cannot establish Internet performance or willingness to play again. Record those observations before drawing balance conclusions or declaring the release candidate ready.
+Use the [two-player trial](../../.scratch/private-playtest/trial.md) to evaluate play across networks. Local sessions alone cannot establish internet performance or whether players want another round. Controller testing remains on hold.

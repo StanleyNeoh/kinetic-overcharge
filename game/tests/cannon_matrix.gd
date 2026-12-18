@@ -2,8 +2,7 @@ extends "res://tests/team_rules.gd"
 
 const Hud = preload("res://hud.gd")
 
-# Record the damage accepted by the actual game. Splash has a maximum
-# base power of 8, while each direct pellet deals 18.
+# Count any damage other than a direct pellet as unexpected splash.
 class Meter extends "res://team_combat.gd":
 	var direct := 0.
 	var splash := 0.
@@ -13,7 +12,7 @@ class Meter extends "res://team_combat.gd":
 		super(p,q,amount,critical,blocked,burning,cause)
 		if hp == q.body.hp: return
 		if critical: criticals += 1
-		if amount == 18: direct += hp-q.body.hp
+		if amount == KITS.Hacker[1].power: direct += hp-q.body.hp
 		else: splash += hp-q.body.hp
 
 func _initialize():
@@ -70,16 +69,16 @@ func _initialize():
 						for step in 60:
 							if meter.orbs.is_empty(): break
 							meter._projectiles()
-						check(meter.orbs.is_empty() and ends.size()==5 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
-						check(meter.splash <= meter.SPLASH_CAP and meter.direct <= 90,"volley limits")
+						check(meter.orbs.is_empty() and ends.size()==10 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
+						check(meter.splash == 0 and meter.direct <= 90,"volley limits")
 						if not crouch and height == 0 and d <= 10:
-							check(meter.direct >= 54,"centered close shot lands at least three pellets")
+							check(meter.direct >= 54,"centered close shot lands at least six pellets")
 						if meter.splash: splash_rows += 1
 						if meter.criticals: edge_crits += 1
 						log.store_csv_line([str(d),str(crouch),str(height),str(backdrop),str(draw),str(meter.direct),str(meter.splash),str(meter.criticals),str(ends)])
 						rows += 1
 	log.close()
-	check(splash_rows > 0 and edge_crits == 0,"sweep coverage")
+	check(splash_rows == 0 and edge_crits == 0,"sweep coverage")
 	for body in bodies.values(): body.free()
 	wall.free()
 	print("CANNON rows=",rows," splash=",splash_rows," critical=",edge_crits," failures=",failed)
