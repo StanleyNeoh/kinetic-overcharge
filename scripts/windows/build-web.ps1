@@ -1,3 +1,5 @@
+param([switch]$LocalFile)
+
 & "$PSScriptRoot\setup-godot.ps1" -Web -InstallOnly
 . "$PSScriptRoot\common.ps1"
 . "$PSScriptRoot\package.ps1"
@@ -29,6 +31,9 @@ try {
     Compress-Archive -Path "$stage\*" -DestinationPath $archive -Force
     Copy-Item "$stage\*" -Destination $output -Force
     Write-Host "Web build in $output and $archive"
+    if ($LocalFile) {
+        & "$PSScriptRoot\package-local-web.ps1" -SourceDirectory $stage -Destination "$releases\KineticOvercharge-v$version-local-web.zip"
+    }
 } finally {
     $env:APPDATA = $originalAppData
     Remove-Item -LiteralPath $game -Recurse -Force

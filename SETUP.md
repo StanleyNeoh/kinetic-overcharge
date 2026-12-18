@@ -31,7 +31,9 @@ For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside t
 
 From the repository root, run `.\scripts\windows\build-web.ps1` in PowerShell. The first build downloads the official Godot 4.8 editor and template archive if needed and verifies their checksums. For offline setup, point `KO_ARCHIVES` at the folder containing the archives described above.
 
-To preview with Python 3, run `py -m http.server 8000 --bind 127.0.0.1 --directory build/web` and open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. Opening the HTML file directly will not load the game.
+For a friend who wants to play from disk, run `.\scripts\windows\build-web.ps1 -LocalFile`. Share the additional `build/releases/KineticOvercharge-v<version>-local-web.zip` and its SHA-256 checksum. Extract the ZIP and open **KineticOvercharge.html** in desktop Chrome. It includes the engine, game and audio scripts. Local play works without a server. Room codes require an internet connection and matching versions. If the browser restricts features on local pages, use the hosted build below.
+
+To preview the standard hosted build with Python 3, run `py -m http.server 8000 --bind 127.0.0.1 --directory build/web` and open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. The standard `index.html` needs a web server to load its files.
 
 For friends, upload the contents of `build/releases/KineticOvercharge-v<version>-web.zip` to a private HTTPS static host. Keep `index.html` at the root and serve `.wasm` as `application/wasm`. Share the hosted URL. Use a desktop browser with WebGL 2, a mouse and a keyboard. For multiplayer, use **Invite friends** and **Join lobby** with matching versions. Browser clients use WebRTC and cannot join direct UDP sessions.
 
@@ -65,6 +67,8 @@ To keep the original Godot Windows executable without the custom icon or version
 | macOS | `bash scripts/macos/release.sh windows --stock-windows` |
 
 The scripts check the executable against the release template and write a separate `-stock.zip` and checksum under `build/releases/`. The unpacked build goes to `build/windows-stock/`. With `both` or `all`, the switch affects only Windows. The executable remains unsigned.
+
+If Windows Smart App Control reports an unverified publisher, keep protection enabled. Both the standard and stock Windows builds ship unsigned. Use the [browser build](#browser-build-on-windows) for playtesting. For native distribution, [sign the executable and WebRTC DLL with a trusted publisher certificate](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) before packaging. Check [CodeIntegrity event 3077](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/test-your-app-with-smart-app-control#checking-event-logs) for the blocked filename.
 
 Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.1.0 produces `build/releases/KineticOvercharge-v1.1.0-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
 
