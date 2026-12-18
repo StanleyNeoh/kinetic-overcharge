@@ -29,9 +29,9 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Scope, reload, place and destroy a beacon, fire and charge the shotgun, deploy smoke |
 | Operator | Fire rockets and salvos, steer a rocket in third person, land an airshot, lock a missile, hit a target and reach full minigun speed, deploy and retrieve a sentry and chain a launch into a lock |
-| Rogue | Draw the bow, channel Blink, slash, launch a wave, parry, destroy both deployables and dash |
+| Rogue | Draw the bow, detonate an Arrow Bomb, slash, launch a wave, parry, destroy both deployables and dash |
 
-In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Blink Arrow. A close-range slash does not count.
+In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Arrow Bomb. A close-range slash does not count.
 
 Select **Receive attack** or **Replay defense** to face the bot using the class you selected in Practice. Return to Practice to change defenders. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. As Hacker, press **E** with the shotgun equipped to hide from a beacon or break missile guidance. The range tracks these demonstrations separately.
 
@@ -45,7 +45,7 @@ Choose **Practice → Free World → Start training**. Two passive targets stand
 
 Impact damage is on by default. In Free World, select **Modifiers → No impact damage** to disable it. **Backspace** or **Esc → Restart training** keeps your chosen modifiers.
 
-The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Blink Arrows.
+The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Arrow Bombs.
 
 Choose **Quit to Practice** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
 
@@ -192,7 +192,7 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 
 **Hammer controls** — Left-click for an explosive swing, right-click on the ground to super jump, or press **E** to throw the hammer for a lethal direct hit. A thrown hammer drops on impact. Retrieve it before a defender returns it or it resets after 15 seconds. While carrying, you can air strafe, wall run and wall kick. Flight, boosts, grappling and class abilities are disabled.
 
-**Equipment targeting** — Sentries track visible pilots first. With no pilot in range, they can fire at enemy sentries, beacons and Blink arrows within 65 m. Bots also attack exposed equipment. Cover and smoke can break their sightlines.
+**Equipment targeting** — Sentries track visible pilots first. With no pilot in range, they can fire at enemy sentries, beacons and Arrow Bombs within 65 m. Bots also attack exposed equipment. Cover and smoke can break their sightlines.
 
 In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join lobby** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 
@@ -240,7 +240,7 @@ In Training or team matches, choose **1** or **2**, then press **E** to use that
 | --- | --- | --- |
 | Hacker | Load or recall a Beacon Round | Deploy smoke and a moving decoy |
 | Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Deploy the minigun with **E**. Select **2** within 3 m to pick it up. |
-| Rogue | Dash through enemies | Load a Blink Arrow or hold for 5s to teleport |
+| Rogue | Dash through enemies | Load or detonate an Arrow Bomb |
 
 **Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
 
@@ -258,7 +258,8 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks and splash bypass guard.
-- **Bow + E** loads a 30 HP Blink Arrow. The shaft turns magenta and two pairs of fins appear while loaded. Press **E** again before firing to cancel. Tap left-click to fire or hold and release for a faster shot. Hold **E** with the bow equipped for five uninterrupted seconds to teleport to a clear landing spot. You can move while your weapons are put away. Enemies can see your hands gather around a glow. Release early to cancel. You can start holding during the arrow's three seconds of flight. Once planted, the arrow stays until you use it, an enemy destroys it or you respawn. Enemy shots and katana energy waves can destroy it in flight or after it sticks, interrupting the teleport. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
+- **Bow + E** loads an Arrow Bomb with magenta fins. Press **E** before firing to unload it. Tap left-click to launch or draw for up to 180 m/s. Press **E** again with the bow to detonate. In flight (up to three seconds), 48 fragments scatter in all directions. On terrain the bomb becomes a remote mine and fires fragments away from the surface. Each travels 15 m and deals 25 damage, capped at 100 per pilot per burst. Cover, guard and parry work against fragments.
+- You can keep shooting normal arrows. Your marker shows distance and HP through walls. The mine pulses and never triggers on proximity. Enemies can destroy the bomb with 30 damage in flight or after landing. One mine persists until detonation, destruction or death. The 12-second cooldown starts at launch. Detonate an old mine to free the slot.
 
 ## Exploring the arena
 

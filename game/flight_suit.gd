@@ -13,9 +13,7 @@ static var padding: ArrayMesh
 static var hard_shell: ArrayMesh
 var role: String
 var team: int
-const BLINK_LIGHT := Color("ff56de")
-const BLINK_SECONDS := preload("res://team_combat.gd").BLINK_SECONDS
-var focus: Node3D
+const BOMB_LIGHT := Color("ff56de")
 var sword: Node3D
 var steel: Node3D
 var spine := Node3D.new()
@@ -138,8 +136,6 @@ func _init(data: Dictionary):
 			plate(wing,at+Vector3(0,0,0.16),Vector3(span,0.085,0.055),COLORS[team]).rotation.y = -s*0.45
 
 	if slim:
-		focus = blink_focus(spine)
-		focus.position = Vector3(0,.28,-.5)
 		sword = Node3D.new()
 		spine.add_child(sword)
 		sword.hide()
@@ -270,34 +266,6 @@ static func edge_roll(direction: Vector3, motion: Dictionary) -> float:
 	var local: Vector3 = Quaternion(Vector3.UP,direction).inverse()*motion.tangent
 	return lerp_angle(READY_ROLL,atan2(local.z,-local.x)+PI*motion.flip,motion.weight)
 
-# Both views use the same floating diamond and halo between the gauntlets.
-static func focus_size(elapsed: float, gather: float, reduced: bool) -> float:
-	return 1. if reduced else maxf(.001,gather)*(.74+.26*elapsed/BLINK_SECONDS)
-
-static func blink_focus(parent: Node3D) -> Node3D:
-	var node := Node3D.new()
-	parent.add_child(node)
-	for rim in [false,true]:
-		var part := MeshInstance3D.new()
-		var paint := StandardMaterial3D.new()
-		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		paint.albedo_color = BLINK_LIGHT if rim else Color("ffe6fc")
-		part.material_override = paint
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if rim:
-			var ring := TorusMesh.new()
-			ring.inner_radius = .85
-			ring.outer_radius = 1.
-			part.mesh = ring
-			part.rotation.x = PI/2
-		else:
-			part.mesh = BoxMesh.new()
-			part.scale = Vector3.ONE*.67
-			part.rotation.z = PI/4
-		node.add_child(part)
-	node.hide()
-	return node
-
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
 	var paint: Material = highlight if amplified else (outline if show_outline else null)
 	if overlay != paint:
@@ -337,8 +305,7 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		if not frozen:
 			wings[i].rotation.x = spread*(asin(clampf(p.axis.y,-1,1))*signf(-p.axis.dot(transform.basis.z))-spine.rotation.x)
 	if role == "Rogue":
-		var channel: bool = p.get("casting","") == "Blink"
-		sword.visible = not channel and p.has("blade")
+		sword.visible = p.has("blade")
 		if sword.visible:
 			var b: Dictionary = p.blade
 			sword.position = Vector3(-.17 if b.guard else 0.,.02,-.45)
@@ -370,17 +337,6 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 				arms[i].scale = Vector3(1,clampf(reach.length()/forearm.length(),.78,1.85),1)
 		else:
 			for arm in arms: arm.scale = Vector3.ONE
-		focus.visible = channel
-		if channel:
-			var elapsed: float = BLINK_SECONDS-p.windup
-			var lift := 1. if reduced else smoothstep(0.,.48,elapsed)
-			var gather := 1. if reduced else smoothstep(.22,.85,elapsed)
-			focus.scale = Vector3.ONE*.115*focus_size(elapsed,gather,reduced)
-			for i in 2:
-				var target := Vector3((2*i-1)*lerpf(.28,.145,gather),.28,-.46)
-				var reach: Vector3 = target-arms[i].position
-				var raised := Quaternion(Vector3(0,-.46,-.2).normalized(),reach.normalized())
-				arms[i].quaternion = arms[i].quaternion.slerp(raised,lift)
 	flare = maxf(0,flare-dt)
 	var tint: Color = COLORS[team]
 	if p.armor>0:

@@ -114,8 +114,8 @@ A **Rogue** ability that spends a charge to turn towards the crosshair, gain spe
 A temporary loss of the enemy-visible outline while the player remains visible in direct view.
 _Avoid_: Invisibility
 
-**Blink Arrow**:
-A **Rogue** teleport marker that flies for up to three seconds. Teleporting requires a five-second hold with weapons holstered. Once planted, it remains available until use, destruction or the Rogue’s respawn.
+**Arrow Bomb**:
+A **Rogue** bow projectile. Press the ability again to scatter arrows in every direction during flight or away from the surface after it plants as a remote mine.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

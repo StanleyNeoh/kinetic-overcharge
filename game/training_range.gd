@@ -182,7 +182,7 @@ func choose(i: int):
 
 func defense_kit(key: String) -> Array:
 	var role: String = game.inventory.role
-	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","blink"])
+	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","bomb"])
 	return [role,2 if secondary else 1]
 
 func defense_hint(row: Array) -> String:

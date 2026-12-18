@@ -28,7 +28,7 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 
 const SUIT = preload("res://flight_suit.gd")
 const HOT = Color("ffa579")
-const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Deploy sentry"],"Rogue":["Dash slash","Blink arrow"]}
+const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Deploy sentry"],"Rogue":["Dash slash","Arrow Bomb"]}
 
 func caption(at: Vector2, text: String, color := W, px := 15):
 	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
@@ -289,8 +289,9 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
-func blink_visible(point: Vector3, clouds: Array) -> bool:
+func bomb_visible(point: Vector3, clouds: Array, own := false) -> bool:
 	if not game.camera.is_position_in_frustum(point): return false
+	if own: return true
 	var eye: Vector3 = game.camera.global_position
 	if game.pilot.ray(eye,point): return false
 	for cloud in clouds:
@@ -301,14 +302,16 @@ func blink_visible(point: Vector3, clouds: Array) -> bool:
 
 func scan_arrows(state: Dictionary, mine: Dictionary):
 	for orb in state.get("orbs",[]):
-		if orb.kind != "Blink" or not blink_visible(orb.position,state.clouds): continue
+		if orb.kind != "Bomb" or not bomb_visible(orb.position,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(orb.position)
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
-		caption(at-Vector2(0,27),"BLINK   %d HP"%orb.hp,tint,13)
+		var label := "MINE" if orb.planted else "BOMB"
+		if orb.own: label += "   %d m"%roundi(game.camera.global_position.distance_to(orb.position))
+		caption(at-Vector2(0,27),label+"   %d HP"%orb.hp,tint,13)
 	if mine.role != "Hacker": return
 	var center := size*.5
 	for id in state.contacts:
@@ -594,18 +597,13 @@ func draw_salvo(info: Dictionary):
 			draw_rect(Rect2(at+Vector2(-7,12),Vector2(14*progress,3)),gold if ready else A.ICE)
 
 func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
-	if p.casting == "Blink":
-		var center := size*.5+Vector2(0,54)
-		caption(center,"BLINK   %.1f s    RELEASE TO CANCEL"%tenths(p.windup),Emitter.BLINK_LIGHT,14)
-		bar(center+Vector2(-95,10),190,1.-p.windup/Combat.BLINK_SECONDS,Emitter.BLINK_LIGHT)
-		return
 	# The scope, minimal HUD and hidden weapon setting remove the physical indicators.
 	if enabled and game.equipped_slot != 3 and not game.team_view.emitter.visible:
 		var at := size*.5-Vector2(0,clampf(size.y*.12,60.,112.))
 		if info.weapon == "Sniper" and info.beacon_loaded:
 			caption(at,"BEACON LOADED",Emitter.BEACON_LIGHT,14)
-		elif info.weapon == "Bow" and info.blink_loaded:
-			caption(at,"BLINK LOADED",Emitter.BLINK_LIGHT,14)
+		elif info.weapon == "Bow" and info.bomb_loaded:
+			caption(at,"BOMB LOADED",Emitter.BOMB_LIGHT,14)
 	if p.armor > 0:
 		var remaining: float = p.armor
 		var gold := Color("ffba32") if remaining > 3 else Color("ff6937")
@@ -657,8 +655,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
 		if info.weapon == "Katana" and status == "READY" and info.parry_cd:
 			status = "PARRY   %.1fs"%tenths(info.parry_cd)
-		if info.weapon == "Bow" and info.blink_hp:
-			status = "ANCHOR   %d HP"%info.blink_hp
+		if info.weapon == "Bow" and info.bomb_hp:
+			status = ("MINE" if info.bomb_planted else "AIRBURST")+"   %d HP"%info.bomb_hp
 		word(at+Vector2(14,47),status,14,DIM)
 		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
 		var cd: float = info.cd2 if info.slot else info.cd1
@@ -675,8 +673,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			ability += "  %d/3"%info.charges
 			if not info.charges: label = "%.1fs"%tenths(info.recharge)
 		elif info.weapon == "Bow":
-			if info.blink_loaded: label = "LOADED"
-			elif info.blink_hp: label = "HOLD"
+			if info.bomb_loaded: label = "LOADED"
+			elif info.bomb_hp: label = "DETONATE"
 		elif info.weapon == "Sniper":
 			if info.beacon_loaded: label = "LOADED"
 			elif info.placed and cd <= 0: label = "RECALL"

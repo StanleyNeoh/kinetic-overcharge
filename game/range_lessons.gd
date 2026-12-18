@@ -55,12 +55,12 @@ const CHAPTERS = [
 	]],
 	["Rogue","Rogue",[
 		["arrow","Bow","Hold {fire} for 0.8 s and release for 90 body damage. Aim high to offset drop. Lead gliders and aim across their wings.",2,22,"Watch the arc. Strafe as the arrow leaves the bow."],
-		["blink","Blink arrow","Press {ability} for magenta fins. Fire at clear ground. Hold {ability} for 5 s with weapons stowed. Release to cancel.",2,28,"Watch the hands come together. Shoot the 30 HP arrow in flight or on the ground to cancel the teleport."],
+		["bomb","Arrow Bomb","Press {ability} to load, then fire. Press {ability} again to burst in flight or detonate a planted mine.",2,28,"Shoot the magenta bomb before it bursts. It takes 30 damage to disarm."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 45 damage wave. Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
 		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash bypasses guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
-		["disarm","Break deployables","Aim at each floor marker. Hold {fire} for 0.5 s and release a katana wave. Destroy the beacon and Blink Arrow.",1,26],
+		["disarm","Break deployables","Aim at each floor marker. Hold {fire} for 0.5 s and release a katana wave. Destroy the beacon and Arrow Bomb.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
 	]]
 ]

@@ -43,8 +43,7 @@ const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
 const GUIDE := 16384
-const BLINK_HOLD := 131072
-const HELD_MASK := BLINK_HOLD | AUTO_FIRE | GUIDE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
+const HELD_MASK := AUTO_FIRE | GUIDE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",

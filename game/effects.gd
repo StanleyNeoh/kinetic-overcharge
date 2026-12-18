@@ -1,6 +1,6 @@
 extends Node
 
-const ABILITY_CUES := ["Blink","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
+const ABILITY_CUES := ["Bomb","Mine","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
@@ -138,6 +138,10 @@ func spatial(key: String, at: Vector3, pitch := 1.0):
 	player.unit_size = 82 if sniper else (24 if key == "pulse" else 18)
 	player.pitch_scale = random.randf_range(0.91,1.03) if key == "pulse" else pitch
 	var gain := cue_gain*(.86 if sniper else .54)
+	if key == "Mine":
+		gain *= .25
+		player.unit_size = 6
+		player.max_distance = 22
 	player.max_db = linear_to_db(gain)
 	player.volume_linear = gain
 	add_child(player)
@@ -251,7 +255,9 @@ func synth(key: String) -> AudioStreamWAV:
 			"impact": value = (noise*.09+low*.81+sin(TAU*192*t)*.22)*exp(-18*t)
 			"landing": value = (sin(TAU*168*t)*.13+low*.68)*exp(-23*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
-			"Redirect","Blink": value = (low*.89+sin(TAU*442*t)*.14+sin(TAU*663*t)*.08)*exp(-9*t)
+			"Mine": value = sin(TAU*780*t)*exp(-24*t)
+			"Bomb": value = (low*.9+noise*.45+sin(TAU*442*t)*.16)*exp(-12*t)
+			"Redirect": value = (low*.89+sin(TAU*442*t)*.14+sin(TAU*663*t)*.08)*exp(-9*t)
 			"Smoke": value = (low*.72+noise*.08)*smoothstep(0.,.04,t)*exp(-4*t)
 			"Launch": value = (low*.75+sin(TAU*208*t)*.19)*exp(-7*t)
 			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)

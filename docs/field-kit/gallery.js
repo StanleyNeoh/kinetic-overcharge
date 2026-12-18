@@ -1,7 +1,7 @@
 const $ = selector => document.querySelector(selector)
 const groups = {
-  Weapons: ['Sniper','Beacon loaded','Beacon scope','Beacon','Shotgun','Rocket launcher','Flamethrower','Grapple','Bow','Blink loaded','Blink channel','Katana'],
-  Pilots: ['Hacker','Operator','Rogue','Glide','Blink pose'],
+  Weapons: ['Sniper','Beacon loaded','Beacon scope','Beacon','Shotgun','Rocket launcher','Flamethrower','Grapple','Bow','Bomb loaded','Katana'],
+  Pilots: ['Hacker','Operator','Rogue','Glide'],
   Arenas: ['Overcharge','Vertigo','Freefall','Velocity','Rift','Reactor','Undertow','Avalanche','Orbit','Neon District','Underpass'],
   Menus: ['Home','Practice','School','Combat courses','HUD','Lobby','Teams','Pause','Classes','Pilot','Graphics','Audio','Comfort'],
   Surfaces: [],

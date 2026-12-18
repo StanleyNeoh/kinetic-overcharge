@@ -126,28 +126,19 @@ func _initialize():
 		await capture(kind)
 		if kind in ["Sniper","Bow"]:
 			var beacon: bool = kind == "Sniper"
-			var indicator: Node3D = model.beacon_lights if beacon else model.blink_fins
-			var flag := "beacon_loaded" if beacon else "blink_loaded"
+			var indicator: Node3D = model.beacon_lights if beacon else model.bomb_fins
+			var flag := "beacon_loaded" if beacon else "bomb_loaded"
 			assert(not indicator.visible)
 			info[flag] = true
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
-			await capture("Beacon loaded" if beacon else "Blink loaded")
+			await capture("Beacon loaded" if beacon else "Bomb loaded")
 			info.charge = 1.
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
 			info[flag] = false
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(not indicator.visible)
-			if not beacon:
-				info.charge = 0.
-				info.blink_channel = 2.5
-				model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,2,false)
-				assert(model.focus.is_visible_in_tree() and not model.bow.visible)
-				await capture("Blink channel")
-				info.blink_channel = 0.
-				model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,2,false)
-				assert(not model.blink_hands.visible and model.bow.visible and model.bow.position.y == 0.)
 	model.hide()
 	game.camera.position = Vector3(0,17.4,87)
 	game.camera.rotation = Vector3(-.44,0,0)
@@ -159,19 +150,6 @@ func _initialize():
 	glider.pose(pose,1.,true,false)
 	await capture("Glide")
 	glider.free()
-	game.camera.position = Vector3(0,16,85.3)
-	game.camera.rotation.x = -.16
-	pose.merge({"role":"Rogue","yaw":PI,"velocity":Vector3.ZERO,"ground":true,
-		"deployed":false,"casting":"Blink","windup":2.5},true)
-	var rogue := preload("res://flight_suit.gd").new(pose)
-	game.add_child(rogue)
-	rogue.pose(pose,1.,false,false)
-	assert(rogue.focus.visible and not rogue.sword.visible)
-	await capture("Blink pose")
-	pose.casting = ""
-	rogue.pose(pose,1.,false,false)
-	assert(not rogue.focus.visible)
-	rogue.free()
 	var sensor := preload("res://beacon_view.gd").new()
 	game.add_child(sensor)
 	var surface: Dictionary = game.pilot.ray(Vector3(0,16,82),Vector3(0,-10,82))

@@ -128,8 +128,14 @@ func engage(teams, p: Dictionary, distance: float):
 				request(teams,p,"ability1","dash")
 				next_dash = tick+90
 				return
-			if abilities and p.slot and distance > 20 and not p.blink_cd and not p.blink_loaded and not teams.combat._owned(p,"Blink"):
-				request(teams,p,"ability2","blink")
+			if abilities and p.slot:
+				var bomb: Dictionary = teams.combat._owned(p,"Bomb")
+				if bomb:
+					if bomb.position.distance_to(goal) < 4. or not p.bomb_cd:
+						request(teams,p,"ability2","detonate")
+						return
+				elif distance > 20 and not p.bomb_cd and not p.bomb_loaded:
+					request(teams,p,"ability2","bomb")
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
@@ -178,7 +184,7 @@ func consider_equipment(teams, p: Dictionary, holder: int):
 		next = teams.combat.select_core(p,eye,75.,true,core)
 		if next and target:
 			var kind: String = next.get("kind","Beacon")
-			var urgent: bool = (kind == "Sentry" and next.ammo > 0) or kind == "Blink"
+			var urgent: bool = (kind == "Sentry" and next.ammo > 0) or kind == "Bomb"
 			if (kind == "Sentry" and not next.ammo) or (not urgent and pilot_range < 23.):
 				next = {}
 	if not is_same(core,next):
@@ -207,8 +213,8 @@ func shoot_equipment(teams, p: Dictionary, distance: float):
 		return
 	if p.guard_held: teams.action(p.id,"unguard",{})
 	if p.scoped: teams.action(p.id,"unscope",{})
-	if p.beacon_loaded or p.blink_loaded:
-		teams.action(p.id,"ability2" if p.blink_loaded else "ability1",{})
+	if p.beacon_loaded or p.bomb_loaded:
+		teams.action(p.id,"ability2" if p.bomb_loaded else "ability1",{})
 		return
 	if not p.ammo[slot]:
 		request(teams,p,"reload","reload")
@@ -418,6 +424,4 @@ func think(teams, id: int) -> Array:
 	elif not target and not p.body.ground and p.body.velocity.y < -2 and distance > 35 and origin.y > 15:
 		flags |= Pilot.WING | Pilot.JUMP
 		count("wing_requests")
-	if p.role == "Rogue" and p.slot and p.blink_cd <= 1185 and teams.combat._owned(p,"Blink"):
-		flags = (flags & ~(Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)) | Pilot.BLINK_HOLD
 	return [yaw,pitch,move,flags]

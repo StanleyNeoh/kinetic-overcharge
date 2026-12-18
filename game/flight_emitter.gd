@@ -9,13 +9,11 @@ var bow: Node3D
 var strings: Array[MeshInstance3D] = []
 var shaft: MeshInstance3D
 var beacon_lights: Node3D
-var blink_fins: Node3D
+var bomb_fins: Node3D
 var beacon_paint := StandardMaterial3D.new()
-var blink_paint := StandardMaterial3D.new()
+var bomb_paint := StandardMaterial3D.new()
 const BEACON_LIGHT := Color("ffbd32")
-const BLINK_LIGHT := Suit.BLINK_LIGHT
-var blink_hands: Node3D
-var focus: Node3D
+const BOMB_LIGHT := Suit.BOMB_LIGHT
 var sword := Node3D.new()
 var steel := Node3D.new()
 var sleeves: Array[Node3D] = []
@@ -63,7 +61,7 @@ func _init():
 	Finish.coat(ceramic,.026)
 	build_hazard_paint()
 	beacon_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blink_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bomb_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	conduit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	add_child(coils)
@@ -204,14 +202,6 @@ func segment(part: MeshInstance3D, a: Vector3, b: Vector3):
 func build_bow():
 	bow = Node3D.new()
 	add_child(bow)
-	blink_hands = Node3D.new()
-	add_child(blink_hands)
-	for side in [-1,1]:
-		var wrist := Node3D.new()
-		blink_hands.add_child(wrist)
-		build_glove(side,wrist)
-	focus = Suit.blink_focus(blink_hands)
-	focus.show()
 	plate(bow,Vector3.ZERO,Vector3(10,48,12),RUBBER)
 	for side in [-1,1]:
 		var start := Vector3(0,side*20,0)
@@ -234,12 +224,12 @@ func build_bow():
 	shaft.mesh.surface_set_material(0,shaft.material_override)
 	plate(shaft,Vector3(0,0,-69),Vector3(8,8,17),core)
 	# Paired vanes move with the arrow through the full draw.
-	blink_fins = Node3D.new()
-	shaft.add_child(blink_fins)
-	blink_fins.hide()
+	bomb_fins = Node3D.new()
+	shaft.add_child(bomb_fins)
+	bomb_fins.hide()
 	for z in [-6,31]:
 		for side in [-1,1]:
-			var vane := plate(blink_fins,Vector3(0,side*5,z),Vector3(4,5,17),blink_paint)
+			var vane := plate(bomb_fins,Vector3(0,side*5,z),Vector3(4,5,17),bomb_paint)
 			vane.rotation.x = -side*.48
 
 func build_receiver(kind: String):
@@ -458,20 +448,14 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		position.x += .016*extent
 		rotation.y += .09
 		if weapon == "Grapple": rotation.z -= .3
-	if blink_hands: blink_hands.hide()
 	if weapon == "Bow":
 		position.z -= .058
 		rotation.z = -.29
 		var nock := Vector3(-6,12,38+48*float(info.get("charge",0.)))
-		blink_fins.visible = next_weapon == weapon and info.get("blink_loaded",false)
-		blink_paint.albedo_color = BLINK_LIGHT.darkened(.3 if options.dim else 0.)
-		shaft.material_override = blink_paint if blink_fins.visible else null
-		if blink_fins.visible: core.albedo_color = blink_paint.albedo_color
-		var remaining: float = info.get("blink_channel",0.)
-		bow.show()
-		bow.position.y = 0
-		if remaining > 0:
-			pose_blink(Suit.BLINK_SECONDS-remaining,extent,options.reduced)
+		bomb_fins.visible = next_weapon == weapon and info.get("bomb_loaded",false)
+		bomb_paint.albedo_color = BOMB_LIGHT.darkened(.3 if options.dim else 0.)
+		shaft.material_override = bomb_paint if bomb_fins.visible else null
+		if bomb_fins.visible: core.albedo_color = bomb_paint.albedo_color
 		shaft.position = nock+Vector3.FORWARD*72
 		for i in 2: segment(strings[i],nock,Vector3(0,(2*i-1)*110,32))
 	if weapon == "Katana" and next_weapon == weapon:
@@ -482,21 +466,6 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var reach := smoothstep(0.0,0.07,t) - smoothstep(0.09,0.32,t)
 		position = position.lerp(Vector3(28*extent,-46*extent,-145)*0.001,reach)
 		rotation = rotation.lerp(Vector3(0.27,0.34,-0.48),reach)
-
-func pose_blink(elapsed: float, extent: float, reduced: bool):
-	var lift := 1. if reduced else smoothstep(.08,.48,elapsed)
-	var gather := 1. if reduced else smoothstep(.22,.85,elapsed)
-	bow.visible = not reduced and elapsed < .28
-	bow.position.y = -360.*(1. if reduced else smoothstep(0.,.28,elapsed))
-	blink_hands.show()
-	core.albedo_color = blink_paint.albedo_color
-	var frame := Basis.from_scale(Vector3(extent,extent,1)*.001)
-	blink_hands.transform = transform.affine_inverse()*Transform3D(frame,Vector3(0,lerpf(-.22,-.075,lift)*extent,-.165))
-	for i in 2:
-		var wrist := blink_hands.get_child(i) as Node3D
-		wrist.position.x = (2*i-1)*lerpf(72.,22.,gather)
-		wrist.rotation.z = (1-2*i)*.22
-	focus.scale = Vector3.ONE*11.*Suit.focus_size(elapsed,gather,reduced)
 
 func pose_blade(blade: Dictionary, charge: float, extent: float, reduced: bool, dt: float):
 	guard_weight = move_toward(guard_weight,float(blade.guard),dt*13.)

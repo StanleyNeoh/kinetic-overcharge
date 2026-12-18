@@ -97,7 +97,7 @@ func practice(key: String):
 			act("release_charge",45)
 		"disarm":
 			tick(38)
-			for kind in ["Beacon","Blink"]:
+			for kind in ["Beacon","Bomb"]:
 				var core: Dictionary = game.teams.combat._owned(game.teams.players[2 if kind == "Beacon" else 3],kind)
 				check(not core.is_empty(),"instructor placed "+kind)
 				if core.is_empty(): return
@@ -118,13 +118,11 @@ func practice(key: String):
 		"reload":
 			act("fire",50)
 			act("reload",115)
-		"blink":
+		"bomb":
 			act("ability")
 			act("charge")
 			act("release_charge",8)
-			Input.action_press("ability")
-			tick(300)
-			Input.action_release("ability")
+			act("ability")
 		"beacon":
 			game.pitch = -.2
 			act("ability")
@@ -255,16 +253,16 @@ func _initialize():
 					act("fire")
 					check(game.team_state.me.placed,"defender deploys beacon before the lock")
 				tick(135)
-				if row[0] == "blink":
+				if row[0] == "bomb":
 					tick(55)
-					check(game.teams.players[2].casting == "Blink","instructor channels Blink")
-					var arrow: Dictionary = game.teams.combat._owned(game.teams.players[2],"Blink")
+					check(game.teams.combat._owned(game.teams.players[2],"Bomb").size() > 0,"instructor fires bomb")
+					var arrow: Dictionary = game.teams.combat._owned(game.teams.players[2],"Bomb")
 					if arrow:
 						var aim: Vector3 = arrow.position-game.pilot.position-game.pilot.eye_offset
 						game.yaw = atan2(-aim.x,-aim.z)
 						game.pitch = asin(aim.normalized().y)
 						act("fire",2)
-						check(not game.teams.players[2].casting and not game.teams.combat._owned(game.teams.players[2],"Blink"),"shooting cancels instructor teleport")
+						check(not game.teams.combat._owned(game.teams.players[2],"Bomb"),"shooting disarms bomb")
 				if row[0] in ["missile","minigun","beacon","sentry"]: await capture("incoming_"+row[0])
 				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
 				if row[0] == "minigun": check(game.teams.players[2].shot_seq > 0,"incoming minigun fire")
@@ -282,9 +280,9 @@ func _initialize():
 				check(guide.drill.complete,"receiver "+row[0])
 				if guide.drill.volleys < 2: tick(300)
 				check(guide.drill.volleys >= 2,"repeat "+row[0])
-				if row[0] == "blink":
+				if row[0] == "bomb":
 					tick(60)
-					check(game.teams.players[2].casting == "Blink","instructor re-arms after interruption")
+					check(game.teams.combat._owned(game.teams.players[2],"Bomb").size() > 0,"instructor re-arms after interruption")
 			await process_frame
 	var saved := ConfigFile.new()
 	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 48 and saved.get_section_keys("receive").size() == 24,"all progress saved")

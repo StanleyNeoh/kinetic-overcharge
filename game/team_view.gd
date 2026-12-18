@@ -43,6 +43,7 @@ var emitter := preload("res://flight_emitter.gd").new()
 var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
 var cycle := false
+var mine_pulse := 0.
 var timed := Node3D.new()
 const Billow = preload("res://billow.gd")
 var banks := Node3D.new()
@@ -180,15 +181,12 @@ func cancel_charge():
 		charging = false
 		game.team_action("cancel_charge")
 
-func blinking() -> bool:
-	return game.team_state.get("me",{}).get("blink_channel",0.) > 0
-
 func rebuilding_minigun() -> bool:
 	var info: Dictionary = game.team_state.get("me",{})
 	return info.get("weapon","") == "Rocket launcher" and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
-	if game.pilot.hammer or blinking() or (slot == 2 and rebuilding_minigun()): return
+	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
 	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
@@ -234,7 +232,7 @@ func _input(event: InputEvent):
 			toggle()
 		return
 	if game.practice_mode and game.teams.phase == "result": return
-	if game.menu or blinking() or game.pilot.controlling_rocket() or not event.is_pressed() or event.is_echo(): return
+	if game.menu or game.pilot.controlling_rocket() or not event.is_pressed() or event.is_echo(): return
 	if game.pilot.hammer:
 		if event.is_action_pressed("ability"):
 			get_viewport().set_input_as_handled()
@@ -246,7 +244,6 @@ func _input(event: InputEvent):
 			get_viewport().set_input_as_handled()
 			game.team_action("fire")
 		return
-	if game.equipped_slot == 2 and event.is_action_pressed("ability") and game.team_state.get("me",{}).get("blink_hp",0): return
 	for slot in range(1,4):
 		if event.is_action_pressed("slot_%d" % slot):
 			select_slot(slot)
@@ -533,8 +530,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if blinking(): fire_held = false
-	if not mine.alive or blinking() or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
+	if not mine.alive or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -594,6 +590,17 @@ func refresh(dt: float):
 	present_decoys(state.clouds,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
+	if fx.active and state.has("fragments"):
+		var fragments: PackedVector3Array = state.fragments
+		for i in range(0,fragments.size(),2):
+			fx.tracer(fragments[i]-fragments[i+1]*.014,fragments[i],Suit.BOMB_LIGHT,1.,.035)
+	mine_pulse = maxf(0.,mine_pulse-dt)
+	if not paused and not mine_pulse:
+		for orb in state.orbs:
+			if orb.kind == "Bomb" and orb.planted and game.camera.position.distance_to(orb.position) < 22.:
+				game.sounds.spatial("Mine",orb.position)
+				mine_pulse = 1.5
+				break
 	haze.visible = vision.blind>0
 	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
 
@@ -688,7 +695,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
 			var missile: bool = item.kind == "Missile"
-			var arrow: bool = item.kind in ["Blink","Arrow","Lodged"]
+			var arrow: bool = item.kind in ["Bomb","Arrow","Lodged"]
 			if missile != model.has_meta("missile") or arrow != model.has_meta("arrow"):
 				model.queue_free()
 				model = missile_model() if missile else (arrow_model() if arrow else sphere(1,Color.WHITE))
@@ -706,7 +713,12 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				var nearest := Geometry3D.get_closest_point_to_segment(eye,item.position,item.position-axis*2.2)
 				model.visible = eye.distance_squared_to(nearest) > .09
 				model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
-				model.get_meta("arrow").albedo_color = Color("ed92ff") if item.kind == "Blink" else Color("ffcf74")
+				model.get_meta("arrow").albedo_color = Suit.BOMB_LIGHT if item.kind == "Bomb" else Color("ffcf74")
+				var core: MeshInstance3D = model.get_meta("core")
+				core.visible = item.kind == "Bomb"
+				if core.visible:
+					var pulse := 0. if options.reduced else .15*sin(Time.get_ticks_msec()*TAU/1500.)
+					core.scale = Vector3.ONE*(1.+pulse)
 				if item.kind == "Lodged": continue
 			else:
 				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
@@ -749,6 +761,10 @@ func arrow_model() -> Node3D:
 		fin.rotation.z = i*PI/2
 		fin.position.z = 1.91
 		arrow.add_child(fin)
+	var core := sphere(.36,Suit.BOMB_LIGHT)
+	core.position.z = .38
+	arrow.add_child(core)
+	arrow.set_meta("core",core)
 	return arrow
 
 func missile_model(radius: float = PROJECTILE_RADIUS.Missile) -> Node3D:

@@ -91,6 +91,10 @@ func _initialize():
 			else: game.team_action("fire")
 		for i in 60:
 			await physics_frame
+			# A single tap cannot spin up the Minigun. Sustain through its first shot.
+			if i < host.teams.combat.SPIN_START-1:
+				for game in games:
+					if game.team_state.me.weapon == "Minigun": game.team_action("fire")
 			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana","Bow"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
@@ -158,33 +162,38 @@ func _initialize():
 	rogue.team_action("ability")
 	for i in 60:
 		await physics_frame
-		if rogue.team_state.me.blink_loaded: break
-	if not rogue.team_state.me.blink_loaded or rogue.team_state.me.blink:
-		printerr("Blink round failed to load")
+		if rogue.team_state.me.bomb_loaded: break
+	if not rogue.team_state.me.bomb_loaded or rogue.team_state.me.bomb:
+		printerr("Bomb round failed to load")
 		quit(1)
 		return
 	rogue.team_action("charge")
 	rogue.team_action("release_charge")
 	for i in 60:
 		await physics_frame
-		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)): break
-	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Blink" and o.hp == 30)):
-		printerr("Blink arrow missing from client snapshots")
+		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Bomb" and o.hp == 30)): break
+	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Bomb" and o.hp == 30)):
+		printerr("Arrow Bomb missing from client snapshots")
 		quit(1)
 		return
+	rogue.team_action("ability")
+	var bursts_seen := {}
+	var fragments_seen := {}
 	var rogue_id: int = rogue.multiplayer.get_unique_id()
-	Input.action_press("ability")
 	for i in 60:
 		await physics_frame
-		if games.all(func(g): return g.team_state.players[rogue_id].casting == "Blink"): break
-	Input.action_release("ability")
-	if not games.all(func(g): return g.team_state.players[rogue_id].casting == "Blink"):
-		printerr("Missing remote Blink channel")
+		for g in games:
+			if g.team_state.has("fragments"): fragments_seen[g] = true
+			# The repeated burst event survives the loss of short-lived projectile snapshots.
+			var events: Array = g.team_state.players[rogue_id].get("bursts",[])
+			if events.any(func(e): return e[2] == "Bomb") and not g.team_state.orbs.any(func(o): return o.kind == "Bomb"):
+				bursts_seen[g] = true
+		if bursts_seen.size() == games.size() and fragments_seen.size() == games.size(): break
+	print("TEAM_BOMB bursts=",bursts_seen.size()," fragment views=",fragments_seen.size())
+	if bursts_seen.size() != games.size() or fragments_seen.size() <= 1:
+		printerr("Missing remote Arrow Bomb burst")
 		quit(1)
 		return
-	for i in 60:
-		await physics_frame
-		if games.all(func(g): return not g.team_state.players[rogue_id].casting): break
 	rogue.team_view.select_slot(1)
 	for i in 60:
 		await physics_frame

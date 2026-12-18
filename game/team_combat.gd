@@ -6,7 +6,6 @@ signal wave_destroyed_core(attacker: int, kind: String)
 enum Shot { SEQ, ORIGIN, END, KIND, HIT, CHARGED }
 enum Damage { SEQ, POSITION, AMOUNT, CRITICAL, TARGET, BEACON_MULTIPLIER }
 enum Burst { SEQ, POSITION, KIND, TRAIL }
-const BLINK_SECONDS := 5
 const MAX_BURSTS := 8
 const HEALTH_VISIBLE := 120
 const HEALTH_FADE := 30
@@ -58,12 +57,17 @@ const PARRY_WINDOW := 12
 const PARRY_DELAY := 39
 const ARROW_SPEED := 150.
 const ARROW_GRAVITY := 35.
-const BLINK_HP := 30
-const BLINK_LIFE := 180
-const BLINK_DELAY := 1200
+const BOMB_HP := 30
+const BOMB_LIFE := 180
+const BOMB_DELAY := 720
+const FRAGMENT_COUNT := 48
+const FRAGMENT_DAMAGE := 25.
+const FRAGMENT_CAP := 100.
+const FRAGMENT_TICKS := 9
+const FRAGMENT_RANGE := 15.
 const SMOKE_DELAY := 1200
 # Match the visible pellet sphere and widest part of the arrowhead.
-const PROJECTILE_RADIUS := {"Minigun":BULLET_RADIUS,"Sentry":BULLET_RADIUS,"Pellet":.18,"Arrow":.28,"Rocket":Pilot.Utility.ROCKET_RADIUS,"Missile":.34}
+const PROJECTILE_RADIUS := {"Minigun":BULLET_RADIUS,"Sentry":BULLET_RADIUS,"Pellet":.18,"Fragment":.12,"Arrow":.28,"Rocket":Pilot.Utility.ROCKET_RADIUS,"Missile":.34}
 const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0,"Hammer":5.0}
 const LEAP_SPEED := 48.
 const THROW_SPEED := 72.
@@ -83,7 +87,7 @@ const BEACON_MISSILE_SPEED_SCALE := .25
 const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
 const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","armor_cd","hidden",
-	"influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","smoke_cd","blink_cd","beacon_cd","sentry_cd"]
+	"influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","smoke_cd","bomb_cd","beacon_cd","sentry_cd"]
 signal kill_scored(team: int)
 var players: Dictionary
 var settings: Dictionary
@@ -114,7 +118,7 @@ func full_ammo(role: String) -> Array:
 # Sandbox only. Switching cancels the previous kit's actions without granting
 # a spawn, healing, clearing hostile effects or refilling spent magazines.
 func switch_role(p: Dictionary):
-	p.blink_loaded = false
+	p.bomb_loaded = false
 	p.beacon_loaded = false
 	p.reflect = 0
 	_clear_deployables(p)
@@ -159,8 +163,8 @@ func _vent(p: Dictionary, before_timers := true):
 
 func spawn(p: Dictionary):
 	p.erase("death")
-	p.blink_used = false
-	p.blink_loaded = false
+	p.bomb_used = false
+	p.bomb_loaded = false
 	p.airshot_until = 0
 	p.salvo_size = 0
 	p.burn_until = 0
@@ -169,7 +173,7 @@ func spawn(p: Dictionary):
 	p.salvo = 0
 	_clear_deployables(p)
 	for timer in TIMERS:
-		if timer not in ["recovery","armor_cd","smoke_cd","blink_cd","beacon_cd","sentry_cd","parry_cd"] or not p.has(timer):
+		if timer not in ["recovery","armor_cd","smoke_cd","bomb_cd","beacon_cd","sentry_cd","parry_cd"] or not p.has(timer):
 			p[timer] = 0
 	p.merge({"slow":0,"freeze":0,"tracked":false,"scoped":false,"guard_held":false,"blocking":false,"link":0.,"cut":0,"dash_hits":{},"slot":0,"ready_target":0,"charging":0,"receipts":[],"focus":{},"ammo":full_ammo(p.role),"magazines":{},"shot_ticks":0,"bursts":[],
 		"casting":"","target":0,"windup":0,"warning":"",
@@ -188,7 +192,7 @@ func reset():
 	orbs.clear()
 	live.clear()
 	for p in players.values():
-		for key in ["beacon_cd","sentry_cd","smoke_cd","blink_cd","parry_cd"]: p[key] = 0
+		for key in ["beacon_cd","sentry_cd","smoke_cd","bomb_cd","parry_cd"]: p[key] = 0
 		p.armor_cd = 0
 		p.missile = 0
 		p.recovery = 0
@@ -252,12 +256,11 @@ func private_state(p: Dictionary) -> Dictionary:
 	var capacity: int = kit.capacity
 	var sentry := _owned(p,"Sentry")
 	var beacon := _owned(p,"Beacon")
-	var blink := _owned(p,"Blink")
+	var bomb := _owned(p,"Bomb")
 	var primary: int = p.missile if p.role == "Operator" else (p.beacon_cd if p.role == "Hacker" else p.redirect)
-	var secondary: int = p.sentry_cd if p.role == "Operator" else (p.blink_cd if p.role == "Rogue" else p.smoke_cd)
+	var secondary: int = p.sentry_cd if p.role == "Operator" else (p.bomb_cd if p.role == "Rogue" else p.smoke_cd)
 	return {"sentry":not sentry.is_empty(),"pickup":_can_pickup(p,sentry),"sentry_ammo":sentry.get("ammo",-1),"beacon_loaded":p.beacon_loaded,"placed":not beacon.is_empty(),
-		"blink_channel":p.windup/60. if p.casting == "Blink" else 0.,
-		"blink_loaded":p.blink_loaded,"blink_planted":blink.has("normal"),"blink":0. if blink.has("normal") else blink.get("time",0)/60.,"blink_hp":blink.get("hp",0),"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
+		"bomb_loaded":p.bomb_loaded,"bomb_planted":bomb.has("normal"),"bomb":0. if bomb.has("normal") else bomb.get("time",0)/60.,"bomb_hp":bomb.get("hp",0),"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
 		"blade":blade_state(p) if weapon == "Katana" else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":float(p.charging)/charge_ticks(weapon),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
@@ -275,7 +278,7 @@ func _can_pickup(p: Dictionary, gun: Dictionary) -> bool:
 func equip_hammer(p: Dictionary):
 	_reset_equipment(p)
 	_clear_deployables(p)
-	p.blink_loaded = false
+	p.bomb_loaded = false
 	p.beacon_loaded = false
 	p.cooldown = 0
 	p.body.hammer = true
@@ -379,7 +382,6 @@ func queue(p: Dictionary, command: String) -> String:
 		p.commands[command] = p.look
 		return ""
 	if p.body and p.body.controlling_rocket(): return "Controlling rocket"
-	if p.casting == "Blink": return ""
 	if p.body and p.body.utility_only and command not in ["melee","practice"]:
 		return "Utility only"
 	if command == "melee":
@@ -405,7 +407,7 @@ func queue(p: Dictionary, command: String) -> String:
 			sentries.erase(gun)
 			p.ammo[1] = gun.ammo
 			_burst(p,gun.position,"Pickup")
-		if not p.commands.slot: p.blink_loaded = false
+		if not p.commands.slot: p.bomb_loaded = false
 		return ""
 	if command == "ability":
 		var primary: bool = p.commands.get("slot",p.slot) == 0
@@ -495,7 +497,7 @@ func before():
 	_update_sentries()
 	for p in live:
 		if p.body.hammer: _hammer_actions(p)
-		elif not _channel_blink(p): _equipment(p)
+		else: _equipment(p)
 		p.body.scoped = p.scoped and not p.reload
 		p.ready_target = 0
 		if settings.abilities and not p.body.hammer and not p.casting and not p.body.tool_equipped and not p.body.utility_only:
@@ -749,11 +751,11 @@ func _fire_bow(p: Dictionary, aim: Vector3, draw: float):
 	var speed := lerpf(55.,95.,draw*2.) if draw < .5 else lerpf(95.,ARROW_SPEED,draw*2.-1.)
 	p.cooldown = KITS.Rogue[1].delay
 	_shot(p,eye,eye+aim,"Bow",false,draw >= 1.)
-	if p.blink_loaded and settings.abilities and not p.blink_cd:
-		p.blink_loaded = false
-		_launch(p,"Blink",eye,aim*speed,BLINK_LIFE)
-		orbs.back().hp = BLINK_HP
-		p.blink_cd = BLINK_DELAY
+	if p.bomb_loaded and settings.abilities and not p.bomb_cd:
+		p.bomb_loaded = false
+		_launch(p,"Bomb",eye,aim*lerpf(55.,180.,draw),BOMB_LIFE)
+		orbs.back().hp = BOMB_HP
+		p.bomb_cd = BOMB_DELAY
 		_burst(p,p.start,"Launch")
 		return
 	if p.has("range_stats"): p.range_stats.shots += 1
@@ -772,66 +774,44 @@ func _owned(p: Dictionary, kind: String) -> Dictionary:
 func _cores() -> Array:
 	var cores := beacons + sentries
 	for orb in orbs:
-		if orb.kind == "Blink": cores.append(orb)
+		if orb.kind == "Bomb": cores.append(orb)
 	return cores
 
 func _clear_deployables(p: Dictionary):
 	sentries.erase(_owned(p,"Sentry"))
-	var blink := _owned(p,"Blink")
-	if blink: orbs.erase(blink)
+	var bomb := _owned(p,"Bomb")
+	if bomb: orbs.erase(bomb)
 	var beacon := _owned(p,"Beacon")
 	if beacon: beacons.erase(beacon)
 
-func cancel_blink(p: Dictionary):
-	if p.casting == "Blink":
-		p.casting = ""
-		p.windup = 0
+func _detonate(p: Dictionary, bomb: Dictionary):
+	orbs.erase(bomb)
+	p.bomb_used = true
+	_burst(p,bomb.position,"Bomb")
+	# Golden-angle sampling spaces fragments evenly over the exposed surface.
+	var planted := bomb.has("normal")
+	var basis := Basis(Quaternion(Vector3.UP,bomb.normal)) if planted else Basis.IDENTITY
+	var damage_by_pilot := {}
+	var speed := FRAGMENT_RANGE/(FRAGMENT_TICKS*Pilot.DT)
+	for i in FRAGMENT_COUNT:
+		var y := (i+.5)/FRAGMENT_COUNT
+		if not planted: y = 2.*y-1.
+		var r := sqrt(1.-y*y)
+		var angle := i*PI*(3.-sqrt(5.))
+		var direction := basis*Vector3(r*cos(angle),y,r*sin(angle))
+		_launch(p,"Fragment",bomb.position,direction*speed,FRAGMENT_TICKS)
+		orbs.back().damage_by_pilot = damage_by_pilot
 
-func _channel_blink(p: Dictionary) -> bool:
-	if p.role != "Rogue": return false
-	var holding: bool = settings.abilities and p.slot == 1 and p.commands.has("blink_hold") \
-		and not p.body.tool_equipped and not p.body.utility_only and p.body.hp > 0
-	var arrow := _owned(p,"Blink") if holding else {}
-	if arrow.is_empty():
-		cancel_blink(p)
-		return false
-	if p.casting != "Blink":
-		p.casting = "Blink"
-		p.windup = BLINK_SECONDS*60
-		p.charging = 0
-		p.melee_buffer = 0
-		p.reload = 0
-	p.windup -= 1
-	if not p.windup:
-		p.casting = ""
-		if arrow.has("normal"): _teleport(p,arrow)
-	return true
-
-func _teleport(p: Dictionary, arrow: Dictionary):
-	var at: Vector3 = arrow.position + arrow.get("normal",Vector3.ZERO)*.95
-	var body: Pilot = p.body
-	# The anchor can be just above the floor while the capsule needs foot clearance.
-	var floor_hit := body.ray(at,at+Vector3.DOWN*.91)
-	if floor_hit and floor_hit.normal.y > .7:
-		at.y = floor_hit.position.y+.91
-	if body.out_of_bounds(at): return
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = body.collider.shape
-	query.transform = Transform3D(Basis.IDENTITY,at+body.collider.position)
-	query.collision_mask = 1
-	if body.get_world_3d().direct_space_state.intersect_shape(query,1): return
-	for other in live:
-		if other != p and other.start.distance_to(at)<1.8: return
-	_burst(p,p.start,"Blink")
-	body.position = at
-	p.blink_used = true
-	p.start = at
-	body.ground = false
-	body.tethered = false
-	body.wall_grace = 0
-	p.dash = 0
-	orbs.erase(arrow)
-	_burst(p,at,"Blink")
+func _fragment_hit(p: Dictionary, orb: Dictionary, hit: Dictionary, scale: float):
+	if hit.has("beacon"):
+		_damage_beacon(p,hit.beacon,FRAGMENT_DAMAGE)
+	elif hit.has("player"):
+		var q: Dictionary = hit.player
+		var total: float = orb.damage_by_pilot.get(q.id,0.)
+		var damage := minf(FRAGMENT_DAMAGE*scale,FRAGMENT_CAP-total)
+		if damage <= 0: return
+		orb.damage_by_pilot[q.id] = total+damage
+		_damage(p,q,damage,false,false,false,"Arrow Bomb")
 
 func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
 	var end := eye+aim*KITS.Hacker[0].reach
@@ -956,14 +936,13 @@ func select_core(observer: Dictionary, origin: Vector3, reach: float, bot := fal
 		var distance := origin.distance_to(core.position)
 		if distance > reach: continue
 		if bot and observer.look.dot(origin.direction_to(core.position)) < .6: continue
-		# Bias toward working guns and active teleports. A small commitment
+		# Bias toward working guns and nearby mines. A small commitment
 		# bonus keeps a strafing bot from alternating between similar targets.
 		var score := -distance
 		match core.get("kind","Beacon"):
 			"Sentry": score += 46. if core.ammo else -30.
-			"Blink":
-				var channeling: bool = players.get(core.owner,{}).get("casting","") == "Blink"
-				score += 65. if channeling else 18.
+			"Bomb":
+				score += 65. if distance <= FRAGMENT_RANGE else 18.
 			_: score += 12.
 		if is_same(core,current): score += 10.
 		if score <= best_score or not core_visible(observer,origin,core): continue
@@ -1002,7 +981,7 @@ func _update_sentries():
 			var core := select_core(owner,gun.position,SENTRY_RANGE)
 			if not core: continue
 			point = core.position
-			if core.get("kind") == "Blink" and not core.has("normal"):
+			if core.get("kind") == "Bomb" and not core.has("normal"):
 				point += core.velocity * (point.distance_to(gun.position)/BULLET_SPEED)
 		var aim: Vector3 = gun.position.direction_to(point)
 		if aim.is_zero_approx(): continue
@@ -1048,9 +1027,9 @@ func _damage_beacon(p: Dictionary, b: Dictionary, amount: float):
 				owner.sentry_cd = SENTRY_REBUILD
 				owner.ammo[1] = KITS.Operator[1].capacity
 			_burst(p,b.position,"Sentry destroyed")
-		elif b.get("kind") == "Blink":
+		elif b.get("kind") == "Bomb":
 			orbs.erase(b)
-			_burst(p,b.position,"Blink destroyed")
+			_burst(p,b.position,"Bomb destroyed")
 		else:
 			beacons.erase(b)
 			if players.has(b.owner): players[b.owner].beacon_cd = BEACON_REBUILD
@@ -1156,14 +1135,12 @@ func _projectiles():
 	for orb in orbs.duplicate():
 		if orb.get("hp",1) <= 0: continue
 		var p = players.get(orb.owner)
-		# A planted anchor belongs to the Rogue until use, destruction or respawn.
-		if orb.kind == "Blink" and orb.has("normal") and p and p.role == "Rogue" and p.team == orb.team:
-			continue
-		if not p or not p.body or (orb.kind == "Blink" and (not p.alive or p.role != "Rogue" or p.team != orb.team)):
+		if not p or not p.body or (orb.kind == "Bomb" and (not p.alive or p.role != "Rogue" or p.team != orb.team)):
 			orbs.erase(orb)
 			continue
+		if orb.kind == "Bomb" and orb.has("normal"): continue
 		orb.time -= 1
-		if orb.kind in ["Blink","Lodged"]:
+		if orb.kind in ["Bomb","Lodged"]:
 			if orb.time <= 0:
 				orbs.erase(orb)
 				continue
@@ -1180,7 +1157,7 @@ func _projectiles():
 				target = {}
 			_steer_missile(orb,target)
 			if orb.target: target.warning = "Missile"
-		if orb.kind in ["Arrow","Blink"]: orb.velocity.y -= ARROW_GRAVITY*Pilot.DT
+		if orb.kind in ["Arrow","Bomb"]: orb.velocity.y -= ARROW_GRAVITY*Pilot.DT
 		var travel: Vector3 = orb.velocity*Pilot.DT
 		if bullet or orb.kind == "Pellet":
 			travel = travel.limit_length(orb.remaining)
@@ -1188,7 +1165,7 @@ func _projectiles():
 		var end: Vector3 = orb.position+travel
 		var wall: Dictionary = _bullet_wall(p.body,orb.position,travel) if bullet else p.body.ray(orb.position,end)
 		if wall: end = wall.position if bullet else wall.position+wall.normal*.04
-		if orb.kind == "Blink":
+		if orb.kind == "Bomb":
 			orb.position = end
 			if wall:
 				orb.normal = wall.normal
@@ -1217,6 +1194,7 @@ func _projectiles():
 				elif hit.has("beacon"): _damage_beacon(p,hit.beacon,KITS.Operator[1].power)
 			"Pellet":
 				_pellet(p,orb,hit,scale)
+			"Fragment": _fragment_hit(p,orb,hit,scale)
 			"Arrow":
 				if hit.has("player"):
 					var q: Dictionary = hit.player
@@ -1295,7 +1273,9 @@ func _abilities(p: Dictionary):
 	match p.role:
 		"Rogue":
 			if second and p.commands.get("slot",p.slot) == 1:
-				if not p.blink_cd and not _owned(p,"Blink"): p.blink_loaded = not p.blink_loaded
+				var bomb := _owned(p,"Bomb")
+				if bomb: _detonate(p,bomb)
+				elif not p.bomb_cd: p.bomb_loaded = not p.bomb_loaded
 			elif first and not p.slot and p.charges and not p.redirect:
 				p.charges -= 1
 				if not p.recharge: p.recharge = 180

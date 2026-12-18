@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, blink_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, bomb_arrows, bomb_damage, bomb_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -363,12 +363,7 @@ func shoot_core(core: Dictionary):
 	teams.action(2,"fire",{})
 	combat_ticks(1)
 
-func hold_blink(p: Dictionary, ticks: int):
-	for i in ticks:
-		p.commands.blink_hold = true
-		combat_ticks(1)
-
-func blink_arrows() -> bool:
+func bomb_arrows() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
 	var wall := test_wall()
@@ -378,61 +373,93 @@ func blink_arrows() -> bool:
 	for armed in [true,false]:
 		teams.action(1,"ability",{})
 		combat_ticks(1)
-		check(teams.state_for(1).me.blink_loaded == armed and orbs.is_empty() and not p.blink_cd,"load or cancel without launching")
+		check(teams.state_for(1).me.bomb_loaded == armed and orbs.is_empty() and not p.bomb_cd,"load or cancel without launching")
 	for trial in 4:
 		var ticks: int = [3,16,16,180][trial]
-		p.blink_cd = 0
+		p.bomb_cd = 0
 		p.cooldown = 0
 		teams.action(1,"ability",{})
 		teams.action(1,"charge",{})
 		if trial == 3: teams.aim(1,PI,.5)
 		var draw: int = [1,1,24,48][trial]
 		combat_ticks(draw)
-		check(p.blink_loaded and not p.blink_cd and orbs.is_empty(),"drawing keeps blink loaded")
+		check(p.bomb_loaded and not p.bomb_cd and orbs.is_empty(),"drawing keeps bomb loaded")
 		teams.action(1,"release_charge",{})
 		combat_ticks(1)
-		check(not p.blink_loaded and p.blink_cd == 1200 and orbs.size() == 1 and orbs[0].time == 180,"release launches one blink and starts timers")
-		check(is_equal_approx(orbs[0].velocity.length(),[55.,55.,95.,150.][trial]),"draw sets blink speed")
+		check(not p.bomb_loaded and p.bomb_cd == 720 and orbs.size() == 1 and orbs[0].time == 180,"launch starts 12 second cooldown")
+		check(is_equal_approx(orbs[0].velocity.length(),[55.,55.,117.5,180.][trial]),"draw sets bomb speed")
 		combat_ticks(ticks)
 		if ticks == 180:
 			check(orbs.is_empty(),"unplanted arrow expires in three seconds")
 			break
-		check(orbs.size() == 1 and orbs[0].hp == 30 and orbs[0].has("normal") == (ticks == 16),"moving and planted blink anchors")
+		check(orbs.size() == 1 and orbs[0].hp == 30 and orbs[0].has("normal") == (ticks == 16),"moving and planted bombs")
+		check(teams.state_for(1).orbs[0].own and not teams.state_for(2).orbs[0].own,"only owner gets through-wall tracking")
 		if trial in [1,2]:
 			var at: Vector3 = orbs[0].position
 			combat_ticks(600 if trial == 1 else 1500)
 			var me: Dictionary = teams.state_for(1).me
-			check(me.blink_planted and not me.blink and me.blink_hp == 30 and orbs[0].position == at,"planted anchor has no expiry")
-		if trial < 2:
-			hold_blink(p,1)
-			check(p.casting == "Blink","channel moving or planted marker")
+			check(me.bomb_planted and not me.bomb and me.bomb_hp == 30 and orbs[0].position == at,"planted mine has no expiry")
+		if trial == 1:
 			shoot_core(orbs[0])
-			check(orbs.is_empty() and p.blink_cd > 0,"enemy destroys anchor")
-			hold_blink(p,1)
-			check(not p.casting and not p.blink_used and orbs.is_empty(),"destroyed anchor denies teleport")
-		else:
-			bodies[2].position = orbs[0].position+Vector3.BACK
+			check(orbs.is_empty() and p.bomb_cd > 0,"enemy disarms mine without a burst")
+			continue
+		if trial == 2:
+			teams.action(1,"charge",{})
+			teams.action(1,"release_charge",{})
+			combat_ticks(1)
+			check(orbs.size() == 2 and orbs[1].kind == "Arrow","normal fire while a mine is planted")
+			combat_ticks(120)
+		var origin: Vector3 = orbs[0].position
+		var previous_cd: int = p.bomb_cd
+		teams.action(1,"ability",{})
+		combat_ticks(1)
+		check(p.bomb_used and not teams.state_for(1).me.bomb_hp and p.bomb_cd == maxi(0,previous_cd-1),"detonation clears bomb without restarting cooldown")
+		var front := false
+		var back := false
+		check(orbs.size() == 48 and orbs.all(func(o): return o.kind == "Fragment" and o.position.distance_to(origin) < 2.),"48 projectiles start near burst")
+		for orb in orbs:
+			front = front or orb.velocity.z > 0.
+			back = back or orb.velocity.z < 0.
+		check(front and back == (trial == 0),"sphere in air and outward hemisphere on wall")
+		combat_ticks(9)
+		check(orbs.is_empty(),"fragments expire")
+		teams.action(1,"ability",{})
+		combat_ticks(1)
+		check(p.bomb_loaded == (trial == 2),"old mine frees the slot immediately, early burst respects cooldown")
+		if p.bomb_loaded:
 			teams.action(1,"ability",{})
 			combat_ticks(1)
-			check(not p.blink_used and not p.casting,"tap cannot teleport")
-			hold_blink(p,300)
-			check(not p.blink_used and orbs.size() == 1,"occupied landing denied")
-			bodies[2].position.x = 4
-			hold_blink(p,298)
-			for action in ["slot_1","fire","charge","melee"]: teams.action(1,action,{})
-			hold_blink(p,1)
-			check(p.windup == 1 and p.slot == 1 and not p.charging and not p.melee_buffer and orbs.size() == 1,"channel locks weapons")
-			combat_ticks(1)
-			check(not p.casting and not p.windup and not p.blink_used,"release cancels")
-			hold_blink(p,299)
-			check(p.windup == 1 and not p.blink_used,"restart requires full five seconds")
-			hold_blink(p,1)
-			check(p.blink_used and orbs.is_empty() and p.body.position.z < -10,"safe wall teleport")
-			p.body.position = Vector3(0,80,0)
+		p.bomb_used = false
 	wall.free()
 	return true
 
-func blink_wave() -> bool:
+func bomb_damage() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var wall := test_wall()
+	var combat = teams.combat
+	var p: Dictionary = teams.players[1]
+	p.slot = 1
+	var origin := Vector3(0,80,-11.5)
+	bodies[2].position = origin+Vector3.FORWARD
+	combat_ticks(1)
+	combat._detonate(p,{"position":origin})
+	combat_ticks(10)
+	check(bodies[2].hp == 100,"wall shields pilot from nearby burst")
+	bodies[2].position = origin
+	bodies[2].hp = 200
+	bodies[1].position = origin
+	combat._detonate(p,{"position":origin})
+	combat_ticks(1)
+	check(bodies[2].hp == 100 and bodies[1].hp == 100,"one burst caps at 100 and spares owner")
+	for normal in [Vector3.UP,Vector3.DOWN,Vector3.RIGHT]:
+		combat.orbs.clear()
+		combat._detonate(p,{"position":origin,"normal":normal})
+		check(combat.orbs.all(func(o): return o.velocity.dot(normal) > 0.),"mine fragments leave surface "+str(normal))
+	wall.free()
+	return true
+
+func bomb_wave() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
 	teams.action(2,"class",{"role":"Rogue"})
@@ -446,25 +473,25 @@ func blink_wave() -> bool:
 		surface.rotation.x = -PI/2 if normal == Vector3.UP else 0.
 		surface.force_update_transform()
 		var start: Vector3 = surface.position+direction*(4. if normal == Vector3.ZERO else 1.)
-		combat._launch(owner,"Blink",start,-direction*90.,180)
+		combat._launch(owner,"Bomb",start,-direction*90.,180)
 		var arrow: Dictionary = combat.orbs.back()
 		arrow.hp = 30
-		owner.blink_cd = 1200
-		hold_blink(owner,1)
-		check(arrow.get("normal",Vector3.ZERO).is_equal_approx(normal),"Blink Arrow surface normal "+str(normal))
+		owner.bomb_cd = 1200
+		combat_ticks(1)
+		check(arrow.get("normal",Vector3.ZERO).is_equal_approx(normal),"Arrow Bomb surface normal "+str(normal))
 		var at: Vector3 = arrow.position
 		var sweep := {"axis":Vector3.RIGHT,"position":at+direction*2,"struck":{},"time":20}
 		combat._wave(owner,sweep,at,false)
-		check(arrow.hp == 30,"friendly wave leaves Blink Arrow intact")
+		check(arrow.hp == 30,"friendly wave leaves Arrow Bomb intact")
 		if normal != Vector3.ZERO:
 			sweep.position = at-direction*2
 			combat._wave(attacker,sweep,at-direction*.28,true)
-			check(arrow.hp == 30,"opposite face protects planted Blink Arrow")
+			check(arrow.hp == 30,"opposite face protects planted Arrow Bomb")
 		combat._launch(attacker,"Wave",at+direction*1.2,-direction*90.,60)
 		combat.orbs.back().merge({"axis":Vector3.RIGHT,"struck":{}})
-		hold_blink(owner,1)
-		check(not arrow.hp and not teams.state_for(1).me.blink_hp,"wave destroys Blink Arrow "+str(normal))
-		check(not owner.casting and not owner.blink_used and owner.blink_cd > 0,"wave interrupts Blink and preserves cooldown")
+		combat_ticks(1)
+		check(not arrow.hp and not teams.state_for(1).me.bomb_hp,"wave destroys Arrow Bomb "+str(normal))
+		check(not owner.bomb_used and owner.bomb_cd > 0,"wave disarms without detonating or resetting cooldown")
 		combat.orbs.clear()
 	surface.free()
 	return true
@@ -486,15 +513,15 @@ func respawn_deployables() -> bool:
 	teams.action(3,"charge",{})
 	teams.action(3,"release_charge",{})
 	combat_ticks(20)
-	check(teams.state_for(2).scanned and teams.state_for(3).me.blink_planted,"teammates have active deployables")
+	check(teams.state_for(2).scanned and teams.state_for(3).me.bomb_planted,"teammates have active deployables")
 	var beacon_cd: int = hacker.beacon_cd
 	teams._spawn(hacker)
 	check(teams.combat.beacons.is_empty() and not teams.state_for(2).scanned,"Hacker respawn clears beacon and scan")
-	check(hacker.beacon_cd == beacon_cd and teams.state_for(3).me.blink_planted,"respawn preserves cooldown and teammate arrow")
-	var blink_cd: int = rogue.blink_cd
+	check(hacker.beacon_cd == beacon_cd and teams.state_for(3).me.bomb_planted,"respawn preserves cooldown and teammate arrow")
+	var bomb_cd: int = rogue.bomb_cd
 	teams._spawn(rogue)
-	check(teams.combat.orbs.is_empty() and not teams.state_for(3).me.blink_hp,"Rogue respawn clears anchor and marker")
-	check(rogue.blink_cd == blink_cd,"Rogue respawn preserves cooldown")
+	check(teams.combat.orbs.is_empty() and not teams.state_for(3).me.bomb_hp,"Rogue respawn clears mine and marker")
+	check(rogue.bomb_cd == bomb_cd,"Rogue respawn preserves cooldown")
 	wall.free()
 	return true
 
@@ -848,10 +875,10 @@ func sentry_equipment() -> bool:
 	combat_ticks(90)
 	check(not beacon.hp and combat.beacons.is_empty(),"sentry destroys exposed beacon")
 	teams.action(2,"class",{"role":"Rogue"})
-	var arrow := {"kind":"Blink","owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"normal":Vector3.UP}
+	var arrow := {"kind":"Bomb","owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"normal":Vector3.UP}
 	combat.orbs.append(arrow)
 	combat_ticks(75)
-	check(not arrow.hp and arrow not in combat.orbs,"sentry shoots down planted Blink")
+	check(not arrow.hp and arrow not in combat.orbs,"sentry shoots down planted Bomb")
 	return true
 
 func sentry() -> bool:

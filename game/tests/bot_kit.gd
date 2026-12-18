@@ -56,7 +56,7 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		if cmd[2].y > .7: observed.retreat = true
 		teams.before_tick()
 		teams.after_tick()
-		if p.blink_cd: observed.blink = true
+		if p.bomb_cd: observed.bomb = true
 		if p.slot: observed.secondary = true
 		if p.blocking: observed.guard = true
 		if p.swing: observed.slash = true
@@ -72,7 +72,7 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 	for need in needs:
 		check(observed.has(need),key+" missing "+need)
 	if not enabled:
-		for ability in ["sentry","dash","smoke","beacon","blink"]:
+		for ability in ["sentry","dash","smoke","beacon","bomb"]:
 			check(not observed.has(ability),key+" illegal "+ability)
 	if hp <= Pilot.BOOST_COST:
 		check(not observed.has("boost") and not observed.has("dash"),key+" unsafe escape")
@@ -106,9 +106,9 @@ func equipment_trial(role: String, kind: String, level: int, seed_id: int, first
 			teams.action(2,"class",{"role":"Operator"})
 			core.merge({"kind":kind,"hp":combat.SENTRY_HP,"ammo":120,"aim":Vector3.BACK,"spotted":{},"next":combat.combat_tick+combat.SPIN_START})
 			combat.sentries.append(core)
-		"Blink":
+		"Bomb":
 			teams.action(2,"class",{"role":"Rogue"})
-			core.merge({"kind":kind,"hp":combat.BLINK_HP,"time":600,"velocity":Vector3.ZERO})
+			core.merge({"kind":kind,"hp":combat.BOMB_HP,"time":600,"velocity":Vector3.ZERO})
 			combat.orbs.append(core)
 		_:
 			core.merge({"hp":combat.BEACON_HP,"created":0,"discovery":{}})
@@ -134,7 +134,7 @@ func equipment_trial(role: String, kind: String, level: int, seed_id: int, first
 func _initialize():
 	await physics_frame
 	for role in Teams.ROLES:
-		for kind in ["Sentry","Beacon","Blink"]:
+		for kind in ["Sentry","Beacon","Bomb"]:
 			equipment_trial(role,kind,1,2)
 	var hits := [0,0,0]
 	for level in 3:
@@ -150,6 +150,6 @@ func _initialize():
 		encounter("Hacker",team,10.,["smoke","retreat","sprint"],true,12.)
 		for role in Teams.ROLES:
 			encounter(role,team,3.,["damage"] if role == "Rogue" else ["secondary","damage"],false)
-			encounter(role,team,50.,["blink"] if role == "Rogue" else [])
+			encounter(role,team,50.,["bomb"] if role == "Rogue" else [])
 	print("BOT KIT COMPLETE failures=",failures)
 	quit(1 if failures else 0)

@@ -84,7 +84,7 @@ func check_marker_accuracy():
 	game.team_action("charge")
 	game.team_action("release_charge")
 	step(18)
-	check(game.team_state.me.blink_planted and not stats.shots,"Blink Arrow excluded from accuracy")
+	check(game.team_state.me.bomb_planted and not stats.shots,"Arrow Bomb excluded from accuracy")
 	step(5)
 	game.team_action("charge")
 	game.team_action("release_charge")

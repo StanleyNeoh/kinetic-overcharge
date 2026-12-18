@@ -419,8 +419,6 @@ func input_frame() -> Array:
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
 	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
-	if equipped_slot == 2 and Input.is_action_pressed("ability") and team_state.get("me",{}).get("blink_hp",0):
-		flags |= Pilot.BLINK_HOLD
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3:
@@ -744,8 +742,6 @@ func step_roster(cmd: Array, commands := {}):
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
 			var flags: int = commands[id][3] if commands.has(id) else (cmd[3] if id == 1 else inbox[id].combat_flags())
-			if flags & Pilot.BLINK_HOLD and not flags & Pilot.UTILITY:
-				p.commands.blink_hold = true
 			if commands.has(id): continue
 			# Never turn a held button into a charge or release on a different weapon.
 			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Minigun"]: continue
