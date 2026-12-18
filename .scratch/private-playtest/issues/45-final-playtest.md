@@ -34,7 +34,7 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 
 ## 5. Finish
 
-- [ ] Review failed runs and retests, prioritize reproducible issues and review older-client version rejection and attach redacted diagnostics to the [release record](../release.md#remaining-checks). Review the original acceptance criteria below against the evidence. Record the release decision here. Once all checks pass, close this ticket, remove it from the [active list](../../overnight/open.md) and run `.\.scratch\overnight\audit.ps1` from the repository root.
+- [ ] Review failed runs and retests, prioritize reproducible issues and review older-client version rejection and attach redacted diagnostics to the [release record](../release.md#remaining-checks). Review the original acceptance criteria in Git against the evidence. Record the release decision here. Once all checks pass, close this ticket, remove it from the [active list](../../overnight/open.md) and run `.\.scratch\overnight\audit.ps1` from the repository root.
 
 ## Session notes
 
@@ -44,16 +44,4 @@ Use the [matched Windows and Linux builds](../release.md#build-identity) and [co
 
 ## Comments
 
-The records below preserve earlier findings and dependency history. No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).
-
-
-<details>
-<summary>Original criteria and evidence from 45 records</summary>
-
-- fps-audit · [06](../../fps-audit/issues/06-stall.md), [10](../../fps-audit/issues/10-melee.md), [13](../../fps-audit/issues/13-objective.md), [14](../../fps-audit/issues/14-pursuit.md), [15](../../fps-audit/issues/15-bots.md), [16](../../fps-audit/issues/16-results.md), [18](../../fps-audit/issues/18-voice.md), [19](../../fps-audit/issues/19-devices.md), [20](../../fps-audit/issues/20-class-copy.md), [22](../../fps-audit/issues/22-room.md), [23](../../fps-audit/issues/23-feedback.md)
-- design-feel · [01](../../design-feel/issues/01-mouse.md), [07](../../design-feel/issues/07-first-flight.md), [08](../../design-feel/issues/08-hud.md), [10](../../design-feel/issues/10-audio.md), [11](../../design-feel/issues/11-finish.md)
-- private-playtest · [07](07-fly-the-course-with-a-controller.md), [10](10-join-a-private-session-across-networks.md), [14](14-prove-unarmed-pursuit-with-friends.md), [24](24-trade-rogue-mobility-for-blinding-smoke.md), [25](25-freeze-and-release-a-moving-opponent.md), [31](31-exercise-all-six-equipment-roles-online.md), [40](40-read-class-motion-and-audio-in-pursuit.md), [42](42-validate-an-experienced-4v4-session.md)
-- webrtc-playtest · [01](../../webrtc-playtest/issues/01-relay.md)
-- Locally verified private tickets · [15](15-run-a-private-team-sandbox.md), [16](16-choose-a-class-and-recognise-opponents.md), [17](17-resolve-opposing-player-contact.md), [18](18-play-a-close-boost-encounter.md), [19](19-recover-during-a-moving-engagement.md), [20](20-play-the-hacker-loadout.md), [21](21-play-the-operator-loadout.md), [22](22-play-the-rogue-loadout.md), [23](23-redirect-the-rogue-through-a-chase.md), [27](27-commit-to-a-route-with-armor-overcharge.md), [29](29-trial-the-second-operator-ability.md), [30](30-resolve-simultaneous-class-effects.md), [32](32-spend-shared-respawns-exactly-once.md), [33](33-finish-timed-team-matches-fairly.md), [34](34-play-round-based-elimination.md), [35](35-switch-class-between-lives-or-rounds.md), [36](36-maintain-match-state-across-departures.md), [38](38-configure-a-private-rematch.md), [41](41-adjust-comfort-and-feedback.md), [44](44-prepare-a-private-release-candidate.md)
-
-</details>
+The original criteria and evidence are in [Git history](../../overnight/open.md#historical-evidence). No field result was inferred from a local test. Controller work remains on hold under [ADR 0002](../../../docs/adr/0002-private-team-trial.md).

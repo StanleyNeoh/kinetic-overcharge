@@ -31,7 +31,7 @@ These tradeoffs could be the best part of the combat system. Give players enough
 
 **Risk** — A three-charge beacon kit supports a 90 m scan radius, 30 s duration, 15 s replenishment per spent slot and missile disruption. Owner body amplification rises from 1.5× to 2× at five seconds and 3× at fifteen. At ideal laser cadence the body laser needs 6, 5 or 3 hits respectively. That is 0.333, 0.267 or 0.133 s from first hit. The elevated damage overlaps movement denial. A 45 HP beacon placed above or behind cover can be hard to answer even when the pilot is visible.
 
-**Test first** — Stabilize [held fire](issues/01-cadence.md). Test [shorter movement denial](issues/06-stall.md) with damage unchanged. At 20 m a 0.5 m acquisition margin subtends roughly 1.4°, while retention allows roughly 15.2°. A stationary lock lasted ten seconds in all three passive matchups. The theoretical recovery to full speed is five seconds after release. A frozen Rogue could still fire. Do not describe this as a complete input lock. Log time immobilized, who got the kill, time to break line of sight, beacon destruction rate, repeated reacquisitions and whether teammates could help.
+**Test first** — Stabilize held fire. Test shorter movement denial with damage unchanged. At 20 m a 0.5 m acquisition margin subtends roughly 1.4°, while retention allows roughly 15.2°. A stationary lock lasted ten seconds in all three passive matchups. The theoretical recovery to full speed is five seconds after release. A frozen Rogue could still fire. Do not describe this as a complete input lock. Log time immobilized, who got the kill, time to break line of sight, beacon destruction rate, repeated reacquisitions and whether teammates could help.
 
 **Counterplay to teach** — Destroy the core, break sight, smoke the target or use eligible armor. Indicate the source and show the actual beneficiary of amplification. A 1.5× badge next to a final damage number needs clear wording.
 
@@ -41,7 +41,7 @@ These tradeoffs could be the best part of the combat system. Give players enough
 
 **Risk** — Overcharge needs 30 HP and sets HP to 10 with 80% resistance. That is nominally 50 raw damage capacity while armored. Activating at 100 sacrifices half the raw damage budget. At 30 it gains 20. Reaching 1 HP can trigger vent, so this is a threshold estimate. A 45 hit takes 9 armored HP. The kit also loses healing, gains immunity to some control, doubles flame reach and raises direct flame output from 60 to 150 HP/s. The display should explain why the player would accept the trade and how to exit. Vent adds four seconds of recovery and 30 seconds of cooldown.
 
-**Test first** — Compare manual rockets, salvo and lock-on against evasive pilots at 15/35/75 m with and without enemy beacons. Test armor at 30/50/100 HP, including activation mid-Stall and holding empty fuel. Record survival after vent, accidental early cancellation and whether the stronger flame creates useful choices. Check [shield exceptions](issues/08-shield.md) before changing missile damage.
+**Test first** — Compare manual rockets, salvo and lock-on against evasive pilots at 15/35/75 m with and without enemy beacons. Test armor at 30/50/100 HP, including activation mid-Stall and holding empty fuel. Record survival after vent, accidental early cancellation and whether the stronger flame creates useful choices. Check shield exceptions before changing missile damage.
 
 ## Rogue · precision and escape
 
@@ -53,9 +53,9 @@ These tradeoffs could be the best part of the combat system. Give players enough
 
 ## Shared mechanics and compositions
 
-- Compare the [universal melee](issues/10-melee.md) against blade and flame at 2–6 m. Treat grappling execution as a real cost. Preserve strong earned finishes.
+- Compare the universal melee against blade and flame at 2–6 m. Treat grappling execution as a real cost. Preserve strong earned finishes.
 - Test two Hackers alternating Stall, two Rogues covering a flag, and Operator pairs chaining salvo and flame. Measure objective progress and denied movement alongside eliminations. Adopt class limits only if stacking defeats viable counters.
-- Test the [Elimination economy](issues/07-rounds.md) with players swapping classes. A fresh body, emptied smoke and nearly full armor cooldown produce materially different openings.
+- Test the Elimination economy with players swapping classes. A fresh body, emptied smoke and nearly full armor cooldown produce materially different openings.
 - Verify friendly smoke and selective shield coverage with real teammates before labeling either policy a defect.
 
 ## What the bots showed

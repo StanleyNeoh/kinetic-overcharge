@@ -6,7 +6,7 @@
 
 **One owner ticket** remains. Use [#45 · Run the final private playtest](issues/45-final-playtest.md) for all field checks, retests and the release decision.
 
-The original 44 records below are archived in place to preserve evidence and links. Thirteen were accepted, 20 passed local checks, eight transferred their remaining checks to #45 and three were retired. The dependency columns describe the original order. Local verification does not establish field acceptance. [ADR 0002](../../docs/adr/0002-private-team-trial.md) keeps controller work on hold.
+Earlier tickets are available in [Git history](../overnight/open.md#historical-evidence). Local verification does not establish field acceptance. [ADR 0002](../../docs/adr/0002-private-team-trial.md) keeps controller work on hold.
 
 ## Local evidence
 
@@ -22,77 +22,3 @@ The [network exercise](../../game/tests/team_network.gd) on intermediate revisio
 | WebRTC dedicated, Elimination | 2,147 | 305,220 |
 
 These samples exclude transport overhead. They measure host work and serialized payloads on the development machine. WAN latency, wire bandwidth and player frame times remain unknown.
-
-## Movement and controls
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Closed | [01. Repeatable movement tuning runs](issues/01-repeatable-movement-tuning-runs.md) | None | Replay a fixed route under named tuning settings. |
-| Closed | [02. Make wing steering and braking predictable](issues/02-make-wing-steering-and-braking-predictable.md) | 01 | Steer through perpendicular and backwards glides. |
-| Closed | [03. Tune boost chaining and sustained flight](issues/03-tune-boost-chaining-and-sustained-flight.md) | 01 | Gain speed through precise boosts and wing timing. |
-| Closed | [04. Connect slides, vaults and wall runs](issues/04-connect-slides-vaults-and-wall-runs.md) | 01 | Carry speed between ground, walls and flight. |
-| Closed | [05. Recover from boundaries and course failures](issues/05-recover-from-boundaries-and-course-failures.md) | None | Resume at the last checkpoint in training. |
-| Closed | [06. Rebind movement controls](issues/06-rebind-movement-controls.md) | None | Save my own keyboard and mouse layout. |
-| Merged into #45 | [07. Fly the course with a controller](issues/07-fly-the-course-with-a-controller.md) | 06 | Navigate menus and fly with a gamepad. |
-
-## Two-player pursuit
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Closed | [08. Make network movement resilient to loss](issues/08-make-network-movement-resilient-to-loss.md) | None | Keep moving when inputs or snapshots arrive late. |
-| Closed | [09. Recover a private room after disconnects](issues/09-recover-a-private-room-after-disconnects.md) | None | Admit compatible guests and free abandoned slots. |
-| Merged into #45 | [10. Join a private session across networks](issues/10-join-a-private-session-across-networks.md) | None | Join a friend without editing router settings. |
-| Closed | [11. Distinguish catches from reversals](issues/11-distinguish-catches-from-reversals.md) | None | Review chase events on both peers. |
-| Closed | [12. Build a continuous three-layer chase](issues/12-build-a-continuous-three-layer-chase.md) | None | Pursue through the central rings and sky village. |
-| Closed | [13. Calibrate traversal routes](issues/13-calibrate-traversal-routes.md) | 02, 03, 04, 12 | Compare matched traversal routes. |
-| Merged into #45 | [14. Prove unarmed pursuit with friends](issues/14-prove-unarmed-pursuit-with-friends.md) | 05, 08, 09, 10, 11, 13 | Test an extended unarmed pursuit on separate networks. |
-
-## Team sandbox
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Verified locally | [15. Run a private team sandbox](issues/15-run-a-private-team-sandbox.md) | 14 | Form two teams from 1v1 to 4v4. |
-| Verified locally | [16. Choose a class and recognise opponents](issues/16-choose-a-class-and-recognise-opponents.md) | 15 | Pick Hacker, Operator or Rogue and identify the other pilots. |
-| Verified locally | [17. Resolve opposing player contact](issues/17-resolve-opposing-player-contact.md) | 15 | Feel momentum transfer during high-speed contact. |
-| Verified locally | [18. Play a close boost encounter](issues/18-play-a-close-boost-encounter.md) | 15 | Counter a nearby boost with my own. |
-| Verified locally | [19. Recover during a moving engagement](issues/19-recover-during-a-moving-engagement.md) | 15 | Read incoming hits and recover while moving. |
-
-## Loadouts and class interactions
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Verified locally | [20. Play the Hacker loadout](issues/20-play-the-hacker-loadout.md) | 16, 19 | Switch between the two provisional Hacker roles during pursuit. |
-| Verified locally | [21. Play the Operator loadout](issues/21-play-the-operator-loadout.md) | 16, 19 | Compare the two Operator equipment roles. |
-| Verified locally | [22. Play the Rogue loadout](issues/22-play-the-rogue-loadout.md) | 16, 19 | Transition between precision positioning and close encounters. |
-| Verified locally | [23. Redirect the Rogue through a chase](issues/23-redirect-the-rogue-through-a-chase.md) | 16 | Spend a charge to redirect momentum. |
-| Merged into #45 | [24. Trade Rogue mobility for blinding smoke](issues/24-trade-rogue-mobility-for-blinding-smoke.md) | 23 | Spend remaining charges on a stationary cloud. |
-| Merged into #45 | [25. Freeze and release a moving opponent](issues/25-freeze-and-release-a-moving-opponent.md) | 16 | Interrupt a pursuit with targeted stall. |
-| Retired | [26. Disrupt a group with EMP](issues/26-disrupt-a-group-with-emp.md) | 16 | Temporarily disable equipment in a moving group. |
-| Verified locally | [27. Commit to a route with Armor Overcharge](issues/27-commit-to-a-route-with-armor-overcharge.md) | 16, 19 | Survive a dangerous approach temporarily. |
-| Retired | [28. Exercise Operator temporary charges](issues/28-exercise-operator-temporary-charges.md) | 27 | See and use my limited Overcharge actions. |
-| Verified locally | [29. Trial the second Operator ability](issues/29-trial-the-second-operator-ability.md) | 16, 19 | Recognise and respond to the Operator’s second ability. |
-| Verified locally | [30. Resolve simultaneous class effects](issues/30-resolve-simultaneous-class-effects.md) | 17, 18, 24, 25, 27, 29 | Understand overlapping disruptions. |
-| Merged into #45 | [31. Exercise all six equipment roles online](issues/31-exercise-all-six-equipment-roles-online.md) | 20, 21, 22, 30 | Compare engagements under network delay. |
-
-## Private match loop
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Verified locally | [32. Spend shared respawns exactly once](issues/32-spend-shared-respawns-exactly-once.md) | 15, 19 | See our remaining effective lives. |
-| Verified locally | [33. Finish timed team matches fairly](issues/33-finish-timed-team-matches-fairly.md) | 32 | Resolve time limits and tied matches. |
-| Verified locally | [34. Play round-based Elimination](issues/34-play-round-based-elimination.md) | 15, 19 | Play short no-respawn rounds. |
-| Verified locally | [35. Switch class between lives or rounds](issues/35-switch-class-between-lives-or-rounds.md) | 23, 25, 27, 29, 32, 34 | Adapt my class during legal selection windows. |
-| Verified locally | [36. Maintain match state across departures](issues/36-maintain-match-state-across-departures.md) | 09, 32, 34 | Rejoin my match without changing team resources. |
-| Retired | [37. Attribute environmental eliminations](issues/37-attribute-environmental-eliminations.md) | 17, 18, 25, 32 | Receive credit for causing an impact. |
-| Verified locally | [38. Configure a private rematch](issues/38-configure-a-private-rematch.md) | 33, 34, 35 | Configure and replay a private match. |
-
-## Presentation and delivery
-
-| Progress | Ticket | Blocked by | What it delivers |
-| --- | --- | --- | --- |
-| Closed | [39. Make the arena readable at speed](issues/39-make-the-arena-readable-at-speed.md) | 12 | Recognise safe routes and sectors while flying. |
-| Merged into #45 | [40. Read class motion and audio in pursuit](issues/40-read-class-motion-and-audio-in-pursuit.md) | 16 | Recognise classes and movement from their silhouettes and cues. |
-| Verified locally | [41. Adjust comfort and feedback](issues/41-adjust-comfort-and-feedback.md) | 07, 19 | Reduce visual load and tune feedback. |
-| Merged into #45 | [42. Validate an experienced 4v4 session](issues/42-validate-an-experienced-4v4-session.md) | 31, 36, 38, 39, 40, 41 | Complete both modes with friends. |
-| Closed | [43. Produce reproducible desktop playtest packages](issues/43-produce-reproducible-desktop-playtest-packages.md) | None | Export and verify a matching build pair. |
-| Verified locally | [44. Prepare a private release candidate](issues/44-prepare-a-private-release-candidate.md) | 42, 43 | Share a tested build with friends. |

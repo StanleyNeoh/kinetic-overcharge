@@ -4,9 +4,9 @@ Use this worksheet with [final playtest #45](../private-playtest/issues/45-final
 
 ## Separate networks
 
-Use the [two-player record](../private-playtest/trial.md) for private 10 and 14. During Pursuit, hold contact, separate, catch again and swap. Ask each pilot independently who is chasing and what the count means. Repeat on both input devices when available.
+Use the [two-player record](../private-playtest/trial.md) for connection and Pursuit checks. During Pursuit, hold contact, separate, catch again and swap. Ask each pilot independently who is chasing and what the count means. Repeat on both input devices when available.
 
-For FPS 22, record cancel during join, late success, copying before readiness, host loss, reconnect and leaving at results. Check focus, class, team and unique seat after recovery. For [TURN](../webrtc-playtest/issues/01-relay.md), record a separate authorized relay-only test with movement received in both directions. Retain only candidate types and transport in the connection evidence.
+For recovery, record cancel during join, late success, copying before readiness, host loss, reconnect and leaving at results. Check focus, class, team and unique seat after recovery. For TURN, record a separate authorized relay-only test with movement received in both directions. Retain only candidate types and transport in the connection evidence.
 
 ## First flight and physical devices
 

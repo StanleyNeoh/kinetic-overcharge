@@ -15,7 +15,7 @@ The findings below preserve the original audit. Record all remaining field check
 3. **Identical CTF contests give different scores.** A simultaneous return and theft scored for one side and failed for the other after mirroring. Resolve flag touches from a common state with a documented tie rule.
 4. **Rematch gets stuck behind the previous result.** Five of five local starts entered live state while the screen still said RESULT and the game clock stayed frozen. A player can manually close the screen. Successful start should hand control back automatically.
 
-Also include the earlier [mouse scaling](../design-feel/issues/01-mouse.md) and [lethal Boost warning](../design-feel/issues/02-boost.md) in this first pass. Those affect the validity of aim and survival testing.
+Also include the earlier mouse scaling and lethal Boost warning in this first pass. Those affect the validity of aim and survival testing.
 
 ## What a player sees
 
@@ -48,43 +48,43 @@ Ratings apply to the named path and evidence. Verified refers to the stated chec
 | Human balance, listening, latency and fatigue | Unrated | Controlled tests cannot establish live player outcomes. |
 | Public matchmaking and monetization | Not applicable | Outside the current private-play scope. |
 
-## New issue register
+## Original findings
 
 P0 affects competitive validity or reliable match progression. P1 affects control, counterplay, communication or repeated decisions. P2 addresses clarity and polish. Proposed experiments need validation. The tracker status is separate from severity.
 
-| ID | Priority | Ticket with proposed change and acceptance test | Evidence |
+| ID | Priority | Finding | Evidence |
 |---|---|---|---|
-| 01 | P0 | [Make laser output independent of render FPS](issues/01-cadence.md) | Measured |
-| 02 | P0 | [Remove immediate lethal sightlines at team spawns](issues/02-spawn.md) | Measured |
-| 03 | P0 | [Resolve simultaneous flag touches symmetrically](issues/03-flags.md) | Measured |
-| 04 | P0 | [Finish the transition out of results](issues/04-rematch.md) | Measured |
-| 05 | P1 | [Give death and match results exclusive screen space](issues/05-death.md) | Measured |
-| 06 | P1 | [Bound movement denial and make recovery playable](issues/06-stall.md) | Measured risk |
-| 07 | P1 | [Define round-start resource parity](issues/07-rounds.md) | Measured risk |
-| 08 | P1 | [Explain what Pulse Shield actually blocks](issues/08-shield.md) | Measured risk |
-| 09 | P1 | [Make team smoke costs explicit](issues/09-smoke.md) | Measured risk |
-| 10 | P1 | [Protect the close-range role of each class](issues/10-melee.md) | Rules and tests |
-| 11 | P1 | [Explain charged cannon damage at distance](issues/11-aim-range.md) | Measured risk |
-| 12 | P1 | [Preview the actual stakes before launch](issues/12-uneven.md) | Rendered and rules |
-| 13 | P1 | [Tell the carrier when scoring is blocked](issues/13-objective.md) | Rules and UI |
-| 14 | P1 | [Make the chase promise match the scoring rule](issues/14-pursuit.md) | Rules and copy |
-| 15 | P1 | [Teach bots to exercise both halves of a kit](issues/15-bots.md) | Measured and source |
-| 16 | P1 | [Turn the scoreboard into a usable end-of-match flow](issues/16-results.md) | Rendered and source |
-| 17 | P2 | [Keep the observer grounded in the right pilot](issues/17-spectate.md) | Source review |
-| 18 | P1 | [Give players control of voice and room coordination](issues/18-voice.md) | Source review |
-| 19 | P1 | [Remove keyboard-only instructions from critical states](issues/19-devices.md) | Source and frames |
-| 20 | P2 | [Make a class selection an informed choice](issues/20-class-copy.md) | Rendered and source |
-| 21 | P2 | [State what a personal best compares](issues/21-records.md) | Source review |
-| 22 | P2 | [Make room state and exits predictable](issues/22-room.md) | Rendered and source |
-| 23 | P2 | [Make the last hit understandable and audible](issues/23-feedback.md) | Source risk |
+| 01 | P0 | Make laser output independent of render FPS | Measured |
+| 02 | P0 | Remove immediate lethal sightlines at team spawns | Measured |
+| 03 | P0 | Resolve simultaneous flag touches symmetrically | Measured |
+| 04 | P0 | Finish the transition out of results | Measured |
+| 05 | P1 | Give death and match results exclusive screen space | Measured |
+| 06 | P1 | Bound movement denial and make recovery playable | Measured risk |
+| 07 | P1 | Define round-start resource parity | Measured risk |
+| 08 | P1 | Explain what Pulse Shield actually blocks | Measured risk |
+| 09 | P1 | Make team smoke costs explicit | Measured risk |
+| 10 | P1 | Protect the close-range role of each class | Rules and tests |
+| 11 | P1 | Explain charged cannon damage at distance | Measured risk |
+| 12 | P1 | Preview the actual stakes before launch | Rendered and rules |
+| 13 | P1 | Tell the carrier when scoring is blocked | Rules and UI |
+| 14 | P1 | Make the chase promise match the scoring rule | Rules and copy |
+| 15 | P1 | Teach bots to exercise both halves of a kit | Measured and source |
+| 16 | P1 | Turn the scoreboard into a usable end-of-match flow | Rendered and source |
+| 17 | P2 | Keep the observer grounded in the right pilot | Source review |
+| 18 | P1 | Give players control of voice and room coordination | Source review |
+| 19 | P1 | Remove keyboard-only instructions from critical states | Source and frames |
+| 20 | P2 | Make a class selection an informed choice | Rendered and source |
+| 21 | P2 | State what a personal best compares | Source review |
+| 22 | P2 | Make room state and exits predictable | Rendered and source |
+| 23 | P2 | Make the last hit understandable and audible | Source risk |
 
 ## Earlier issues retained
 
 The [first audit](../design-feel/spec.md) documents 11 additional issues. Their supporting frames and tests remain useful. This pass inspected the corresponding code and reused those captures. It did not rerun every older probe.
 
-- **Before balance sessions** — [Mouse](../design-feel/issues/01-mouse.md), [Boost safety](../design-feel/issues/02-boost.md), [flight state](../design-feel/issues/05-flight.md), [FOV](../design-feel/issues/06-camera.md).
-- **Before inviting new players** — [Settings](../design-feel/issues/03-settings.md), [Back](../design-feel/issues/04-back.md), [onboarding](../design-feel/issues/07-first-flight.md), [practice routing](../design-feel/issues/09-route.md).
-- **During readability and presentation work** — [HUD](../design-feel/issues/08-hud.md), [audio](../design-feel/issues/10-audio.md), [focus and typography](../design-feel/issues/11-finish.md).
+- **Before balance sessions** — Mouse, Boost safety, flight state, FOV.
+- **Before inviting new players** — Settings, Back, onboarding, practice routing.
+- **During readability and presentation work** — HUD, audio, focus and typography.
 
 ## Recommended acceptance gates
 

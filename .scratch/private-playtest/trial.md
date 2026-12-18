@@ -15,7 +15,7 @@ Copy this sheet per run. Keep failed and interrupted attempts. Remove IP address
 | Join, mutual movement, role swap and rejoin | | |
 | Observed latency and corrections | | |
 
-A chooses Pursuit and **Host room**, then privately shares the eight-character code using **Copy code**. B selects **Join room**, types or pastes the code and presses **Enter**. Both choose **Enter arena**. For [10](issues/10-join-a-private-session-across-networks.md), verify play on two Windows PCs using separate networks without router changes. Keep A in the room while B leaves and rejoins with the same code. Start a fresh chase after reconnecting.
+A chooses Pursuit and **Host room**, then privately shares the eight-character code using **Copy code**. B selects **Join room**, types or pastes the code and presses **Enter**. Both choose **Enter arena**. For the network check, verify play on two Windows PCs using separate networks without router changes. Keep A in the room while B leaves and rejoins with the same code. Start a fresh chase after reconnecting.
 
 ### Network check per attempt
 

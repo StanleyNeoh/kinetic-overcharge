@@ -14,21 +14,21 @@ The movement system already buffers jump for 100 ms and gives a 160 ms wall kick
 
 ## Priorities
 
-High items affect control, survival or access. Medium items affect learning, comfort and readability. Polish covers consistency once the interactions work. Each linked ticket includes evidence, a proposed change and a way to check it.
+High items affect control, survival or access. Medium items affect learning, comfort and readability. Polish covers consistency once the interactions work. Original ticket details are in [Git history](../overnight/open.md#historical-evidence).
 
 | Order | Priority | Finding | Capture |
 |---|---|---|---|
-| 01 | High | [Keep mouse turn distance consistent](issues/01-mouse.md) | [Frame](frames/small.png) |
-| 02 | High | [Keep lethal boost risk visible](issues/02-boost.md) | [Frame](frames/risk.png) |
-| 03 | High | [Make comfort and sound available before play](issues/03-settings.md) | [Frame](frames/settings.png) |
-| 04 | High | [Make Back return one level consistently](issues/04-back.md) | [Frame](frames/bindings.png) |
-| 05 | High | [Show one truthful movement state](issues/05-flight.md) | [Frame](frames/fall.png) |
-| 06 | Medium | [Protect custom FOV and check camera cadence](issues/06-camera.md) | [Frame](frames/settings.png) |
-| 07 | Medium | [Give new pilots a short first flight](issues/07-first-flight.md) | [Frame](frames/practice.png) |
-| 08 | Medium | [Reduce reading during combat](issues/08-hud.md) | [Frame](frames/bot.png) |
-| 09 | Medium | [Make the next practice destination legible](issues/09-route.md) | [Frame](frames/play.png) |
-| 10 | Medium | [Separate voice, ambience and action cues](issues/10-audio.md) | [Frame](frames/comfort.png) |
-| 11 | Polish | [Unify menu feedback and typography](issues/11-finish.md) | [Frame](frames/school.png) |
+| 01 | High | Keep mouse turn distance consistent | [Frame](frames/small.png) |
+| 02 | High | Keep lethal boost risk visible | [Frame](frames/risk.png) |
+| 03 | High | Make comfort and sound available before play | [Frame](frames/settings.png) |
+| 04 | High | Make Back return one level consistently | [Frame](frames/bindings.png) |
+| 05 | High | Show one truthful movement state | [Frame](frames/fall.png) |
+| 06 | Medium | Protect custom FOV and check camera cadence | [Frame](frames/settings.png) |
+| 07 | Medium | Give new pilots a short first flight | [Frame](frames/practice.png) |
+| 08 | Medium | Reduce reading during combat | [Frame](frames/bot.png) |
+| 09 | Medium | Make the next practice destination legible | [Frame](frames/play.png) |
+| 10 | Medium | Separate voice, ambience and action cues | [Frame](frames/comfort.png) |
+| 11 | Polish | Unify menu feedback and typography | [Frame](frames/school.png) |
 
 ## Three moments to test first
 

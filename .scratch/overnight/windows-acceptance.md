@@ -6,7 +6,7 @@ Use the [private build record](../private-playtest/release.md#build-identity) fo
 
 Run `.\scripts\windows\run-tests.ps1 -Suites spawn-split,arena,acceptance`. Both split attack runs passed, with and without counterfire. Each scenario set covered 252 waves. The baseline lost 336 pilots on the opening tick. The new return rule lost none on that tick. In each run all 1,008 pilots exited and 948 survived 150 ticks. The original 20 lethal shots, 160 lane checks, 300 exits, 40 timed routes and 40 single-face waves passed. The acceptance suite passed 1,041 checks.
 
-The new positions use existing floor beside the deck. Early Overcharge positions hit a tunnel pillar. The revised lanes clear it. A second test covers occupied lanes and guards on both flanks. If every lane is exposed the game keeps the best deck choice. Check that case with [experienced players](../private-playtest/issues/42-validate-an-experienced-4v4-session.md).
+The new positions use existing floor beside the deck. Early Overcharge positions hit a tunnel pillar. The revised lanes clear it. A second test covers occupied lanes and guards on both flanks. If every lane is exposed the game keeps the best deck choice. Check that case with experienced players.
 
 ### Desktop and network checks on the sheltered return build
 

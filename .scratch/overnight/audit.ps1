@@ -4,11 +4,6 @@ $root = Split-Path $PSScriptRoot
 $index = Get-Content "$PSScriptRoot/open.md" -Raw -Encoding UTF8
 $tickets = @{}
 $pending = @()
-$retired = 0
-$local = 0
-$consolidated = 0
-$final = Get-Item "$root/private-playtest/issues/45-final-playtest.md"
-$playtest = Get-Content $final.FullName -Raw -Encoding UTF8
 foreach ($file in Get-ChildItem "$root/*/issues/*.md" -File) {
     $feature = $file.Directory.Parent.Name
     $key = "$feature/$($file.Name.Substring(0,2))"
@@ -18,13 +13,6 @@ foreach ($file in Get-ChildItem "$root/*/issues/*.md" -File) {
     }
     $closed = $body -match '(?m)^Resolution: Closed\b'
     $discarded = $body -match '(?m)^Status: wontfix\s*$'
-    if ($discarded -and $closed) { $retired++ }
-    if ($body -match '(?m)^Resolution: Closed (locally|as consolidated)\b') {
-        if ($Matches[1] -eq 'locally') { $local++ } else { $consolidated++ }
-        $source = if ($feature -eq 'private-playtest') { $file.Name } else { "../../$feature/issues/$($file.Name)" }
-        $target = if ($feature -eq 'private-playtest') { $final.Name } else { "../../private-playtest/issues/$($final.Name)" }
-        if (!$playtest.Contains("]($source)") -or !$body.Contains("]($target)")) { throw "Missing playtest link for $key" }
-    }
     if ($closed -and !$discarded -and $body -match '(?m)^- \[ \]') { throw "Unchecked criterion in $key" }
     $tickets.Add($key, @{Closed=$closed; Body=$body})
     if (!$closed) { $pending += "$feature/issues/$($file.Name)" }
@@ -42,6 +30,5 @@ foreach ($key in $tickets.Keys) {
         }
     }
 }
-$accepted = $tickets.Count - $pending.Count - $retired - $local - $consolidated
-"$($tickets.Count) tickets, $accepted accepted, $local locally verified, $consolidated consolidated, $retired retired, $($pending.Count) pending"
+"Total $($tickets.Count), closed $($tickets.Count - $pending.Count), pending $($pending.Count)"
 $pending | Group-Object { $_.Split('/')[0] } | Select-Object Name,Count

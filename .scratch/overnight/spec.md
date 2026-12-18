@@ -2,23 +2,14 @@
 
 **Goal** — Make a complete session of Kinetic Overcharge fairer, more legible and more repeatable, backed by reproducible Linux simulations and independent review. Follow the [Astra handoff](../../ASTRA_HANDOFF.md) for the eight-hour ceiling, 80% usage stop and operating procedures. The budget includes every reviewer, retry and resumed session.
 
-## Original work queue
+## Original scope
 
-The [FPS audit](../fps-audit/spec.md) and [design and feel audit](../design-feel/spec.md) are the canonical tickets for their 34 findings. Keep the original evidence intact. The tickets below cover missing experiment and review infrastructure. Dependencies refer to this directory only.
-
-- [01 · Establish a trustworthy baseline](issues/01-baseline.md)
-- [02 · Separate side advantage from bot identity](issues/02-symmetry.md) after 01
-- [03 · Check fair bot perception and recoveries](issues/03-sensing.md) after 02
-- [04 · Exercise movement and secondary weapons in real decisions](issues/04-kit-coverage.md) after 02
-- [05 · Build resumable paired battle shards](issues/05-campaign.md) after 02
-- [06 · Test objective decisions under team pressure](issues/06-team-objectives.md) after 03, 04, 05
-- [07 · Evaluate one reversible balance change per comparison](issues/07-tuning.md) after 04, 05
-- [08 · Challenge and verify each integrated change](issues/08-review.md)
+The [FPS audit](../fps-audit/spec.md) and [design and feel audit](../design-feel/spec.md) describe the findings. The original work queue is in [Git history](open.md#historical-evidence).
 
 ## Priority and acceptance
 
-1. Establish the baseline. Reproduce each P0 case, add a regression and fix [fire cadence](../fps-audit/issues/01-cadence.md), [mirrored flag scoring](../fps-audit/issues/03-flags.md), [rematch](../fps-audit/issues/04-rematch.md) and [spawn exposure](../fps-audit/issues/02-spawn.md). Start with the shortest reproducible case. Track the 80% stop continuously. Keep the existing rules suite green except for intentionally revised behavior with a documented new test.
-2. Repair [mouse scaling](../design-feel/issues/01-mouse.md), [lethal Boost feedback](../design-feel/issues/02-boost.md), [flight state](../design-feel/issues/05-flight.md), [death HUD](../fps-audit/issues/05-death.md) and [Back navigation](../design-feel/issues/04-back.md). Check inputs on both sides of a scene transition.
+1. Establish the baseline. Reproduce each P0 case, add a regression and fix fire cadence, mirrored flag scoring, rematch and spawn exposure. Start with the shortest reproducible case. Track the 80% stop continuously. Keep the existing rules suite green except for intentionally revised behavior with a documented new test.
+2. Repair mouse scaling, lethal Boost feedback, flight state, death HUD and Back navigation. Check inputs on both sides of a scene transition.
 3. Build the simulator and bot coverage while improving the game. Pick a battle-supported change after each significant comparison. When a tuning decision lacks evidence, continue with independently reproducible fixes. Address gameplay and presentation together when a rule changes.
 4. Review remaining P1 and P2 findings, especially class counterplay, kit descriptions, pause and settings, lobby authority, spectators, warnings, voice control, controls and the first playable minute. Add narrowly scoped improvements when reviewers identify a real need. Avoid changing match identity, public services, monetization or release packaging.
 5. Run the relevant checks again and reconcile results. A successful test launch is not evidence of improved player experience. Record remaining human, hardware and real-network tests in [final playtest #45](../private-playtest/issues/45-final-playtest.md).
