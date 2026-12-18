@@ -4,17 +4,16 @@
 
 **Blocked by:** 27 Commit to a route with Armor Overcharge
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Claimed by:** Codex
+
+**Resolution:** Closed as superseded by ko-27 on 2026-12-18. The Operator kit no longer includes lightning charges.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 28
-
-## Acceptance criteria
-
-- [x] Grant three provisional lightning charges only while Overcharge is active. Show the remaining count on both activation and use.
-- [ ] Expire unused charges with protection. Test the expiry boundary and repeated inputs against the authoritative count.
 
 ## Comments
 
 - 2026-12-16. The rules test observed three lightning charges during protection, two after spending one and zero on expiry. The HUD reads the authoritative count. Repeated inputs exactly at expiry remain untested.
+
+- 2026-12-18. Owner discarded obsolete criteria. The Operator kit no longer includes lightning charges. See the [ko-27 verification](../../overnight/windows-acceptance.md).

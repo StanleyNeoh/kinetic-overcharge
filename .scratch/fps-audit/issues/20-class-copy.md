@@ -23,3 +23,5 @@ Ask an unfamiliar player which action consumes dashes, who gets amplified damage
 ## Comments
 
 2026-12-17 — Clarified owner-only Hacker amplification, Operator transformation and healing lock, Rogue shared charges and friendly smoke. Preview text fitting and first-time comprehension remain open.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows First Flight verified class copy and lobby navigation. Unfamiliar players have not answered the comprehension questions.

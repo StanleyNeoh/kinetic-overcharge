@@ -98,7 +98,12 @@ func _initialize():
 		for game in games:
 			var me: Dictionary = game.team_state.me
 			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon != "Katana"):
-				print("Loadout replication failed ", me.weapon," ",me.ammo)
+				var actor: int = game.multiplayer.get_unique_id()
+				var actual: Dictionary = host.view_for(actor).me
+				print("Loadout replication failed ", me.weapon," ",me.ammo," slot=",me.slot," expected=",slot,
+					" host=",actual.weapon," ",actual.ammo," tick=",host.chase_ticks,
+					" seen=",game.last_team_tick," assembling=",game.assembling_tick," parts=",game.fragments.keys(),
+					" wait=",game.snapshot_wait," repair=",host.snapshot_replies.get(actor,-1))
 				quit(1)
 				return
 	Input.action_release("forward")

@@ -1238,6 +1238,8 @@ func _tool_blast(p: Dictionary, blast: Dictionary):
 		else: p.range_stats.streak = 0
 	_burst(p,blast.at,"Rocket",PackedVector3Array([blast.tail]))
 	var origin: Vector3 = blast.at
+	var direct_hit := ""
+	var direct_amount := 0.
 	for b in beacons.duplicate():
 		if b == blast.get("beacon"):
 			_damage_beacon(p,b,Pilot.Utility.ROCKET_DAMAGE)
@@ -1264,7 +1266,16 @@ func _tool_blast(p: Dictionary, blast: Dictionary):
 			damage *= 2.
 			p.airshot_until = combat_tick+24
 		if p == q: damage = roundf(damage*Pilot.Utility.SELF_DAMAGE_SCALE)
-		if damage > 0: _damage(p,q,damage,direct and blast.critical,q.shield>0,false,"Rocket launcher")
+		if damage > 0:
+			_damage(p,q,damage,direct and blast.critical,q.shield>0,false,"Rocket launcher")
+			if direct and p != q:
+				direct_hit = p.hit
+				direct_amount = p.amount
+	# Splash can resolve after the direct hit, including on the shooter.
+	# Preserve every receipt but show the target's result on the reticle.
+	if direct_hit:
+		p.hit = direct_hit
+		p.amount = direct_amount
 
 func _push(p: Dictionary, q: Dictionary, impulse: Vector3):
 	if q.armor or q.freeze or q.body.hp <= 0:

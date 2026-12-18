@@ -60,7 +60,7 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 	check((victim.body.hp > hp) == (continuous and not burning),label+" regeneration")
 	print("KIT ",label," delay=",first," hp=",hp," end=",victim.body.hp," hits=",shooter.hit_seq-start)
 
-func _initialize():
+func connect_delayed_pair():
 	await physics_frame
 	host = session()
 	guest = session()
@@ -79,6 +79,9 @@ func _initialize():
 	for i in 14: await physics_frame
 	host.team_action("launch_room")
 	for i in 14: await physics_frame
+
+func _initialize():
+	await connect_delayed_pair()
 	for role in host.teams.ROLES:
 		for slot in 2:
 			for air in [false,true]:

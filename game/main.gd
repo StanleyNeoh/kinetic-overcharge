@@ -110,6 +110,9 @@ const MAX_PARTS := 16
 const MAX_STATE_BYTES := 262144
 const CODEC := FileAccess.COMPRESSION_ZSTD
 var last_team_tick := -1
+var roster_pending := false
+var snapshot_wait := 0
+var snapshot_replies := {}
 var assembling_tick := -1
 var assembling_size := 0
 var assembling_count := 0
@@ -151,6 +154,7 @@ func _ready():
 	teams.phase_changed.connect(func(): sync_spawn_cover(teams.phase))
 	# All pilot state travels through the host. Guests never relay to each other.
 	multiplayer.server_relay = false
+	multiplayer.peer_packet.connect(receive_roster)
 	add_child(arena)
 	add_child(sounds)
 	add_child(pilot)
@@ -604,6 +608,10 @@ func _physics_process(_dt):
 			var rtt := server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			link_rtt = rtt
 			print("LINK tick=%d rtt_ms=%d corrections=%d" % [prediction.tick, rtt, prediction.corrections])
+	if connected and not in_lobby and not multiplayer.is_server() and team_state.get("active",false) and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		snapshot_wait += 1
+		if snapshot_wait % SNAPSHOT_RETRY == 0:
+			multiplayer.send_bytes(SNAPSHOT_REQUEST.to_ascii_buffer(),1,MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 	if not dedicated:
 		if ((solo and not menu) or connected) and pilot.tool_cue:
 			sounds.ability(pilot.tool_cue,pilot.position,true)
@@ -790,16 +798,18 @@ func host_tick(cmd: Array):
 			tools_live = true
 	if not dedicated: apply_team_state(view_for(1))
 	var rows := {}
+	var confirm_roster := roster_pending and chase_ticks % 3 == 0 and teams.active and multiplayer.multiplayer_peer is ENetMultiplayerPeer
 	if chase_ticks % 3 == 0:
+		roster_pending = false
 		for id in spectators:
 			if id == 1 or not can_send(id): continue
 			if rows.is_empty(): rows = public_roster()
-			send_team_state(id,view_for(id,rows))
+			send_team_state(id,view_for(id,rows),confirm_roster)
 	if chase_ticks % (3 if teams.active or tools_live else 12) == 0 or (previous_tools and not tools_live):
 		for id in roster:
 			if id==1 or not can_send(id): continue
 			if rows.is_empty(): rows = public_roster()
-			send_team_state(id,view_for(id,rows))
+			send_team_state(id,view_for(id,rows),confirm_roster)
 	if teams.active:
 		have_other = false
 		if chase_ticks % 2 == 0:
@@ -919,6 +929,9 @@ func offline(reason: String):
 	arena.set_spawn_cover(false)
 	teams.settings.friendly = modifier_id == Pilot.Modifier.FRIENDLY_FIRE
 	team_state.clear()
+	roster_pending = false
+	snapshot_wait = 0
+	snapshot_replies.clear()
 	last_team_tick = -1
 	assembling_tick = -1
 	fragments.clear()
@@ -1201,6 +1214,7 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
 	if in_lobby: publish_lobby()
+	else: roster_pending = true
 
 @rpc("authority","call_remote","reliable")
 func rejected(reason: String):
@@ -1241,6 +1255,7 @@ func flush_departures():
 		if in_lobby: publish_lobby()
 
 func depart(id: int):
+	snapshot_replies.erase(id)
 	chat.drop_speaker(id)
 	pilot_names.erase(id)
 	rename_after.erase(id)
@@ -1256,6 +1271,7 @@ func depart(id: int):
 		spectators.erase(id)
 		inbox.erase(id)
 	if id in roster:
+		roster_pending = true
 		race.erase(id)
 		teams.leave(id)
 		roster[id].queue_free()
@@ -1364,6 +1380,7 @@ func public_roster() -> Dictionary:
 		if not rows.has(key): continue
 		var body: Pilot = roster[key]
 		if training and key in training.targets.paths: training.targets.describe(key,rows[key])
+		if body.wall_running: rows[key].wall_normal = body.wall_normal
 		rows[key].merge({"position":body.position,"velocity":body.velocity,
 			"ground":body.ground,"crouched":body.crouched,"axis":body.axis,
 			"deployed":body.deployed,"yaw":headings.get(key,0.0),
@@ -1430,16 +1447,58 @@ func apply_team_state(state: Dictionary):
 	team_state = state
 	tool_view.age = 0.0
 
-func send_team_state(id: int, state: Dictionary):
+# A join or departure can push the roster over a packet boundary. Send one
+# reliable copy of each recipient's own view, leaving the ko-27 RPC stream
+# intact for existing clients. Ordinary movement never waits for a retry.
+const ROSTER_TAG := 0x4b4f5253
+const ROSTER_HEADER := 16
+# A moving client can keep receiving individual fragments without completing
+# a snapshot. After four missed updates, ask for one reliable copy of its
+# next ordinary view. Both ends limit retries, even if no reply arrives.
+const SNAPSHOT_REQUEST := "KORQ"
+const SNAPSHOT_RETRY := 12
+
+func send_team_state(id: int, state: Dictionary, confirm_roster := false):
 	var raw := var_to_bytes(state)
 	if raw.size()>MAX_STATE_BYTES: return
 	var packet := raw.compress(CODEC)
 	var parts := ceili(float(packet.size())/PART_BYTES)
 	if parts>MAX_PARTS: return
+	if confirm_roster or snapshot_replies.get(id,-1) == chase_ticks:
+		var message := PackedByteArray()
+		message.resize(ROSTER_HEADER)
+		message.encode_u32(0,ROSTER_TAG)
+		message.encode_s64(4,chase_ticks)
+		message.encode_u32(12,raw.size())
+		message.append_array(packet)
+		multiplayer.send_bytes(message,id,MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+		team_bytes += message.size()
 	team_bytes += packet.size()
 	for index in parts:
 		var start := index*PART_BYTES
 		sync_teams.rpc_id(id,chase_ticks,raw.size(),parts,index,packet.slice(start,start+PART_BYTES))
+
+func receive_roster(sender: int, message: PackedByteArray):
+	if not connected or in_lobby: return
+	if not multiplayer.multiplayer_peer is ENetMultiplayerPeer: return
+	if multiplayer.is_server():
+		if message.size() != 4 or message != SNAPSHOT_REQUEST.to_ascii_buffer(): return
+		if not teams.active or sender not in inbox: return
+		# Coalesce duplicates without dropping an early retry or letting
+		# repeated requests push the already scheduled reply further out.
+		var previous: int = snapshot_replies.get(sender,-SNAPSHOT_RETRY)
+		if previous <= chase_ticks:
+			var next := chase_ticks + 3 - chase_ticks % 3
+			snapshot_replies[sender] = maxi(next,previous+SNAPSHOT_RETRY)
+		return
+	if sender != 1: return
+	if message.size() <= ROSTER_HEADER or message.size() > ROSTER_HEADER+PART_BYTES*MAX_PARTS: return
+	if message.decode_u32(0) != ROSTER_TAG: return
+	var tick := message.decode_s64(4)
+	var length := message.decode_u32(12)
+	if tick <= last_team_tick or length <= 0 or length > MAX_STATE_BYTES: return
+	# A newer incomplete snapshot must not prevent a complete roster update.
+	apply_team_packet(tick,length,message.slice(ROSTER_HEADER))
 
 # Each tick carries a full state. Keep just one incomplete generation and
 # let the next update replace a lost fragment without delaying movement.
@@ -1460,11 +1519,15 @@ func sync_teams(tick: int, length: int, parts: int, index: int, chunk: PackedByt
 	var packet := PackedByteArray()
 	for i in parts: packet.append_array(fragments[i])
 	fragments.clear()
+	apply_team_packet(tick,length,packet)
+
+func apply_team_packet(tick: int, length: int, packet: PackedByteArray):
 	var raw := packet.decompress(length,CODEC)
 	if raw.size()!=length: return
 	var state = bytes_to_var(raw)
 	if state is Dictionary:
 		last_team_tick = tick
+		snapshot_wait = 0
 		apply_team_state(state)
 
 @rpc("authority","call_remote","unreliable_ordered")
@@ -1732,6 +1795,7 @@ func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
 	in_lobby = false
 	round_tick = tick
 	last_team_tick = tick
+	snapshot_wait = 0
 	assembling_tick = -1
 	fragments.clear()
 	prediction = Stream.new()

@@ -23,3 +23,5 @@ Record a single impact, pellets, protected hit and burn under wind and voice. Co
 ## Comments
 
 2026-12-18 · hit_cues checked repeated frames, burn, protection and five simultaneous receipts. A single audible event is requested for the group. Mixing on real devices remains open. See [follow-up evidence](../../overnight/followup.md).
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows arena hit cues and death recap passed. Listening comparisons with simultaneous wind and voice remain open.

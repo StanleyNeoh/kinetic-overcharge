@@ -10,6 +10,8 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\windows\godot.ps1 --headless --version` | Print the installed version. |
 | `.\scripts\windows\test.ps1 -MovementOnly` | Check movement, course, boosts, simulated packet loss, both tuning presets and arena routes without opening a port. |
 | `.\scripts\windows\test-offline.ps1` | Check class practice, 2v2 bots, timed routes and records using isolated profiles. |
+| `.\scripts\windows\run-tests.ps1 -Suites acceptance` | Compare lobby previews with first live HUD labels on both peers. Check collision, class movement, match results, reloads, cover, gliding weapon use and protected rocket feedback under delay. |
+| `.\scripts\windows\run-tests.ps1 -Suites roster-traffic` | Check each ENet roster during joins and departures, including 30 reconnects at six pilots on a dedicated host. Force a missing snapshot fragment and verify ammo recovery, retry limits and disconnect cleanup. Record aggregate ENet bytes over 120 ticks on both host types. Free UDP 39125 first. |
 | `.\scripts\windows\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |
 | `.\scripts\windows\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\windows\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |

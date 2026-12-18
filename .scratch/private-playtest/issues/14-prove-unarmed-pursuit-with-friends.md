@@ -22,3 +22,5 @@
 - **2026-12-16 UTC — Pending.** The [local Windows rebuild check](43-produce-reproducible-desktop-playtest-packages.md) was solo. Ticket 10 remains open. No two-player trial took place, so reversal counts and independent answers remain unrecorded.
 
 - 2026-12-16. [ADR 0002](../../../docs/adr/0002-private-team-trial.md) allows team implementation while this question stays open. Preserve the identical-kit comparison in [the trial record](../trial.md). No human attempt, reversal count or decision to keep playing was supplied.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). The packet trials exercised scripted catch and swap events. No human Reversals, willingness to replay or 15-minute pursuit observations were collected.

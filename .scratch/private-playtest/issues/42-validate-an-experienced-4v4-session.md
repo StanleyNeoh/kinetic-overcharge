@@ -2,7 +2,7 @@
 
 **What to build:** As a playtester, I want to complete both modes with friends, so that we can judge the entire arena and class set together.
 
-**Blocked by:** 31 Exercise all six equipment roles online, 36 Maintain match state across departures, 37 Attribute environmental eliminations, 38 Configure a private rematch, 39 Make the arena readable at speed, 40 Read class motion and audio in pursuit, 41 Adjust comfort and feedback
+**Blocked by:** 31 Exercise all six equipment roles online, 36 Maintain match state across departures, 38 Configure a private rematch, 39 Make the arena readable at speed, 40 Read class motion and audio in pursuit, 41 Adjust comfort and feedback
 
 **Status:** ready-for-human
 
@@ -17,3 +17,5 @@
 ## Comments
 
 - 2026-12-16. The [eight-pilot exercise](../README.md#local-evidence) reached live play and rejoined in both modes. It stops before a complete match. No experienced group assessed spawn safety, routes, Reversals or comfort. Host timings do not establish player frame time.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). All four eight-pilot loopback configurations passed. The Windows report records host tick cost and snapshot volume. No experienced group was present to evaluate both modes.

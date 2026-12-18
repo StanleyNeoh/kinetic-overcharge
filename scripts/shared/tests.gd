@@ -28,6 +28,25 @@ func _initialize():
             "signal": signaling()
             "webrtc": webrtc()
             "team-network": teams()
+            "roster-traffic":
+                for dedicated in [false,true]:
+                    var job := "roster-traffic-" + ("dedicated" if dedicated else "host")
+                    profile(job)
+                    var roster_args := ["--script","res://tests/roster_traffic.gd"]
+                    if dedicated: roster_args.append_array(["--","--dedicated-test","--churn"])
+                    start(job,roster_args)
+                    # The dedicated run adds 30 reconnects. Each roster transition
+                    # still has its own 180-physics-frame deadline in the fixture.
+                    finish(job,"ROSTER TRAFFIC passed dedicated=%s" % dedicated,180 if dedicated else 45)
+                    if dedicated: expect(job,"ROSTER cycle=30 tick=[1-9][0-9]*")
+                    expect(job,"TEAM pilots=8 host_us_per_tick=[1-9][0-9]* snapshot_bytes_per_60_ticks=[1-9][0-9]*")
+            "acceptance":
+                for key in ["match_acceptance","class_clearance","peer_limits","paired_cover","peer_stakes"]:
+                    profile(key)
+                    test(key,key.to_upper().replace("_"," ") + " [1-9][0-9]* checks, 0 failures")
+                for key in ["delayed_kits","glide_kits"]:
+                    profile(key)
+                    test(key,key.to_upper().replace("_"," ") + " checks=[1-9][0-9]* failures=0")
             "arena":
                 test("team_rules", "TEAM RULES [1-9][0-9]* checks, 0 failures")
                 var cases := {

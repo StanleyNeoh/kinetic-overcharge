@@ -6,15 +6,19 @@
 
 **Status:** ready-for-agent
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Claimed by:** Codex
+
+**Resolution:** Local criteria verified on ko-27. Acceptance pending the listed dependencies.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 34
 
 ## Acceptance criteria
 
 - [x] Start three-minute rounds with no returns. Show surviving players, spectator state and round wins. First to five wins the match.
-- [ ] On timeout compare survivors. Replay tied rounds without awarding a point. Verify simultaneous final losses and clean resets.
+- [x] On timeout compare survivors. Replay tied rounds without awarding a point. Verify simultaneous final losses and clean resets.
 
 ## Comments
 
 - 2026-12-16. Elimination defaults to 180 seconds with no pool. The HUD shows survivors, spectator state and wins. The test reached five wins and also observed a tied round awarding no point. Full reset and simultaneous-loss coverage remains pending.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). match_acceptance verified a 180-second start, equal survivors at timeout, a simultaneous wipe and a 2-to-1 survivor win on the expiry tick. Each tie replayed after 300 ticks with healthy enabled pilots and no extra point. round_results confirmed first to five.

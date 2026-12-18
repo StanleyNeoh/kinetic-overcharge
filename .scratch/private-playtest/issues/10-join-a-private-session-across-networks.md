@@ -32,3 +32,5 @@ Still open pending a reachable host and two Windows players on different network
 - 2026-12-17. Two players on one computer used [room codes](../../../SETUP.md#room-codes) and PeerJS Cloud on `ddb9045`. Both entered a live match with Avalanche and Low gravity. Cloudflare STUN responded. Metered TURN timed out on UDP ports 80 and 443. The [separate-network check](../../../SETUP.md#verify-a-session-across-networks) remains open, including movement, role swaps, guest reconnect and redacted evidence.
 
 - 2026-12-17. The same-machine room-code check passed again on `e40aba8` using PeerJS Cloud. The guest received the selected arena and 15 m/s² gravity, and the match started on both sides.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows to WSL ENet passed locally. This machine cannot supply two independent Windows networks or prove remote room-code access.

@@ -6,17 +6,23 @@
 
 **Status:** ready-for-agent
 
+**Claimed by:** Codex
+
 **Resolution:** Implemented for the friends build. Acceptance pending.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 24
 
-## Acceptance criteria
+## Acceptance criteria for ko-27
 
-- [ ] Reject zero charges. Consume all charges and restart recharge. Test one, two and three charges at radii 6, 9 and 12 m for 3, 5 and 7 seconds respectively.
-- [ ] Test airborne placement, wall separation, sightlines through smoke, friendly immunity and about one second of recovery after exit.
-- [ ] Keep nearby visibility, controls, health and collision risk readable. Confirm the cloud boundary is visible at speed.
-- [ ] Ensure every observer agrees when an obscured outline becomes visible again.
+- [x] Check zero-charge rejection, full consumption, recharge and radius and lifetime at each charge count.
+- [x] Test airborne placement, cover, owner visibility, ally and enemy blindness and recovery.
+- [ ] Confirm nearby hazards and the smoke boundary are readable at speed.
+- [x] Compare outline and blindness expiry for both teams.
 
 ## Comments
 
 - 2026-12-16. The two-charge case produced one 9 m cloud and emptied the pool. The host checks the sightline against opposing clouds and applies a one-second recovery. Other charge counts, cover, exit timing and visibility at speed need observation.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Current smoke also affects allies. At three charges PLAY.md specifies 20 m and 11 seconds. The old friendly immunity, radius and duration criteria conflict with ko-27. smoke_cost and follow_vision passed. Human visibility at speed remains open.
+
+- 2026-12-18. Owner discarded obsolete criteria. The one-charge cloud lasted 300 ticks. Both observers regained outlines on expiry and recovered from blindness together. Visibility at speed remains open. See the [ko-27 verification](../../overnight/windows-acceptance.md).

@@ -27,3 +27,5 @@
 - 14:04 UTC, packaged PCK passed. The bundled Godot 4.8 editor loaded the verified PCK with `--main-pack` and ran `scripts/controller_lap.gd` headlessly at 60 fps with fresh user data. Synthetic gamepad input cleared gates 1 through 8 in 15.93 s with zero deaths and a recorded best of 15.93 s. Exit 0, no logged errors. The physical controller checks remain pending.
 
 - 2026-12-16. Controller work is on hold at the owner's request. The synthetic lap above remains the last recorded run. No hardware result is available.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Synthetic controller input completed eight gates in 27.2 seconds with zero deaths. The remap case passed. Physical reconnect, flick and comfort checks remain on hold.

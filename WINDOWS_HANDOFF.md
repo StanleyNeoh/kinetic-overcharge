@@ -1,8 +1,8 @@
 # Windows handoff for Kinetic Overcharge
 
-Start from the checkout containing game commit `9b26fc5` and this handoff. The project version is **1.2.3**. Use **ko-27** on every client and server. A reserved pilot's old and new peer IDs now travel in the roster update so each listener keeps their mute choice after a reconnect.
+Use the [verified Windows and Linux pair](.scratch/private-playtest/release.md#build-identity) in `build/releases/` for private trials. Both are **1.2.3, ko-27**. They include working-tree changes on `1c11a2f` for ENet roster delivery, wall-run animation and protected rocket feedback. Check the archive hashes because intermediate builds share the same version and revision label.
 
-**First goal** — run the native Windows executable, verify input and audio on physical devices, then check recovery with a Linux server. Keep the builds private. Leave publication, external services and invitations to the owner.
+**Next goal** — verify input and audio on physical devices, then run the independent-network and human trials. See the [Windows verification report](.scratch/overnight/windows-acceptance.md) before rebuilding. Keep the builds private. Leave publication, external services and invitations to the owner.
 
 ## Play the existing VPS build
 
@@ -56,6 +56,6 @@ Get-Content -LiteralPath "$dest\BUILD.txt"
 
 ## Evidence and remaining work
 
-Linux passed four eight-player loopback configurations, 60 reconnects and 36 sector readings. The exported Linux server also passed rejection and rejoin checks with a Linux editor loading each platform's PCK. The old-version check used a synthetic registration. Native Windows execution, real microphone quality, physical controls and independent networks remain open. See the [Linux report](.scratch/overnight/linux-extended.md) for measurements and prior failures. Paths under build/ in that report are local to the VPS.
+Linux passed four eight-player loopback configurations, 60 reconnects and 36 sector readings. The native Windows client joined the Linux server under WSL. Windows Godot loaded the extracted PCK for three moving rejoins. The six-pilot roster timeout and intermittent stale ammo count both traced to incomplete snapshots. The dedicated regression passed 30 reconnects and an eight-seat return. All eight loadout repeats passed on the corrected Windows PCK beginning `cbbda66e`. Only the latest pair supports recovery during ordinary team play. Physical controls, listening quality and independent networks remain open. See the [Windows report](.scratch/overnight/windows-acceptance.md) and the [Linux report](.scratch/overnight/linux-extended.md). Paths under build/ in the Linux report are local to the VPS.
 
-Start with the [51 pending tickets](.scratch/overnight/open.md). Follow the [tracker rules](docs/agents/issue-tracker.md). Record build revision, ZIP hash, hardware, mode, steps, expected and observed results, and a redacted log excerpt in the relevant ticket. Remove room codes, addresses, tokens, TURN credentials and personal profile paths. Keep crash dumps private. Update the [private release record](.scratch/private-playtest/release.md) after verification. Leave untested criteria open. To roll back, extract the previous verified pair into fresh directories and switch all peers together.
+Start with the [pending tickets](.scratch/overnight/open.md). Follow the [tracker rules](docs/agents/issue-tracker.md). Record build revision, ZIP hash, hardware, mode, steps, expected and observed results, and a redacted log excerpt in the relevant ticket. Remove room codes, addresses, tokens, TURN credentials and personal profile paths. Keep crash dumps private. Update the [private release record](.scratch/private-playtest/release.md) after verification. Leave untested criteria open. To roll back, extract the previous verified pair into fresh directories and switch all peers together.

@@ -35,3 +35,5 @@ Three flight steps led into each host attack with zero, 60 m/s horizontal or 60 
 At 2.4 m the guest needed eight ticks of lead for Boost to execute on the host attack tick, including movement playout. Strike left 84 HP and light blade left 29. One tick later, strike killed the guest in all three approaches. Boosting away one tick earlier opened the gap to 2.7 m, outside strike reach while the blade still landed. An active shield works against strike, but waiting for its burst is too late.
 
 With the guest attacking at 60 m/s, both commands resolved on tick six after five metres of movement. Starting host-side gaps of 2.4 and 4 m led to overshoots. Both attacks connected from 5.4 and 6.4 m. At 8.4 m only the blade reached the remaining 3.4 m. These are authoritative positions with contact damage disabled to isolate weapon behavior. They do not measure the predicted view, real network jitter or display latency.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). The Windows delayed_duels fixture passed 541 checks. Timing of a warning a human can act on still needs live opponents.

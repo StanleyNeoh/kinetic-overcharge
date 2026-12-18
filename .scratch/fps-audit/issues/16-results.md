@@ -31,3 +31,5 @@ Test every end condition as host, guest, pad player and observer. The host can r
 2026-12-18 — [peer_rematch.gd](../../../game/tests/peer_rematch.gd) added two connected gameplay scenes with a lossless in-memory transport. Guest victory hid the host action, the authority rejected a direct start request, and guest departure preserved the host result. See build/overnight/peer_rematch.0J6CqW82/run.log. Native layout, physical pad and live observer checks remain open.
 
 2026-12-18 · round_results passed 54 checks. Five host replays, guest denial and disconnect passed via RPC. Physical pad and full observer combinations remain open. See [follow-up evidence](../../overnight/followup.md).
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Five scripted rematches with class changes passed in the rendered Windows pack. Host and guest also agreed on pending-return wins, a draw and expiry on a death tick. Physical pad and remote participants remain open.

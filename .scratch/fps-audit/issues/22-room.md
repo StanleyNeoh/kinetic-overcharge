@@ -37,3 +37,5 @@ After two warmup reconnects, all 59 long-run samples recorded 5,858 nodes, 14,15
 The first long attempt (peer_soak.7uOSGdls) reached the CTF time limit, so the fixture now uses the standard 10-minute LTS round to keep reconnects within live play. See [lobby rule evidence](12-uneven.md).
 
 2026-12-18 · All four eight-pilot ENet and WebRTC host configurations passed in build/vps/network.log. One dedicated WebRTC 60-tick sample averaged 17.331 ms. [Measurements and limitations](../../overnight/vps.md). Independent-network and relay validation remain pending.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Native Windows detected Linux host exit. Recovery with the Windows pack cleared motion over three rejoins under WSL. Independent networks remain open.

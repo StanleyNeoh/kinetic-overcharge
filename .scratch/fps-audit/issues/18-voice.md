@@ -27,3 +27,5 @@ In a local multi-peer test mute one peer, change channel, reconnect and leave. C
 2026-12-18 · Voice control regression and persisted gain checks passed. Dummy audio cannot establish actual audibility or isolation. See [follow-up evidence](../../overnight/followup.md).
 
 18 December · [Reserved-slot mute regression](../../overnight/issues/15-voice-rejoin.md) reproduced and fixed on Linux. The isolated transport tests used generated PCM. Human audibility, microphone permission and real speaker mixing remain pending.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Voice rejoin passed 17 automated checks on Windows. Identity and synthetic samples cannot establish physical microphone quality or intelligibility.

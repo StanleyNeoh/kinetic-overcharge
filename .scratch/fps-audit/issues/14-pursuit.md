@@ -25,3 +25,5 @@ Run one catch, prolonged contact, separation, another catch and a deliberate swa
 2026-12-17 — Pursuit now explains counted catches and manual swaps. Role and count remain on Minimal HUD, warm-up is identified, and the opponent name replaces the hard-coded P2. roles.BBMfxXTm passed catch, repeated contact, separation and swap. Verify both devices and network presentation.
 
 2026-12-18 · Both clients observed chase events across four packaged packet trials. Physical device swaps and pilot accounts are outstanding. See [follow-up evidence](../../overnight/followup.md).
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Both packet conditions reproduced free play, tag, catch and swap with and without impacts. A genuine Reversal and human role descriptions remain unverified.

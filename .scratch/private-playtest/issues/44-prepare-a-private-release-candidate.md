@@ -6,11 +6,15 @@
 
 **Status:** ready-for-agent
 
+**Claimed by:** Codex
+
+**Resolution:** Packaged and locally verified on ko-27. Acceptance pending trial 42.
+
 **Parent:** [Private playtest spec](../spec.md) · Story 44
 
 ## Acceptance criteria
 
-- [ ] Run final packages on Windows and the Linux server, verify version rejection and reconnect, and collect redacted diagnostic and crash information.
+- [x] Run final packages on Windows and the Linux server, verify version rejection and reconnect, and collect redacted diagnostic and crash information.
 - [x] Check original or licensed asset provenance and update controls, host instructions, known limitations and rollback steps.
 - [x] Attach build identifiers, checksums, test results and unresolved risks to the private release record. Keep distribution under owner control.
 
@@ -37,3 +41,7 @@
 - 2026-12-17. Both [`e40aba8` archives](../release.md) passed SHA-256 and CRC checks. The room tests verified the host warning when signaling went offline and fresh TURN credentials for late joins. Relay use and play across separate networks remain unverified.
 
 - 2026-12-18. ko-27 exported Linux dedicated server passed guarded loopback ENet rejection and three movement/disconnect/rejoin cycles per client pack. The [client fixture](../../overnight/package_recovery.gd) used Linux Godot 4.8 with each exported PCK. It advertised ko-26 during one registration per run. No historical executable or native Windows process was used. See the [extended report](../../overnight/linux-extended.md). Keep open for Windows, field diagnostics and the experienced trial.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows and Linux archives passed verification. The Windows EXE joined the Linux server and detected host loss. The older EXE received Incompatible game version with RPC checksum errors. The Windows editor loaded the packaged PCK and reported PACKAGED RECOVERY PASSED ko-27 after three moving rejoins. No crash observed. Keep open for field diagnostics and human acceptance.
+
+- 2026-12-18. [Latest pair](../release.md#build-identity) passed Windows native startup and Ubuntu 24.04 WSL compatibility, rejection, three moving returns, eight seats and 14 roster changes. The new PCK beginning `cbbda66e` also recovered 39 rounds after losing a snapshot fragment. See [redacted diagnostics](../../overnight/windows-acceptance.md#final-package-checks). No crash or dump observed. The earlier 1.2.1 executable logged an RPC table mismatch and exited normally after rejection. Current and prior ko-27 clients reported host loss cleanly. Keep open for the experienced trial.

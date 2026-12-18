@@ -6,16 +6,22 @@
 
 **Status:** ready-for-agent
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Claimed by:** Codex
+
+**Resolution:** Local criteria verified on ko-27. Acceptance pending the listed dependencies.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 23
 
-## Acceptance criteria
+## Acceptance criteria for ko-27
 
-- [ ] Test a stationary start, a right angle and a 180° turn with 90% speed retention and a 16 m/s minimum. Realign deployed wings.
-- [x] Show three charges, sequential four-second recharge and a 0.2 s activation interval independent of ordinary boosts.
-- [ ] Refresh three seconds of outline suppression per use without stacking. Verify the visible trail, ordinary boost interaction and the visibility gap after stored charges run out.
+- [x] Check stationary, right-angle and reverse launches, wing alignment and the 48 to 400 m/s speed limits.
+- [x] Verify three shared charges, sequential three-second recharge and independent ordinary boosts.
+- [x] Verify refreshed four-second concealment, observer trail events and empty-pool behavior.
 
 ## Comments
 
 - 2026-12-16. A 40 m/s reverse redirected to 36 m/s with the wing axis aligned and two charges left. The HUD reads the shared three-charge pool. The host recharges one every 240 ticks and applies a separate 12-tick activation delay. Stationary and right-angle trials and observer timing remain open.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). The live dash adds 24 m/s with a 48 m/s floor and hides the outline for four seconds. The 90 percent retention and three-second requirements describe a previous design.
+
+- 2026-12-18. Owner discarded obsolete criteria. The dash chain checked three redirects, wing alignment, trail events, a normal boost after spending the pool and expiry on both views. The first charge returned before concealment expired. See the [ko-27 verification](../../overnight/windows-acceptance.md).

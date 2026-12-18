@@ -6,16 +6,22 @@
 
 **Status:** ready-for-agent
 
+**Claimed by:** Codex
+
 **Resolution:** Implemented for the friends build. Acceptance pending.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 25
 
-## Acceptance criteria
+## Acceptance criteria for ko-27
 
-- [ ] Warn during 0.6 s tracking. Cover cancels with two-second retry. Freeze ground and air targets for 1.5 s with 70% look sensitivity, movement disabled and ordinary attacks available.
-- [ ] Preserve wings and wing vector, resume with 50% velocity and restore look sensitivity. Verify recovery from a dive, a 12 s cooldown and three seconds of immunity.
-- [ ] Show a recognisable suspended pose and readable timers. Repeated stalls cannot extend immunity indefinitely.
+- [x] Require beacon coverage and a precise initial hit. Check immediate freeze, tracking, cover and loss of coverage.
+- [x] Verify five-second recovery, fresh acquisition and smoke and armor escape.
+- [ ] Check whether a moving player can recognize the freeze and recovery cues during chained attacks.
 
 ## Comments
 
 - 2026-12-16. The test observed warning, immobilisation, an Operator activation while frozen and release during EMP. The host stores velocity and restores half on release. Ground and dive comparisons, tracking cancellation and repeated immunity timing were not all exercised.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Current Stall requires beacon coverage and tracking. The precision hit freezes immediately and movement recovers over five seconds. stall_time and synchronized network checks passed.
+
+- 2026-12-18. Owner discarded obsolete criteria. Current Stall rules passed the tracking and escape checks. See the [remaining recovery trial](../../fps-audit/issues/06-stall.md). See the [ko-27 verification](../../overnight/windows-acceptance.md).

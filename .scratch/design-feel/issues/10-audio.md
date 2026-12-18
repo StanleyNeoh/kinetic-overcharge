@@ -21,3 +21,5 @@ Listen during fast traversal with voice and incoming missile cues. Verify each m
 ## Comments
 
 2026-12-18 · Master, wind, effects and incoming voice have independent controls. Dummy audio checks gains and trigger counts only. Speaker and headphone listening pending. See [follow-up evidence](../../overnight/followup.md).
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). Windows automated voice controls and hit cues passed. No listening judgment or physical microphone test was made.

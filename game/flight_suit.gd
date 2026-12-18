@@ -20,6 +20,7 @@ var seams := StandardMaterial3D.new()
 var outline := ShaderMaterial.new()
 var panels := []
 var stride := 0.0
+var wall_lean := Vector3.ZERO
 var spread := 0.0
 var highlight := ShaderMaterial.new()
 var overlay: Material
@@ -221,7 +222,9 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
 	var frozen: bool = p.freeze>0
 	outline.set_shader_parameter("frozen",frozen)
-	var stride_weight := minf(1,p.velocity.length()/8) if p.ground and not frozen else 0.0
+	var wall: Vector3 = p.get("wall_normal",Vector3.ZERO)
+	var running: bool = not wall.is_zero_approx() and not p.deployed
+	var stride_weight := minf(1,p.velocity.length()/8) if (p.ground or running) and not frozen else 0.0
 	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*stride_weight
 	if not frozen or not p.deployed:
 		spread = move_toward(spread,float(p.deployed),dt*6)
@@ -229,6 +232,12 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	spine.position.y = sin(stride*2)*0.03*stride_weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
 	# Start from neutral on every axis so diagonal cuts cannot accumulate roll.
 	spine.rotation = Vector3(-.77*spread-.12*stride_weight,0,0)
+	# Keep the boots toward the wall even when the pilot looks across it.
+	wall_lean = wall_lean.move_toward(wall if running else Vector3.ZERO,dt*8.)
+	if not wall_lean.is_zero_approx():
+		var local_wall := transform.basis.inverse()*wall_lean
+		var tilt := Quaternion(Vector3.UP,(Vector3.UP+local_wall*.65).normalized())
+		spine.quaternion = tilt*spine.quaternion
 
 	for i in 2:
 		var s := -1 if i == 0 else 1

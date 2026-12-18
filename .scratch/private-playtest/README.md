@@ -6,13 +6,15 @@
 
 ## Integration progress
 
-**13 closed, 25 implemented pending acceptance, 4 trials pending, 1 on hold and 1 packaged pending acceptance.** The [earlier desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) from `4a007db` predate team play.
+**13 accepted, 3 retired, 22 implemented pending acceptance, 4 trials pending, 1 on hold and 1 packaged pending acceptance.** The [earlier desktop packages](issues/43-produce-reproducible-desktop-playtest-packages.md#comments) from `4a007db` predate team play.
 
 [ADR 0002](../../docs/adr/0002-private-team-trial.md) changes implementation order for this build. The dependency columns still describe acceptance. **Implemented** means the feature is present and the ticket lists the remaining checks. Only **Closed** records full acceptance. Status retains the [triage label](../../docs/agents/triage-labels.md).
 
 - **07** is on hold pending physical controller testing.
 - **10** and **14** need Windows players on separate networks and the [Pursuit record](trial.md).
-- **31** needs delayed gameplay comparisons. **42** needs an experienced group for complete 4v4 matches. **44** has a [private build record](release.md) for the room-code build `e40aba8`. Final acceptance depends on the open trials.
+- **31** needs live counterplay observations. **42** needs an experienced group for complete 4v4 matches. **44** has a [private build record](release.md) for ko-27. Final acceptance depends on the open trials.
+- **15–23, 27, 29–30, 32–36, 38, 41 and 44** have local evidence for their criteria. Their acceptance dependencies remain open. See the [Windows report](../overnight/windows-acceptance.md) for the six-pilot roster fix.
+- **26, 28 and 37** were retired with owner approval. EMP, lightning charges and lethal collision credit have left the game. Mixed tickets now refer to the [current kit](../../PLAY.md#class-abilities).
 
 ## Local evidence
 
@@ -73,11 +75,11 @@ These samples exclude transport overhead. They measure host work and serialized 
 | Implemented | [23. Redirect the Rogue through a chase](issues/23-redirect-the-rogue-through-a-chase.md) | 16 | Spend a charge to redirect momentum. |
 | Implemented | [24. Trade Rogue mobility for blinding smoke](issues/24-trade-rogue-mobility-for-blinding-smoke.md) | 23 | Spend remaining charges on a stationary cloud. |
 | Implemented | [25. Freeze and release a moving opponent](issues/25-freeze-and-release-a-moving-opponent.md) | 16 | Interrupt a pursuit with targeted stall. |
-| Implemented | [26. Disrupt a group with EMP](issues/26-disrupt-a-group-with-emp.md) | 16 | Temporarily disable equipment in a moving group. |
+| Retired | [26. Disrupt a group with EMP](issues/26-disrupt-a-group-with-emp.md) | 16 | Temporarily disable equipment in a moving group. |
 | Implemented | [27. Commit to a route with Armor Overcharge](issues/27-commit-to-a-route-with-armor-overcharge.md) | 16, 19 | Survive a dangerous approach temporarily. |
-| Implemented | [28. Exercise Operator temporary charges](issues/28-exercise-operator-temporary-charges.md) | 27 | See and use my limited Overcharge actions. |
+| Retired | [28. Exercise Operator temporary charges](issues/28-exercise-operator-temporary-charges.md) | 27 | See and use my limited Overcharge actions. |
 | Implemented | [29. Trial the second Operator ability](issues/29-trial-the-second-operator-ability.md) | 16, 19 | Recognise and respond to the Operator’s second ability. |
-| Implemented | [30. Resolve simultaneous class effects](issues/30-resolve-simultaneous-class-effects.md) | 17, 18, 24, 25, 26, 27, 28, 29 | Understand overlapping disruptions. |
+| Implemented | [30. Resolve simultaneous class effects](issues/30-resolve-simultaneous-class-effects.md) | 17, 18, 24, 25, 27, 29 | Understand overlapping disruptions. |
 | Trial pending | [31. Exercise all six equipment roles online](issues/31-exercise-all-six-equipment-roles-online.md) | 20, 21, 22, 30 | Compare engagements under network delay. |
 
 ## Private match loop
@@ -87,9 +89,9 @@ These samples exclude transport overhead. They measure host work and serialized 
 | Implemented | [32. Spend shared respawns exactly once](issues/32-spend-shared-respawns-exactly-once.md) | 15, 19 | See our remaining effective lives. |
 | Implemented | [33. Finish timed team matches fairly](issues/33-finish-timed-team-matches-fairly.md) | 32 | Resolve time limits and tied matches. |
 | Implemented | [34. Play round-based Elimination](issues/34-play-round-based-elimination.md) | 15, 19 | Play short no-respawn rounds. |
-| Implemented | [35. Switch class between lives or rounds](issues/35-switch-class-between-lives-or-rounds.md) | 23, 25, 26, 27, 29, 32, 34 | Adapt my class during legal selection windows. |
+| Implemented | [35. Switch class between lives or rounds](issues/35-switch-class-between-lives-or-rounds.md) | 23, 25, 27, 29, 32, 34 | Adapt my class during legal selection windows. |
 | Implemented | [36. Maintain match state across departures](issues/36-maintain-match-state-across-departures.md) | 09, 32, 34 | Rejoin my match without changing team resources. |
-| Implemented | [37. Attribute environmental eliminations](issues/37-attribute-environmental-eliminations.md) | 17, 18, 25, 32 | Receive credit for causing an impact. |
+| Retired | [37. Attribute environmental eliminations](issues/37-attribute-environmental-eliminations.md) | 17, 18, 25, 32 | Receive credit for causing an impact. |
 | Implemented | [38. Configure a private rematch](issues/38-configure-a-private-rematch.md) | 33, 34, 35 | Configure and replay a private match. |
 
 ## Presentation and delivery
@@ -99,6 +101,6 @@ These samples exclude transport overhead. They measure host work and serialized 
 | Closed | [39. Make the arena readable at speed](issues/39-make-the-arena-readable-at-speed.md) | 12 | Recognise safe routes and sectors while flying. |
 | Implemented | [40. Read class motion and audio in pursuit](issues/40-read-class-motion-and-audio-in-pursuit.md) | 16 | Recognise classes and movement from their silhouettes and cues. |
 | Implemented | [41. Adjust comfort and feedback](issues/41-adjust-comfort-and-feedback.md) | 07, 19 | Reduce visual load and tune feedback. |
-| Trial pending | [42. Validate an experienced 4v4 session](issues/42-validate-an-experienced-4v4-session.md) | 31, 36, 37, 38, 39, 40, 41 | Complete both modes with friends. |
+| Trial pending | [42. Validate an experienced 4v4 session](issues/42-validate-an-experienced-4v4-session.md) | 31, 36, 38, 39, 40, 41 | Complete both modes with friends. |
 | Closed | [43. Produce reproducible desktop playtest packages](issues/43-produce-reproducible-desktop-playtest-packages.md) | None | Export and verify a matching build pair. |
 | Packaged, acceptance pending | [44. Prepare a private release candidate](issues/44-prepare-a-private-release-candidate.md) | 42, 43 | Share a tested build with friends. |

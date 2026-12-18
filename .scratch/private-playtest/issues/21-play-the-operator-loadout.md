@@ -6,16 +6,20 @@
 
 **Status:** ready-for-agent
 
-**Resolution:** Implemented for the friends build. Acceptance pending.
+**Claimed by:** Codex
+
+**Resolution:** Local criteria verified on ko-27. Acceptance pending the listed dependencies.
 
 **Parent:** [Private playtest spec](../spec.md) · Story 21
 
 ## Acceptance criteria
 
 - [x] Both provisional slots appear in the sandbox and communicate availability and recovery on the HUD.
-- [ ] Compare both roles across a ground and elevated route with identical traversal rules and synchronised outcomes.
-- [ ] Include a paired test with a player taking cover and record whether both peers report the same outcome.
+- [x] Compare both roles across a ground and elevated route with identical traversal rules and synchronised outcomes.
+- [x] Include a paired test with a player taking cover and record whether both peers report the same outcome.
 
 ## Comments
 
 - 2026-12-16. Both Operator slots reduced the moving target's health in the Glide scenario. Slot, ammunition and reload state feed the HUD. The separate wall test covers a blocked hit and EMP, leaving paired route and cover comparisons open.
+
+- 2026-12-18. [Windows ko-27 test record](../../overnight/windows-acceptance.md). paired_cover used the same lateral speed and a wall on the ground and at altitude. Both Operator slots consumed one round, both peers agreed on receipts and the covered target retained 100 HP. delayed_kits confirmed exposed hits on both surfaces.
