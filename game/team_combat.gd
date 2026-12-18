@@ -22,6 +22,7 @@ const SENTRY_RANGE := 65.
 const SENTRY_HP := 75
 const SENTRY_REBUILD := 30*60
 const SENTRY_DELAY := 9
+const SENTRY_TURN_RATE := deg_to_rad(180.)
 const BULLET_SPEED := 210.
 const BULLET_RADIUS := .12
 var bullet_sweep := PhysicsShapeQueryParameters3D.new()
@@ -846,7 +847,18 @@ func _update_sentries():
 				gun.next = combat_tick+120
 			continue
 		if not target: continue
-		gun.aim = gun.position.direction_to(_intercept(gun.position,target,BULLET_SPEED))
+		var aim: Vector3 = gun.position.direction_to(_intercept(gun.position,target,BULLET_SPEED))
+		if aim.is_zero_approx(): continue
+		var heading: Vector3 = gun.aim
+		var step := SENTRY_TURN_RATE*Pilot.DT
+		if heading.angle_to(aim) > step:
+			var axis := heading.cross(aim)
+			# Directly behind, either turn is equally short.
+			if axis.is_zero_approx():
+				axis = heading.cross(Vector3.RIGHT if absf(heading.x) < .99 else Vector3.UP)
+			gun.aim = heading.rotated(axis.normalized(),step).normalized()
+			continue
+		gun.aim = aim
 		if combat_tick < gun.next: continue
 		gun.next = combat_tick+SENTRY_DELAY
 		_minigun(owner,gun.position,gun.aim,true)

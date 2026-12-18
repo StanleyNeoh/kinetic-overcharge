@@ -661,7 +661,15 @@ func sentry() -> bool:
 	teams.action(1,"slot_2",{})
 	combat_ticks(1)
 	teams.action(1,"ability",{})
-	combat_ticks(150)
+	combat_ticks(1)
+	var initial: Vector3 = guns[0].aim
+	bodies[2].position.z = 12
+	combat_ticks(30)
+	check(absf(initial.angle_to(guns[0].aim)-PI/2.) < .01,"sentry turns 90 degrees in half a second")
+	check(p.ammo[1] == 1,"sentry holds fire while turning after spin-up")
+	combat_ticks(31)
+	check(not p.ammo[1] and guns[0].aim.z > .99,"sentry fires once facing the new target")
+	combat_ticks(135)
 	check(guns.size() == 1 and teams.state_for(1).me.sentry_ammo == 0,"empty sentry stays deployed")
 	check(p.bursts.back().event[2] == "Empty","repeated dry-fire click")
 	teams.action(1,"slot_2",{})
