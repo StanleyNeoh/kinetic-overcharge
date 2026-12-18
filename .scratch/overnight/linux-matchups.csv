@@ -1,0 +1,109 @@
+map,volt,ember,level,steps,outcome,hp0,hp1,clear_spawn_lanes
+Overcharge,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Overcharge,Hacker,Operator,1,795,Volt wins,40.0,-0.8,0
+Overcharge,Hacker,Rogue,1,843,Volt wins,100.0,-8.0,0
+Overcharge,Operator,Hacker,1,795,Ember wins,-0.8,40.0,0
+Overcharge,Operator,Operator,1,791,Draw,-2.0,-2.0,0
+Overcharge,Operator,Rogue,1,969,Ember wins,-7.0,9.0,0
+Overcharge,Rogue,Hacker,1,843,Ember wins,-8.0,100.0,0
+Overcharge,Rogue,Operator,1,969,Volt wins,9.0,-7.0,0
+Overcharge,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Overcharge,Hacker,Hacker,0,1800,time,100.0,100.0,0
+Overcharge,Hacker,Operator,0,831,Ember wins,-6.0,10.0,0
+Overcharge,Hacker,Rogue,0,1478,Ember wins,-55.0,91.7,0
+Overcharge,Operator,Hacker,0,831,Volt wins,10.0,-6.0,0
+Overcharge,Operator,Operator,0,819,Draw,-2.0,-2.0,0
+Overcharge,Operator,Rogue,0,1148,Ember wins,-29.8,12.8,0
+Overcharge,Rogue,Hacker,0,1490,Volt wins,77.2,-55.0,0
+Overcharge,Rogue,Operator,0,1027,Volt wins,9.9,-80.2,0
+Overcharge,Rogue,Rogue,0,1800,time,99.9,99.9,0
+Overcharge,Hacker,Hacker,2,1800,time,100.0,100.0,0
+Overcharge,Hacker,Operator,2,785,Volt wins,100.0,-8.0,0
+Overcharge,Hacker,Rogue,2,789,Volt wins,15.0,-8.0,0
+Overcharge,Operator,Hacker,2,785,Ember wins,-8.0,100.0,0
+Overcharge,Operator,Operator,2,810,Ember wins,-15.0,12.0,0
+Overcharge,Operator,Rogue,2,789,Ember wins,-70.0,12.0,0
+Overcharge,Rogue,Hacker,2,789,Ember wins,-8.0,15.0,0
+Overcharge,Rogue,Operator,2,789,Volt wins,30.0,-70.0,0
+Overcharge,Rogue,Rogue,2,1500,Draw,-18.6,-18.2,0
+Vertigo,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Vertigo,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Vertigo,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Vertigo,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Vertigo,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Vertigo,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Vertigo,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Vertigo,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Vertigo,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Freefall,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Freefall,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Freefall,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Freefall,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Freefall,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Freefall,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Freefall,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Freefall,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Freefall,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Velocity,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Velocity,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Velocity,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Velocity,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Velocity,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Velocity,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Velocity,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Velocity,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Velocity,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Rift,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Rift,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Rift,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Rift,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Rift,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Rift,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Rift,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Rift,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Rift,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Reactor,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Reactor,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Reactor,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Reactor,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Reactor,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Reactor,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Reactor,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Reactor,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Reactor,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Undertow,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Undertow,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Undertow,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Undertow,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Undertow,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Undertow,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Undertow,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Undertow,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Undertow,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Avalanche,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Avalanche,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Avalanche,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Avalanche,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Avalanche,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Avalanche,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Avalanche,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Avalanche,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Avalanche,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Orbit,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Orbit,Hacker,Operator,1,490,Volt wins,55.0,-8.0,0
+Orbit,Hacker,Rogue,1,490,Volt wins,100.0,-8.0,0
+Orbit,Operator,Hacker,1,490,Ember wins,-8.0,54.5,0
+Orbit,Operator,Operator,1,456,Volt wins,55.0,-35.5,0
+Orbit,Operator,Rogue,1,456,Volt wins,15.0,-35.5,0
+Orbit,Rogue,Hacker,1,490,Ember wins,-8.0,99.5,0
+Orbit,Rogue,Operator,1,471,Volt wins,55.0,-70.5,0
+Orbit,Rogue,Rogue,1,1800,time,100.0,100.0,0
+Neon District,Hacker,Hacker,1,1800,time,100.0,100.0,0
+Neon District,Hacker,Operator,1,418,Volt wins,100.0,-8.0,0
+Neon District,Hacker,Rogue,1,418,Volt wins,100.0,-8.0,0
+Neon District,Operator,Hacker,1,418,Ember wins,-8.0,100.0,0
+Neon District,Operator,Operator,1,368,Draw,-2.0,-2.0,0
+Neon District,Operator,Rogue,1,363,Ember wins,-7.0,55.0,0
+Neon District,Rogue,Hacker,1,418,Ember wins,-8.0,100.0,0
+Neon District,Rogue,Operator,1,363,Volt wins,55.0,-7.0,0
+Neon District,Rogue,Rogue,1,1800,time,100.0,100.0,0

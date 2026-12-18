@@ -17,6 +17,44 @@ var cooldown := {}
 var voice_budget := {}
 var last_team := {}
 var streams := {}
+var muted := {}
+var mute_all := false
+
+func _notification(what: int):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: stop_mic()
+
+func drop_speaker(peer: int):
+	if streams.has(peer):
+		streams[peer].stop()
+		streams[peer].queue_free()
+		streams.erase(peer)
+	voice_until.erase(peer)
+	channels.erase(peer)
+	voice_budget.erase(peer)
+	last_team.erase(peer)
+	cooldown.erase(peer)
+
+func restore_mute(old_id: int, new_id: int):
+	if old_id and muted.erase(old_id):
+		muted[new_id] = true
+
+func toggle_mute(peer: int):
+	if peer == 0:
+		mute_all = not mute_all
+	elif muted.has(peer):
+		muted.erase(peer)
+	else:
+		muted[peer] = true
+	for id in streams:
+		if mute_all or muted.has(id):
+			streams[id].stop()
+			voice_until.erase(id)
+			channels.erase(id)
+
+var voice_gain := 1.0:
+	set(value):
+		voice_gain = value
+		for output in streams.values(): output.volume_linear = value
 var mic := AudioStreamPlayer.new()
 var capture := AudioEffectCapture.new()
 var capture_bus := ""
@@ -239,6 +277,8 @@ func open_voice(slot: int, raw: PackedByteArray, team := true):
 
 @rpc("authority","call_remote","unreliable")
 func receive_voice(slot: int, raw: PackedByteArray, team := true):
+	# A datagram may overtake the reliable names and mute update.
+	if not game.pilot_names.has(slot) or mute_all or muted.has(slot): return
 	if not in_game() or (team and not has_team()) or raw.size() != FRAMES*2: return
 	if not streams.has(slot):
 		var player := AudioStreamPlayer.new()
@@ -246,6 +286,7 @@ func receive_voice(slot: int, raw: PackedByteArray, team := true):
 		generator.mix_rate = RATE
 		generator.buffer_length = .16
 		player.stream = generator
+		player.volume_linear = voice_gain
 		add_child(player)
 		streams[slot] = player
 	var output: AudioStreamPlayer = streams[slot]

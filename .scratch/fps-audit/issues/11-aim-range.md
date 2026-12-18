@@ -1,8 +1,8 @@
 # 11 · Explain charged cannon damage at distance
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 P1 · Measured risk
 
@@ -21,3 +21,5 @@ Visualize the actual spread while charging. Sweep distance and elevation with pe
 Log pellet locations and direct versus splash damage at 1 m increments with stance, wall backdrop and beacon exposure varied. Ensure predictions match the reticle and document intended one-volley bands.
 
 ## Comments
+
+2026-12-18 · cannon_matrix logged 8,640 cells at 1 m intervals and verified the reticle at three FOVs. Documented measured bands in the follow-up. Keep the existing spread pending player comparisons. See [follow-up evidence](../../overnight/followup.md).

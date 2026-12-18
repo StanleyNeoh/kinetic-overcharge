@@ -33,6 +33,11 @@ var fraction := 0.
 var save_path := SAVE
 var prompt := ""
 var pad_prompt := false
+var flight_step := -1
+var flight_finish := Panel.new()
+var retry_flight: Button
+var continue_school: Button
+var play_bots: Button
 
 func setup(main):
 	game = main
@@ -72,10 +77,75 @@ func setup(main):
 	replay = ui.button(stage,"Restart drill",254,614,202,52,restart)
 	following = ui.button(stage,"Next drill   >",470,614,202,52,advance)
 	ui.label(stage,"Choose any drill. Progress saves on this device.",805,625,430,16,DIM)
+	ui.place(self,flight_finish,0,0,760,208)
+	flight_finish.add_theme_stylebox_override("panel",game.panel.surface(Color("0c1627"),8))
+	ui.label(flight_finish,"FIRST FLIGHT    /    LANDED",36,26,660,26,LIME,true)
+	ui.label(flight_finish,"You boosted, opened your wings and landed. Where next?",36,76,680,18,DIM)
+	retry_flight = ui.button(flight_finish,"Retry",36,128,180,48,first_flight)
+	continue_school = ui.button(flight_finish,"Continue school",230,128,240,48,open_school)
+	play_bots = ui.button(flight_finish,"Play with bots",484,128,240,48,bot_match)
+	flight_finish.hide()
+	layout()
 	pause(true)
+
+func first_flight():
+	flight_finish.hide()
+	stage.show()
+	chapter = 0
+	index = 1
+	launch(false)
+	flight_step = 0
+	# Start angled up so the first pulse lifts a pilot without mouse input.
+	game.pitch = .36
+	game.wait_for_jump_release = Input.is_action_pressed("jump")
+
+func open_school():
+	flight_step = -1
+	drill = null
+	flight_finish.hide()
+	stage.show()
+	pause(true)
+
+func bot_match():
+	var main = game
+	main.offline("")
+	main.start_practice(true)
+	main.wait_for_jump_release = Input.is_action_pressed("jump")
+	main.show_menu(false)
+
+func flight_hint() -> String:
+	var bindings = game.bindings
+	match flight_step:
+		0:
+			var move: String = "Left stick" if bindings.using_pad else bindings.prompt("forward")
+			return "Move forward with %s and hold %s to sprint."%[move,bindings.prompt("sprint")]
+		1: return "Aim up and press %s to Boost. Each pulse costs %d HP."%[bindings.prompt("boost"),Pilot.BOOST_COST]
+		2: return "Hold %s to deploy your wings and glide."%bindings.prompt("jump")
+		_: return "Release %s to fold your wings and land."%bindings.prompt("jump")
+
+func observe_flight():
+	var pilot: Pilot = game.pilot
+	if pilot.hp <= 0:
+		first_flight()
+		return
+	match flight_step:
+		0:
+			if pilot.sprinting and pilot.velocity.length() >= 20.: flight_step = 1
+		1:
+			if pilot.boosted: flight_step = 2
+		2:
+			if pilot.deployed: flight_step = 3
+		3:
+			if pilot.ground and not pilot.deployed:
+				flight_step = 4
+				pause(true)
+				stage.hide()
+				flight_finish.show()
+				retry_flight.grab_focus()
 
 func layout():
 	stage.position = (size-stage.size)*.5
+	flight_finish.position = (size-flight_finish.size)*.5
 
 func background():
 	stage.draw_rect(Rect2(0,0,1280,720),Color("0c1627f5"))
@@ -99,7 +169,7 @@ func choose(i: int):
 			if done(row): cleared += 1
 		count += cleared
 		chapters[c].text = "   %02d    %s    %d/%d"%[c+1,group[0],cleared,group[2].size()]
-		game.hangar.highlight(chapters[c],c == chapter)
+		game.hangar.mark_selection(chapters[c],c == chapter)
 	counter.text = "%02d   /   %02d     DRILLS COMPLETE"%[count,total]
 	fraction = float(count)/total
 	stage.queue_redraw()
@@ -114,7 +184,7 @@ func select(i: int):
 	index = i
 	var group: Array = Course.CHAPTERS[chapter]
 	var row: Array = group[2][i]
-	for n in lessons.size(): game.hangar.highlight(lessons[n],n == i,ICE)
+	for n in lessons.size(): game.hangar.mark_selection(lessons[n],n == i,ICE)
 	overview.text = row[1]
 	objective.text = "%s    /    Slot %d\n%s"%[group[1],row[3],explain(row[2])]
 	receive.visible = row.size() > 5
@@ -130,7 +200,7 @@ func explain(text: String) -> String:
 	words.reverse = "Use "+b.prompt("forward_blast")+" to boost back." if b.using_pad else "Face away to retreat."
 	words.move = "the left stick" if b.using_pad else b.help_keys()[0]
 	words.brake = b.prompt("air_brake" if b.using_pad else "back")
-	return text.format(words)
+	return game.hangar.keep_units(text.format(words))
 
 func pause(open: bool):
 	if not open and not drill:
@@ -148,10 +218,11 @@ func pause(open: bool):
 		else: chapters[0].grab_focus()
 
 func handle(event: InputEvent) -> bool:
-	if event is InputEventKey and event.keycode == KEY_TAB: return true
+	if game.bindings.roster_pressed(event,visible): return true
 	if not event.is_pressed() or event.is_echo(): return false
 	if event.is_action_pressed("menu") or (visible and event.is_action_pressed("ui_cancel")):
-		pause(not visible)
+		if flight_finish.visible: open_school()
+		else: pause(not visible)
 		return true
 	if visible: return false
 	if event is InputEventKey:
@@ -166,6 +237,9 @@ func handle(event: InputEvent) -> bool:
 	return false
 
 func restart():
+	if flight_step >= 0:
+		first_flight()
+		return
 	chapter = current
 	index = lesson
 	launch(drill.receiving)
@@ -185,6 +259,7 @@ func advance():
 	pause(true)
 
 func launch(side: bool):
+	flight_step = -1
 	current = chapter
 	lesson = index
 	var group: Array = Course.CHAPTERS[current]
@@ -230,12 +305,19 @@ func observe(cmd: Array):
 	if game.pilot.position.y < -8:
 		restart()
 		return
+	if flight_step >= 0:
+		observe_flight()
+		return
 	if drill.observe(cmd):
 		progress.set_value("receive" if drill.receiving else "play",drill.key,true)
 		if save_path and progress.save(save_path) != OK: game.tell("Could not save range progress")
 
 func draw_guide(h):
 	if not drill: return
+	if flight_step >= 0:
+		h.caption(Vector2(h.size.x*.5,39),"FIRST FLIGHT    /    %d of 4"%(flight_step+1),ICE,17)
+		h.caption(Vector2(h.size.x*.5,76),flight_hint(),Color.WHITE,18)
+		return
 	var row: Array = drill.row
 	var tint := ICE if drill.receiving else LIME
 	var x: float = h.size.x

@@ -31,6 +31,14 @@ func arrow(at: Vector2, angle: float, tint: Color, radius: float):
 	points.append(points[0])
 	draw_polyline(points,INK,1.5,true)
 
+# Keep the flag tied to the same live contact or fading sighting as the dot.
+func pennant(at: Vector2, alpha: float):
+	var side := -1 if at.x > size.x-22 else 1
+	var tip := at+Vector2(6*side,12 if at.y < 18 else -12)
+	draw_line(at,tip,Color(INK,alpha),4.)
+	draw_line(at,tip,Color(Color.WHITE,alpha),2.)
+	draw_colored_polygon([tip,tip+Vector2(10*side,0),tip+Vector2(0,7)],Color(Color.WHITE,alpha))
+
 func _draw():
 	if not game or not visible: return
 	var state: Dictionary = game.team_state
@@ -65,11 +73,15 @@ func _draw():
 				var tint := ALLY if team == i else FOE
 				draw_rect(Rect2(base-Vector2.ONE*7,Vector2.ONE*14),tint,false,2)
 				if not state.carriers[i]: draw_circle(base,3,tint)
+				if game.team_view.flag_returns[i] > 0:
+					draw_arc(base,12,0,TAU,24,Color.WHITE,2.,true)
 		for key in state.players:
 			var p: Dictionary = state.players[key]
 			if key == id or not p.online or not p.alive or not p.has("position"): continue
+			var carrying: bool = state.settings.mode == "ctf" and state.carriers[1-p.team] == key
 			if p.team == team:
 				arrow(pin(p.position),heading-p.yaw,ALLY,7)
+				if carrying: pennant(pin(p.position),1.)
 			elif key in state.contacts or key in state.sightings:
 				var sight: Dictionary = state.sightings.get(key,{})
 				var scanned: bool = key in state.contacts
@@ -78,6 +90,7 @@ func _draw():
 				var point := pin(at)
 				draw_circle(point,6.5,Color(INK,alpha))
 				draw_circle(point,4.6,Color(FOE,alpha))
+				if carrying: pennant(point,alpha)
 				if absf(at.y-origin.y)>12:
 					var up := Vector2.UP*signf(at.y-origin.y)
 					draw_line(point+up*6,point+up*10,Color(FOE,alpha),2.)

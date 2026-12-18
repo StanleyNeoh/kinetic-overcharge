@@ -1,5 +1,7 @@
 extends PanelContainer
 
+signal closed
+
 const LETTERS := "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ.-_:"
 const SYMBOLS := "!@#$%^&*()[]{}<>?+=~|/\\`'\",;"
 var field: LineEdit
@@ -11,6 +13,8 @@ var clear_button: Button
 
 func _ready():
 	hide()
+	Input.joy_connection_changed.connect(func(_device,connected):
+		if visible and not connected: finish(false))
 	var box := VBoxContainer.new()
 	add_child(box)
 	box.add_child(title)
@@ -44,9 +48,10 @@ func toggle_case():
 	for button in grid.get_children():
 		button.text = button.text.to_lower() if lower else button.text.to_upper()
 
-func open(target: LineEdit):
+func open(target: LineEdit, caption := ""):
 	field = target
-	title.text = field.placeholder_text + "   /   Cancel to discard"
+	field.unedit()
+	title.text = (field.placeholder_text if caption.is_empty() else caption) + "   /   Cancel to discard"
 	edit(field.text)
 	field.get_parent().hide()
 	show()
@@ -64,4 +69,6 @@ func finish(save: bool):
 	if save: field.text = display.text
 	hide()
 	field.get_parent().show()
-	field.grab_focus()
+	closed.emit()
+	if field.is_visible_in_tree(): field.grab_focus()
+	field = null

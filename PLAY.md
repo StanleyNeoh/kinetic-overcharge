@@ -20,7 +20,7 @@ A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves t
 
 ### School
 
-Select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
+For a guided sprint, boost, glide and landing, select **First flight** on Home. For individual drills, select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
 
 | Chapter | Practice |
 | --- | --- |
@@ -87,7 +87,7 @@ Press **Backspace** to retry. Local runs also support **Esc > Restart trial** an
 
 ## In the arena
 
-On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint. Press **A** to jump and hold it to glide or wall run. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Training from its menu. Change bindings in **Settings → Controls → Gamepad**.
+Press **LB** to open the roster during team play. Press **A** in the callsign or room code field to open the controller keyboard. On a controller, use **RT** to boost forward and **LT** to boost backward in every mode. Use **RB** to sprint. Press **A** to jump and hold it to glide or wall run. **X** fires, **R3** uses the secondary action and **Y** reloads in combat or retries a trial. D-pad left, up and right select slots 1, 2 and 3. D-pad down uses the selected ability. Use **Start** to restart Training from its menu. Change bindings in **Settings → Controls → Gamepad**.
 
 In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
@@ -146,14 +146,14 @@ To bunny hop, tap **Space** for the first jump, then press it again just before 
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
 | R | Reload your weapon |
 | E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
-| F9 / H | Toggle field of view / show or hide controls |
+| F9 / H | Preview an alternate field of view / show or hide controls |
 | Esc / Tab | Session, class and controls / settings and online teams |
 
 Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 16 HP and can kill you at 16 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
-Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Less intel** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and **Cues** for sounds such as boosts and hits.
+Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Tab → Comfort**. **Reduced flashes** dims bursts and tracers. **Reduced effects** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and ambience and **Cues** for sounds such as boosts and hits. **Settings → Audio and comfort** also includes master and incoming voice volume, a sound preview, weapon visibility and control hints. F9 leaves your saved field of view unchanged.
 
 ### Movement tools
 
@@ -204,7 +204,9 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Katana energy wave | 2 | No bonus |
 | Dash slash | 2 | No bonus |
 
-**Hacker** — Tap left-click for a single explosive Autocannon shot up to 95 m. Hold for **0.8 seconds** and release a tight spread of five instant beams up to **180 m**. Each beam has the same 25 body damage and 3 m explosion as a tap shot. Splash deals up to 12 damage to nearby targets and falls off with distance. A direct hit skips its own splash. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
+When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms, blades and flame still hit. Boost clears an existing burn, but a fresh flame can reignite you.
+
+**Hacker** — Tap left-click for a single explosive Autocannon shot up to 95 m. Hold for **0.8 seconds** and release a tight spread of five instant beams up to **180 m**. Each beam has the same 25 body damage and 3 m explosion as a tap shot. Splash deals up to 12 damage to nearby targets and falls off with distance. A direct hit skips its own splash. When fully charged, the dots around the reticle mark the outer pellets. The upper pellet can score a headshot even with the center on the body. Releasing early fires a tap shot. Both modes use one round from the six-round magazine. You can tap fire every 0.25 seconds. Hold fire with the laser for 12 damage per hit.
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. Right-click to detonate the newest airborne rocket, even during reload. Hold right-click to detonate each new rocket as it launches, including every round of a salvo. Rockets start 1 m ahead of your eyes when there’s room. Instant detonation pushes you opposite your aim. Look down to launch upward or aim level to jump backward.
 
@@ -244,7 +246,7 @@ Your body hits deal **1.5×** damage as soon as an enemy enters your beacon, **2
 
 **Rogue** shares three charges between both skills. One charge returns every three seconds.
 
-- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. Other pilots can still see nearby floor markings and walls inside the cloud. Smoke conceals distant objects and blocks lock-on. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
+- **Sniper + E** spends all remaining charges. Your smoke appears as a translucent violet cloud to you. It blinds teammates and opponents alike. Other pilots can still see nearby floor markings and walls inside the cloud. Smoke conceals distant objects and blocks lock-on. At three charges it lasts 11 seconds and covers a 20 m radius. Your decoy sprints along your heading for 0.75 seconds, jumps and opens its wings. Running off a ledge triggers an early jump. If you cast in midair, it immediately flies along your aim. The decoy lasts four seconds.
 - **Katana + E** spends one charge. Dash toward your crosshair, dealing 70 damage once to each enemy you pass during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s. Your outline disappears for four seconds. Enemies can still see you directly.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 90 m energy wave along the cut. It deals 55 damage to each additional enemy it passes and stops at walls. Consecutive cuts alternate direction across four angles. Tap up to 0.1 seconds before recovery ends to queue the next cut.
 - **Hold right-click** to guard a 120-degree frontal arc. The katana deflects direct Autocannon, laser and sniper shots. Splash damage, flames, melee and attacks from behind still hit.

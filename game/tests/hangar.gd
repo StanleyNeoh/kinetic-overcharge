@@ -70,12 +70,12 @@ func _initialize():
 	assert(ui.choices.visible and not game.bindings.visible)
 	ui.classes.Operator.pressed.emit()
 	ui.classes.Rogue.pressed.emit()
-	ui.modes.create.pressed.emit()
+	assert(ui.mode == "create" and ui.choices.is_visible_in_tree())
 	await capture("rogue")
 	ui.classes.Operator.pressed.emit()
 	game.inventory.restore()
 	assert(game.inventory.role == "Operator")
-	ui.launch.pressed.emit()
+	ui.modes.create.pressed.emit()
 	assert(game.local_room and game.in_lobby and game.lobby_mode == "lts")
 	game.panel.bot_rows[1].pressed.emit()
 	var bot: int = game.bots.keys()[0]
@@ -171,7 +171,7 @@ func _initialize():
 	tap(KEY_ESCAPE)
 	assert(ui.choices.visible)
 	for id in ["pursuit","sandbox","elimination","ctf"]:
-		ui.modes.create.pressed.emit()
+		if ui.mode != "create": ui.modes.create.pressed.emit()
 		ui.launch.pressed.emit()
 		game.team_action("select_room",{"mode":id,"map":0})
 		if id != "pursuit": game.panel.bot_rows[1].pressed.emit()
@@ -215,7 +215,7 @@ func _initialize():
 	panel.restart.pressed.emit()
 	assert(not game.menu and not game.running and not game.pilot.safe)
 	game.go_home()
-	ui.modes.create.pressed.emit()
+	if ui.mode != "create": ui.modes.create.pressed.emit()
 	ui.launch.pressed.emit()
 	assert(panel.launch.disabled)
 	for i in 4: panel.bot_rows[1].pressed.emit()
@@ -253,7 +253,7 @@ func _initialize():
 	assert(panel.visible)
 	game.go_home()
 	assert(game.trial_index == -1 and game.rtc == null)
-	ui.modes.create.pressed.emit()
+	if ui.mode != "create": ui.modes.create.pressed.emit()
 	ui.launch.pressed.emit()
 	game.team_action("select_room",{"mode":"ctf","map":0})
 	panel.side_buttons[2].pressed.emit()
@@ -271,10 +271,16 @@ func _initialize():
 	for i in 4: await process_frame
 	assert(game.team_view.follow_slot != watched)
 	game.set_physics_process(false)
-	for i in 2400:
+	# Require an early attack on a base even if defenders stop the first run.
+	var reached_ramp := false
+	for i in 120*60:
 		game.host_tick([0.,0.,Vector2.ZERO,0])
+		if i < 40*60 and not reached_ramp:
+			for player in game.teams.players.values():
+				if player.alive and player.body.position.distance_to(game.TeamMatch.BASES[1-player.team]) < 35:
+					reached_ramp = true
 		if game.teams.carriers.max() > 0: break
-	assert(game.teams.carriers.max() > 0)
+	assert(reached_ramp and game.teams.carriers.max() > 0)
 	game.team_action("lobby")
 	panel.side_buttons[1].pressed.emit()
 	assert(not game.spectating and game.lobby_teams[1] == 1)

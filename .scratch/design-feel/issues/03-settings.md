@@ -1,8 +1,8 @@
 # 03 · Make comfort and sound available before play
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 ## Player impact and evidence
 
@@ -19,3 +19,7 @@ Expose one shared set of preferences from Home and Pause. Use Display, Controls,
 With keyboard and with pad alone, set flashes, shake, volume and minimal UI before entering any arena. Reopen during practice and after restart. Values and labels must agree across entry points.
 
 ## Comments
+
+2026-12-18 · Home and pause share persisted comfort and sound options. comfort checks saved values, mute and return focus. Physical pad path pending. See [follow-up evidence](../../overnight/followup.md).
+
+2026-12-18 — Closed the automated acceptance check on Linux. game/tests/menu_navigation.gd drove arrows and Enter, then D-pad and A, through the real Home menu and option popups. Each device changed master volume, reduced shake, reduced flashes and Minimal HUD before entering an arena. The fixture destroyed the scene, loaded a fresh instance and checked the displayed and applied values from Home, a local lobby and paused Free World. The initial popup probe bypassed window routing. Routing events through Godot’s Input singleton fixed that fixture issue. build/overnight/menu_navigation.7ZbqO6FJ and comfort.ArvKauJF passed. Controller events were synthetic. Physical hardware remains untested.

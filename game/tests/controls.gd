@@ -188,6 +188,7 @@ func _initialize():
 		session.pitch = -0.16
 		var look := InputEventMouseMotion.new()
 		look.relative = Vector2(10,10)
+		look.screen_relative = look.relative
 		var previous := Vector2(session.yaw,session.pitch)
 		root.push_input(look, true)
 		Input.flush_buffered_events()

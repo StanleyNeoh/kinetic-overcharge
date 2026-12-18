@@ -1,7 +1,7 @@
 # 20 · Make a class selection an informed choice
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P2 · Rendered and source
@@ -21,3 +21,5 @@ Show playstyle, primary input, survival tradeoff and one counter in the first la
 Ask an unfamiliar player which action consumes dashes, who gets amplified damage and when armor is risky. Switch roles in lobby, play and respawn. Verify the selected default and preview agree after restart.
 
 ## Comments
+
+2026-12-17 — Clarified owner-only Hacker amplification, Operator transformation and healing lock, Rogue shared charges and friendly smoke. Preview text fitting and first-time comprehension remain open.

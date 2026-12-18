@@ -35,3 +35,5 @@
 - 2026-12-17. The [room-code build record](../release.md) distinguishes the same-machine PeerJS Cloud match from the separate-network trial and unverified relay path. The four eight-pilot loopback configurations passed on `ddb9045`. The earlier `c7a053a` packages are unavailable here. Keep acceptance open for final package recovery checks, field diagnostics and human trials.
 
 - 2026-12-17. Both [`e40aba8` archives](../release.md) passed SHA-256 and CRC checks. The room tests verified the host warning when signaling went offline and fresh TURN credentials for late joins. Relay use and play across separate networks remain unverified.
+
+- 2026-12-18. ko-27 exported Linux dedicated server passed guarded loopback ENet rejection and three movement/disconnect/rejoin cycles per client pack. The [client fixture](../../overnight/package_recovery.gd) used Linux Godot 4.8 with each exported PCK. It advertised ko-26 during one registration per run. No historical executable or native Windows process was used. See the [extended report](../../overnight/linux-extended.md). Keep open for Windows, field diagnostics and the experienced trial.

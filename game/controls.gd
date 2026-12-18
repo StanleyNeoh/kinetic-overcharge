@@ -38,6 +38,8 @@ const PAD := {
 	"fire":100+JOY_BUTTON_X, "aim":100+JOY_BUTTON_RIGHT_STICK,
 	"slot_1":100+JOY_BUTTON_DPAD_LEFT, "slot_2":100+JOY_BUTTON_DPAD_UP,
 	"slot_3":100+JOY_BUTTON_DPAD_RIGHT, "ability":100+JOY_BUTTON_DPAD_DOWN,
+	# Last so an older profile with LB already assigned keeps that assignment.
+	"roster":100+JOY_BUTTON_LEFT_SHOULDER,
 }
 var pad := PAD.duplicate()
 var sensitivity := 360.0
@@ -49,6 +51,7 @@ var mouse_speed := 100
 var invert_mouse := false
 var speed_draft := 100
 var speed_option := Button.new()
+var speed_slider := HSlider.new()
 var invert_option := CheckBox.new()
 var toggle_aim := true
 var aim_option := CheckBox.new()
@@ -161,7 +164,7 @@ func _ready():
 		pad = load_bindings(config, "pad", PAD)
 		layout = keyboard_layout(config)
 		var speed = config.get_value("options","mouse_speed",100)
-		if speed is int and speed in range(25,301,25): mouse_speed = speed
+		if speed is int and speed in range(25,301): mouse_speed = speed
 		invert_mouse = option(config, "invert_mouse")
 		toggle_aim = option(config, "toggle_aim", true)
 		var rate = config.get_value("options","turn",360)
@@ -214,7 +217,19 @@ func _ready():
 	grid.add_theme_constant_override("h_separation",10)
 	grid.columns = 6
 	box.add_child(grid)
-	for action in layout:
+	# Keep related actions in adjacent rows regardless of saved key order.
+	var order := [
+		"forward","back","sprint",
+		"left","right","crouch",
+		"jump","boost","reset",
+		"fire","aim","reload",
+		"slot_1","slot_2","slot_3",
+		"ability","practice","training",
+		"push_to_talk","match_voice","tag",
+		"team_chat","match_chat","swap",
+		"field_of_view","help","fullscreen","menu",
+	]
+	for action in order:
 		add_button(grid, TITLES.get(action, action.capitalize()), listen.bind(action))
 		var value := Label.new()
 		value.custom_minimum_size.x = 117
@@ -225,12 +240,25 @@ func _ready():
 	box.add_child(choices)
 	aim_option.text = "Tap to zoom"
 	choices.add_child(aim_option)
+	add_button(choices,"−",func(): speed_slider.value -= 1)
 	choices.add_child(speed_option)
+	add_button(choices,"+",func(): speed_slider.value += 1)
+	speed_slider.custom_minimum_size.x = 160
+	speed_slider.min_value = 25
+	speed_slider.max_value = 300
+	speed_slider.step = 1
+	speed_slider.value_changed.connect(func(value):
+		speed_draft = roundi(value)
+		speed_option.text = "Mouse speed %d%%" % speed_draft
+		update_hint())
+	choices.add_child(speed_slider)
 	speed_option.pressed.connect(func():
-		speed_draft = 25 if speed_draft >= 300 else speed_draft + 25
+		speed_draft = 25 if speed_draft >= 300 else mini(300,speed_draft + 25)
 		refresh())
 	invert_option.text = "Invert mouse Y"
 	choices.add_child(invert_option)
+	for toggle in [aim_option,invert_option]:
+		toggle.toggled.connect(func(_pressed): update_hint())
 	grid.visibility_changed.connect(func(): choices.visible = grid.visible)
 	box.add_child(hint)
 	var row := HBoxContainer.new()
@@ -251,6 +279,11 @@ func add_button(parent: Control, title: String, callback: Callable):
 
 func connection_changed(_device: int, connected: bool):
 	if not connected:
+		using_pad = false
+		if visible and pad_grid.visible and not listening.is_empty():
+			listening = ""
+			refresh()
+			switcher.grab_focus()
 		for action in pad:
 			Input.action_release(action)
 
@@ -313,23 +346,34 @@ func open():
 	show()
 	switcher.grab_focus()
 
+func update_hint():
+	var dirty := draft != layout or pad_draft != pad or speed_draft != mouse_speed or (
+		invert_option.button_pressed != invert_mouse or aim_option.button_pressed != toggle_aim or
+		turn_rate != int(sensitivity) or zone != roundi(dead_zone*100))
+	if dirty:
+		hint.text = "Unsaved changes    /    Save to apply or Cancel to discard."
+	elif pad_grid.visible:
+		hint.text = "Select an action and press a button or move a stick."
+	else:
+		hint.text = "Select an action, then press a key or mouse button. Esc cancels."
+
 func refresh():
+	update_hint()
 	if pad_grid.visible:
 		for action in pad_draft:
 			pad_labels[action].text = describe_pad(pad_draft[action])
 		turn.text = "Turn %d°/s" % turn_rate
 		zone_button.text = "Dead zone %d%%" % zone
-		hint.text = "Select an action and press a button or move a stick."
 		return
+	speed_slider.set_value_no_signal(speed_draft)
 	speed_option.text = "Mouse speed %d%%" % speed_draft
 	for action in draft:
 		labels[action].text = binding_name(action,draft[action])
-	hint.text = "Select an action, then press a key or mouse button. Esc cancels."
 
 func listen(action: String):
 	listening = action
 	if pad_grid.visible:
-		hint.text = "Move a stick or press a button for " + action.capitalize()
+		hint.text = "Move a stick or press a button for %s (%s cancels)" % [action.capitalize(),describe_pad(pad.ui_cancel)]
 		return
 	hint.text = "Press a key or mouse button for " + action.capitalize() + " (Esc cancels)"
 
@@ -342,18 +386,19 @@ func _notification(what: int):
 func _input(event: InputEvent):
 	if event is InputEventKey and event.keycode == KEY_CTRL and event.location != KEY_LOCATION_RIGHT:
 		left_ctrl = event.pressed
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > dead_zone):
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > dead_zone):
 		using_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		using_pad = false
 	if not visible or listening.is_empty(): return
 	get_viewport().set_input_as_handled()
-	if pad_grid.visible:
-		capture_pad(event)
-		return
+	# Use the active cancel binding even if a draft has freed its gameplay button.
 	if event.is_action_pressed("ui_cancel"):
 		listening = ""
 		refresh()
+		return
+	if pad_grid.visible:
+		capture_pad(event)
 		return
 	if not event.is_pressed() or event.is_echo(): return
 	var code: int
@@ -427,7 +472,18 @@ func prompt(action: String) -> String:
 			var name_text := describe_pad(pad[mapped])
 			if name_text.begins_with("D-pad "): return name_text.trim_prefix("D-pad ").capitalize()
 			return name_text.trim_suffix(" +")
+	if action == "roster": return "Tab"
 	return binding_name(action,layout[action])
+
+func roster_pressed(event: InputEvent, navigating: bool) -> bool:
+	if event is InputEventKey:
+		return event.pressed and not event.echo and event.keycode == KEY_TAB
+	if not event.is_action_pressed("roster"): return false
+	# A migrated or custom layout may share a gameplay binding with a UI action.
+	if navigating:
+		for action in ["ui_accept","ui_cancel","ui_up","ui_down","ui_left","ui_right"]:
+			if event.is_action_pressed(action): return false
+	return not event is InputEventJoypadMotion or Input.is_action_just_pressed_by_event("roster",event)
 
 func help_keys() -> Array:
 	if using_pad:
@@ -471,10 +527,6 @@ func capture_pad(event: InputEvent):
 		code = 100 + event.button_index
 	elif event is InputEventJoypadMotion and event.axis < 6 and absf(event.axis_value) > 0.7:
 		code = (event.axis + 1) * signi(event.axis_value)
-	elif event.is_action_pressed("ui_cancel"):
-		listening = ""
-		refresh()
-		return
 	else: return
 	var action := listening
 	listening = ""

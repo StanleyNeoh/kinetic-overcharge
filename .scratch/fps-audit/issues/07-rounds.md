@@ -1,8 +1,8 @@
 # 07 · Define round-start resource parity
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 P1 · Measured risk
 
@@ -21,3 +21,17 @@ Choose a round economy. For equal openings, reset per-round resources, regenerat
 Spend every ability before a round ends. Check the next spawn after win, loss, tie, class change and reconnect. Compare against a documented reset table. Repeat through a first-to-five series.
 
 ## Comments
+
+2026-12-17 — Equal round openings chosen. Elimination now calls the same resource reset as match start. LTS and flag lives retain ordinary respawn costs. Win, loss and tie with class change took team_rules from 18 failures to 459 checks passing. A disconnected round boundary remains to check.
+
+2026-12-18 — Verified first-to-five Elimination with four reconnects using the saved seat, alternating between tick 150 of the break and the first tick after the new round. The host retained the queued class and seat and kept a pilot reconnecting during the break frozen. The delayed spawn restored full resources when the pilot returned. The regression exercises the authoritative leave/join path with a fresh peer ID. Transport is covered separately by the network playtest.
+
+| Resource | Elimination round start, including a replay | Ordinary LTS or CTF return |
+|---|---|---|
+| HP, ammo, movement, guard, active armor, reload, temporary effects | Fresh spawn with queued class | Fresh spawn with queued class |
+| Smoke and dash, beacon stock | Three charges, all slots ready | Remaining charges and recharge timers persist |
+| Missile cooldown, vent recovery and armor cooldown | Cleared | Remaining timers persist |
+| Clouds, beacons, missiles, waves, team sightings | Cleared | Match continues |
+| Kills, deaths and series score | Retained until rematch | Retained until rematch |
+
+See [round_results.gd](../../../game/tests/round_results.gd) and [team_rules.gd](../../../game/tests/team_rules.gd) round_resources. The new isolated test passed 54 checks in build/overnight/round_results.lPARDVXr/run.log. This closes the authoritative reset scope.

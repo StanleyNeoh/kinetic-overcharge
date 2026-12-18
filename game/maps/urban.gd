@@ -391,7 +391,7 @@ static func _station(a):
 			_hoop(a,Vector3(s*(365+j*45),60,0),58,PI*.5,40)
 		_pipe(a,Vector3(s*54,43,0),16,86,a.WHITE)
 		_pipe(a,Vector3(s*54,80,0),22,12,STEEL)
-	_hoop(a,Vector3(0,55,-18),46,0,22)
+	_hoop(a,Vector3(0,55,0),46,0,22)
 	_hoop(a,Vector3(0,246,335),84,0,22)
 	_hoop(a,Vector3(156,170,0),66,0,24)
 	_hoop(a,Vector3(0,100,-336),88,0,23)

@@ -1,7 +1,7 @@
 # 23 · Make the last hit understandable and audible
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P2 · Source risk
@@ -21,3 +21,5 @@ Drive one cue from each confirmed event, deduplicate by sequence, and show a cle
 Record a single impact, pellets, protected hit and burn under wind and voice. Count event-to-sound triggers and compare headphones and speakers. Verify the muted and reduced-flash versions carry the same decision.
 
 ## Comments
+
+2026-12-18 · hit_cues checked repeated frames, burn, protection and five simultaneous receipts. A single audible event is requested for the group. Mixing on real devices remains open. See [follow-up evidence](../../overnight/followup.md).

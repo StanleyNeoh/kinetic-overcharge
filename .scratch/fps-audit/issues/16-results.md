@@ -1,7 +1,7 @@
 # 16 · Turn the scoreboard into a usable end-of-match flow
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P1 · Rendered and source
@@ -21,3 +21,13 @@ Lead with Victory, Defeat or Draw from the viewer's side, result reason and fina
 Test every end condition as host, guest, pad player and observer. The host can replay, a guest sees what they can do, and a spectator can return. Verify ties, bot room, online session and a guest leaving after results.
 
 ## Comments
+
+2026-12-17 — The HUD shows the viewer outcome, final score and reason. Results retain the completed mode and score while the host edits the next match. Spectators get neutral results. The six-match series and rematch tests passed locally. Guest, observer and native layout acceptance remain.
+
+2026-12-18 — Opening the roster after a match now leads with the completed score, viewer outcome and ending reason. The compact roster shows each carrier's captures in CTF alongside kills and deaths. Rematch receives focus for an eligible host. Guests can change class, observers see a neutral outcome and the manager can return everyone to the lobby. Options expand separately. Capture credit follows the authoritative scoring event and resets on a fresh match.
+
+[round_results.gd](../../../game/tests/round_results.gd) went from six failures in build/overnight/round_results.F5d4YfmL to 54 checks passing in round_results.lPARDVXr. The test covers capture limit, changing the next mode, role-specific controls, sudden death, simultaneous loss of last lives and returning to the same lobby. Standalone rematch (60 checks) and six-game series also passed in round_results.M0WPcWVg. Guest and observer cases exercise local presentation with simulated roles. Keep open for a connected guest leaving after results, physical pad navigation, native layout and live observer checks.
+
+2026-12-18 — [peer_rematch.gd](../../../game/tests/peer_rematch.gd) added two connected gameplay scenes with a lossless in-memory transport. Guest victory hid the host action, the authority rejected a direct start request, and guest departure preserved the host result. See build/overnight/peer_rematch.0J6CqW82/run.log. Native layout, physical pad and live observer checks remain open.
+
+2026-12-18 · round_results passed 54 checks. Five host replays, guest denial and disconnect passed via RPC. Physical pad and full observer combinations remain open. See [follow-up evidence](../../overnight/followup.md).

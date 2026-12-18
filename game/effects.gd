@@ -6,7 +6,17 @@ var ambience: AudioStreamPlayer
 var ambient_id := -1
 var clips := {}
 var random := RandomNumberGenerator.new()
-var cue_gain := 0.8
+var next_menu_cue := 0
+var cue_gain := 0.8:
+	set(value):
+		cue_gain = value
+		if value == 0:
+			for key in clips:
+				if key not in ["wind","glide"]: clips[key].stop()
+			for child in get_children():
+				if child is AudioStreamPlayer3D:
+					child.volume_linear = 0.
+			for hum in hums.values(): hum.volume_linear = 0.
 var wind_gain := 0.45
 
 func _ready():
@@ -19,7 +29,7 @@ func _ready():
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
 	random.seed = 13
-	for key in ABILITY_CUES + ["Laser gun","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
+	for key in ABILITY_CUES + ["accept","back","invalid","Laser gun","Flamethrower","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 3
@@ -28,6 +38,18 @@ func _ready():
 		if key in ["wind","glide"]:
 			player.volume_db = -80
 			player.play()
+
+func menu_cue(key: String):
+	var now := Time.get_ticks_msec()
+	if now < next_menu_cue: return
+	next_menu_cue = now+90
+	play(key)
+
+func bind_button(button: Button):
+	button.pressed.connect(func():
+		if button.text == "Preview effects": return
+		var back := button.text.begins_with("Back") or button.text in ["Cancel","Done","Resume"]
+		menu_cue("back" if back else "accept"))
 
 func play(key: String):
 	if key not in clips or cue_gain <= 0: return
@@ -146,6 +168,9 @@ func synth(key: String) -> AudioStreamWAV:
 			"Beacon":
 				var ping := maxf(0.,t-.12)
 				value = .27*(sin(TAU*620*t)*exp(-15*t)+sin(TAU*930*ping)*exp(-14*ping))
+			"accept": value = .09*sin(TAU*(630*t+950*t*t))*exp(-31*t)
+			"back": value = .09*sin(TAU*(510*t-620*t*t))*exp(-28*t)
+			"invalid": value = .07*(sin(TAU*196*t)+sin(TAU*207*t))*exp(-20*t)
 			"deploy": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*0.4+low+sin(220*t)*0.55)*exp(-18*t)

@@ -1,8 +1,8 @@
 # 09 · Make the next practice destination legible
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 ## Player impact and evidence
 
@@ -19,3 +19,7 @@ Give the sign a dark backplate and directional arrow. After the warm-up, show a 
 From spawn at 60°, 78° and 110°, locate the next area with radar on and off. Verify a route is still apparent without relying on lime alone. Check the count through a target respawn.
 
 ## Comments
+
+2026-12-18 — Free World signs have dark backplates and direction cues. After the first kill or five seconds, a turn prompt points to the field and becomes a marker over the ramp when it comes into view. Arrival clears the marker. The counter identifies active targets.
+
+game/tests/practice_route.gd failed in build/overnight/practice_route.hbpp74cj before the fix and passed in gKaMi9bw. The first rendered check exposed interpolation replacing the test camera pose while physics was paused. After the camera guard and explicit yaw and FOV setup, build/followup/1280x720/route2.log passed. The fixture checked 60°, 78° and 110° with radar visible and hidden, marker arrival and the active count through death and respawn. The turn and field captures show text and directional geometry on contrasting backgrounds.

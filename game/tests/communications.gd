@@ -74,6 +74,36 @@ func _initialize():
 	assert(enemy.chat.streams.size() == 2 and viewer.chat.streams.size() == 1)
 	assert(host.chat.streams.has(viewer.multiplayer.get_unique_id()))
 	assert("Falcon" in host.chat.lines[0])
+	# The room keeps the reserved slot while the transport ID changes.
+	var old_id := int(ally.multiplayer.get_unique_id())
+	host.chat.toggle_mute(old_id)
+	enemy.chat.toggle_mute(old_id)
+	ally.offline("")
+	for frame in 40: await physics_frame
+	assert(not host.chat.streams.has(old_id) and not enemy.pilot_names.has(old_id))
+	connect_guest(ally)
+	for frame in 240:
+		await physics_frame
+		if ally.connected and ally.team_state.get("phase","") == "live": break
+	assert(ally.connected and ally.team_state.get("phase","") == "live")
+	var new_id := int(ally.multiplayer.get_unique_id())
+	for frame in 60:
+		await physics_frame
+		if enemy.chat.muted.has(new_id): break
+	assert(host.chat.muted.has(new_id) and enemy.chat.muted.has(new_id))
+	ally.chat.begin_voice.rpc_id(1,raw,false)
+	for frame in 60:
+		await physics_frame
+		if viewer.chat.streams.has(new_id): break
+	assert(viewer.chat.streams.has(new_id))
+	assert(not host.chat.streams.has(new_id) and not enemy.chat.streams.has(new_id))
+	enemy.chat.toggle_mute(new_id)
+	ally.chat.begin_voice.rpc_id(1,raw,false)
+	for frame in 60:
+		await physics_frame
+		if enemy.chat.streams.has(new_id): break
+	assert(enemy.chat.streams.has(new_id) and not host.chat.streams.has(new_id))
+	print("COMMUNICATIONS rejoin mute passed")
 	host.chat.open(true)
 	assert(host.chat.editing and host.input_frame()[3] == 0)
 	host.team_action("lobby")

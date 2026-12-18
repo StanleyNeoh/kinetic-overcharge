@@ -151,6 +151,27 @@ func mark_gate(index: int):
 		gates[i].visible = i >= index
 		gates[i].material_override.albedo_color = LIME if i == index else (ICE if i == index+1 else DARK)
 
+# All ten arenas have mirrored 12 m launch decks. Keep both ramp shoulders
+# open, including on Overcharge's narrower 30 m ramp.
+const COVER_Z := 90.
+const COVER_SIZE := Vector3(23,2.4,1)
+var spawn_cover: Array[Node3D] = []
+
+func set_spawn_cover(enabled: bool):
+	if enabled == (not spawn_cover.is_empty()): return
+	if not enabled:
+		for wall in spawn_cover:
+			footprints.erase(AABB(wall.position-COVER_SIZE*.5,COVER_SIZE))
+			wall.free()
+		spawn_cover.clear()
+		return
+	for side in [-1,1]:
+		var at := Vector3(0,12+COVER_SIZE.y*.5,COVER_Z*side)
+		var wall := box(at,COVER_SIZE,DARK)
+		spawn_cover.append(wall)
+		var stripe := box(at+Vector3.UP*1.04,Vector3(23.02,.2,1.02),BLUE if side==1 else ORANGE,false)
+		stripe.reparent(wall)
+
 func _ready():
 	var palette: Array = Catalog.SKY[Catalog.climate(arena_id)]
 	var world := WorldEnvironment.new()

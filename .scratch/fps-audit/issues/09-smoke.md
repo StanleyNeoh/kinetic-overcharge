@@ -1,7 +1,7 @@
 # 09 · Make team smoke costs explicit
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P1 · Measured risk
@@ -21,3 +21,7 @@ Show shared charges and the intended cloud footprint. Evaluate retaining occlusi
 Compare visibility from inside, outside and across cover for owner, ally and enemy at one to three charges. Check objective readability, last-second dash availability and chained smoke on a flag.
 
 ## Comments
+
+2026-12-17 — Rogue preview names shared charge consumption and immunity for the owner only. Cloud visibility and friendly haze remain unchanged and need team playtesting.
+
+2026-12-18 · smoke_cost covers 1–3 charges, cover, visibility and spent movement. follow_vision checks inherited obscuration. Flag readability in chained smoke still needs players. See [follow-up evidence](../../overnight/followup.md).

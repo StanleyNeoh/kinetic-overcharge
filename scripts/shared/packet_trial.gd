@@ -93,7 +93,8 @@ func _initialize():
 				20:
 					session.pitch = 1.52
 					tap("boost")
-				40, 70: tap("wings")
+				40: Input.action_press("jump")
+				70: Input.action_release("jump")
 				270:
 					# Flat landings are harmless in both modes. Only walls deal impact damage.
 					print("LAND hp=",p.hp," velocity=",p.velocity," position=",p.position)

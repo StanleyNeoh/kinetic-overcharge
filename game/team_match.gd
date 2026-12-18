@@ -12,7 +12,12 @@ const ROLES := ["Hacker","Operator","Rogue"]
 
 var settings := DEFAULTS.duplicate()
 var active := false
-var phase := "pursuit"
+signal phase_changed
+var phase := "pursuit":
+	set(value):
+		if value == phase: return
+		phase = value
+		phase_changed.emit()
 var players := {}
 var pool := [0,0]
 var wins := [0,0]
@@ -23,6 +28,10 @@ var sight_tick := 0
 var carriers := [0,0]
 var timer := 0
 var result := ""
+var final_mode := ""
+var final_score := [0,0]
+var end_reason := ""
+var winning_team := -1
 var combat := preload("res://team_combat.gd").new()
 
 func _init():
@@ -50,6 +59,8 @@ func clear():
 	wins = [0,0]
 	timer = 0
 	result = ""
+	end_reason = ""
+	winning_team = -1
 
 func _counts() -> Dictionary:
 	var living := [0,0]
@@ -102,7 +113,7 @@ func join(id: int, body: Pilot, token: String, practice_target := false) -> Stri
 	var p := {
 		"id":id,"slot_id":slot,"token":token,"body":body,"team":int(size[0]>size[1]),
 		"role":"Hacker","next":"Hacker","alive":true,"due":false,"respawn":0,"grace":0,
-		"kills":0,"deaths":0,"look":Vector3.FORWARD,
+		"kills":0,"deaths":0,"captures":0,"look":Vector3.FORWARD,
 	}
 	players[id] = p
 	combat.register(p)
@@ -126,6 +137,53 @@ func leave(id: int):
 		p.body = null
 		p.grace = 1800
 
+func _deck_spawn(p: Dictionary) -> Vector3:
+	var base: Vector3 = BASES[p.team]
+	var preferred: Vector3 = base + Vector3.RIGHT * ((p.slot_id-4.5)*3)
+	if not p.has("death_site"):
+		return preferred
+	# Only score reserves. Opening positions must not depend on which bodies
+	# have already been reset this round. Keep ties at the assigned slot.
+	var best := preferred
+	var least := INF
+	var deck_exposure := players.size()
+	for i in 16:
+		# Consider the lip only if the best deck position is exposed.
+		# A tie keeps the wave together on the usual side of the wall.
+		var fallback := i >= 8
+		if fallback and deck_exposure == 0: break
+		var at: Vector3 = base + Vector3.RIGHT * (((p.slot_id-1+i)%8-3.5)*3)
+		if fallback: at.z = signf(base.z)*(Pilot.Arena.COVER_Z-1.25)
+		var exposure := 0
+		var exit_exposure := 0
+		var risk: float = maxf(0.,10.-at.distance_to(p.death_site))
+		for q in players.values():
+			if q.id == p.id or not q.alive or not q.body: continue
+			var delta: Vector3 = at-q.body.position
+			var distance := delta.length()
+			if distance < 1.: risk += 10000.
+			if q.team == p.team:
+				risk += maxf(0.,3.-distance)*10.
+				continue
+			var closing := maxf(Pilot.SPRINT_SPEED,q.body.velocity.dot(delta.normalized()))
+			risk += maxf(0.,2.-distance/closing)*10.
+			var eye: Vector3 = q.body.position+q.body.eye_offset
+			if q.body.ray(eye,at+Vector3.UP*.6).is_empty():
+				exposure += 1
+				risk += 100.
+			elif fallback:
+				# Check whether a camper behind the wall gains a clear
+				# shot as soon as the pilot advances down the ramp.
+				var ahead := at+Vector3.UP*.6-Vector3.BACK*signf(base.z)*5.
+				if q.body.ray(eye,ahead).is_empty(): exit_exposure += 1
+		if fallback and exposure >= deck_exposure: continue
+		if fallback and exposure: risk += exit_exposure*16.
+		if risk < least:
+			if not fallback: deck_exposure = exposure
+			best = at
+			least = risk
+	return best
+
 func _spawn(p: Dictionary):
 	var body: Pilot = p.body
 	p.alive = true
@@ -140,7 +198,7 @@ func _spawn(p: Dictionary):
 	body.team_mode = true
 	body.disabled = false
 	body.safe = not settings.impact
-	body.spawn = p.get("practice_spawn",Vector3((p.slot_id-4.5)*3,12.903,96 if p.team == 0 else -96))
+	body.spawn = p.practice_spawn if p.has("practice_spawn") else _deck_spawn(p)
 	body.continuous = settings.continuous
 	body.reset()
 	body.forward_blast = false
@@ -224,6 +282,9 @@ func _host_action(command: String, data: Dictionary) -> String:
 			p.body.reset()
 			i += 1
 		phase = "pursuit"
+		result = ""
+		end_reason = ""
+		winning_team = -1
 		active = false
 		return ""
 	if command == "sandbox":
@@ -254,29 +315,39 @@ func _host_action(command: String, data: Dictionary) -> String:
 			players.erase(p.id)
 			continue
 		p.kills = 0
+		p.captures = 0
 		p.deaths = 0
 	wins = [0,0]
-	combat.reset()
 	_round()
 	return ""
 
 func _round():
 	sightings.clear()
 	carriers = [0,0]
-	combat.clouds.clear()
-	combat.beacons.clear()
-	combat.orbs.clear()
+	# Elimination rounds start with the same resources as a fresh match.
+	# Individual LTS and flag returns still use the ordinary spawn rules.
+	combat.reset()
 	result = ""
+	end_reason = ""
+	winning_team = -1
 	pool = [0,0]
 	timer = 0 if phase == "sandbox" else settings.duration*60
 	for p in players.values():
 		if phase == "live" and settings.mode == "lts":
 			pool[p.team] += settings.respawns
+		p.erase("death_site")
 		_spawn(p)
 
 func _death(p: Dictionary):
 	p.alive = false
 	p.deaths += 1
+	p.death_site = p.body.position
+	if not p.has("death"):
+		# Impacts and contact cannot take the last HP. Never reuse an earlier hit.
+		var cause := "Eliminated"
+		if p.body.boundary_expired(): cause = "Out of bounds"
+		elif p.body.boosted and p.body.boost_cost > 0: cause = "Boost cost"
+		p.death = {"cause":cause,"overkill":maxi(0,roundi(-p.body.hp))}
 	p.body.disabled = true
 	if phase == "sandbox" or settings.mode == "ctf":
 		p.respawn = 180
@@ -284,19 +355,32 @@ func _death(p: Dictionary):
 		pool[p.team] -= 1
 		p.respawn = 180
 
-# A downed or disconnected carrier immediately returns the flag.
+# Deaths and disconnects return flags before contacts. Resolve all steals
+# before scoring, so a same-tick steal always denies the capture.
 func _flags():
 	for team in 2:
 		var carrier: Dictionary = players.get(carriers[team],{})
 		if carrier.is_empty() or not carrier.alive or not carrier.body:
 			carriers[team] = 0
+	var pickups := [0,0]
 	for p in players.values():
 		if not p.alive or not p.body: continue
 		var enemy: int = 1-p.team
-		if not carriers[enemy] and p.body.position.distance_to(BASES[enemy]) <= 4:
-			carriers[enemy] = p.id
-		if carriers[enemy] == p.id and not carriers[p.team] and p.body.position.distance_to(BASES[p.team]) <= 4:
-			wins[p.team] += 1
+		if carriers[enemy] or p.body.position.distance_to(BASES[enemy]) > 4:
+			continue
+		# Reconnecting changes peer IDs and iteration order, but not slots.
+		if not pickups[enemy] or p.slot_id < players[pickups[enemy]].slot_id:
+			pickups[enemy] = p.id
+	for team in 2:
+		if pickups[team]:
+			carriers[team] = pickups[team]
+	for team in 2:
+		var enemy: int = 1-team
+		if carriers[team] or not carriers[enemy]:
+			continue
+		if players[carriers[enemy]].body.position.distance_to(BASES[team]) <= 4:
+			wins[team] += 1
+			players[carriers[enemy]].captures += 1
 			carriers[enemy] = 0
 
 func _resolve():
@@ -313,10 +397,16 @@ func _resolve():
 			pool = [0,0]
 			phase = "sudden"
 			return
+	if counts.size.min() == 0: end_reason = "Team left"
+	elif settings.mode == "ctf" and score.max() >= 3: end_reason = "Capture limit"
+	elif phase == "sudden": end_reason = "Sudden death"
+	elif not timer: end_reason = "Time expired"
+	else: end_reason = "Elimination"
 	phase = "result"
 	timer = 0
 	var winner := int(score[1]>score[0])
 	var tie: bool = score[0] == score[1]
+	winning_team = -1 if tie else winner
 	result = "Draw" if tie else TEAM_NAMES[winner]+" wins"
 	if settings.mode == "elimination" and counts.size.min() > 0:
 		if not tie:
@@ -325,6 +415,9 @@ func _resolve():
 			phase = "break"
 			timer = 300
 			result = "Replay tied round" if tie else TEAM_NAMES[winner]+" wins round"
+	if phase == "result":
+		final_mode = settings.mode
+		final_score = (counts.effective if final_mode == "lts" else wins).duplicate()
 	for p in players.values():
 		if p.body:
 			p.body.disabled = true
@@ -401,26 +494,49 @@ func after_tick():
 		timer = maxi(0,timer-1)
 		_resolve()
 
-func state_for(id: int) -> Dictionary:
-	var state := _counts()
-	share_sightings(state,id)
-	state.merge(combat.scan_state(players.get(id,{})))
-	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
-		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,
-		"players":{},"me":{},"clouds":[],"orbs":[]})
+func public_roster() -> Dictionary:
+	var rows := {}
 	for p in players.values():
-		state.players[p.id] = {
+		rows[p.id] = {
 			"team":p.team,"slot_id":p.slot_id,"role":p.role,"next":p.next,
 			"online":p.body != null,"alive":p.alive,"grace":p.grace/60.0,
 			"respawn":p.respawn/60.0,"kills":p.kills,"deaths":p.deaths,
 		}
-		state.players[p.id].merge(combat.public_state(p))
-		if p.id == id:
-			state.me = combat.private_state(p)
-			state.me.spawn_id = p.get("spawn_id",0)
+		if phase == "result" and final_mode == "ctf":
+			rows[p.id].captures = p.captures
+		rows[p.id].merge(combat.public_state(p))
+	return rows
+
+func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
+	var state := _counts()
+	if phase == "result":
+		state.final_mode = final_mode
+		state.final_score = final_score.duplicate()
+	share_sightings(state,id)
+	state.merge(combat.scan_state(players.get(id,{})))
+	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
+		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,"end_reason":end_reason,"winning_team":winning_team,
+		"players":rows if rows else public_roster(),"me":{},"clouds":[],"orbs":[]})
+	if players.has(id):
+		var p: Dictionary = players[id]
+		state.me = combat.private_state(p)
+		if not p.alive and p.has("death"): state.me.death = p.death.duplicate()
+		state.me.spawn_id = p.get("spawn_id",0)
+	# Following a teammate uses their line of sight, never the dead
+	# pilot's last location. Only send visibility for eligible cameras.
+	var viewer: Dictionary = players.get(id,{})
+	if viewer and not viewer.alive:
+		state.me.vision = {}
+		for ally in players.values():
+			if ally.team == viewer.team and ally.alive and ally.body:
+				state.me.vision[ally.slot_id] = {"blind":ally.blind/60.,
+					"smoked":ally.smoked.duplicate(),"obscured":ally.obscured.duplicate()}
 	for cloud in combat.clouds:
 		state.clouds.append({"own":cloud.get("owner",0)==id,"position":cloud.position,"team":cloud.team,
 			"time":cloud.time/60.0,"radius":cloud.radius})
+		if state.me.has("vision"):
+			var owner: Dictionary = players.get(cloud.get("owner",0),{})
+			if owner and owner.team == viewer.team: state.clouds.back().owner_slot = owner.slot_id
 		if cloud.has("decoy"): state.clouds.back().decoy = cloud.decoy.duplicate()
 	for orb in combat.orbs:
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})

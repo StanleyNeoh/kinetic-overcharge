@@ -1,7 +1,7 @@
 # 14 · Make the chase promise match the scoring rule
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P1 · Rules and copy
@@ -21,3 +21,7 @@ Retain the positional Reversal concept. Describe catches as counted tags and rol
 Run one catch, prolonged contact, separation, another catch and a deliberate swap with both devices. Both pilots should describe role and count consistently. Label solo warm-up and explain class restrictions.
 
 ## Comments
+
+2026-12-17 — Pursuit now explains counted catches and manual swaps. Role and count remain on Minimal HUD, warm-up is identified, and the opponent name replaces the hard-coded P2. roles.BBMfxXTm passed catch, repeated contact, separation and swap. Verify both devices and network presentation.
+
+2026-12-18 · Both clients observed chase events across four packaged packet trials. Physical device swaps and pilot accounts are outstanding. See [follow-up evidence](../../overnight/followup.md).

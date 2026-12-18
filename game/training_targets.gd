@@ -63,7 +63,10 @@ func free_world(options: Dictionary):
 		a.label(base+Vector3.UP*4,Menu.TYPES[kind].to_upper(),a.ICE,.007,0. if n<4 else PI)
 	if count==0: return
 	for side in [-1,1]:
-		a.label(Vector3(10*side,4,31),"TARGET FIELD   /   BEHIND YOU",a.LIME,.003)
+		var sign := Vector3(6*side,3,30)
+		a.box(sign,Vector3(5.8,.94,.08),a.DARK,false)
+		var words := "<  TURN LEFT    /    TARGET FIELD" if side < 0 else "TARGET FIELD    /    TURN RIGHT  >"
+		a.label(sign+Vector3.BACK*.055,words,a.WHITE,.0027)
 		a.label(Vector3(22*side,22,136),"TARGET FIELD",a.LIME,.022,PI)
 
 # Pause the route while the ordinary pilot controller resolves a push or pull.

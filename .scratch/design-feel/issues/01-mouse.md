@@ -1,7 +1,7 @@
 # 01 · Keep mouse turn distance consistent
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 ## Player impact and evidence
@@ -19,3 +19,7 @@ Use unscaled screen_relative for captured look. Preserve inversion, scope scalin
 Replay the same motion at 960, 1280 and 1920 widths, windowed and fullscreen. Require yaw within 1% at each zoom level. Check the same physical sweep before and after changing display mode.
 
 ## Comments
+
+2026-12-17 — Captured look now uses unscaled screen motion. Added slider and one-percent steps with saved integer speeds. Pilot feedback checks injected 100 px sweeps at 960, 1280 and 1920 with 1×, 2×, 4× and 10× zoom and inversion. Controls suite passed. Physical sweeps and fullscreen visuals remain open.
+
+18 December · [Window-mode fixture](../../overnight/window_motion.gd) pushed 36 captured synthetic sweeps through the root viewport in Xvfb. At 960, 1280 and 1920 widths, 1×, 2×, 4× and 10× met 1% yaw and pitch tolerance before fullscreen, in fullscreen and after return. First script failed to infer a numeric type. Explicit float fixed the probe. A physical mouse and real display switching remain unverified.

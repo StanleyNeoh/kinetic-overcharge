@@ -1,0 +1,21 @@
+{
+  "engine": "4.8.stable.official.6b1d9928d",
+  "gd_sha256": "2cfb3e955f8fc2eb230e6545150e6772a644c0d3d6b87db2f67646930f4f5a20",
+  "batch": "all",
+  "complete": true,
+  "results": {
+    "balance": {
+      "lethal_starts": 0
+    },
+    "cadence30": 112,
+    "cadence60": 112,
+    "cadence90": 112,
+    "cadence120": 112,
+    "cadence144": 112,
+    "cadence240": 112,
+    "matchups": {
+      "rows": 108,
+      "timeouts": 23
+    }
+  }
+}

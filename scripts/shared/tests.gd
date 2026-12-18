@@ -28,6 +28,60 @@ func _initialize():
             "signal": signaling()
             "webrtc": webrtc()
             "team-network": teams()
+            "arena":
+                test("team_rules", "TEAM RULES [1-9][0-9]* checks, 0 failures")
+                var cases := {
+                    "team_spawn": "TEAM SPAWN shots=20 lanes=160 exits=300 failures=0",
+                    "spawn_routes": "SPAWN ROUTES COMPLETE routes=40 waves=40 failures=0",
+                    "menu_navigation": "MENU NAVIGATION COMPLETE failures=0",
+                    "rematch": "REMATCH COMPLETE [1-9][0-9]* checks, 0 failures",
+                    "death_recap": "DEATH RECAP [1-9][0-9]* checks, 0 failures",
+                    "bot_identity": "BOT IDENTITY COMPLETE failures=0",
+                    "bot_sight": "SIGHT COMPLETE failures=0",
+                    "bot_kit": "BOT KIT COMPLETE failures=0",
+                    "bot_motion": "BOT MOTION COMPLETE failures=0",
+                    "bot_route": "BOT ROUTE COMPLETE failures=0",
+                    "lobby_stakes": "LOBBY COMPLETE failures=0",
+                    "guest_fire": "GUEST FIRE COMPLETE failures=0",
+                    "roles": "ROLES COMPLETE failures=0",
+                    "series": "SERIES COMPLETE failures=0",
+                    "voice_controls": "VOICE COMPLETE failures=0",
+                    "voice_rejoin": "VOICE REJOIN checks=[1-9][0-9]* failures=0",
+                    "pilot_feedback": "FEEDBACK COMPLETE failures=0",
+                    "practice_records": "PRACTICE RECORDS COMPLETE failures=0",
+                    "round_results": "ROUND RESULTS COMPLETE [1-9][0-9]* checks, 0 failures",
+                    "host_exit": "HOST EXIT COMPLETE [1-9][0-9]* checks, 0 failures",
+                    "peer_rematch": "PEER REMATCH COMPLETE [1-9][0-9]* checks, 0 failures",
+                    "delayed_kits": "DELAYED KITS checks=[1-9][0-9]* failures=0",
+                    "first_flight": "FIRST FLIGHT COMPLETE failures=0",
+                    "practice_route": "PRACTICE ROUTE COMPLETE failures=0",
+                    "bot_objective": "BOT OBJECTIVE COMPLETE failures=0",
+                    "combat_coverage": "COMBAT COVERAGE COMPLETE failures=0",
+                    "comfort": "COMFORT COMPLETE",
+                    "smoke_cost": "SMOKE COST failures=0",
+                    "cannon_matrix": "CANNON rows=8640 .* failures=0",
+                    "follow_vision": "FOLLOW VISION COMPLETE",
+                    "snapshot_views": "SNAPSHOT VIEWS checks=[1-9][0-9]* failures=0",
+                    "hud_accessibility": "HUD ACCESSIBILITY COMPLETE failures=0",
+                    "flight_readout": "FLIGHT READOUT failures=0",
+                    "hit_cues": "HIT CUES COMPLETE",
+                    "bot_underpass": "BOT UNDERPASS COMPLETE failures=0",
+                }
+                for key in cases:
+                    profile(key)
+                    test(key, cases[key])
+                profile("delayed_duels")
+                run("delayed_duels", ["--fixed-fps", "60", "--script", "res://tests/delayed_duels.gd"], "DELAYED DUELS checks=[1-9][0-9]* failures=0")
+                for fps in [30,60,90,120,144,240]:
+                    var key := "laser-%d" % fps
+                    profile(key)
+                    run(key, ["--fixed-fps", str(fps), "--script", "res://tests/laser_cadence.gd"], "LASER COMPLETE shots=112 failures=0")
+                    profile("peer-" + key)
+                    run("peer-" + key, ["--fixed-fps", str(fps), "--script", "res://tests/peer_cadence.gd"], "PEER CADENCE COMPLETE failures=0")
+                for fps in [60,120,144]:
+                    var key := "camera-%d" % fps
+                    profile(key)
+                    run(key, ["--fixed-fps", str(fps), "--script", "res://tests/camera_cadence.gd"], "PAN repeats=0 stale=0 .*")
             "offline":
                 test("practice", "OFFLINE COMPLETE [1-9][0-9]* checks, 0 failures")
                 profile("training-range")

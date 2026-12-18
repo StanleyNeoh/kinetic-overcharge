@@ -1,8 +1,8 @@
 # 02 · Keep lethal boost risk visible
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 ## Player impact and evidence
 
@@ -19,3 +19,7 @@ Keep a short BOOST LETHAL warning by health even with minimal UI. Define segment
 Exercise HP just above, at and below cost, including fractional costs, fire and free boost. At 100 HP and cost 16 show six safe uses. Keep the reticle clear and avoid duplicate fire alerts.
 
 ## Comments
+
+2026-12-17 — The health panel keeps the lethal warning in minimal mode. Numeric safe uses exclude the fatal press and use the pilot’s actual cost. pilot_feedback checks 6 standard, 31 armored, free and fractional thresholds. Visual and fire combinations need inspection.
+
+2026-12-18 · Safe uses include fractional and free costs. Full and minimal frames at both sizes show the lethal threshold during fire with a clear reticle. See [follow-up evidence](../../overnight/followup.md).

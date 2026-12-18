@@ -1,7 +1,7 @@
 # 10 · Separate voice, ambience and action cues
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 ## Player impact and evidence
@@ -19,3 +19,5 @@ Provide master, effects, ambience and incoming voice controls with mute, preview
 Listen during fast traversal with voice and incoming missile cues. Verify each mute in isolation, complete silence at master zero, no mic monitoring and no repeated preview on held input. Test headphones and speakers.
 
 ## Comments
+
+2026-12-18 · Master, wind, effects and incoming voice have independent controls. Dummy audio checks gains and trigger counts only. Speaker and headphone listening pending. See [follow-up evidence](../../overnight/followup.md).

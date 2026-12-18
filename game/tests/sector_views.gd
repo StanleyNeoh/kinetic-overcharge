@@ -32,20 +32,26 @@ func _initialize():
 			var mirror := Vector3(side,1,side)
 			var point: Vector3 = view[2]*mirror
 			session.camera.position = view[1]*mirror
-			session.camera.look_at(point-Vector3.UP*(4.0 if view[0]=="boundary" else 0.7))
+			# Keep the reticle clear of the sampled stripe on the low bridge.
+			var below: float = {"boundary":4.0,"ground":1.8}.get(view[0],0.7)
+			session.camera.look_at(point-Vector3.UP*below)
 			session.hud.queue_redraw()
 			await read_mark(session.camera,point,view[3],side,view[0])
+	session.queue_free()
+	await process_frame
+	await create_timer(.3).timeout
 	quit(1 if failed else 0)
 
 func read_mark(camera: Camera3D, center: Vector3, span: float, side: int, view: String):
 	await RenderingServer.frame_post_draw
 	var frame := root.get_texture().get_image()
+	var pixels_per_unit := Vector2(frame.get_size()) / root.get_visible_rect().size
 	# Count separate white strokes against dark paint without using hue.
 	var strokes := 0
 	var bright := false
 	for i in range(-45,46):
 		var point := center + Vector3.RIGHT*i*span/90.0
-		var pixel := Vector2i(camera.unproject_position(point))
+		var pixel := Vector2i(camera.unproject_position(point) * pixels_per_unit)
 		var value := frame.get_pixelv(pixel).get_luminance()
 		if value > 0.72 and not bright:
 			strokes += 1

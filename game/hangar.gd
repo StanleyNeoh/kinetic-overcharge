@@ -8,19 +8,19 @@ const ORANGE := Color("ff7845")
 const MODES := {
 	"solo":["Practice","Learn in School or choose a training map, aim drill or combat time trial."],
 	"create":["Create lobby","Choose a mode and map, add bots or invite friends with a room code."],
-	"ctf":["Capture the flag","Steal their flag and bring it home while yours is safe. First to three wins."],
+	"ctf":["Capture the flag","Bring their flag home with yours safe. Same-tick steals block scores. Death returns flags. First to 3 wins. Tied at time means a draw."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
-	"pursuit":["Pursuit","Tag the other pilot to reverse the chase. Two pilots, grappling hooks only."],
-	"sandbox":["Team sandbox","Try both teams and class abilities. Press Tab for match settings."],
+	"pursuit":["Pursuit","Two pilots, grapples only. Each catch scores. The host can swap roles and reset the count."],
+	"sandbox":["Team sandbox","Try both teams and class abilities. Open Teams for match settings."],
 	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
 	"elimination":["Elimination","One life per round. Stay alive and win the series."],
 	"join":["Join lobby","Type or paste the 8-character code from your host."]
 }
 const Pilot = preload("res://pilot.gd")
 const PROFILE := {
-	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Jams missiles, slows them 75%. Body hits deal 1.5× damage, 2× at 5 s and 3× at 15 s.","Stall","Aim at a scanned enemy's chest or head. Track to hold.",Color("54ebff")],
-	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","Requires %d HP. Sets HP to %d. Refills fuel. Resist %d%% damage. Vent to reload."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
-	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Your double sprints, jumps and glides away.","Dash slash","Dash through enemies with your katana.",Color("c89bff")]
+	"Hacker":["Break up enemy flight and control the airspace.","Aerial beacon","45 HP, 30 s. Slows missiles 75%. Your body hits deal 1.5× damage, 2× after 5 s and 3× after 15 s.","Stall","Aim at a scanned enemy's chest or head. Track to hold.",Color("54ebff")],
+	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","At %d+ HP, trade down to %d HP for %d%% resistance and 24 m flame. No healing until 4 s after venting."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
+	"Rogue":["Snipe, cut through enemies or deploy a smoke decoy.","Smoke decoy","Spends all dash charges. Your decoy escapes. Smoke blinds allies and enemies, but spares you.","Dash slash","Spend one charge to dash through enemies. Save a charge for smoke.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Friendly fire"]
@@ -74,9 +74,24 @@ func button(parent: Control, words: String, x: int, y: int, width: int, height: 
 	var node := Button.new()
 	node.text = words
 	node.pressed.connect(action)
+	game.sounds.bind_button(node)
 	node.add_theme_font_size_override("font_size",px)
 	place(parent,node,x,y,width,height)
 	return node
+
+func mark_selection(node: Button, selected: bool, tint := LIME):
+	var style = game.panel.surface(Color("273f53") if selected else Color("192d45"),6)
+	if selected:
+		style.border_color = tint
+		style.set_border_width_all(0)
+		style.border_width_left = 6
+	node.add_theme_stylebox_override("normal",style)
+	for key in ["font_color","font_focus_color"]:
+		node.add_theme_color_override(key,tint if selected else WHITE)
+
+func keep_units(text: String) -> String:
+	var pattern := RegEx.create_from_string("(\\d\\+?) (m/s|HP|m|s)\\b")
+	return pattern.sub(text,"$1\u00a0$2",true).replace("m/s","m/\u2060s")
 
 func highlight(node: Button, on: bool, tint := LIME):
 	node.add_theme_stylebox_override("normal",game.panel.surface(tint if on else Color("192d45"),6))
@@ -97,7 +112,9 @@ func setup(main):
 	display_font.variation_embolden = 1.2
 	theme.set_font("font","Button",strong)
 	theme.set_stylebox("normal","Button",game.panel.surface(Color("192d45"),6))
-	theme.set_stylebox("focus","Button",game.panel.surface(Color.TRANSPARENT,6,ORANGE))
+	var outline = game.panel.surface(Color.TRANSPARENT,6,game.panel.ICE)
+	outline.set_expand_margin_all(2)
+	theme.set_stylebox("focus","Button",outline)
 	place(self,stage,0,0,1280,720)
 	stage.draw.connect(backdrop)
 	resized.connect(layout)
@@ -116,9 +133,12 @@ func setup(main):
 	for id in ["create","join","solo"]:
 		var n := modes.size()
 		var y := 143+n*56
-		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,48,select_mode.bind(id),17)
+		var row := button(choices,"   0%d      %s"%[n+1,MODES[id][0]],48,y,324,48,activate_mode.bind(id),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		modes[id] = row
+	var flight := button(choices,"First flight    /    Guided takeoff",48,311,324,48,start_flight,17)
+	flight.name = "FirstFlight"
+	highlight(flight,true,ORANGE)
 	summary = label(choices,"",48,376,322,17,DIM)
 	code.placeholder_text = "Room code"
 	code.max_length = 32
@@ -209,13 +229,21 @@ func home():
 	select_role(kit.role)
 	modes[mode].grab_focus()
 
+func start_flight():
+	hide()
+	game.start_tutorial()
+	game.tutorial.first_flight()
+
+func activate_mode(id: String):
+	if id == mode and id != "join":
+		deploy()
+	else:
+		select_mode(id)
+
 func select_mode(id: String):
 	mode = id
 	for entry in modes:
-		var selected: bool = mode == entry
-		modes[entry].add_theme_stylebox_override("normal",game.panel.surface(Color("273f53") if selected else Color("192d45"),6,LIME if selected else Color.TRANSPARENT))
-		for color in ["font_color","font_focus_color"]:
-			modes[entry].add_theme_color_override(color,LIME if selected else WHITE)
+		mark_selection(modes[entry],mode == entry)
 	summary.position.y = 423 if mode == "join" else 376
 	summary.add_theme_color_override("font_color",DIM)
 	summary.text = MODES[id][1]
@@ -235,7 +263,7 @@ func select_role(role: String):
 	model.pose(role)
 	pilot_name.text = role.to_upper()
 	description.text = PROFILE[role][0]
-	for entry in classes: highlight(classes[entry],role == entry,accent)
+	for entry in classes: mark_selection(classes[entry],role == entry,accent)
 	update_inventory()
 
 func key(action: String) -> String:
@@ -247,7 +275,7 @@ func update_inventory():
 	for i in 2:
 		loadout[i*2].text = "%s   /   %s"%[kit.equipment(i+1),profile[i*2+1]]
 		loadout[i*2].add_theme_color_override("font_color",accent)
-		loadout[i*2+1].text = profile[i*2+2]
+		loadout[i*2+1].text = keep_units(profile[i*2+2])
 	host_note.text = "Saved for "+kit.role if kit.save() == OK else "Could not save inventory"
 
 func controls():
@@ -278,20 +306,21 @@ func build_brief():
 func class_brief(profile: Array):
 	ability_heading.text = "CLASS ABILITIES"
 	keys.text += "\n%s     Ability"%key("ability")
-	keys.text += "      %s     Menu"%key("menu") if game.bindings.using_pad else "      Tab     Teams"
+	keys.text += "      %s     Teams"%key("roster")
 	for i in 2:
 		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),profile[i*2+1]]
-		abilities[i*2+1].text = profile[i*2+2]
+		abilities[i*2+1].text = keep_units(profile[i*2+2])
 	for i in range(4,7): abilities[i].text = ""
 	abilities[7].text = MODES[mode][1]
 	if mode == "join": abilities[7].text = "The host selects the mode and arena."
-	elif mode in ["lts","elimination"]: abilities[7].text = "Once a rival joins, press Tab in the arena to start the match."
+	elif mode in ["lts","elimination"]: abilities[7].text = "Once a rival joins, press %s in the arena to start the match."%key("roster")
 
 func copy_room_code():
 	game.copy_room_code()
 	briefing_note.text = game.message
 
 func deploy():
+	if not choices.is_visible_in_tree(): return
 	if mode == "solo":
 		practice.open()
 		return
@@ -302,6 +331,7 @@ func deploy():
 	if mode == "join":
 		var normalized := preload("res://rtc_room.gd").public_code(code.text)
 		if normalized.is_empty():
+			game.sounds.menu_cue("invalid")
 			summary.position.y = 448
 			summary.add_theme_color_override("font_color",ORANGE)
 			summary.text = "!   Use 8 letters or numbers."

@@ -1,8 +1,8 @@
 # 06 · Protect custom FOV and check camera cadence
 
-Status: needs-triage
-Claimed by: Unclaimed
-Resolution: Open
+Status: ready-for-agent
+Claimed by: Codex
+Resolution: Closed
 
 ## Player impact and evidence
 
@@ -19,3 +19,5 @@ Make F9 a reversible wide-view preview or let players choose both presets. Keep 
 A second toggle and relaunch restore 87°. Check zoom exit, teleport and correction during a turn. Record frame spacing and visible steps separately from input latency.
 
 ## Comments
+
+2026-12-18 · F9 restores 87 degrees and the saved preference survives preview. At 60, 120 and 144 simulated Hz repeated positions dropped from 0, 60 and 70 per 120 samples to zero. A 50 m correction snaps. Physical latency remains unmeasured. See [follow-up evidence](../../overnight/followup.md).

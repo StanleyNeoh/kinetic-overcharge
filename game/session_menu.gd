@@ -14,6 +14,10 @@ var heading: Label
 var session: HBoxContainer
 var lobby_note: Label
 var lobby_button: Button
+var home_button: Button
+var exit_dialog := ConfirmationDialog.new()
+var exit_source: Button
+var exit_to_lobby := false
 var lobby_card: PanelContainer
 var lobby_arena := OptionButton.new()
 var lobby_mode := OptionButton.new()
@@ -97,6 +101,7 @@ func button(parent, title: String, action: Callable, highlight := false) -> Butt
 		control.add_theme_stylebox_override("hover",surface(Color("e2ff99"),6))
 		control.add_theme_color_override("font_hover_color",INK)
 	control.pressed.connect(action)
+	game.sounds.bind_button(control)
 	parent.add_child(control)
 	return control
 
@@ -139,15 +144,24 @@ func setup(main):
 	restart = button(nav,"Restart training",restart_training)
 	damage = button(nav,"",toggle_damage)
 	practice_maps = button(nav,"Training maps",func(): game.training_menu())
-	teams = button(nav,"Teams   /   Tab",func(): game.team_view.toggle())
+	teams = button(nav,"Teams",func(): game.team_view.toggle())
 	invite = button(nav,"Invite friends",game.invite)
 	share = button(nav,"",game.copy_room_code)
-	lobby_button = button(nav,"Return to lobby",game.team_action.bind("lobby"))
+	lobby_button = button(nav,"Return to lobby",func(): request_exit(lobby_button,true))
 	controls = button(nav,"Settings",game.settings.open)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = SIZE_EXPAND_FILL
 	nav.add_child(spacer)
-	button(nav,"Quit to Home",game.go_home)
+	home_button = button(nav,"Quit to Home",func(): request_exit(home_button,false))
+	game.add_child(exit_dialog)
+	exit_dialog.confirmed.connect(confirm_exit)
+	exit_dialog.canceled.connect(cancel_exit)
+	for control in [exit_dialog.get_cancel_button(),exit_dialog.get_ok_button()]:
+		control.gui_input.connect(func(event: InputEvent):
+			if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"):
+				control.accept_event()
+				exit_dialog.hide()
+				cancel_exit())
 	var lobby := card(session,"ROOM SETTINGS",WHITE)
 	lobby_card = lobby.get_parent()
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -295,14 +309,14 @@ func refresh_roster():
 		if not versus and side == 1 and count == 0: continue
 		cell(table,"PILOT",122,DIM)
 		cell(table,"CLASS",66,DIM)
-		cell(table,"LEVEL" if versus else "",61,DIM)
+		cell(table,"TYPE" if versus else "",61,DIM)
 		cell(table,"",36,DIM)
 		for id in game.lobby_roles:
 			if game.lobby_teams[id] != side: continue
 			var bot: bool = id in game.bot_levels
 			cell(table,"Bot %d"%(id-2147483647) if bot else humans[id],122,LIME if id == mine else WHITE)
 			cell(table,game.lobby_roles[id],66,WHITE)
-			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("You" if id == mine else ""),61,DIM)
+			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("You" if id == mine else "Human"),61,DIM)
 			if bot and game.lobby_manager: bot_options(table,id)
 			else: cell(table,"",36,DIM)
 	if menus.has(focus): menus[focus].grab_focus()
@@ -338,6 +352,40 @@ func choose(role: String):
 	else: game.inventory.choose(game,role)
 	refresh()
 
+# A dedicated server's manager can move the group, but leaving only closes
+# the whole room when the departing pilot actually hosts it.
+func request_exit(source: Button, to_lobby: bool):
+	if exit_dialog.visible or not source.is_visible_in_tree(): return
+	if to_lobby and (game.in_lobby or not game.can_manage()): return
+	exit_source = source
+	exit_to_lobby = to_lobby
+	if game.local_room or not game.connected or (not to_lobby and not multiplayer.is_server()):
+		confirm_exit()
+		return
+	exit_dialog.title = "Return to lobby?" if to_lobby else "Close this room?"
+	if to_lobby:
+		exit_dialog.dialog_text = "Return everyone to the lobby? This ends the match."
+		if game.team_state.get("phase") in ["live","break","sudden","result"]:
+			exit_dialog.dialog_text += "\nMatch scores reset. The room keeps its rules.\nChanging competitive modes resets the time limit."
+	else:
+		exit_dialog.dialog_text = "Quitting closes this room and disconnects all other pilots and spectators."
+	exit_dialog.ok_button_text = "Return everyone" if to_lobby else "Close room"
+	exit_dialog.popup_centered()
+	exit_dialog.get_cancel_button().grab_focus()
+
+func confirm_exit():
+	if not exit_source or not exit_source.is_visible_in_tree(): return
+	exit_source = null
+	if exit_to_lobby:
+		if not game.in_lobby and game.can_manage(): game.team_action("lobby")
+	else:
+		game.go_home()
+
+func cancel_exit():
+	if is_instance_valid(exit_source) and exit_source.is_visible_in_tree():
+		exit_source.grab_focus.call_deferred()
+	exit_source = null
+
 func open():
 	show()
 	refresh()
@@ -351,6 +399,9 @@ func cancel():
 	game.show_menu(false)
 
 func _process(_delta):
+	if exit_dialog.visible and (not game.connected or not is_instance_valid(exit_source) or not exit_source.is_visible_in_tree()):
+		exit_dialog.hide()
+		exit_source = null
 	if visible: refresh()
 
 func refresh():
@@ -386,6 +437,7 @@ func refresh():
 	resume.visible = not game.in_lobby
 	controls.visible = true
 	teams.visible = game.connected and not game.in_lobby
+	teams.text = "Teams   /   "+game.bindings.prompt("roster")
 	share.visible = game.can_share_room_code()
 	if share.visible: share.text = "Copy code    /    "+game.room
 	if host and game.rtc and game.rtc.broker and game.rtc.broker.offline and not status.text:
@@ -432,13 +484,28 @@ func refresh():
 		launch.visible = game.lobby_manager
 		var seats: Array = game.lobby_teams.values()
 		var competitive: bool = game.lobby_mode in ["lts","elimination","ctf"]
+		if competitive: lobby_note.text += "\n\n" + Hangar.MODES[game.lobby_mode][1]
 		var missing := 1 if not seats.has(0) else (2 if not seats.has(1) else 0)
 		var pilots := seats.count(0)+seats.count(1)
 		launch.disabled = invite.disabled or pilots == 0 or (competitive and missing != 0) or (game.lobby_mode == "pursuit" and pilots > 2)
+		launch.text = "Launch game"
+		if invite.disabled: launch.text = "Preparing room…"
+		elif pilots == 0: launch.text = "Select Play to launch"
+		elif competitive and missing: launch.text = "Add a "+game.TeamMatch.TEAM_NAMES[missing-1]+" pilot"
+		elif game.lobby_mode == "pursuit" and pilots > 2: launch.text = "Pursuit needs ≤ 2 pilots"
 		if not status.text:
 			status.text = Hangar.MODES[game.lobby_mode][1] if game.lobby_manager else "Waiting for the host to launch the game."
 			if competitive and missing:
 				status.text = game.TeamMatch.TEAM_NAMES[missing-1]+" needs a pilot. " + ("Add a bot or invite a friend." if game.lobby_manager else "Choose a team to play.")
+			elif competitive:
+				var a := seats.count(0)
+				var b := seats.count(1)
+				var bot_count: int = game.bot_levels.size()
+				var label: String = "Uneven" if a != b else Hangar.MODES[game.lobby_mode][0]
+				status.text = "%s   /   %d vs %d   •   %d human, %d AI"%[label,a,b,pilots-bot_count,bot_count]
+				if game.lobby_mode == "lts":
+					var lives: int = game.lobby_reserves+1
+					status.text += "   /   %d vs %d lives"%[a*lives,b*lives]
 			elif pilots == 0: status.text = "Select Play to enter the game."
 			elif game.lobby_mode == "pursuit":
 				if pilots > 2: status.text = "Pursuit has two seats. Extra pilots must spectate."

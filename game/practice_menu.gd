@@ -1,5 +1,6 @@
 extends Panel
 
+const Record = preload("res://practice_record.gd")
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
 	"Explore Overcharge. Warm up on the two dummies ahead, then follow the signs to moving targets. Change class from the pause menu.",
@@ -101,7 +102,7 @@ func cycle(i: int):
 
 func refresh():
 	var names := {"count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"Instant abilities","impact":"Impact damage","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
-	for i in rows.size(): ui.highlight(rows[i],i == selected)
+	for i in rows.size(): ui.mark_selection(rows[i],i == selected)
 	title.text = MAPS[selected]
 	note.text = NOTES[selected]
 	launch.text = "Start training"
@@ -116,10 +117,21 @@ func refresh():
 		patterns[i].text = TYPES[i]+"   "+("OFF" if i in config.disabled else "ON")
 	result.position.y = 426
 	result.text = ""
+	if selected == 0: return
+	var record := Record.new(selected,config,ui.game.practice_tuning)
+	var metric := "most kills"
+	if selected == 3: metric = "longest survival"
 	if selected >= 4:
-		result.text = "Pass the cyan markers and eliminate every orange target. Cross the lime exit to advance. Falls return you to a checkpoint.\n\nEasy    Passive targets     /     Normal    Return fire     /     Expert    Aggressive fire"
-	if selected > 0:
-		result.text += "\n\n"+("Personal bests save on this device." if config.scored else "Practice runs do not update records.")
+		metric = "fastest time"
+		var interval: int = [1,2,4][config.difficulty] if config.scored else 1
+		result.text = "Pass cyan markers, clear orange targets and cross the lime exit.\n"
+		result.text += "Checkpoint every %d section%s. Retries count toward your time.\n"%[interval,"" if interval==1 else "s"]
+		result.text += "Easy    Passive targets     /     Normal    Return fire     /     Expert    Aggressive fire\n"
+	result.text += "All classes    /    %s tuning    /    %s    /    Personal best    %s\n"%[ui.game.practice_tuning,metric,record.best_text()]
+	if not config.scored: result.text += "Practice runs do not update records."
+	elif not record.readable: result.text += "Records unavailable. This run cannot be saved."
+	else: result.text += "Scored runs save on this device. Free World assists are off."
+	result.text += "\nHits count shots that connect. A spread counts once. Rockets require direct hits."
 
 func start():
 	ui.hide()

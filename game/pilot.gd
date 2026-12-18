@@ -260,6 +260,16 @@ func pace(flags: int) -> float:
 	if crouched: return CROUCH_SPEED
 	return SPRINT_SPEED if sprinting or (flags & SPRINT and stamina and not ground) else WALK_SPEED
 
+# -1 denotes unlimited use. A pulse that spends the last HP is fatal.
+func safe_boosts() -> int:
+	if boost_cost == 0.: return -1
+	var remaining := hp
+	var count := 0
+	while remaining > boost_cost:
+		remaining -= boost_cost
+		count += 1
+	return count
+
 func damage_taken(amount: float) -> float:
 	return amount * (1.0 - ARMOR_RESISTANCE) if armored else amount
 

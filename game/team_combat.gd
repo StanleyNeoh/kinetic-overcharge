@@ -44,6 +44,14 @@ const WAVE_SPEED := 90.
 const WAVE_DAMAGE := 55.
 const SCOPE_TICKS := 180
 const CRITICAL_MULTIPLIER := 3.0
+const CANNON_SPREAD := deg_to_rad(.65)
+
+static func smoke_radius(charges: int) -> int:
+	return 5+charges*5 if charges > 0 else 0
+
+static func smoke_ticks(charges: int) -> int:
+	return 60*(2+charges*3) if charges > 0 else 0
+
 const BLAST_RADIUS := {"Charged":3.0,"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
 const LOCK_DOT := cos(deg_to_rad(25.))
 const TRACK_DOT := cos(deg_to_rad(35.))
@@ -133,6 +141,7 @@ func _vent(p: Dictionary, before_timers := true):
 	p.body.healing_blocked = true
 
 func spawn(p: Dictionary):
+	p.erase("death")
 	p.airshot_until = 0
 	p.burn_until = 0
 	p.burn_owner = 0
@@ -420,7 +429,7 @@ func _melee(p: Dictionary):
 			target = q
 	if target:
 		_burst(p,target.start,"Strike")
-		_damage(p,target,target.body.hp,false,target.shield > 0)
+		_damage(p,target,target.body.hp,false,target.shield > 0,false,"Melee")
 
 func _equipment(p: Dictionary):
 	var kit: Dictionary = KITS[p.role][p.slot]
@@ -433,7 +442,7 @@ func _equipment(p: Dictionary):
 	elif p.reload == 1:
 		p.ammo[p.slot] = kit.capacity
 	if "practice" in p.commands:
-		_damage(p,p,99)
+		_damage(p,p,99,false,false,false,"Practice hit")
 	if p.commands.get("slot",p.slot) != p.slot:
 		p.slot = p.commands.slot
 		p.scoped = false
@@ -561,7 +570,7 @@ func _cannon(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged
 	for i in (5 if charged else 1):
 		var direction := aim
 		if i:
-			direction = (aim+side.rotated(aim,(i-1)*PI*.5)*tan(deg_to_rad(.65))).normalized()
+			direction = (aim+side.rotated(aim,(i-1)*PI*.5)*tan(CANNON_SPREAD)).normalized()
 		var end: Vector3 = eye+direction*(kit.charged_reach if charged else kit.reach)
 		var wall: Dictionary = p.body.ray(eye,end)
 		if wall: end = wall.position
@@ -655,7 +664,7 @@ func _dash_hits(p: Dictionary):
 		var at: Vector3 = q.start.lerp(q.body.position,t)
 		if p.body.ray(p.start.lerp(p.body.position,t),at): continue
 		p.dash_hits[q.id] = true
-		_damage(p,q,70.)
+		_damage(p,q,70.,false,false,false,"Dash slash")
 		_burst(p,at,"Slice")
 
 func _flame(p: Dictionary, aim: Vector3):
@@ -684,7 +693,7 @@ func _flame(p: Dictionary, aim: Vector3):
 		if depth > 0 and depth <= reach and (delta-aim*depth).length() < .85+depth*.22 and p.body.ray(origin,q.start).is_empty():
 			if not connected and p.has("range_stats"): p.range_stats.hits += 1
 			connected = true
-			_damage(p,q,power)
+			_damage(p,q,power,false,false,false,"Flamethrower")
 			q.burn_owner = p.id
 			q.burn_until = combat_tick+BURN_TICKS
 
@@ -741,7 +750,7 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 		var pair := Geometry3D.get_closest_points_between_segments(center-span,center+span,q.start-up,q.start+up-Vector3.UP*q.body.stance_drop)
 		if pair[0].distance_to(pair[1]) > .56 or p.body.ray(center,pair[1]): continue
 		orb.struck[q.id] = true
-		_damage(p,q,WAVE_DAMAGE)
+		_damage(p,q,WAVE_DAMAGE,false,false,false,"Katana wave")
 		_burst(p,pair[1],"Slice")
 	orb.position = end
 	if stopped or orb.time <= 0:
@@ -822,9 +831,9 @@ func _projectiles():
 					if distance <= BLAST_RADIUS[orb.kind] and not p.body.ray(orb.position,q.start):
 						var direct: bool = q == hit.get("player")
 						var damage := _missile_damage(distance,direct)
-						if damage > 0: _damage(p,q,damage)
+						if damage > 0: _damage(p,q,damage,false,false,false,"Missile")
 
-func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false):
+func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := ""):
 	if q.body.hp <= 0:
 		return
 	var multiplier := 1.
@@ -841,11 +850,18 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 		if critical: amount *= CRITICAL_MULTIPLIER
 		else: amount *= multiplier
 		amount = q.body.damage_taken(amount)
+		# Collision damage stays nonlethal after beacon and armor scaling.
+		if cause == "Contact": amount = minf(amount,maxf(0.,q.body.hp-1.))
 		if q.has("range_stats"): q.range_stats.damage += amount
 		q.body.hp -= amount
 		q.body.heal = Pilot.HEAL_DELAY
 		if q.body.hp <= 0:
 			q.attacker = p.id
+			# Preserve the fatal hit before elimination feedback replaces the hit kind.
+			if burning: cause = "Burn"
+			elif not cause: cause = KITS[p.role][p.slot].name
+			q.death = {"source":p.id,"slot":p.slot_id,"cause":cause,
+				"critical":critical,"overkill":roundi(-q.body.hp)}
 	q.incoming = Vector3.ZERO if burning else q.start.direction_to(p.start)
 	q.incoming_seq += 1
 	q.received = kind
@@ -912,8 +928,8 @@ func _deploy_smoke(p: Dictionary):
 	var flying: bool = not p.body.ground
 	var direction: Vector3 = p.commands.ability1
 	if not flying: direction.y = 0.0
-	clouds.append({"owner":p.id,"team":p.team,"position":p.start,"radius":5+p.charges*5,
-		"time":60*(2+p.charges*3),"life":DECOY_LIFE,"decoy":{"position":p.start,"flying":flying,"jumping":false,
+	clouds.append({"owner":p.id,"team":p.team,"position":p.start,"radius":smoke_radius(p.charges),
+		"time":smoke_ticks(p.charges),"life":DECOY_LIFE,"decoy":{"position":p.start,"flying":flying,"jumping":false,
 		"velocity":direction.normalized()*(36. if flying else Pilot.SPRINT_SPEED)}})
 	p.charges = 0
 	p.recharge = 180
@@ -1157,7 +1173,7 @@ func _pulse(p: Dictionary):
 		var distance: float = origin.distance_to(q.start)
 		if distance > 9 or not p.body.ray(origin,q.start).is_empty() or not p.body.ray(p.start,origin).is_empty():
 			continue
-		_damage(p,q,45,false,q.shield>0)
+		_damage(p,q,45,false,q.shield>0,false,"Boost pulse")
 		if not q.shield and settings.knockback:
 			var direction := origin.direction_to(q.start) if distance > 0.001 else Vector3(p.start).direction_to(origin)
 			_push(p,q,direction*(15-distance))
@@ -1190,9 +1206,9 @@ func _contact(a: Dictionary, b: Dictionary):
 	if approach > 20 and settings.impact:
 		var amount := Pilot.impact(approach*0.5)
 		if b.body.hp > 1:
-			_damage(a,b,minf(amount,b.body.hp-1))
+			_damage(a,b,minf(amount,b.body.hp-1),false,false,false,"Contact")
 		if a.body.hp > 1:
-			_damage(b,a,minf(amount,a.body.hp-1))
+			_damage(b,a,minf(amount,a.body.hp-1),false,false,false,"Contact")
 
 func _rocket_spawn(p: Dictionary, eye: Vector3, aim: Vector3) -> Vector3:
 	var muzzle := eye + aim * 1.0
@@ -1248,7 +1264,7 @@ func _tool_blast(p: Dictionary, blast: Dictionary):
 			damage *= 2.
 			p.airshot_until = combat_tick+24
 		if p == q: damage = roundf(damage*Pilot.Utility.SELF_DAMAGE_SCALE)
-		if damage > 0: _damage(p,q,damage,direct and blast.critical,q.shield>0)
+		if damage > 0: _damage(p,q,damage,direct and blast.critical,q.shield>0,false,"Rocket launcher")
 
 func _push(p: Dictionary, q: Dictionary, impulse: Vector3):
 	if q.armor or q.freeze or q.body.hp <= 0:

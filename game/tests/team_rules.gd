@@ -17,7 +17,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [roster, decoy_takeoff, moving_bot_stall, flags_and_sight, beacons, beacon_defense, stall_time, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, laser_spread, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, melee, guest_melee]:
+	for test in [roster, decoy_takeoff, moving_bot_stall, flags_and_sight, contested_flags, beacons, beacon_defense, stall_time, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, laser_spread, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -1291,6 +1291,15 @@ func encounters() -> bool:
 		bodies[id].hp = 2
 	tick()
 	check(bodies[1].hp == 1 and bodies[2].hp == 1,"high-speed contact cannot kill")
+	teams.action(1,"sandbox",{})
+	teams.action(1,"class",{"role":"Hacker"})
+	for id in [1,2]:
+		bodies[id].position = Vector3(-.6 if id == 1 else .6,30,0)
+		bodies[id].velocity = Vector3.RIGHT * (100 if id == 1 else -100)
+		bodies[id].hp = 5
+	teams.action(1,"ability1",{})
+	tick()
+	check(teams.combat.beacons.size() == 1 and bodies[2].hp == 1,"amplified contact cannot kill")
 	return true
 
 func cover() -> bool:
@@ -1390,6 +1399,60 @@ func departures() -> bool:
 	check(teams.phase == "result" and teams.result == "Volt wins","forfeit after grace")
 	return true
 
+func contested_flags() -> bool:
+	duel()
+	teams.action(1,"settings",{"mode":"ctf"})
+	teams.action(1,"start",{})
+	for volt in [1,3]:
+		if volt == 3:
+			# Rejoin with a new peer ID and reverse iteration order.
+			teams.leave(1)
+			bodies[1].free()
+			bodies.erase(1)
+			check(enter(3,"1") == "","carrier rejoins")
+		var ids := [volt,2]
+		for team in 2:
+			var runner: int = ids[team]
+			var thief: int = ids[1-team]
+			teams.carriers = [0,0]
+			teams.carriers[1-team] = runner
+			bodies[runner].position = Teams.BASES[team]
+			bodies[thief].position = Teams.BASES[team]
+			teams.timer = 2
+			teams.before_tick()
+			teams.after_tick()
+			for id in ids:
+				var state: Dictionary = teams.state_for(id)
+				check(state.wins == [0,0] and state.carriers == [2,volt],"steal blocks simultaneous capture")
+			bodies[thief].position = Teams.BASES[1-team]
+			teams.before_tick()
+			teams.after_tick()
+			check(teams.result == "Draw" and teams.carriers == [2,volt],"both flags held at timeout")
+			teams.action(volt,"rematch",{})
+			teams.carriers = [2,volt]
+			teams.timer = 1
+			bodies[runner].position = Teams.BASES[team]
+			bodies[thief].hp = 0
+			teams.before_tick()
+			teams.after_tick()
+			for id in ids:
+				var state: Dictionary = teams.state_for(id)
+				check(state.wins[team] == 1 and state.wins[1-team] == 0 and state.carriers == [0,0]
+					and state.result == Teams.TEAM_NAMES[team]+" wins","death returns flag before final capture")
+			teams.action(volt,"rematch",{})
+	teams.action(3,"sandbox",{})
+	enter(4)
+	teams.action(3,"start",{})
+	teams.leave(3)
+	bodies[3].free()
+	bodies.erase(3)
+	check(enter(5,"1") == "","first slot rejoins behind teammate")
+	bodies[4].position = Teams.BASES[1]
+	bodies[5].position = Teams.BASES[1]
+	teams._resolve()
+	check(teams.carriers[1] == 5,"stable slot breaks allied pickup tie")
+	return true
+
 func flags_and_sight() -> bool:
 	duel()
 	enter(3)
@@ -1483,4 +1546,27 @@ func decoy_takeoff() -> bool:
 	tick({},103)
 	check(not teams.state_for(2).clouds[0].has("decoy"),"decoy expires after four seconds")
 	floor_body.free()
+	return true
+
+func round_resources() -> bool:
+	duel()
+	teams.action(1,"settings",{"mode":"elimination"})
+	teams.action(1,"start",{})
+	for outcome in [1,2,0]:
+		for player in teams.players.values():
+			player.charges = 0
+			player.recharge = 180
+			player.armor_cd = 1800
+			player.recovery = 240
+			player.missile = 60
+			player.beacon_ready.append(teams.combat.combat_tick+900)
+			if not outcome or player.id == outcome: player.body.hp = 0
+		tick()
+		check(teams.phase == "break","round ended")
+		teams.action(1,"class",{"role":"Rogue"})
+		tick({},300)
+		for player in teams.players.values():
+			check(player.charges == 3 and not player.recharge and not player.missile,"round starts with full charges")
+			check(not player.armor_cd and not player.recovery and not player.body.healing_blocked,"round clears vent penalties")
+			check(player.beacon_ready.is_empty(),"round restores beacons")
 	return true

@@ -49,7 +49,7 @@ func _initialize():
 		assert(game.camera.fov == 95)
 		print("FEEDBACK configured")
 	else:
-		assert(game.camera.fov == 95 and game.team_view.options.minimal)
+		assert(game.camera.fov == 78 and game.team_view.options.minimal)
 		assert(game.team_view.options.dim and game.team_view.options.numbers)
 		game.begin_host()
 		await physics_frame
@@ -71,7 +71,7 @@ func _initialize():
 		zoom()
 		for i in 4: await process_frame
 		var zoomed: float = game.camera.fov
-		assert(zoomed < 95 and game.team_view.scoped)
+		assert(zoomed < 78 and game.team_view.scoped)
 		var wheel := InputEventMouseButton.new()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 		wheel.pressed = true

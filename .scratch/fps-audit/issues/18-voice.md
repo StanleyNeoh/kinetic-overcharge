@@ -1,7 +1,7 @@
 # 18 · Give players control of voice and room coordination
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P1 · Source review
@@ -21,3 +21,9 @@ Make mute incoming voice and mute individual available before joining and during
 In a local multi-peer test mute one peer, change channel, reconnect and leave. Check sender release on focus loss, no spill to spectators, and a visible mute indicator. Verify audibility separately with human listeners.
 
 ## Comments
+
+2026-12-17 — Roster Voice menu can stop all playback or mute individuals across channels. Focus loss releases talk. Silent PCM fixture voice_controls.qNhQlTx4 checked active stream stop, independent speakers, master toggle, unmute and spectator team rejection. Lobby chat and voice remain gated. Hardware and private multi-peer checks are open.
+
+2026-12-18 · Voice control regression and persisted gain checks passed. Dummy audio cannot establish actual audibility or isolation. See [follow-up evidence](../../overnight/followup.md).
+
+18 December · [Reserved-slot mute regression](../../overnight/issues/15-voice-rejoin.md) reproduced and fixed on Linux. The isolated transport tests used generated PCM. Human audibility, microphone permission and real speaker mixing remain pending.

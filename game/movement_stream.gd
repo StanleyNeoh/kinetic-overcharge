@@ -9,6 +9,8 @@ var queued := {}
 var held := [0.0, 0.0, Vector2.ZERO, 0]
 var missing := 0
 var delay := 3
+var last_release := -1
+var last_auto_tick := -1
 
 func receive(last: int, batch: Array):
 	if batch.is_empty() or batch.size() > HISTORY or last <= tick: return
@@ -26,6 +28,18 @@ func receive(last: int, batch: Array):
 		var at := last - batch.size() + i + 1
 		if at > tick and not queued.has(at):
 			queued[at] = batch[i]
+			if not batch[i][3] & Pilot.AUTO_FIRE:
+				last_release = maxi(last_release,at)
+
+# Combat resolves before advance(). Honor a queued release on this tick,
+# and require a fresh command to sustain fire during a network gap.
+func combat_flags() -> int:
+	if delay == 0 and queued.has(tick+1):
+		var flags: int = queued[tick+1][3]
+		# Do not replay a tap after the reliable press already fired.
+		if tick+1 <= last_release: flags &= ~Pilot.AUTO_FIRE
+		return flags
+	return held[3] & ~Pilot.AUTO_FIRE
 
 func advance(body: Pilot):
 	if delay > 0:

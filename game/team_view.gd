@@ -3,13 +3,16 @@ extends Node
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
 const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
-	"minimal":false,"wind":50,"cues":80,"reduced":false}
+	"master":100,"voice":100,"weapon":true,"help":true,"minimal":false,"wind":50,"cues":80,"reduced":false}
+var preview := false
 var options := DEFAULTS.duplicate()
 var game
 var sheet := preload("res://flight_panel.gd").new()
 var open := false
 var suits := {}
 var flags := []
+var flag_holders := [0,0]
+var flag_returns := [0.,0.]
 var clouds := []
 var beacons := []
 var orbs := []
@@ -28,7 +31,6 @@ var impulse := 0.0
 var last := {}
 var last_ground := false
 var drop := 0.0
-var shot_delay := 0.0
 const MELEE_RECOVERY := preload("res://team_combat.gd").MELEE_TICKS * preload("res://pilot.gd").DT
 var melee_delay := 0.0
 var active := false
@@ -79,12 +81,18 @@ func setup(main):
 			if typeof(value) == typeof(DEFAULTS[key]): options[key] = value
 		options.fov = clampi(options.fov,60,110)
 		options.scope = clampi(options.scope,2,10)
+		options.master = clampi(options.master,0,100)
+		options.voice = clampi(options.voice,0,100)
 		options.wind = clampi(options.wind,0,100)
 		options.cues = clampi(options.cues,0,100)
 	apply()
 
 func apply():
-	if not scoped: game.camera.fov = options.fov
+	if not scoped: game.camera.fov = field_of_view()
+	game.hud.help = options.help
+	AudioServer.set_bus_mute(0,options.master == 0)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,pow(options.master/100.,2))))
+	game.chat.voice_gain = pow(options.voice/100.,2)
 	game.sounds.wind_gain = options.wind/100.0
 	game.sounds.cue_gain = options.cues/100.0
 
@@ -95,8 +103,12 @@ func persist():
 	if cfg.save(PREFS) != OK: game.tell("Comfort settings could not be saved")
 
 func toggle_fov():
-	options.fov = 95 if options.fov == 78 else 78
-	persist()
+	preview = not preview
+	apply()
+
+func field_of_view() -> float:
+	if preview: return 95. if options.fov != 95 else 78.
+	return options.fov
 
 func toggle():
 	if game.bindings.visible or game.pad_keyboard.visible: return
@@ -110,8 +122,11 @@ func toggle():
 	game.hud.queue_redraw()
 
 func clear():
+	sheet.start_pending_until = 0
 	for flag in flags: flag.queue_free()
 	flags.clear()
+	flag_holders.fill(0)
+	flag_returns.fill(0.)
 	popups.clear()
 	last_damage = 0
 	critical_marker = 0
@@ -133,7 +148,7 @@ func clear():
 	emitter.hide()
 	emitter.kick = 0
 	melee_delay = 0
-	shot_delay = 0
+	fire_held = false
 	thrust = 0
 	follow_slot = 0
 	cycle = false
@@ -143,6 +158,10 @@ func clear():
 	active = false
 
 var fire_held := false
+
+func _notification(what: int):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		fire_held = false
 
 func launcher() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Rocket launcher"
@@ -276,7 +295,6 @@ func _input(event: InputEvent):
 		if action in ["fire","reload"]: charging = false
 		get_viewport().set_input_as_handled()
 		game.team_action(action)
-		if action=="fire": shot_delay = 0.04
 
 func _process(dt: float):
 	if game == null or game.dedicated: return
@@ -290,10 +308,13 @@ func _process(dt: float):
 	game.sounds.armor_mix(game.team_state,multiplayer.get_unique_id(),dt)
 	fx.finish(dt)
 
-func present_flags(state: Dictionary):
-	var capture: bool = state.get("active",false) and state.phase != "sandbox" and state.settings.mode == "ctf"
+func present_flags(state: Dictionary, dt: float):
+	var capture: bool = state.get("active",false) and state.phase == "live" and state.settings.mode == "ctf"
 	for flag in flags: flag.visible = capture
-	if not capture: return
+	if not capture:
+		flag_holders.fill(0)
+		flag_returns.fill(0.)
+		return
 	for team in 2:
 		if flags.size() <= team:
 			var flag := Node3D.new()
@@ -311,6 +332,18 @@ func present_flags(state: Dictionary):
 				part.material_override = material
 				flag.add_child(part)
 		var holder: int = state.carriers[team]
+		var previous: int = flag_holders[team]
+		if holder:
+			flag_returns[team] = 0.
+		elif previous:
+			# A living carrier scoring also clears possession. Announce only a
+			# verified death or disconnect, never a score or an unknown history.
+			var pilot: Dictionary = state.players.get(previous,{})
+			if not pilot.get("online",false) or not pilot.get("alive",false):
+				flag_returns[team] = 2.
+		else:
+			flag_returns[team] = maxf(0.,flag_returns[team]-dt)
+		flag_holders[team] = holder
 		flags[team].position = state.players.get(holder,{}).get("position",game.TeamMatch.BASES[team])
 		flags[team].rotation.y = game.yaw
 		flags[team].visible = holder != multiplayer.get_unique_id()
@@ -357,7 +390,7 @@ func refresh(dt: float):
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
-	present_flags(state)
+	present_flags(state,dt)
 	if game.in_lobby: return
 	if game.spectating:
 		legs.hide()
@@ -379,13 +412,13 @@ func refresh(dt: float):
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
 	if scoped != was_scoped and active:
 		game.team_action("scope" if scoped else "unscope")
-	var target_fov: float = options.fov*(0.69 if aiming else 1.0)
+	var target_fov: float = field_of_view()*(0.69 if aiming else 1.0)
 	if scoped:
-		target_fov = rad_to_deg(2*atan(tan(deg_to_rad(options.fov)*.5)/options.scope))
+		target_fov = rad_to_deg(2*atan(tan(deg_to_rad(field_of_view())*.5)/options.scope))
 		legs.hide()
 	game.camera.fov = lerpf(game.camera.fov,target_fov,1-exp(-25*dt))
 	if not active:
-		emitter.visible = not paused and not options.minimal
+		emitter.visible = not paused and options.weapon and not options.minimal
 		if emitter.visible:
 			present_emitter(dt,{})
 		return
@@ -399,12 +432,8 @@ func refresh(dt: float):
 	if not mine.alive or info.weapon != "Autocannon": beacon_pressed = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
-	emitter.visible = mine.alive and not scoped and not paused and not options.minimal and info.blind <= 0
+	emitter.visible = mine.alive and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
-	shot_delay -= dt
-	if state.phase != "result" and fire_held and not utility and not paused and Input.is_action_pressed("fire") and shot_delay<=0 and mine.alive and info.weapon != "Flamethrower" and (info.cooldown<=0 or info.weapon == "Laser gun") and info.reload<=0 and info.ammo>0:
-		game.team_action("fire")
-		shot_delay = 0.04
 	marker = maxf(0,marker-dt)
 	injury = maxf(0,injury-dt)
 	if not last.is_empty():
@@ -417,6 +446,7 @@ func refresh(dt: float):
 		if info.warning and last.warning != info.warning: game.sounds.play("alert")
 	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,
 		"pulse_seq":mine.pulse_seq}
+	var vision: Dictionary = info.get("vision",{}).get(follow_slot,info)
 	for key in suits.keys():
 		if key not in state.players or not state.players[key].online:
 			fx.seen.erase(key)
@@ -424,7 +454,7 @@ func refresh(dt: float):
 			suits.erase(key)
 	for key in state.players:
 		var p = state.players[key]
-		if p.online: fx.combat(key,p,key==id,key in info.obscured)
+		if p.online: fx.combat(key,p,key==id,key in vision.obscured)
 		if key==id or not p.online: continue
 		if key in suits and (suits[key].role!=p.role or suits[key].team!=p.team):
 			suits[key].queue_free()
@@ -435,32 +465,32 @@ func refresh(dt: float):
 			suits[key] = model
 		var suit: Suit = suits[key]
 		suit.visible = p.alive and p.slot_id != follow_slot
-		if key in info.smoked:
+		if key in vision.smoked:
 			suit.hide()
 		var occluded: bool = suit.visible and not game.pilot.ray(game.camera.position,p.position).is_empty()
 		var opacity: float = 1.0 if p.team == mine.team else state.outlines.get(key,0.0)
 		suit.outline.set_shader_parameter("enemy",p.team != mine.team)
 		suit.outline.set_shader_parameter("opacity",opacity)
-		var clear_view: bool = suit.visible and key not in info.obscured and not info.blind
+		var clear_view: bool = suit.visible and key not in vision.obscured and not vision.blind
 		var amplified: bool = clear_view and not occluded and key in state.amplified
 		suit.pose(p,dt,clear_view and occluded and opacity > 0 and not options.reduced,options.dim,amplified)
 		if clear_view and not occluded and p.has("burning"):
 			fx.embers(suit.position,p.burning)
-		if p.armor > 0 and suit.visible and not occluded and key not in info.obscured:
+		if p.armor > 0 and suit.visible and not occluded and key not in vision.obscured:
 			fx.armor_field(suit.position,p.armor)
 		if p.pulse_seq > suit.pulse_seq:
 			suit.pulse_seq = p.pulse_seq
 			suit.flare = 0.15
-			pulse(p.pulse_origin,Suit.COLORS[p.team])
+			if key not in vision.smoked: pulse(p.pulse_origin,Suit.COLORS[p.team])
 		if p.redirect_seq > suit.redirect_seq:
 			suit.redirect_seq = p.redirect_seq
-			if not options.reduced and key not in info.obscured: trail(p.position,p.velocity)
+			if not options.reduced and key not in vision.obscured: trail(p.position,p.velocity)
 	present_beacons(state.beacons,mine.team)
 	present_decoys(state.clouds,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
-	haze.visible = info.blind>0
-	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(info.blind,0,1))
+	haze.visible = vision.blind>0
+	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
 
 func present_beacons(sources: Array, team: int):
 	while beacons.size() > sources.size(): beacons.pop_back().queue_free()
@@ -544,7 +574,8 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 		if cloud:
 			# The outer fringe extends around the opaque gameplay radius.
 			model.scale = Vector3.ONE*item.radius*1.17
-			if item.own: model.configure(Color("9b76df"),1.8,.08,false,true)
+			var own: bool = item.get("owner_slot",0) == follow_slot if follow_slot else item.own
+			if own: model.configure(Color("9b76df"),1.8,.08,false,true)
 			else: model.configure(Color("65739c") if item.team == team else Color("484b70"),26.,.08,true)
 		else:
 			model.visible = item.kind != "Wave"

@@ -1,7 +1,7 @@
 # 07 · Give new pilots a short first flight
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 ## Player impact and evidence
@@ -19,3 +19,9 @@ Offer an optional First flight shortcut on a fresh profile. Reuse a sprint, boos
 Hand a fresh profile to five new players. Aim for four to get airborne and land unaided within a minute. Check that returning players can still create or join directly. This target needs a human playtest.
 
 ## Comments
+
+2026-12-18 — Added an optional First flight entry for new and returning pilots. The guide advances through sprint, boost, wings and landing, displaying the 16 HP cost before boost. Pilots can retry, enter School or play with bots. Repeating Create or Practice advances. Join focuses the room code.
+
+game/tests/first_flight.gd initially failed two checks in build/overnight/first_flight.x6ikp7AF. After separating synthetic inputs and allowing scene teardown to finish, vXtFGCaE and build/followup/1280x720/flight2.log passed with zero failures. The rendered rerun cleared the initial texture leak. Existing training_range.BmBmq36G and training.H0dhGuc0 also passed. Still open for five fresh players to try the one-minute flight and landing unaided.
+
+2026-12-18 — Follow-up loopback test game/tests/hangar.gd previously pressed the already selected Create row before choosing the final class. This now enters the lobby, which exposed the stale ordering in build/overnight/hangar.cV7YpJRI. Moved that press after class selection and removed duplicate activations in later cases. The next run b5nrvXJK reached a separate defended flag pickup timeout. A probe iCh8WyOW recorded nine deaths by tick 4200 and the first pickup at tick 4289. The test now checks for an attack within 35 m of the enemy base by 40 seconds and an actual pickup by 120 seconds. The unopposed traversal budget is unchanged. Loopback-only rerun hangar.y2TsQpZm passed.

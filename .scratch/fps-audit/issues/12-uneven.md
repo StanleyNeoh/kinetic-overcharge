@@ -1,7 +1,7 @@
 # 12 · Preview the actual stakes before launch
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 P1 · Rendered and rules
@@ -21,3 +21,9 @@ Show occupied seats, humans vs bots and projected life totals beside Launch. Off
 Verify 1v1, 1v3, 2v2 and 4v4 with zero and five respawns. Preview must equal first live HUD. Keep deliberate asymmetry possible. Explain any rule reset before a return to the lobby.
 
 ## Comments
+
+2026-12-17 — Lobby receives authoritative reserves and shows occupied teams, humans, bots, uneven assignments and projected LTS lives. Capacity is now labeled as a limit. lobby_stakes.DlJei8G2 passed all eight combinations after eight initial failures. Explicit balancing controls and remote confirmation remain open.
+
+2026-12-18 · Eight local preview cases passed. Launch requirements are visible. Rule reset comprehension on remote return remains unverified. See [follow-up evidence](../../overnight/followup.md).
+
+2026-12-18 — The online manager’s competitive lobby confirmation now explains that match scores reset, the room keeps its rules and changing competitive modes resets the time limit. [host_exit.gd](../../../game/tests/host_exit.gd) reproduced the missing warning in build/overnight/host_exit.zItBziwg and passed 19 checks in host_exit.rdL4Lkuj. The test verifies that returning clears kills and preserves custom settings. Launching CTF from LTS then changes a 90-second limit to 180 seconds while keeping two reserves and disabled abilities. Direct local exits are unchanged. This tests the manager’s dialog and rule changes in-process. Separate-network comprehension remains unverified.

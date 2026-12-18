@@ -1,7 +1,7 @@
 # 11 · Unify menu feedback and typography
 
-Status: needs-triage
-Claimed by: Unclaimed
+Status: ready-for-agent
+Claimed by: Codex
 Resolution: Open
 
 ## Player impact and evidence
@@ -19,3 +19,9 @@ Use a consistent focus outline with corner marks, a persistent selected indicato
 Review every focus path with a pad and keyboard. Verify focus is distinct from selection in grayscale. Check longest class text, units, remaps and failure messages. Navigation must work during transitions.
 
 ## Comments
+
+2026-12-18 — Home, Practice and School distinguish a cyan focus outline from a persistent selection bar and lime main action. Numeric units stay together, including the slash in m/s. No animation delay was added. game/tests/first_flight.gd exposed the focus, selection and unit issues in build/overnight/first_flight.R7GCBk98 and passed in vXtFGCaE. The first rendered School screen still split m/s after the slash. Adding a word joiner fixed the split in the 1280×720 flight2 rerun. The School and Hacker captures keep 4 m/s and 5 s together. This pass covers those three menus only. The full keyboard, pad and grayscale review remains open.
+
+2026-12-18 · Focus returns to the opener, prompts follow device changes and units are explicit. Grayscale pad navigation across transitions still requires review. See [follow-up evidence](../../overnight/followup.md).
+
+2026-12-18 — game/tests/menu_navigation.gd checked directional reachability and viewport bounds for 504 visible focus targets across repeated screen visits, with actual key and pad events on the paths through Home, Settings, Controls, local lobby, Practice, Free World pause and School. build/overnight/menu_navigation.7ZbqO6FJ passed. With --focus-only under Xvfb and Mesa at 1280×720, build/followup/focus.zPWYXdAV contains six captures. Each pair shows the selected row and a different focused row. Sampled luminance contrast against the row fill was 9.34 to 1 for the left selection bar and 10.80 to 1 for the upper focus outline on Home, Practice and School. A shutdown warning in focus.0uxrNhuN cleared after allowing time for teardown. This measures the sampled pixels and focus paths only. A physical controller and visual review of all failure states remain open.

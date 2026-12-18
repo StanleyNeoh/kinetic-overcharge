@@ -29,13 +29,13 @@ const CHAPTERS = [
 		["reel","Reel in","Hold {fire} on the overhead beam, then hold {aim} to shorten the rope.",3],
 		["swing","Swing and release","Hook the beam with {fire}. Boost sideways with {boost}, swing and release in the air.",3],
 		["pull","Pull a pilot","Hold {fire} on the bot, then hold {aim} to pull together. Wings resist the pull.",3,16,"The bot will hook and reel you in. Boost sideways or use your own grapple."],
-		["melee","Grapple strike","Aim at the bot within 2.5 m. Tap {ability} in slot 3 for a lethal strike.",3,2,"The bot will strike at close range. Back away beyond 2.5 m to escape."],
-		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Watch the pulse knock you back. Move beyond 9 m or put cover between you."],
+		["melee","Grapple strike","Aim at the bot within 2.5 m. Tap {ability} in slot 3 for a lethal strike.",3,2,"Stay beyond 2.5 m or pulse {boost} just before a strike. The 0.35 s shield blocks melee, rockets and pulses."],
+		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades, flame or homing missiles."],
 		["jumpjet","Rocket jump","Aim straight down, jump with {jump} and tap {fire} to launch yourself. Splash costs HP.",1]
 	]],
 	["Hacker","Hacker",[
 		["tap","Autocannon tap","Tap {fire} for an explosive 25 damage round. Burst four body hits or aim at the head for triple damage.",1,18,"Watch the directional hit cue. Four body hits eliminate a pilot. Strafe behind cover."],
-		["charge","Explosive spread","Hold {fire} for 0.8 s and fire five explosive laser shots for 25 damage each. Reach up to 180 m.",1,36,"Watch for the charged spread. Dodge away from walls to avoid splash."],
+		["charge","Explosive spread","Hold {fire} for 0.8 s and fire five explosive laser shots for 25 damage each. Reach up to 180 m.",1,36,"The cross marks five shots. High pellets can crit at range. Keep away from walls to avoid splash."],
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically. Swap slots to cancel.",1,18],
 		["laser","Laser tracking","Hold {fire} on the moving pilot. Track three hits. The laser reaches 36 m.",2,22,"The laser deals 12 per tick. Break line of sight behind a side barrier."],
 		["beacon","Place a beacon","Tap {ability} to scan 90 m for 30 s. Body damage rises from 1.5x to 2x at 5 s and 3x at 15 s.",1,22,"Press {ability} for Rogue smoke. Stay inside to hide from scans and reset the damage bonus."],
@@ -56,7 +56,7 @@ const CHAPTERS = [
 	["Rogue","Rogue",[
 		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
 		["scope","Charged scope","Use {aim} to scope. Hold the sight for 3 s before firing a 100 damage round. Zoom slows movement.",1,54,"The bot scopes for three seconds. Break sight or guard before the lethal shot."],
-		["smoke","Smoke and decoy","Press {ability} to spend all charges on smoke and a running decoy. Smoke breaks locks and hides you from scans.",1,28,"Watch the decoy leave the smoke. Track its jump and wing deployment while the pilot stays hidden."],
+		["smoke","Smoke and decoy","Press {ability} to spend all charges on smoke and a running decoy. You see through it. Allies and enemies are blinded. Smoke breaks locks.",1,28,"Watch the decoy leave the smoke. Track its jump and wing deployment while the pilot stays hidden."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",2,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",2,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Hit the bot with the 55 damage wave. Walls stop it.",2,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],

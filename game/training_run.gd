@@ -3,7 +3,7 @@ extends RefCounted
 const Menu = preload("res://practice_menu.gd")
 const Pilot = preload("res://pilot.gd")
 const Arena = preload("res://arena.gd")
-const SAVE = "user://combat_records.cfg"
+const Record = preload("res://practice_record.gd")
 var game
 var map: int
 var options: Dictionary
@@ -21,8 +21,7 @@ var kills := 0
 var stats := {"airshots":0,"hits":0,"shots":0,"streak":0,"peak":0,"damage":0.}
 var longest := 0.
 var splits := []
-var records := ConfigFile.new()
-var record_key := ""
+var record: Record
 var best := 0.
 var previous := []
 var finished := false
@@ -41,6 +40,10 @@ func setup(main,index: int,settings: Dictionary):
 	game = main
 	map = index
 	options = settings
+	if map:
+		record = Record.new(map,options,game.practice_tuning)
+		best = record.best
+		previous = record.splits
 	saved_modifier = game.modifier_id
 	saved_arena = game.arena_id
 	game.modifier_id = Pilot.Modifier.STANDARD
@@ -71,7 +74,7 @@ func setup(main,index: int,settings: Dictionary):
 	elif map:
 		game.pilot.channels = []
 		start = Vector3(0,.903,0)
-		limit = 3600 if map==1 else [1800,3600,7200][options.duration]
+		limit = record.limit
 		build_room(a)
 		if map==1 and options.drill==5: start.y += 18
 	game.roster[1] = game.pilot
@@ -93,10 +96,6 @@ func setup(main,index: int,settings: Dictionary):
 		for i in count: targets.add(i+2,"Operator" if map==3 or i==1 else "Hacker")
 		if map>=4: encounter()
 		else: drill()
-		record_key = "%d_%d_%d_%d_%s"%[map,options.difficulty if map>=3 else 0,options.drill,limit,game.practice_tuning]
-		if FileAccess.file_exists(SAVE): records.load(SAVE)
-		best = records.get_value(record_key,"best",0.)
-		previous = records.get_value(record_key,"splits",[])
 	game.apply_team_state(game.view_for(1))
 
 func build_room(a):
@@ -292,12 +291,12 @@ func advance(start: Vector3,me: Dictionary):
 	else: encounter()
 
 func finish():
+	if finished: return
 	finished = true
-	var value := ticks/60. if map>=4 or map==3 else float(kills)
-	var unit := " s" if map>=3 else " kills"
+	var value := ticks/60. if map>=3 else float(kills)
 	var improved := value>0 and (not best or (value<best if map>=4 else value>best))
-	var accuracy := roundi(100.*stats.hits/stats.shots) if stats.shots else 0
-	var summary := "Time   %.2f s      Kills   %d      Accuracy   %d%%      Airshots   %d\n"%[ticks/60.,kills,accuracy,stats.airshots]
+	var accuracy := "%d/%d (%d%%)"%[stats.hits,stats.shots,roundi(100.*stats.hits/stats.shots)] if stats.shots else "No shots"
+	var summary := "Time   %.2f s      Kills   %d      Hits   %s      Airshots   %d\n"%[ticks/60.,kills,accuracy,stats.airshots]
 	summary += "Peak   %.1f m/s      Retries   %d      Damage   %d      Longest kill   %.1f m\n"%[speed,retries,stats.damage,longest]
 	if map>=4:
 		var pace := value/section
@@ -309,13 +308,32 @@ func finish():
 	elif map==1: summary += "Best airshot streak   %d"%stats.peak
 	elif map==3: summary += "Survived" if ticks>=limit else "Eliminated"
 	if options.scored:
-		summary += "\nPrevious best    "+("%.2f"%best+unit if best else "—")
-		if improved:
-			records.set_value(record_key,"best",value)
-			records.set_value(record_key,"splits",splits)
-			summary += "     /     New record" if records.save(SAVE)==OK else "     /     Save failed"
+		summary += "\nPrevious best    /    All classes    /    "+record.best_text()
+		if not record.readable:
+			summary += "     /     Records unreadable. Score not saved."
+		elif improved:
+			summary += "     /     New record" if record.save(value,splits) else "     /     Save failed. Run again to retry."
 	else: summary += "\nPractice    /    Unranked"
 	game.training_menu.call_deferred(summary)
+
+func target_detail() -> String:
+	return "%d active targets    /    Kills  %d    /    Airshots  %d"%[remaining(),kills,stats.airshots]
+
+func field_hint(size: Vector2) -> Dictionary:
+	if map or game.bots.is_empty() or (not kills and ticks < 300): return {}
+	if game.pilot.position.z >= 136: return {}
+	var camera: Camera3D = game.camera
+	var point := Vector3(0,22,136)
+	var local := camera.to_local(point)
+	var right := local.x >= 0
+	var at := Vector2(size.x-134 if right else 134.,size.y*.53)
+	if camera.is_position_in_frustum(point):
+		var screen := camera.unproject_position(point)
+		if screen.x >= 135 and screen.x <= size.x-135:
+			screen.y = clampf(screen.y,126.,size.y-150.)
+			if screen.x < 345: screen.y = maxf(screen.y,344.)
+			return {"at":screen,"text":"Target field    /    %d m"%roundi(camera.position.distance_to(point))}
+	return {"at":at,"text":"Turn right    >    Target field" if right else "Turn left    <    Target field"}
 
 func draw_guide(hud):
 	var x: float = hud.size.x*.5
@@ -341,5 +359,9 @@ func draw_guide(hud):
 		header += "    %.1f s"%((limit-ticks)/60.)
 		if map==1: detail += "    /    "+Menu.DRILLS[1][stage+1]
 		if map==3: detail = "Survive    /    Wave %d"%(1+int(ticks/600))
+	else:
+		detail = target_detail()
+		var cue := field_hint(hud.size)
+		if cue: hud.caption(cue.at,cue.text,Arena.ICE,14)
 	hud.caption(Vector2(x,39),header,Arena.LIME,19)
 	hud.caption(Vector2(x,75),detail,Arena.WHITE)
