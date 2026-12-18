@@ -83,13 +83,13 @@ func _initialize():
 	game.panel.menus[bot].get_popup().id_pressed.emit(12)
 	await process_frame
 	assert(game.lobby_roles[bot] == "Rogue" and game.bots[bot].difficulty == 2)
-	game.panel.modifier.select(1)
-	game.panel.modifier.item_selected.emit(1)
+	game.panel.modifier.get_popup().id_pressed.emit(1)
+	game.panel.modifier.get_popup().id_pressed.emit(2)
 	game.panel.invite.pressed.emit()
 	for tick in 180:
 		await physics_frame
 		if game.can_share_room_code(): break
-	assert(game.panel.share.visible and game.room.length() == 8 and game.modifier_id == 1)
+	assert(game.panel.share.visible and game.room.length() == 8 and game.modifier_id == 3)
 	assert(game.lobby_bots == 1 and game.lobby_roles[1] == "Operator")
 	assert(game.lobby_roles[bot] == "Rogue" and game.bot_levels[bot] == 2)
 	await process_frame
@@ -113,7 +113,7 @@ func _initialize():
 	for i in 150:
 		await physics_frame
 		if guest.in_lobby: break
-	assert(guest.connected and guest.in_lobby and guest.modifier_id == 1)
+	assert(guest.connected and guest.in_lobby and guest.modifier_id == 3)
 	assert(not guest.panel.launch.visible and guest.panel.lobby_mode.disabled)
 	assert(guest.spectating and game.roster.size() == 1)
 	game.panel.bot_rows[1].pressed.emit()
@@ -210,8 +210,7 @@ func _initialize():
 	tap(KEY_ENTER)
 	assert(game.active_role == "Rogue" and game.equipped_slot == 1)
 	assert("Rogue" in panel.class_status.text)
-	assert(game.pilot.safe)
-	panel.damage.pressed.emit()
+	assert(panel.practice_maps.visible and not panel.home_button.visible)
 	assert(not game.pilot.safe)
 	await capture("changed")
 	panel.restart.pressed.emit()

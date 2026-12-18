@@ -135,6 +135,7 @@ func leave(id: int):
 		players.erase(id)
 	elif p.body != null:
 		p.commands.clear()
+		combat.cancel_blink(p)
 		p.saved = p.body.snapshot()
 		p.body = null
 		p.grace = 1800
@@ -375,6 +376,7 @@ func _round():
 		_spawn(p)
 
 func _death(p: Dictionary):
+	combat.cancel_blink(p)
 	p.alive = false
 	p.deaths += 1
 	p.death_site = p.body.position

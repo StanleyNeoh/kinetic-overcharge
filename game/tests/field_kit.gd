@@ -65,6 +65,7 @@ func _initialize():
 		assert(choice.is_visible_in_tree())
 		choice.pressed.emit()
 		assert(game.lobby_roles[1] == role and choice.button_pressed)
+	game.hud.queue_redraw()
 	await capture("lobby")
 	game.panel.launch.pressed.emit()
 	assert(game.team_state.players[1].role == "Hacker")
@@ -80,11 +81,13 @@ func _initialize():
 	sheet.refresh()
 	assert(sheet.boards[1][1][2].text == "7" and sheet.boards[1][1][3].text == "3")
 	assert(sheet.boards[1][1][5].text == "2.33")
+	game.hud.queue_redraw()
 	await capture("teams")
 	sheet.switch_class.pressed.emit()
 	assert(sheet.pilot_buttons[0].is_visible_in_tree())
 	view.toggle()
 	game.show_menu(true)
+	game.hud.queue_redraw()
 	await capture("pause")
 	game.panel.change_class.pressed.emit()
 	assert(game.panel.classes.Hacker.is_visible_in_tree())
@@ -98,8 +101,20 @@ func _initialize():
 	game.show_menu(false)
 	game.camera.position = Vector3(0,16,87)
 	game.camera.rotation = Vector3(-.12,0,0)
-	game.hud.hide()
+	game.hud.queue_redraw()
+	await capture("HUD")
 	view.set_process(false)
+	view.scoped = true
+	view.emitter.hide()
+	game.team_state.me.beacon_loaded = true
+	var fov: float = game.camera.fov
+	game.camera.fov = rad_to_deg(2*atan(tan(deg_to_rad(fov*.5))/view.options.scope))
+	game.hud.queue_redraw()
+	await capture("Beacon scope")
+	game.camera.fov = fov
+	game.team_state.me.beacon_loaded = false
+	view.scoped = false
+	game.hud.hide()
 	var model = view.emitter
 	model.show()
 	for kind in ["Sniper","Shotgun","Rocket launcher","Flamethrower","Grapple","Bow","Katana"]:
@@ -109,7 +124,65 @@ func _initialize():
 		assert(model.weapon == kind and model.transform.is_finite())
 		if kind not in ["Bow","Katana"]: assert(model.attachment.get_child_count() > 0)
 		await capture(kind)
+		if kind in ["Sniper","Bow"]:
+			var beacon: bool = kind == "Sniper"
+			var indicator: Node3D = model.beacon_lights if beacon else model.blink_fins
+			var flag := "beacon_loaded" if beacon else "blink_loaded"
+			assert(not indicator.visible)
+			info[flag] = true
+			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(indicator.visible)
+			await capture("Beacon loaded" if beacon else "Blink loaded")
+			info.charge = 1.
+			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(indicator.visible)
+			info[flag] = false
+			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(not indicator.visible)
+			if not beacon:
+				info.charge = 0.
+				info.blink_channel = 2.5
+				model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,2,false)
+				assert(model.focus.is_visible_in_tree() and not model.bow.visible)
+				await capture("Blink channel")
+				info.blink_channel = 0.
+				model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,2,false)
+				assert(not model.blink_hands.visible and model.bow.visible and model.bow.position.y == 0.)
 	model.hide()
+	game.camera.position = Vector3(0,17.4,87)
+	game.camera.rotation = Vector3(-.44,0,0)
+	var pose := {"role":"Hacker","team":1,"position":Vector3(0,15.5,83),"velocity":Vector3.FORWARD*50,
+		"axis":Vector3.FORWARD,"yaw":0.,"deployed":true,"ground":false,"freeze":0.,
+		"pulse_seq":0,"redirect_seq":0,"armor":0.,"shield":0.,"recovery":0.}
+	var glider := preload("res://flight_suit.gd").new(pose)
+	game.add_child(glider)
+	glider.pose(pose,1.,true,false)
+	await capture("Glide")
+	glider.free()
+	game.camera.position = Vector3(0,16,85.3)
+	game.camera.rotation.x = -.16
+	pose.merge({"role":"Rogue","yaw":PI,"velocity":Vector3.ZERO,"ground":true,
+		"deployed":false,"casting":"Blink","windup":2.5},true)
+	var rogue := preload("res://flight_suit.gd").new(pose)
+	game.add_child(rogue)
+	rogue.pose(pose,1.,false,false)
+	assert(rogue.focus.visible and not rogue.sword.visible)
+	await capture("Blink pose")
+	pose.casting = ""
+	rogue.pose(pose,1.,false,false)
+	assert(not rogue.focus.visible)
+	rogue.free()
+	var sensor := preload("res://beacon_view.gd").new()
+	game.add_child(sensor)
+	var surface: Dictionary = game.pilot.ray(Vector3(0,16,82),Vector3(0,-10,82))
+	assert(not surface.is_empty())
+	var mount: Vector3 = surface.position+surface.normal*.18
+	game.camera.position = mount+Vector3(2.5,3.8,2.8)
+	game.camera.look_at(mount+surface.normal*.45)
+	sensor.present({"position":mount,"normal":surface.normal,"hp":45,"radius":60.,"time":.5},true,false)
+	assert(sensor.mount.basis.y.is_equal_approx(surface.normal))
+	await capture("Beacon")
+	sensor.free()
 	game.camera.position = Vector3(-10,-4,0)
 	game.camera.rotation = Vector3(0,-PI/2,0)
 	await capture("Underpass")
@@ -118,7 +191,18 @@ func _initialize():
 	for role in ["Hacker","Operator","Rogue"]:
 		game.hangar.select_role(role)
 		await capture(role)
+	game.hangar.select_mode("solo")
+	game.hangar.deploy()
+	await capture("Practice")
+	game.hangar.practice.choose(6)
+	game.hangar.practice.rows[6].grab_focus()
+	await capture("Combat courses")
+	game.hangar.practice.school()
+	game.tutorial.choose(5)
+	game.tutorial.select(6)
+	game.tutorial.begin.grab_focus()
+	await capture("School")
 	game.queue_free()
-	await process_frame
+	await create_timer(.25).timeout
 	print("FIELD KIT COMPLETE")
 	quit()

@@ -37,6 +37,14 @@ func _initialize():
 			suit.pose(p,1.,false,false)
 			for panel in suit.panels: assert(panel.material_overlay == null)
 			assert(suit.spine.transform.is_finite())
+			p.deployed = true
+			p.ground = false
+			suit.pose(p,1.,false,false)
+			for wing in suit.wings: assert(wing.scale.x > 1.4)
+			p.deployed = false
+			p.ground = true
+			suit.pose(p,1.,false,false)
+			for wing in suit.wings: assert(wing.scale.is_equal_approx(Vector3.ONE))
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://suits.png")

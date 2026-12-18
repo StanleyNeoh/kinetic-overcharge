@@ -71,7 +71,7 @@ func test_launch():
 	p.ground = true
 	var deaths := p.deaths
 	p.step([0.0, -1.56, Vector2.ZERO, Pilot.JUMP | Pilot.BOOST | Pilot.FORWARD])
-	check(p.velocity.y > 23 and p.hp == 84 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
+	check(p.velocity.y > 23 and p.hp == 90 and p.pulse_origin.y > 0 and p.pulse_origin.y < 0.05, "jump off floor blast")
 	p.step([0.0, 0.0, Vector2.RIGHT, 0])
 	check(p.velocity.x > 0 and p.velocity.y > 22, "air steering after launch")
 	var airborne := p.snapshot()
@@ -138,7 +138,7 @@ func test_stack(blast: int):
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
 	var initial := p.velocity.z
 	p.step([0.0, 0.0, Vector2.ZERO, Pilot.BOOST | blast])
-	check(is_equal_approx(p.velocity.z, 2 * initial) and p.hp == 68, "consecutive presses stack at 16 HP each")
+	check(is_equal_approx(p.velocity.z, 2 * initial) and p.hp == 80, "consecutive presses stack at 10 HP each")
 
 func test_health():
 	var boost := [0.0, 0.0, Vector2.ZERO, Pilot.BOOST]
@@ -149,10 +149,10 @@ func test_health():
 	for tick in 22: p.step(coast)
 	p.step(boost)
 	for tick in 32: p.step(coast)
-	check(p.hp == 68, "boost in practice restarts the 0.55 second healing delay")
+	check(p.hp == 80, "boost in practice restarts the 0.55 second healing delay")
 	for tick in 80: p.step(coast)
 	check(p.hp == 100, "health recovers after coasting")
-	for hp in [16, 5]:
+	for hp in [10, 5]:
 		p.hp = hp
 		var deaths := p.deaths
 		p.step(boost)

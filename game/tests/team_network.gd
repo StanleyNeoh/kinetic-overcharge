@@ -143,12 +143,13 @@ func _initialize():
 			printerr("Beacon visibility failed ",state.beacons.size()," ",state.contacts)
 			quit(1)
 			return
-		if state.beacons[0].hp != 45 or state.beacons[0].radius != 60:
+		if state.beacons[0].hp != 45 or state.beacons[0].radius != 60 or not state.beacons[0].normal.is_normalized():
 			printerr("Beacon properties failed to replicate")
 			quit(1)
 			return
 	print("TEAM_BEACONS beacon round synchronized on eight clients")
 	var rogue = games[2]
+	rogue.team_view.select_slot(2)
 	# Keep the wave clear of buildings for its full lifetime.
 	var shooter = host.roster[rogue.multiplayer.get_unique_id()]
 	shooter.position.y += 130.
@@ -171,6 +172,19 @@ func _initialize():
 		printerr("Blink arrow missing from client snapshots")
 		quit(1)
 		return
+	var rogue_id: int = rogue.multiplayer.get_unique_id()
+	Input.action_press("ability")
+	for i in 60:
+		await physics_frame
+		if games.all(func(g): return g.team_state.players[rogue_id].casting == "Blink"): break
+	Input.action_release("ability")
+	if not games.all(func(g): return g.team_state.players[rogue_id].casting == "Blink"):
+		printerr("Missing remote Blink channel")
+		quit(1)
+		return
+	for i in 60:
+		await physics_frame
+		if games.all(func(g): return not g.team_state.players[rogue_id].casting): break
 	rogue.team_view.select_slot(1)
 	for i in 60:
 		await physics_frame

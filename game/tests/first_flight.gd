@@ -19,10 +19,10 @@ func fly():
 	for i in 60:
 		game._physics_process(1./60)
 		if lesson.flight_step == 1: break
-	check(lesson.flight_step == 1 and "16 HP" in lesson.flight_hint(),"warn before boost")
+	check(lesson.flight_step == 1 and "10 HP" in lesson.flight_hint(),"warn before boost")
 	game.pending_boosts.append(game.pilot.REAR)
 	game._physics_process(1./60)
-	check(lesson.flight_step == 2 and game.pilot.hp == 84,"charged launch")
+	check(lesson.flight_step == 2 and game.pilot.hp == 90,"charged launch")
 	Input.action_press("jump")
 	for i in 30:
 		game._physics_process(1./60)

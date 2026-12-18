@@ -1,9 +1,9 @@
 const $ = selector => document.querySelector(selector)
 const groups = {
-  Weapons: ['Sniper','Shotgun','Rocket launcher','Flamethrower','Grapple','Bow','Katana'],
-  Pilots: ['Hacker','Operator','Rogue'],
+  Weapons: ['Sniper','Beacon loaded','Beacon scope','Beacon','Shotgun','Rocket launcher','Flamethrower','Grapple','Bow','Blink loaded','Blink channel','Katana'],
+  Pilots: ['Hacker','Operator','Rogue','Glide','Blink pose'],
   Arenas: ['Overcharge','Vertigo','Freefall','Velocity','Rift','Reactor','Undertow','Avalanche','Orbit','Neon District','Underpass'],
-  Menus: ['Home','Lobby','Teams','Pause','Classes','Pilot','Graphics','Audio','Comfort'],
+  Menus: ['Home','Practice','School','Combat courses','HUD','Lobby','Teams','Pause','Classes','Pilot','Graphics','Audio','Comfort'],
   Surfaces: [],
 }
 const suffixes = {Color:'Base color',NormalGL:'Normal',Roughness:'Roughness'}

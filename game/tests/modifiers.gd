@@ -10,21 +10,23 @@ func _initialize():
 	p = session.pilot
 	await physics_frame
 	session.inventory.role = "Operator"
-	for id in Mode.size():
+	for id in range(Pilot.MODIFIER_MASK+1):
 		session.modifier_id = id
 		session.offline("")
-		check(session.teams.settings.friendly == (id == Mode.FRIENDLY_FIRE),"friendly fire modifier")
+		check(session.teams.settings.friendly == bool(id & Mode.FRIENDLY_FIRE),"friendly fire modifier")
+		check(p.safe == bool(id & Mode.NO_IMPACT) and session.teams.settings.impact != p.safe,"impact modifier")
+		check(p.utility_only == bool(id & Mode.GRAPPLE_ONLY),"grapple modifier")
 		p.position = Vector3(0,100,0)
 		p.ground = false
 		p.step([0.0,0.0,Vector2.ZERO,0])
 		check(session.assisted == (id != Mode.STANDARD),"record eligibility")
-		if id != Mode.PERMANENT_WINGS:
-			check(is_equal_approx(p.velocity.y,-0.25 if id == Mode.LOW_GRAVITY else -0.5),"gravity")
+		if not (id & Mode.PERMANENT_WINGS):
+			check(is_equal_approx(p.velocity.y,-0.25 if id & Mode.LOW_GRAVITY else -0.5),"gravity")
 		else:
 			p.step([0.0,0.0,Vector2.ZERO,Pilot.WING])
 			check(p.deployed,"forced wings")
 		p.step([0.0,0.0,Vector2.ZERO,Pilot.BOOST])
-		check(p.hp == (100 if id == Mode.UNLIMITED_BOOST else 84),"boost cost")
+		check(p.hp == (100 if id & Mode.UNLIMITED_BOOST else 90),"boost cost")
 		if not p.utility_only: continue
 		session.team_view.select_slot(1)
 		check(session.equipped_slot == 3,"locked utility")

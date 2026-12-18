@@ -55,7 +55,7 @@ func setup(main):
 	layout()
 	ui.label(stage,"PRACTICE   /   SCHOOL",48,31,550,32,LIME,true)
 	counter = ui.label(stage,"",710,45,340,17,DIM,true)
-	ui.button(stage,"Hangar",1086,31,146,44,game.go_home)
+	ui.button(stage,"Quit to Practice",1000,31,232,44,game.training_menu)
 	for item in [[48,"01    CHAPTER"],[390,"02    DRILL"],[802,"03    BRIEFING"]]:
 		ui.label(stage,item[1],item[0],115,300,15,HOT,true)
 	for i in Course.CHAPTERS.size():
@@ -180,15 +180,22 @@ func choose(i: int):
 			lessons[n].text = "   %s    %s"%["OK" if done(rows[n]) else "%02d"%(n+1),rows[n][1]]
 	select(lesson if drill and chapter == current else 0)
 
+func defense_kit(key: String) -> Array:
+	match key:
+		"scope": return ["Rogue",1]
+		"beacon","missile": return ["Hacker",2]
+		_: return ["Hacker",1]
+
 func select(i: int):
 	index = i
 	var group: Array = Course.CHAPTERS[chapter]
 	var row: Array = group[2][i]
 	for n in lessons.size(): game.hangar.mark_selection(lessons[n],n == i,ICE)
 	overview.text = row[1]
-	objective.text = "%s    /    Slot %d\n%s"%[group[1],row[3],explain(row[2])]
+	objective.text = "%s    /    %s    /    Slot %d\n%s"%[group[1],game.inventory.equipment(row[3],group[1]),row[3],explain(row[2])]
 	receive.visible = row.size() > 5
-	defense.text = "RECEIVING SIDE\n"+explain(row[5]) if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
+	var kit := defense_kit(row[0])
+	defense.text = "DEFEND    /    %s    /    %s\n%s"%[kit[0],game.inventory.equipment(kit[1],kit[0]),explain(row[5])] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
 	receive.text = "Replay defense" if done(row,true) else "Receive attack"
 	begin.text = "Practice again" if done(row) else "Start drill"
 
@@ -198,13 +205,13 @@ func explain(text: String) -> String:
 	for action in ["crouch","sprint","jump","boost","fire","aim","ability","reload","slot_1","slot_2","slot_3"]:
 		words[action] = b.prompt(action)
 	words.reverse = "Use "+b.prompt("forward_blast")+" to boost back." if b.using_pad else "Face away to retreat."
-	words.move = "the left stick" if b.using_pad else b.help_keys()[0]
+	words.move = "the left stick" if b.using_pad else " / ".join([b.prompt("forward"),b.prompt("left"),b.prompt("back"),b.prompt("right")])
 	words.brake = b.prompt("air_brake" if b.using_pad else "back")
 	return game.hangar.keep_units(text.format(words))
 
 func pause(open: bool):
 	if not open and not drill:
-		game.go_home()
+		game.training_menu()
 		return
 	visible = open
 	game.menu = open
@@ -274,9 +281,17 @@ func launch(side: bool):
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
 	players[1].next = group[1]
 	players[2].next = "Hacker"
+	players[3].next = "Operator"
+	var slot: int = row[3]
+	if row[0] == "disarm":
+		players[2].practice_spawn.x -= 4
+		players[3].practice_spawn = start+Vector3(4,0,-distance)
+		players[3].next = "Rogue"
 	if side:
 		players[2].next = group[1]
-		players[1].next = {"scope":"Rogue"}.get(row[0],"Hacker")
+		var kit := defense_kit(row[0])
+		players[1].next = kit[0]
+		slot = kit[1]
 	game.team_view.clear()
 	game.pending_boosts.clear()
 	game.pending_flight = 0
@@ -285,7 +300,7 @@ func launch(side: bool):
 		p.commands.clear()
 		p.body.tool_equipped = false
 	game.teams.action(1,"sandbox",{})
-	var slot: int = (2 if row[0] in ["beacon","missile","combo"] else 1) if side else row[3]
+	if row[0] == "disarm": players[3].slot = 1
 	players[1].slot = mini(slot-1,1)
 	players[2].slot = mini(row[3]-1,1) if side else 0
 	game.apply_team_state(game.view_for(1))

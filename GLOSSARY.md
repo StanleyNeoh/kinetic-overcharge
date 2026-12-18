@@ -33,7 +33,7 @@ A control available with deployed wings that adds braking force to drag from **W
 A loss of lift and steering at low speed during a **Glide**. The pilot descends and regains control as speed builds.
 
 **Boost**:
-A propulsion pulse from behind the player that adds momentum towards the crosshair. Each paid boost costs 16 HP and delays healing for at least 0.55 seconds. Pulses stack without a cooldown and can kill the player.
+A propulsion pulse from behind the player that adds momentum towards the crosshair. Each paid boost costs 10 HP and delays healing for at least 0.55 seconds. Pulses stack without a cooldown and can kill the player.
 _Avoid_: Jet thrust
 
 **Rocket jump**:
@@ -46,7 +46,7 @@ The slot 3 movement tool that tethers a pilot to terrain or another pilot. The l
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.
 
 **Boost protection**:
-A short window after a **Boost** that prevents self-damage (excluding the 16 HP propulsion cost) and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
+A short window after a **Boost** that prevents self-damage (excluding the 10 HP propulsion cost) and blocks damage and knockback from enemy boosts. The player retains their own propulsion.
 
 **Terrain bonus**:
 Additional propulsion from a **Boost** whose origin is near a solid surface.
@@ -85,7 +85,7 @@ Moving alongside a nearby wall while holding jump automatically folds the wings 
 A momentum-preserving traversal over a low obstacle during a jump.
 
 **Impact damage**:
-Nonlethal health loss from hitting a wall, steep surface or ceiling. Landings cause no fall damage.
+Nonlethal health loss from hitting a wall, steep surface, ceiling or another pilot at speed. Landings cause no fall damage.
 
 **Surfing**:
 Movement along a surface that carries speed through a glancing impact.
@@ -115,7 +115,7 @@ A temporary loss of the enemy-visible outline while the player remains visible i
 _Avoid_: Invisibility
 
 **Blink Arrow**:
-A **Rogue** teleport marker that flies for up to three seconds. Once planted, it remains available until use, destruction or the Rogue’s respawn.
+A **Rogue** teleport marker that flies for up to three seconds. Teleporting requires a five-second hold with weapons holstered. Once planted, it remains available until use, destruction or the Rogue’s respawn.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.
@@ -129,7 +129,7 @@ An eight-character value generated when a host creates an online room. Guests en
 A playable map selected at home for offline modes and hosted rooms. The host’s choice applies to all guests.
 
 **Modifier**:
-A single private room rule affecting movement or equipment for everyone in the room.
+A rule that changes movement, damage or equipment. The host can combine several rules in a private room.
 
 **Sector**:
 A named or numbered area of the arena used for navigation and team callouts.

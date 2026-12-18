@@ -9,13 +9,14 @@ const DEFAULTS := {
 	"jump": KEY_SPACE, "crouch": KEY_CTRL,
 	"sprint": KEY_SHIFT, "boost": KEY_Q,
 	"ability": KEY_E, "reload": KEY_R,
-	"reset": KEY_BACKSPACE, "training": KEY_T, "field_of_view": KEY_F9,
+	"reset": KEY_BACKSPACE, "field_of_view": KEY_F9,
 	"help": KEY_H, "tag": KEY_G, "swap": KEY_X, "menu": KEY_ESCAPE,
 	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
 	"slot_1": KEY_1, "slot_2": KEY_2, "slot_3": KEY_3,
 	"practice": KEY_P, "push_to_talk": KEY_V, "match_voice": KEY_B, "fullscreen": KEY_F11, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
 }
 const TITLES := {
+	"help":"Open controls",
 	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
 	"jump":"Jump / hold wings",
 	"back":"Back / glide brake", "aim":"Zoom",
@@ -204,7 +205,7 @@ func _ready():
 	pad_grid.hide()
 	pad_grid.columns = 6
 	for action in PAD:
-		var title_text: String = {"reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","jump":"Jump / hold wings"}.get(action,action.capitalize())
+		var title_text: String = {"help":"Open controls","reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","jump":"Jump / hold wings"}.get(action,action.capitalize())
 		add_button(pad_grid, title_text, listen.bind(action))
 		var value := Label.new()
 		value.custom_minimum_size.x = 115
@@ -224,7 +225,7 @@ func _ready():
 		"jump","boost","reset",
 		"fire","aim","reload",
 		"slot_1","slot_2","slot_3",
-		"ability","practice","training",
+		"ability","practice",
 		"push_to_talk","match_voice","tag",
 		"team_chat","match_chat","swap",
 		"field_of_view","help","fullscreen","menu",
@@ -484,20 +485,6 @@ func roster_pressed(event: InputEvent, navigating: bool) -> bool:
 		for action in ["ui_accept","ui_cancel","ui_up","ui_down","ui_left","ui_right"]:
 			if event.is_action_pressed(action): return false
 	return not event is InputEventJoypadMotion or Input.is_action_just_pressed_by_event("roster",event)
-
-func help_keys() -> Array:
-	if using_pad:
-		return ["Left stick",prompt("jump"),prompt("sprint"),prompt("crouch"),prompt("air_brake"),
-			prompt("boost"),"%s / %s / %s"%[prompt("slot_1"),prompt("slot_2"),prompt("slot_3")],
-			prompt("fire")+" / "+prompt("aim"),prompt("reset"),prompt("ability"),prompt("help")+" / "+prompt("menu")]
-	var rows := []
-	for group in ["forward left back right", "jump", "sprint", "crouch", "back",
-			"boost", "slot_1 slot_2 slot_3", "fire aim", "reset training", "tag swap", "field_of_view help menu"]:
-		var names := PackedStringArray()
-		for action in group.split(" "):
-			names.append(prompt(action))
-		rows.append(" / ".join(names))
-	return rows
 
 func toggle_pad():
 	grid.visible = not grid.visible

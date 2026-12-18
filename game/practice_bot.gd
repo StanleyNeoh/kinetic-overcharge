@@ -124,7 +124,7 @@ func engage(teams, p: Dictionary, distance: float):
 				request(teams,p,"ability1","dash")
 				next_dash = tick+90
 				return
-			if abilities and p.slot and distance > 20 and ((not p.blink_cd and not p.blink_loaded) or p.blink_cd == 1185):
+			if abilities and p.slot and distance > 20 and not p.blink_cd and not p.blink_loaded and not teams.combat._owned(p,"Blink"):
 				request(teams,p,"ability2","blink")
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
@@ -312,4 +312,6 @@ func think(teams, id: int) -> Array:
 	elif not target and not p.body.ground and p.body.velocity.y < -2 and distance > 35 and origin.y > 15:
 		flags |= Pilot.WING | Pilot.JUMP
 		count("wing_requests")
+	if p.role == "Rogue" and p.slot and p.blink_cd <= 1185 and teams.combat._owned(p,"Blink"):
+		flags = (flags & ~(Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)) | Pilot.BLINK_HOLD
 	return [yaw,pitch,move,flags]

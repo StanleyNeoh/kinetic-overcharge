@@ -22,7 +22,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, blink_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, flame_cone, shot_counts, enemy_health, rockets, armor_kit, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -114,6 +114,24 @@ func beacons() -> bool:
 	check(p.beacon_cd == 1,"rebuild duration")
 	combat_ticks(1)
 	check(not p.beacon_cd,"rebuild complete")
+	teams.action(1,"ability",{})
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	var beacon: Dictionary = cores[0]
+	check(teams.state_for(2).beacons[0].normal.is_equal_approx(Vector3.BACK),"beacon mount normal replicated")
+	var center: Vector3 = beacon.position
+	var sweep := {"axis":Vector3.RIGHT,"position":center+Vector3.FORWARD*2,"struck":{},"time":20}
+	teams.combat._wave(teams.players[2],sweep,center+Vector3.FORWARD*.42,true)
+	check(beacon.hp == 45,"wall protects beacon from wave on opposite face")
+	sweep.position = center+Vector3.BACK*2
+	teams.combat._wave(p,sweep,center,false)
+	check(beacon.hp == 45,"friendly wave leaves beacon intact")
+	sweep.position = center+Vector3.BACK*2+Vector3.RIGHT*3.3
+	teams.combat._wave(teams.players[2],sweep,center+Vector3.RIGHT*3.3,false)
+	check(beacon.hp == 45,"outside wave span misses")
+	sweep.position = center+Vector3.BACK*2+Vector3.RIGHT*2.4
+	teams.combat._wave(teams.players[2],sweep,center+Vector3.RIGHT*2.4,false)
+	check(cores.is_empty() and p.beacon_cd == 1800 and not teams.state_for(2).scanned,"wave edge destroys beacon and ends scan")
 	wall.free()
 	return true
 
@@ -123,6 +141,11 @@ func shoot_core(core: Dictionary):
 	enemy.look = (enemy.body.position+enemy.body.eye_offset).direction_to(core.position)
 	teams.action(2,"fire",{})
 	combat_ticks(1)
+
+func hold_blink(p: Dictionary, ticks: int):
+	for i in ticks:
+		p.commands.blink_hold = true
+		combat_ticks(1)
 
 func blink_arrows() -> bool:
 	duel()
@@ -160,22 +183,69 @@ func blink_arrows() -> bool:
 			var me: Dictionary = teams.state_for(1).me
 			check(me.blink_planted and not me.blink and me.blink_hp == 30 and orbs[0].position == at,"planted anchor has no expiry")
 		if trial < 2:
+			hold_blink(p,1)
+			check(p.casting == "Blink","channel moving or planted marker")
 			shoot_core(orbs[0])
 			check(orbs.is_empty() and p.blink_cd > 0,"enemy destroys anchor")
-			teams.action(1,"ability",{})
-			combat_ticks(1)
-			check(not p.blink_used and orbs.is_empty(),"destroyed anchor denies teleport")
+			hold_blink(p,1)
+			check(not p.casting and not p.blink_used and orbs.is_empty(),"destroyed anchor denies teleport")
 		else:
 			bodies[2].position = orbs[0].position+Vector3.BACK
 			teams.action(1,"ability",{})
 			combat_ticks(1)
+			check(not p.blink_used and not p.casting,"tap cannot teleport")
+			hold_blink(p,300)
 			check(not p.blink_used and orbs.size() == 1,"occupied landing denied")
 			bodies[2].position.x = 4
-			teams.action(1,"ability",{})
+			hold_blink(p,298)
+			for action in ["slot_1","fire","charge","melee"]: teams.action(1,action,{})
+			hold_blink(p,1)
+			check(p.windup == 1 and p.slot == 1 and not p.charging and not p.melee_buffer and orbs.size() == 1,"channel locks weapons")
 			combat_ticks(1)
+			check(not p.casting and not p.windup and not p.blink_used,"release cancels")
+			hold_blink(p,299)
+			check(p.windup == 1 and not p.blink_used,"restart requires full five seconds")
+			hold_blink(p,1)
 			check(p.blink_used and orbs.is_empty() and p.body.position.z < -10,"safe wall teleport")
 			p.body.position = Vector3(0,80,0)
 	wall.free()
+	return true
+
+func blink_wave() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	teams.action(2,"class",{"role":"Rogue"})
+	var owner: Dictionary = teams.players[1]
+	var attacker: Dictionary = teams.players[2]
+	owner.slot = 1
+	var surface := test_wall()
+	var combat = teams.combat
+	for normal in [Vector3.BACK,Vector3.UP,Vector3.ZERO]:
+		var direction: Vector3 = Vector3.BACK if normal == Vector3.ZERO else normal
+		surface.rotation.x = -PI/2 if normal == Vector3.UP else 0.
+		surface.force_update_transform()
+		var start: Vector3 = surface.position+direction*(4. if normal == Vector3.ZERO else 1.)
+		combat._launch(owner,"Blink",start,-direction*90.,180)
+		var arrow: Dictionary = combat.orbs.back()
+		arrow.hp = 30
+		owner.blink_cd = 1200
+		hold_blink(owner,1)
+		check(arrow.get("normal",Vector3.ZERO).is_equal_approx(normal),"Blink Arrow surface normal "+str(normal))
+		var at: Vector3 = arrow.position
+		var sweep := {"axis":Vector3.RIGHT,"position":at+direction*2,"struck":{},"time":20}
+		combat._wave(owner,sweep,at,false)
+		check(arrow.hp == 30,"friendly wave leaves Blink Arrow intact")
+		if normal != Vector3.ZERO:
+			sweep.position = at-direction*2
+			combat._wave(attacker,sweep,at-direction*.28,true)
+			check(arrow.hp == 30,"opposite face protects planted Blink Arrow")
+		combat._launch(attacker,"Wave",at+direction*1.2,-direction*90.,60)
+		combat.orbs.back().merge({"axis":Vector3.RIGHT,"struck":{}})
+		hold_blink(owner,1)
+		check(not arrow.hp and not teams.state_for(1).me.blink_hp,"wave destroys Blink Arrow "+str(normal))
+		check(not owner.casting and not owner.blink_used and owner.blink_cd > 0,"wave interrupts Blink and preserves cooldown")
+		combat.orbs.clear()
+	surface.free()
 	return true
 
 func respawn_deployables() -> bool:
@@ -291,11 +361,15 @@ func blade_wave() -> bool:
 	tick()
 	var wave: Dictionary = teams.state_for(2).orbs[0]
 	check(wave.kind == "Wave" and wave.axis.is_normalized(),"wave cut replicated")
+	var owner: Dictionary = teams.players[2]
+	teams.combat.beacons.append({"owner":2,"team":owner.team,"hp":45,"position":wave.position+Vector3.FORWARD*15,
+		"created":teams.combat.combat_tick,"discovery":{}})
 	var height: float = wave.position.y-.6
 	for i in 60:
 		bodies[2].position.y = height
 		bodies[2].velocity = Vector3.ZERO
 		tick()
+		if i == 12: check(teams.combat.beacons.is_empty() and owner.beacon_cd > 0,"charged katana wave breaks a beacon in flight")
 		if i == 25: check(bodies[2].hp == 100,"wave takes time to travel")
 	check(bodies[2].hp == 55 and teams.combat.orbs.is_empty(),"ranged wave hits once and expires")
 	return true
@@ -403,9 +477,9 @@ func flame_cone() -> bool:
 	check(bodies[2].hp == 85,"three burn ticks in one second")
 	combat_ticks(19)
 	tick({2:Pilot.BOOST})
-	check(bodies[2].hp == 69 and not teams.state_for(2).players[2].has("burning"),"boost cancels pending burn and clears warning")
+	check(bodies[2].hp == 75 and not teams.state_for(2).players[2].has("burning"),"boost cancels pending burn and clears warning")
 	combat_ticks(40)
-	check(bodies[2].hp == 69 and not bodies[2].healing_blocked,"boost extinguishes subsequent ticks")
+	check(bodies[2].hp == 75 and not bodies[2].healing_blocked,"boost extinguishes subsequent ticks")
 	tick()
 	bodies[2].position = bodies[1].position+Vector3.FORWARD*6.
 	bodies[2].hp = 100
@@ -619,7 +693,7 @@ func armor_kit() -> bool:
 	check(p.body.hp == 80,"no armor drain")
 	teams.combat._damage(teams.players[2],p,50.)
 	check(is_equal_approx(p.body.hp,70.),"80 percent damage resistance")
-	check(is_equal_approx(p.body.boost_cost,3.2),"armor reduces boost cost by 80 percent")
+	check(is_equal_approx(p.body.boost_cost,2.),"armor reduces boost cost by 80 percent")
 	bodies[2].position = p.body.position + Vector3.RIGHT*4
 	bodies[2].velocity = Vector3.ZERO
 	tick({2:Pilot.BOOST})
@@ -1075,7 +1149,7 @@ func effects() -> bool:
 	bodies[2].position = Vector3(0,70,-10)
 	teams.action(2,"ability2",{})
 	tick({2:Pilot.BOOST})
-	check(bodies[2].armored and is_equal_approx(bodies[2].hp,10.-3.2),"armor reduces boost damage")
+	check(bodies[2].armored and is_equal_approx(bodies[2].hp,10.-2.),"armor reduces boost damage")
 	tick({2:Pilot.WING})
 	tick({2:Pilot.WING},65)
 	check(not bodies[2].frozen and bodies[2].deployed,"beacon leaves wings active")
@@ -1093,7 +1167,7 @@ func encounters() -> bool:
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,2)
 	tick({1:Pilot.BOOST,2:Pilot.BOOST})
-	check(bodies[1].hp == 84 and bodies[2].hp == 84,"simultaneous boost protection")
+	check(bodies[1].hp == 90 and bodies[2].hp == 90,"simultaneous boost protection")
 	teams.action(1,"sandbox",{})
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,2)

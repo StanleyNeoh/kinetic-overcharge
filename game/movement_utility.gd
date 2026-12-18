@@ -1,5 +1,8 @@
 extends RefCounted
 
+const ROCKET_RADIUS := .4
+const WING_SCALE := 1.5
+const WING_RISE := .21
 const MAX_PULSES := 9
 const PULSE_SPEED := 120.0
 const PULSE_TICKS := 180
@@ -106,6 +109,30 @@ static func capsule_contact(start: Vector3, end: Vector3, center: Vector3, drop 
 		center - half_axis, center + half_axis - Vector3.UP*drop)
 	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 + projectile_radius else Vector3.INF
 
+# Combat only. The movement capsule and grapple attachment stay unchanged.
+static func air_margin(target) -> float:
+	if target.ground: return 0.
+	return .16 if target.deployed else .08
+
+static func pilot_contact(start: Vector3, end: Vector3, center: Vector3, target, radius := 0.) -> Vector3:
+	var hit := capsule_contact(start,end,center,target.stance_drop,radius+air_margin(target))
+	if hit.is_finite() or target.ground or not target.deployed: return hit
+	# Test each wing along its span so side-on gliders stay narrow.
+	var right: Vector3 = target.wing_right
+	var back := right.cross(Vector3.UP)
+	var root: Vector3 = center+Vector3.UP*(.44-target.stance_drop)
+	for sign_x in [-1.,1.]:
+		var tip: Vector3 = root+right*sign_x*(.16+1.4*WING_SCALE)+Vector3.UP*(1.4*WING_SCALE*sin(WING_RISE))+back*.32
+		var pair := Geometry3D.get_closest_points_between_segments(start,end,root,tip)
+		if pair[0].distance_to(pair[1]) <= .27+radius:
+			hit = pair[0]
+			end = hit
+	return hit
+
+# A high wing or the extra airborne margin can never award a headshot.
+static func head_hit(point: Vector3, center: Vector3, drop: float) -> bool:
+	return point.y > center.y+.64-drop and point.distance_to(center+Vector3.UP*(.52-drop)) <= .38
+
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
 	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
 
@@ -138,14 +165,14 @@ static func advance_pulses(p):
 		for target in p.tool_targets:
 			if target == p or target.disabled:
 				continue
-			var contact := capsule_contact(start, end, target.position,target.stance_drop)
-			if contact.is_finite():
+			var contact := pilot_contact(start,end,target.position,target,ROCKET_RADIUS)
+			if contact.is_finite() and not p.ray(start,target.position):
 				end = contact
 				direct = target
 				collided = true
 		var beacon := {}
 		for b in p.rocket_beacons:
-			var contact := beacon_contact(start,end,b.position)
+			var contact := beacon_contact(start,end,b.position,ROCKET_RADIUS)
 			if contact.is_finite() and not p.ray(start,b.position):
 				end = contact
 				direct = null
@@ -153,7 +180,7 @@ static func advance_pulses(p):
 				collided = true
 		p.rocket_ticks[i] -= 1
 		if collided:
-			var critical: bool = direct != null and end.y > direct.position.y+.64-direct.stance_drop
+			var critical: bool = direct != null and head_hit(end,direct.position,direct.stance_drop)
 			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
 			if beacon: p.tool_blasts.back().beacon = beacon
 		if collided or p.rocket_ticks[i] <= 0:

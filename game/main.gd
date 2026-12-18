@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-28"
+const VERSION = "ko-29"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -14,10 +14,14 @@ const Catalog = preload("res://arena_catalog.gd")
 var arena_id := 0
 var modifier_id := 0:
 	set(value):
-		if value < 0 or value >= Pilot.Modifier.size(): return
+		if value < 0 or value > Pilot.MODIFIER_MASK: return
 		var was_locked := pilot.utility_only
-		if value == Pilot.Modifier.FRIENDLY_FIRE or modifier_id == Pilot.Modifier.FRIENDLY_FIRE:
-			teams.settings.friendly = value == Pilot.Modifier.FRIENDLY_FIRE
+		teams.settings.friendly = bool(value & Pilot.Modifier.FRIENDLY_FIRE)
+		teams.settings.impact = not (value & Pilot.Modifier.NO_IMPACT)
+		pilot.safe = not teams.settings.impact
+		for body in roster.values():
+			body.modifier_id = value
+			body.safe = pilot.safe
 		modifier_id = value
 		pilot.modifier_id = value
 		if pilot.utility_only: equipped_slot = 3
@@ -350,8 +354,6 @@ func _unhandled_input(event: InputEvent):
 		pitch = clampf(pitch-event.screen_relative.y*scale_factor*(-1 if bindings.invert_mouse else 1),-1.56,1.56)
 	if practice_mode == "solo" and event.is_action_pressed("reset") and not bindings.using_pad:
 		restart_practice()
-	if event.is_action_pressed("training") and (solo or local_room) and practice_mode != "bots" and not tutorial:
-		toggle_training()
 	if (event.is_action_pressed("tag") or event.is_action_pressed("swap")) and not solo and connected and trial_index < 0 and not pilot.team_mode:
 		var swap := event.is_action_pressed("swap")
 		if multiplayer.is_server(): change_mode(swap)
@@ -360,10 +362,10 @@ func _unhandled_input(event: InputEvent):
 		if team_view: team_view.toggle_fov()
 		else: camera.fov = 95 if camera.fov==78 else 78
 	if event.is_action_pressed("help"):
-		hud.help = not hud.help
-		if team_view:
-			team_view.options.help = hud.help
-			team_view.persist()
+		show_menu(true)
+		settings.open()
+		settings.hide()
+		bindings.open()
 
 var equipped_slot := 1
 var pending_flight := 0
@@ -394,7 +396,9 @@ func input_frame() -> Array:
 	if not Input.is_action_pressed("jump"): wait_for_jump_release = false
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
-	var glide := not pilot.ground and not bindings.using_pad and (held or modifier_id == Pilot.Modifier.PERMANENT_WINGS)
+	var glide := not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
+	if equipped_slot == 2 and Input.is_action_pressed("ability") and team_state.get("me",{}).get("blink_hp",0):
+		flags |= Pilot.BLINK_HOLD
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Flamethrower","Sniper"]:
 		flags |= Pilot.AUTO_FIRE
 	if team_view.launcher() and Input.is_action_pressed("aim"):
@@ -648,23 +652,6 @@ func training_menu(summary := ""):
 	hangar.select_mode("solo")
 	hangar.practice.open(summary)
 
-func toggle_training():
-	if training:
-		if training.map != 0: return
-		training.options.impact = pilot.safe
-		hangar.practice.config.impact = pilot.safe
-		teams.settings.impact = pilot.safe
-		pilot.safe = not pilot.safe
-		tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
-		return
-	if not (solo or (local_room and trial_index >= 0)) or practice_mode == "bots": return
-	if practice_mode == "solo":
-		teams.action(1,"settings",{"impact":pilot.safe})
-		apply_team_state(view_for(1))
-	else:
-		pilot.safe = not pilot.safe
-	tell("Training  /  impacts off" if pilot.safe else "Impact damage on")
-
 func start_tutorial():
 	offline("")
 	arena.free()
@@ -699,7 +686,7 @@ func start_practice(fight: bool):
 		if not fight and id != 1: player.team = 1
 		if id != 1: headings[id] = PI
 	teams.action(1,"sandbox",{})
-	teams.action(1,"settings",{"size":2,"duration":120,"respawns":1,"impact":fight})
+	teams.action(1,"settings",{"size":2,"duration":120,"respawns":1})
 	if fight: teams.action(1,"start",{})
 	apply_team_state(view_for(1))
 
@@ -708,20 +695,21 @@ func restart_practice():
 		start_training(training.map,training.options)
 		return
 	var fight := practice_mode == "bots"
-	var impact := not pilot.safe
 	offline("")
 	start_practice(fight)
 	wait_for_jump_release = Input.is_action_pressed("jump")
-	if not fight and impact: toggle_training()
 
 func step_roster(cmd: Array, commands := {}):
 	if 1 in roster: teams.aim(1,cmd[0],cmd[1])
 	if teams.active and teams.phase != "trial":
 		# The initial press is reliable. Sustain the cadence on the host's physics clock.
 		for id in roster:
-			if id not in teams.players or commands.has(id): continue
+			if id not in teams.players: continue
 			var p: Dictionary = teams.players[id]
-			var flags: int = cmd[3] if id == 1 else inbox[id].combat_flags()
+			var flags: int = commands[id][3] if commands.has(id) else (cmd[3] if id == 1 else inbox[id].combat_flags())
+			if flags & Pilot.BLINK_HOLD and not flags & Pilot.UTILITY:
+				p.commands.blink_hold = true
+			if commands.has(id): continue
 			if p.role == "Operator" and p.slot == 0 and not p.armor:
 				if flags & Pilot.DETONATE and not flags & Pilot.UTILITY: p.commands.detonate_on_launch = true
 				continue
@@ -927,7 +915,8 @@ func offline(reason: String):
 	if team_view: team_view.clear()
 	teams.clear()
 	arena.set_spawn_cover(false)
-	teams.settings.friendly = modifier_id == Pilot.Modifier.FRIENDLY_FIRE
+	teams.settings.friendly = bool(modifier_id & Pilot.Modifier.FRIENDLY_FIRE)
+	teams.settings.impact = not (modifier_id & Pilot.Modifier.NO_IMPACT)
 	team_state.clear()
 	roster_pending = false
 	snapshot_wait = 0
@@ -971,7 +960,7 @@ func offline(reason: String):
 		local_arena = -1
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
-	pilot.safe = false
+	pilot.safe = bool(modifier_id & Pilot.Modifier.NO_IMPACT)
 	pilot.forward_blast = false
 	pilot.reset()
 	reset_course()
@@ -1121,7 +1110,7 @@ func begin_host():
 	solo = false
 	connected = true
 	pilot.online = true
-	pilot.safe = "--no-impact" in OS.get_cmdline_user_args()
+	if "--no-impact" in OS.get_cmdline_user_args(): modifier_id |= Pilot.Modifier.NO_IMPACT
 	if not dedicated:
 		roster[1] = pilot
 		pilot.tool_id = 1
@@ -1222,7 +1211,7 @@ func rejected(reason: String):
 
 @rpc("authority","call_remote","reliable")
 func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int):
-	if modifier < 0 or modifier >= Pilot.Modifier.size():
+	if modifier < 0 or modifier > Pilot.MODIFIER_MASK:
 		offline("Unsupported modifier")
 		return
 	if map_id < 0 or map_id >= Catalog.NAMES.size()+Catalog.TRACKS.size():
@@ -1448,7 +1437,7 @@ func apply_team_state(state: Dictionary):
 	tool_view.age = 0.0
 
 # A join or departure can push the roster over a packet boundary. Send one
-# reliable copy of each recipient's own view, leaving the ko-28 RPC stream
+# reliable copy of each recipient's own view, leaving the ko-29 RPC stream
 # intact for existing clients. Ordinary movement never waits for a retry.
 const ROSTER_TAG := 0x4b4f5253
 const ROSTER_HEADER := 16
@@ -1671,7 +1660,7 @@ func room_action(action: String, data: Dictionary) -> String:
 		if not index is int or index < 0 or index >= (3 if data.mode == "trial" and data.map == 0 else 1):
 			return "Invalid room selection"
 		var rule = data.get("modifier",modifier_id)
-		if not rule is int or rule < 0 or rule >= Pilot.Modifier.size(): return "Invalid modifier"
+		if not rule is int or rule < 0 or rule > Pilot.MODIFIER_MASK: return "Invalid modifier"
 		modifier_id = rule
 		lobby_course = index
 		if data.mode not in BOT_MODES and not bots.is_empty():
@@ -1701,7 +1690,7 @@ func room_action(action: String, data: Dictionary) -> String:
 		for id in roster:
 			var body: Pilot = roster[id]
 			body.team_mode = false
-			body.safe = false
+			body.safe = bool(modifier_id & Pilot.Modifier.NO_IMPACT)
 			body.continuous = false
 			body.spawn = arena.start_point
 			body.online = not local_room

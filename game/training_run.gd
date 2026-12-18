@@ -46,7 +46,7 @@ func setup(main,index: int,settings: Dictionary):
 		previous = record.splits
 	saved_modifier = game.modifier_id
 	saved_arena = game.arena_id
-	game.modifier_id = Pilot.Modifier.STANDARD
+	game.modifier_id = options.get("modifiers",0) if map == 0 else Pilot.Modifier.STANDARD
 	game.arena_id = 0
 	game.arena.free()
 	var a := Arena.new()
@@ -84,16 +84,16 @@ func setup(main,index: int,settings: Dictionary):
 	teams.players[1].next = game.inventory.role
 	teams.players[1].range_stats = stats
 	teams.players[1].practice_spawn = start
-	teams.settings.impact = options.impact if map==0 else (map>=4 and options.difficulty==2)
 	teams.settings.contact = false
-	teams.settings.friendly = false
 	teams.action(1,"sandbox",{})
 	targets.game = game
 	if map == 0:
 		targets.free_world(options)
 	else:
 		var count: int = 3 if map>=4 else [0,3,[1,1,3,1,1,5][options.drill],4][map]
-		for i in count: targets.add(i+2,"Operator" if map==3 or i==1 else "Hacker")
+		for i in count:
+			var role: String = "Operator" if map == 3 else game.inventory.ROLES[i%3]
+			targets.add(i+2,role)
 		if map>=4: encounter()
 		else: drill()
 	game.apply_team_state(game.view_for(1))
@@ -202,6 +202,9 @@ func prepare():
 			me.armor_cd = 0
 			me.missile = 0
 			me.charges = 3
+			me.recharge = 0
+			me.parry_cd = 0
+			me.redirect = 0
 			me.beacon_cd = 0
 			me.smoke_cd = 0
 			me.blink_cd = 0

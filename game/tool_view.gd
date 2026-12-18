@@ -72,7 +72,7 @@ func pulse(at: Vector3, velocity: Vector3, tail: Vector3):
 	if not fx or not fx.active: return
 	fx.tracer(tail,at,BURST,1.,.085)
 	if visible_rockets == rockets.size():
-		var model = view.missile_model()
+		var model = view.missile_model(Pilot.Utility.ROCKET_RADIUS)
 		view.add_child(model)
 		rockets.append(model)
 	var rocket: Node3D = rockets[visible_rockets]

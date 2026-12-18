@@ -4,8 +4,8 @@ const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const START := 120
 const PERIOD := {
-	"tap":20,"charge":72,"heavy":78,"wave":78,"salvo":108,"flame":60,"armor":60,
-	"beacon":300,"arrow":84,"blink":300,"smoke":360,"missile":255,"combo":270,"dash":90,
+	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"flame":60,"armor":60,
+	"beacon":300,"arrow":84,"blink":420,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"detonate":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pull":120,"pulse":105
 }
@@ -37,11 +37,16 @@ var saw_missile := false
 var hits := 0
 var last_incoming := 0
 var attack_seen := false
+var destroyed := {}
+
+func on_wave_hit(attacker: int, kind: String):
+	if attacker == 1: destroyed[kind] = true
 
 func _init(main, data: Array, side: bool):
 	game = main
 	row = data
 	key = row[0]
+	if key == "disarm": game.teams.combat.wave_destroyed_core.connect(on_wave_hit)
 	receiving = side
 	last_incoming = game.teams.players[2].incoming_seq
 
@@ -51,6 +56,7 @@ func status() -> String:
 		return ("SEEN" if complete else "INCOMING")+"   /   "+game.teams.players[2].role.to_upper()
 	if complete: return "DRILL COMPLETE"
 
+	if key == "disarm": return "MARKERS   %d / 2"%destroyed.size()
 	if key == "hop": return "JUMPS   %d / 2"%mini(jumps,2)
 	if key == "swap": return "SLOTS   %d / 3"%switches
 	return "PRACTICE   /   "+game.active_role.to_upper()
@@ -64,6 +70,17 @@ func bot(id: int) -> Array:
 	if receiving and id == 2 and (not p.alive or not game.teams.players[1].alive):
 		next_attack = ticks+61
 	if not p.alive: return idle
+	if key == "disarm":
+		# Keep the two mounts separated and outside melee reach.
+		var kind := "Beacon" if id == 2 else "Blink"
+		if not destroyed.has(kind) and ticks%120 == 10 and not game.teams.combat._owned(p,kind):
+			game.teams.aim(id,PI,-.14)
+			p.beacon_cd = 0
+			p.blink_cd = 0
+			game.teams.action(id,"ability",{})
+			if id == 3: game.teams.action(id,"charge",{})
+			game.teams.action(id,"fire" if id == 2 else "release_charge",{})
+		return idle
 	if id == 3:
 		# A second moving target stays outside the main firing lane.
 		return [PI,0.,Vector2.RIGHT*signf(sin(ticks*.029)),0]
@@ -89,7 +106,8 @@ func bot(id: int) -> Array:
 	if not receiving:
 		if key == "guard" and t >= 0 and t%90 == 0:
 			act("fire")
-		if key == "core" and ticks == 10:
+		if key == "core" and ticks%120 == 10 and not complete and not game.teams.combat._owned(p,"Beacon"):
+			p.beacon_cd = 0
 			game.teams.aim(id,yaw,-.15)
 			act("ability1")
 			act("fire")
@@ -121,15 +139,22 @@ func bot(id: int) -> Array:
 		"missile":
 			if not p.windup and not p.missile and not p.reload: act("ability1")
 		"smoke":
-			if t == 0: act("ability2")
-		"beacon":
 			if t == 0:
+				p.smoke_cd = 0
+				act("ability2")
+		"beacon":
+			if t == 0 and not game.teams.combat._owned(p,"Beacon"):
+				p.beacon_cd = 0
 				game.teams.aim(id,yaw,-.15)
 				act("ability1")
 				act("fire")
 		"blink":
-			if t in [0,45]: act("ability2")
-			if t == 0: act("charge")
+			if t == 0:
+				p.blink_cd = 0
+				if not game.teams.combat._owned(p,"Blink"):
+					act("ability2")
+					act("charge")
+			if t >= 45: flags |= Pilot.BLINK_HOLD
 			if t == 15: act("release_charge")
 		"dash":
 			if t == 0: act("ability1")
@@ -172,7 +197,7 @@ func observe(cmd: Array) -> bool:
 	var b = game.pilot
 	if receiving:
 		# A successful dodge or interruption counts too. Never require a death.
-		var duration: int = {"scope":210,"beacon":190,"smoke":150}.get(key,105)
+		var duration: int = {"blink":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
 		if ticks > START:
 			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.armor or q.blocking or q.casting \
 				or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
@@ -181,8 +206,9 @@ func observe(cmd: Array) -> bool:
 		return complete
 	var flags: int = cmd[3]
 	var struck: bool = q.incoming_seq > last_incoming and q.loss > 0
+	var source: String = q.get("last_damage_kind","") if struck else ""
 	last_incoming = q.incoming_seq
-	if struck: hits += 1
+	if source == "Katana": hits += 1
 	var shot: Array = p.shot if p.shot_ticks else []
 	var charged: bool = shot.size() > Combat.Shot.CHARGED and shot[Combat.Shot.CHARGED]
 	match key:
@@ -217,36 +243,37 @@ func observe(cmd: Array) -> bool:
 			complete = b.tethered and b.rope_length < rope-.3 and (key == "reel" or b.anchor_id == 2)
 		"swing": complete = hooked and not b.tethered and not b.ground and b.velocity.length() > 5
 		"melee": complete = p.melee_cd > 0 and not q.alive
-		"pulse": complete = b.boosted and struck
+		"pulse": complete = b.boosted and source == "Boost pulse"
 		"jumpjet": complete = b.velocity.y > 22 and b.hp < 100 and p.ammo[0] < 6
-		"tap","charge": complete = struck and p.slot == 1 and p.shot[Combat.Shot.CHARGED] == (key == "charge")
-		"scope","sniper": complete = struck and not shot.is_empty() and charged == (key == "scope") and p.slot == 0
+		"tap","charge": complete = source == "Shotgun" and q.last_volley_charged == (key == "charge")
+		"scope","sniper": complete = source == "Sniper" and not shot.is_empty() and charged == (key == "scope") and p.slot == 0
 		"reload":
-			if p.reload: loaded = true
-			complete = loaded and not p.reload and p.ammo[0] == 4
-		"beacon": complete = not combat.beacons.is_empty()
-		"arrow": complete = struck and p.slot == 1
+			if p.reload and p.slot == 0: loaded = true
+			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
+		"beacon": complete = q.id in game.team_state.contacts
+		"arrow": complete = source == "Bow"
+		"disarm": complete = destroyed.has("Beacon") and destroyed.has("Blink")
 		"blink": complete = p.get("blink_used",false)
 		"core":
-			if not combat.beacons.is_empty(): had_beacon = true
-			complete = had_beacon and combat.beacons.is_empty() and ticks < 1800
-		"rocket": complete = struck and p.ammo[0] < 6 and p.slot == 0 and not p.missile
+			if combat._owned(q,"Beacon"): had_beacon = true
+			complete = had_beacon and q.beacon_cd == Combat.BEACON_REBUILD
+		"rocket": complete = source == "Direct rocket"
 		"salvo": complete = p.get("salvo_size",0) == 3 and not p.salvo and p.ammo[0] <= 3
 		"detonate": complete = detonating and b.rockets.is_empty()
 		"airshot": complete = p.airshot_until > combat.combat_tick
 		"missile": complete = p.missile > 15
 		"flame": complete = q.burn_owner == 1
-		"armor": complete = b.armored and charged and not shot.is_empty()
+		"armor": complete = b.armored and source == "Flamethrower"
 		"combo":
-			if q.body.velocity.y > 15 and struck: opened = true
+			if q.body.velocity.y > 15 and source in ["Direct rocket","Rocket launcher"]: opened = true
 			if opened and p.missile > 15: saw_missile = true
-			complete = saw_missile and struck and p.amount == 45 and not q.body.ground
+			complete = saw_missile and source == "Missile" and p.amount == Combat.MISSILE_DAMAGE and not q.body.ground
 		"smoke": complete = not combat.clouds.is_empty()
 		"slash": complete = p.slot == 0 and hits >= 2
-		"heavy": complete = not q.alive and p.swing > 0
-		"wave": complete = struck and p.slot == 0 and p.amount == 45 and b.position.distance_to(q.body.position) > 6.5
+		"heavy": complete = source == "Katana" and not q.alive and q.loss >= 105
+		"wave": complete = source == "Katana wave"
 		"guard": complete = p.parry > 0
-		"dash": complete = p.dash > 0 and struck
+		"dash": complete = source == "Dash slash"
 	was_ground = b.ground
 	was_wall = b.wall_running or b.wall_grace > 0
 	glided = b.deployed

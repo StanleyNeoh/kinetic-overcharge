@@ -18,7 +18,7 @@ const JUMP := 1
 const WING := 2
 const BRAKE := 8
 const BOOST := 16
-const BOOST_COST := 16
+const BOOST_COST := 10
 const BOOST_HEAL_DELAY := 0.55
 const SOFT_LIMIT := 180.0
 const MAX_SPEED := 400.0
@@ -43,7 +43,8 @@ const USE_TOOL := 32768
 const REEL := 65536
 const RELEASE_TOOL := 262144
 const DETONATE := 16384
-const HELD_MASK := AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
+const BLINK_HOLD := 131072
+const HELD_MASK := BLINK_HOLD | AUTO_FIRE | DETONATE | UTILITY | REEL | SPRINT | JUMP | WING | BRAKE | CROUCH
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
@@ -63,6 +64,8 @@ var eye_offset: Vector3:
 	get: return Vector3.UP * (.6 - stance_drop)
 var axis := Vector3.FORWARD
 var deployed := false
+# Horizontal suit orientation for authoritative weapon sweeps.
+var wing_right := Vector3.RIGHT
 var hp := 100.0
 var heal := 0.0
 var ground := false
@@ -81,16 +84,18 @@ var sprinting := false
 var forward_blast := false
 var floor_axis := Vector3.UP
 var arena_id := 0
-enum Modifier { STANDARD, LOW_GRAVITY, UNLIMITED_BOOST, PERMANENT_WINGS, GRAPPLE_ONLY, FRIENDLY_FIRE }
+enum Modifier { STANDARD = 0, LOW_GRAVITY = 1, UNLIMITED_BOOST = 2, PERMANENT_WINGS = 4,
+	GRAPPLE_ONLY = 8, FRIENDLY_FIRE = 16, NO_IMPACT = 32 }
+const MODIFIER_MASK := 63
 var modifier_id: int = Modifier.STANDARD
 var gravity: float:
-	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or modifier_id == Modifier.LOW_GRAVITY else GRAVITY
+	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or bool(modifier_id & Modifier.LOW_GRAVITY) else GRAVITY
 var boost_cost: float:
-	get: return 0.0 if modifier_id == Modifier.UNLIMITED_BOOST else damage_taken(BOOST_COST)
+	get: return 0.0 if bool(modifier_id & Modifier.UNLIMITED_BOOST) else snappedf(damage_taken(BOOST_COST),.01)
 var boost_lethal: bool:
 	get: return boost_cost > 0. and hp <= boost_cost
 var utility_only: bool:
-	get: return modifier_id == Modifier.GRAPPLE_ONLY
+	get: return bool(modifier_id & Modifier.GRAPPLE_ONLY)
 var channels: Array = Arena.CHANNELS
 var spawn := Arena.START
 var safe := false
@@ -341,7 +346,7 @@ func step(cmd: Array):
 			try_vault(wish)
 	# Jump and glide share a button. Wall runs and kicks take precedence
 	# when the pilot passes alongside a vertical surface.
-	var permanent := modifier_id == Modifier.PERMANENT_WINGS
+	var permanent := bool(modifier_id & Modifier.PERMANENT_WINGS)
 	var can_run := not (ground or takeoff or tethered or permanent or flags & BOOST)
 	if not can_run: _clear_wall()
 	var on_wall := can_run and _wall_step(flags)

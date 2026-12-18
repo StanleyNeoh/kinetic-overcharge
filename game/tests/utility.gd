@@ -55,7 +55,7 @@ func test_pulses():
 	p.reset()
 	p.position.y = 0.91
 	tick(FIRE | Pilot.BOOST, -PI / 2)
-	check(p.hp == 84 and is_equal_approx(p.velocity.y,13.5), "launch plus boost")
+	check(p.hp == 90 and is_equal_approx(p.velocity.y,13.5), "launch plus boost")
 	p.reset()
 	p.position.y = 3.35
 	p.velocity.y = -120

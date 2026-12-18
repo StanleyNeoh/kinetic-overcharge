@@ -1,6 +1,7 @@
 extends Control
 
 const Pilot = preload("res://pilot.gd")
+const Emitter = preload("res://flight_emitter.gd")
 const Combat = preload("res://team_combat.gd")
 const A = preload("res://arena.gd")
 const L = A.LIME
@@ -8,7 +9,6 @@ const W = Color.WHITE
 const DIM = Color("b0c2d6")
 const BG = Color("101929ec")
 var game
-var help := true
 var radar := preload("res://minimap.gd").new()
 var font := ThemeDB.fallback_font
 var bold := FontVariation.new()
@@ -86,10 +86,8 @@ func _draw():
 			var reach: float = 0.72+0.14*sin(17*i)+0.4*(1-view.thrust)
 			draw_line(center+ray*reach,center+ray*(reach+0.24),color,2,true)
 	if view.scoped: draw_scope(center,view.options.scope)
-	var hints: bool = help and not minimal and not view.scoped and not game.tutorial and not game.chat.editing and not game.chat.history.visible and not game.chat.indicator.visible
 	if active:
-		var legend := combat_keys() if hints else Rect2()
-		match_info(game.team_state,view,[],legend)
+		match_info(game.team_state,view)
 	else:
 		course_info(minimal)
 	var p = game.pilot
@@ -99,23 +97,10 @@ func _draw():
 	if p.boost_lethal:
 		word(base+Vector2(82,29),"HP   /   BOOST LETHAL",14,HOT,true)
 	else:
-		word(base+Vector2(82,29),"HP   /   "+("IMPACT OFF" if p.safe else "IMPACT ON"),13,DIM)
+		word(base+Vector2(82,29),"HP",13,DIM)
 	bar(base+Vector2(17,47),231,p.hp/100,L if p.hp>30 else A.ORANGE)
 	if p.heal>0: bar(base+Vector2(17,58),231,1-p.heal/Pilot.HEAL_DELAY,A.ICE)
 	if not minimal:
-		var boost := "FRONT BLAST" if view.front_boost() else key("boost")+"   /   BOOST"
-		var cost_x := maxf(169,29+bold.get_string_size(boost,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
-		base = Vector2(x-cost_x-124,y-100)
-		draw_rect(Rect2(base,Vector2(cost_x+98,74)),BG)
-		var fatal: bool = p.boost_lethal
-		var tint: Color = HOT if fatal else view.boost_color()
-		draw_rect(Rect2(base,Vector2(4,74)),tint)
-		word(base+Vector2(17,27),boost,16,W,true)
-		var cost := ("-%.1f HP" if p.armored else "-%d HP") % p.boost_cost
-		word(base+Vector2(cost_x,26),"FREE" if not p.boost_cost else ("LETHAL" if fatal else cost),15,tint,true)
-		word(base+Vector2(17,52),"PUSH BACK" if view.front_boost() else "PUSH FORWARD",13,tint,true)
-		var uses: int = p.safe_boosts()
-		word(base+Vector2(cost_x,52),"UNLIMITED" if uses < 0 else "%d SAFE"%uses,13,tint,true)
 		base = Vector2(x/2-110,y-86)
 		draw_rect(Rect2(base,Vector2(220,60)),BG)
 		word(base+Vector2(15,39),"%02d"%roundi(p.velocity.length()*p.motion_rate),30,W,true)
@@ -135,12 +120,9 @@ func _draw():
 			tool_info(p)
 		elif p.tethered:
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
-		elif not active and not minimal:
-			caption(Vector2(x-160,y-132),key("slot_3")+"   /   Grapple",A.ICE,14)
 	if p.outside > 0 and not p.boundary_expired(): caption(Vector2(x/2,149),"RETURN   /   %.1f"%tenths(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
 	if view.scoped: return
-	if hints and not active: course_keys()
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
@@ -170,28 +152,22 @@ func draw_scope(center: Vector2, zoom: int):
 
 func tool_info(p):
 	var melee: bool = (game.solo and game.trial_index < 0) or game.team_state.get("active",false)
-	var height := 154 if melee else 126
-	var at := size-Vector2(302,117+height)
+	var height := 68 if melee else 40
+	var at := size-Vector2(302,26+height)
 	var tint := Color("da9eff")
 	draw_rect(Rect2(at,Vector2(276,height)),BG)
 	draw_rect(Rect2(at,Vector2(4,height)),tint)
 	word(at+Vector2(15,25),key("slot_3")+"   /   "+"GRAPPLE",16,W,true)
 	var status := "TETHERED" if p.tethered else ("IN FLIGHT" if p.hook_flying else "READY")
 	word(at+Vector2(183,25),status,13,tint,true)
-	word(at+Vector2(15,48),key("fire")+"   Hold on terrain or players",14,W)
-	word(at+Vector2(15,70),key("aim")+"   Reel   /   Release "+key("fire")+" to drop",13,A.ICE)
-	word(at+Vector2(15,92),"Swap to keep. Return + click to drop.",13,DIM)
 	if melee:
 		var cd: float = game.team_view.melee_cooldown()
 		var label := "Practice melee" if not game.team_state.get("active",false) else "Melee"
 		if game.team_view.overcharged():
 			label = "End armor"
 			cd = 0.
-		word(at+Vector2(15,117),key("ability")+"   "+label,14,W,true)
-		word(at+Vector2(201,117),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
-	var footer := key("menu")+"   /   Settings"
-	if game.trial_index >= 0: footer += "   /   Restart trial"
-	word(at+Vector2(15,height-12),footer,13,DIM)
+		word(at+Vector2(15,52),key("ability")+"   "+label,14,W,true)
+		word(at+Vector2(201,52),"%.1fs"%(ceilf(cd*10)/10) if cd>0 else "READY",13,tint,true)
 
 func chase_label() -> String:
 	if not game.have_other: return "WARM-UP   /   Waiting for a pilot"
@@ -295,72 +271,8 @@ func trial_info():
 		if game.notice <= 0:
 			caption(Vector2(x/2,53),hint+"     "+retry+"   Retry",L,14)
 
-func course_keys():
-	var y := size.y
-	var keys: Array = game.bindings.help_keys()
-	var jump := "Release to fold" if game.pilot.deployed else "Jump / hold to glide"
-	var labels := ["Move",jump,"Sprint",
-		"Crouch","Glide brake","Forward boost","Slots / wheel","Use tool / zoom","Reset / training",
-		"Tag / swap","FOV / help / menu"]
-	if game.trial_index >= 0:
-		keys[8] = key("reset")
-		labels[8] = "Retry trial"
-		keys[9] = key("match_chat") if game.chat.in_game() else key("training")
-		labels[9] = "Match chat" if game.chat.in_game() else "Training (assisted)"
-	if game.equipped_slot == 3:
-		labels[7] = "Hook / reel"
-	if game.bindings.using_pad:
-		keys = game.bindings.help_keys()
-		labels[6] = "D-pad slots"
-		labels[8] = "Retry trial" if game.trial_index >= 0 else "Reset"
-		labels[9] = "Ability"
-		labels[10] = "Help / menu"
-	var label_x := 216.
-	for text in keys:
-		label_x = maxf(label_x,54+bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)
-	draw_rect(Rect2(26,y-371,label_x+121,253),BG)
-	for i in keys.size():
-		word(Vector2(42,y-349+i*19),keys[i],12,L,true)
-		word(Vector2(label_x,y-349+i*19),labels[i],13,W)
-
 func key(action: String) -> String:
 	return game.bindings.prompt(action)
-
-func combat_keys() -> Rect2:
-	var at := Vector2(26,size.y-281)
-	var lines := [
-		[key("fire")+" / "+key("aim"),"Fire / "+("Tap zoom" if game.bindings.toggle_aim else "Hold zoom")],
-		[key("slot_1")+" / "+key("slot_2")+" / "+key("slot_3"),"Slots / wheel"],
-		[key("reload")+" / "+key("ability"),"Reload / Melee" if game.equipped_slot == 3 else "Reload / Ability"],
-		[key("boost"),"Forward boost"],[key("practice"),"Practice hit"],[key("roster")+"  /  "+key("help"),"Roster  /  Hide keys"]]
-	if game.bindings.using_pad:
-		lines[1] = [key("slot_1")+"/"+key("slot_2")+"/"+key("slot_3"),"Slots"]
-		lines[4] = [key("menu"),"Menu / restart" if game.practice_mode == "solo" else "Menu"]
-	elif game.chat.in_game():
-		lines[4] = [key("push_to_talk")+" / "+key("match_voice"),"Team / Match voice"]
-	elif game.practice_mode == "bots" or game.team_state.get("phase","") != "sandbox":
-		lines[4] = [key("menu"),"Pause match"]
-	elif game.practice_mode == "solo":
-		lines[4] = [key("reset"),"Reset training"]
-	if game.equipped_slot == 3:
-		lines[0][1] = "Hook / reel"
-		lines[2] = [key("ability"),"Melee"]
-	if game.team_view.launcher(): lines[0][1] = "Fire / Detonate"
-	if game.team_view.katana():
-		lines[0][1] = "Slash / Block"
-		lines[2] = [key("ability"),"Dash slash"]
-	if game.team_view.overcharged():
-		if game.equipped_slot != 3: lines[0] = [key("fire"),"Blue flame"]
-		lines[2] = [key("ability"),"End armor"]
-	var label_x := 122.
-	for line in lines:
-		label_x = maxf(label_x,25+bold.get_string_size(line[0],HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)
-	var bounds := Rect2(at,Vector2(label_x+166,159))
-	draw_rect(bounds,BG)
-	for i in lines.size():
-		word(at+Vector2(13,23+i*24),lines[i][0],14,L,true)
-		word(at+Vector2(label_x,23+i*24),lines[i][1],14,W)
-	return bounds
 
 func marker(at: Vector3, color: Color, title: String):
 	var pos: Vector2 = game.camera.unproject_position(at)
@@ -466,7 +378,7 @@ func recap_lines(state: Dictionary, view) -> Array[String]:
 		action = state.end_reason + "   /   " + action
 	return [title,detail,action]
 
-func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Rect2()):
+func match_info(state: Dictionary, view, recap: Array[String] = []):
 	var id := multiplayer.get_unique_id()
 	if id not in state.players: return
 	var mine: Dictionary = state.players[id]
@@ -593,8 +505,6 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 		for previous in labels:
 			if bounds.intersects(previous):
 				bounds.position.y = previous.position.y - bounds.size.y - 2
-		# A projected name under the control legend would obscure both labels.
-		if legend.intersects(bounds): continue
 		labels.append(bounds)
 		pos = Vector2(bounds.get_center().x,bounds.end.y-14)
 		if show_health:
@@ -611,7 +521,6 @@ func match_info(state: Dictionary, view, recap: Array[String] = [], legend := Re
 		var text: String = group.label if group.count == 1 else "%d enemies"%group.count
 		var at: Vector2 = group.at
 		var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13)
-		if legend.intersects(Rect2(at-extent*.5,extent).grow(10)): continue
 		if labels.any(func(rect): return rect.grow(24).has_point(at)): continue
 		if incoming: pilots.append(Rect2(at-extent*.5,extent).grow(10))
 		caption(at,text,SUIT.COLORS[group.team],13)
@@ -660,6 +569,18 @@ func draw_salvo(info: Dictionary):
 			draw_rect(Rect2(at+Vector2(-7,12),Vector2(14*progress,3)),gold if ready else A.ICE)
 
 func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
+	if p.casting == "Blink":
+		var center := size*.5+Vector2(0,54)
+		caption(center,"BLINK   %.1f s    RELEASE TO CANCEL"%tenths(p.windup),Emitter.BLINK_LIGHT,14)
+		bar(center+Vector2(-95,10),190,1.-p.windup/Combat.BLINK_SECONDS,Emitter.BLINK_LIGHT)
+		return
+	# The scope, minimal HUD and hidden weapon setting remove the physical indicators.
+	if enabled and game.equipped_slot != 3 and not game.team_view.emitter.visible:
+		var at := size*.5-Vector2(0,clampf(size.y*.12,60.,112.))
+		if info.weapon == "Sniper" and info.beacon_loaded:
+			caption(at,"BEACON LOADED",Emitter.BEACON_LIGHT,14)
+		elif info.weapon == "Bow" and info.blink_loaded:
+			caption(at,"BLINK LOADED",Emitter.BLINK_LIGHT,14)
 	if p.armor > 0:
 		var remaining: float = p.armor
 		var gold := Color("ffba32") if remaining > 3 else Color("ff6937")
@@ -677,10 +598,10 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
 		var extra_width := 0.
-		for action in ["fire","aim","reload","ability","slot_1","slot_2","slot_3"]:
+		for action in ["fire","aim","reload","ability"]:
 			extra_width = maxf(extra_width,bold.get_string_size(key(action),HORIZONTAL_ALIGNMENT_LEFT,-1,15).x-22)
-		var at := size-Vector2(293+extra_width,276)
-		draw_rect(Rect2(at,Vector2(267+extra_width,159)),BG)
+		var at := size-Vector2(293+extra_width,116)
+		draw_rect(Rect2(at,Vector2(267+extra_width,90)),BG)
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
 		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "∞" if info.weapon == "Bow" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
@@ -691,7 +612,6 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if info.reload>0: status += "   /   RELOAD %.1fs"%tenths(info.reload)
 		elif info.reload>0: status = "RELOAD   %.1fs"%tenths(info.reload)
 		elif p.armor and not info.ammo: status = key("ability")+" END ARMOR TO RELOAD"
-		elif info.weapon == "Flamethrower": status = "HOLD TO FIRE"
 		elif info.ammo==0: status = key("reload")+"   /   RELOAD"
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
@@ -700,53 +620,35 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard: status = "REFLECT" if info.reflect else "GUARD  50%"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
-		elif info.weapon == "Bow": status = key("fire")+"   HOLD TO DRAW"
-		elif info.weapon == "Shotgun": status = key("fire")+"   HOLD TO TIGHTEN"
-		elif info.weapon == "Rocket launcher": status = key("fire")+"   TAP / HOLD FOR SALVO"
-		elif info.weapon == "Katana": status = key("fire")+"   TAP / HOLD TO CHARGE"
-		elif info.weapon == "Sniper": status = key("aim")+"   SCOPE TO CHARGE"
-		word(at+Vector2(14,48),status,14,DIM)
-		draw_line(at+Vector2(14,60),at+Vector2(253,60),Color("40506a"))
-		for i in 2:
-			var cd: float = [info.cd1,info.cd2][i]
-			var label := "READY" if cd<=0 else "%.1fs"%tenths(cd)
-			if not enabled: label = "OFF"
-			elif p.role == "Operator" and i == 0 and not info.slot and info.reload > 0: label = "RELOAD"
-			elif p.role == "Rogue" and i == 0 and info.charges == 0: label = "EMPTY"
-			elif p.role == "Rogue" and i == 1 and info.blink_loaded: label = "LOADED"
-			elif p.role == "Rogue" and i == 1 and info.blink_hp > 0: label = "BLINK"
-			elif p.role == "Hacker" and i == 0 and info.beacon_loaded: label = "LOADED"
-			elif p.role == "Hacker" and i == 0 and info.placed and cd<=0: label = "RECALL"
-			elif cd<=0 and i == info.slot and p.role == "Operator" and i == 0:
-				label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
-			var offset := at+Vector2(14,83+i*25)
-			var prefix := key("ability") if i == info.slot else key("slot_%d"%(i+1))
-			var ability: String = ABILITIES[p.role][i]
-			if p.role == "Operator" and i == 1 and not p.armor:
-				ability += "  %d HP"%Pilot.ARMOR_MIN_HP
-				if enabled and cd <= 0 and game.pilot.hp < Pilot.ARMOR_MIN_HP: label = "LOW HP"
-			if p.armor > 0:
-				prefix = key("ability") if i == 0 else key("fire")
-				ability = "End armor" if i == 0 else "Blue flame"
-				label = "%.1fs"%tenths(p.armor) if i == 0 else "%d m"%Combat.BLUE_REACH
-			word(offset,prefix+"   "+ability,15,W if i == info.slot or p.armor else DIM)
-			word(offset+Vector2(175+extra_width,0),label,14,L if label=="READY" else DIM,true)
-		var extra := key("slot_3")+"   /   "+"Grapple"
-		if p.role=="Hacker" and not info.slot and enabled:
-			extra = key("ability")+"   LOAD BEACON"
-			if info.beacon_loaded: extra = "SHOOT SURFACE   /   "+key("ability")+" CANCEL"
-			elif info.placed: extra = "SCANNING" if info.cd1 else "SCANNING   /   "+key("ability")+" RECALL"
-			elif info.cd1: extra = "REBUILDING BEACON"
-		if p.role=="Rogue":
-			extra = "Dash   %d/3"%info.charges
-			if info.charges < 3: extra += "  +1 in %.1fs"%tenths(info.recharge)
-			if info.slot and info.blink_loaded: extra = "FIRE BLINK   /   "+key("ability")+" CANCEL"
-			elif info.blink_hp:
-				extra = key("ability")+" BLINK" if info.slot else "BLINK"
-				if not info.blink_planted: extra += "   %.1fs"%tenths(info.blink)
-				extra += "   /   %d HP"%info.blink_hp
-			elif info.parry_cd and not info.slot: extra += "   Parry %.1fs"%tenths(info.parry_cd)
-		word(at+Vector2(14,140),extra,14,A.ICE,true)
+		if info.weapon == "Katana" and status == "READY" and info.parry_cd:
+			status = "PARRY   %.1fs"%tenths(info.parry_cd)
+		if info.weapon == "Bow" and info.blink_hp:
+			status = "ANCHOR   %d HP"%info.blink_hp
+		word(at+Vector2(14,47),status,14,DIM)
+		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
+		var cd: float = info.cd2 if info.slot else info.cd1
+		var label := "READY" if cd<=0 else "%.1fs"%tenths(cd)
+		var ability: String = ABILITIES[p.role][info.slot]
+		if not enabled: label = "OFF"
+		elif p.armor > 0:
+			ability = "End armor"
+			label = "%.1fs"%tenths(p.armor)
+		elif info.weapon == "Rocket launcher":
+			if info.reload > 0: label = "RELOAD"
+			elif cd <= 0: label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
+		elif info.weapon == "Flamethrower" and cd <= 0 and game.pilot.hp < Pilot.ARMOR_MIN_HP:
+			label = "LOW HP"
+		elif info.weapon == "Katana":
+			ability += "  %d/3"%info.charges
+			if not info.charges: label = "%.1fs"%tenths(info.recharge)
+		elif info.weapon == "Bow":
+			if info.blink_loaded: label = "LOADED"
+			elif info.blink_hp: label = "HOLD"
+		elif info.weapon == "Sniper":
+			if info.beacon_loaded: label = "LOADED"
+			elif info.placed and cd <= 0: label = "RECALL"
+		word(at+Vector2(14,78),key("ability")+"   "+ability,15,W,true)
+		word(at+Vector2(189+extra_width,78),label,13,L if label=="READY" else DIM,true)
 	if game.team_view.katana() and info.blade.guard:
 		caption(size*.5+Vector2(0,56),"REFLECT" if info.reflect else "GUARD  50%",A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:

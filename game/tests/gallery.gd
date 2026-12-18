@@ -16,12 +16,13 @@ func _initialize():
 	var panel = game.panel
 	panel.lobby_mode.select(game.ROOM_MODES.find("trial"))
 	panel.lobby_mode.item_selected.emit(panel.lobby_mode.selected)
-	for i in ui.MODIFIERS.size():
-		panel.modifier.select(i)
-		panel.modifier.item_selected.emit(i)
-		assert(game.modifier_id == i)
-	panel.modifier.select(0)
-	panel.modifier.item_selected.emit(0)
+	var combined := 0
+	for flag in panel.modifier.LABELS:
+		panel.modifier.get_popup().id_pressed.emit(flag)
+		combined |= flag
+		assert(game.modifier_id == combined)
+	panel.modifier.get_popup().id_pressed.emit(0)
+	assert(game.modifier_id == 0)
 	var streams := {}
 	for id in range(9,-1,-1):
 		panel.lobby_arena.select(id)

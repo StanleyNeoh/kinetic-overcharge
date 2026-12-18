@@ -16,9 +16,11 @@ func shield():
 	# the same explosion. Both events must survive in one snapshot.
 	var shooter: Dictionary = host.teams.players[2]
 	var target: Dictionary = host.teams.players[1]
+	host.teams.settings.continuous = false
 	shooter.next = "Operator"
 	for p in [shooter,target]:
 		host.teams._spawn(p)
+		p.body.continuous = false
 		p.body.position = Vector3(0,150,0)
 	target.body.position.z -= 10
 	guest.pitch = -.04

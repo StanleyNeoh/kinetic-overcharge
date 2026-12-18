@@ -30,7 +30,7 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 	guest.yaw = 0
 	var arrow := role == "Rogue" and slot == 1
 	# Lead a falling opponent during the tap arrow’s flight.
-	guest.pitch = -.43 if arrow and flying and guest.modifier_id != guest.Pilot.Modifier.PERMANENT_WINGS else -.15
+	guest.pitch = -.43 if arrow and flying and not (guest.modifier_id & guest.Pilot.Modifier.PERMANENT_WINGS) else -.15
 	guest.team_action("slot_2" if slot else "slot_1")
 	for i in 20: await physics_frame
 	var label := "%s %d air=%s continuous=%s"%[role,slot,flying,continuous]
@@ -60,7 +60,7 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 	var burning := role == "Operator" and slot == 1
 	check(shooter.incoming_seq == self_hits+splash,label+" self splash")
 	var hits: int = victim.incoming_seq-incoming
-	var limit := 5 if role == "Hacker" and slot == 1 else 1
+	var limit := 10 if role == "Hacker" and slot == 1 else 1
 	check(hits >= 1 and hits <= limit and shooter.hit_seq == start+hits+splash,label+" single volley")
 	check(guest.team_state.me.hit_seq == shooter.hit_seq and host.team_state.me.incoming_seq == victim.incoming_seq,label+" shared hit")
 	check((victim.body.hp > hp) == (continuous and not burning),label+" regeneration")

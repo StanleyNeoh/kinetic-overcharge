@@ -128,7 +128,6 @@ func _initialize():
 	advance(9)
 	Input.action_release("aim")
 	check(game.pilot.rockets.is_empty() and game.pilot.hp == 82 and game.team_state.me.ammo == 4,"holding aim detonates both salvo rockets on launch")
-	game.toggle_training()
 	game.restart_practice()
 	check(not game.pilot.safe and game.teams.settings.impact,"restart preserves training impact preference")
 	check(game.team_state.clouds.is_empty() and game.pilot.hp == 100,"clean restart")

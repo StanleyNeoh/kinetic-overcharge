@@ -56,8 +56,8 @@ func _initialize():
 		key(KEY_L)
 		assert(Input.is_action_pressed("jump"))
 		key(KEY_L, false)
-		assert(session.bindings.layout.training == -MOUSE_BUTTON_LEFT)
-		assert(session.bindings.layout.fire != -MOUSE_BUTTON_LEFT)
+		assert(not session.bindings.layout.has("training"))
+		assert(session.bindings.layout.fire == -MOUSE_BUTTON_LEFT)
 		assert(not session.bindings.layout.has("wing_lock"))
 		session.show_menu(true)
 		press("Settings")
@@ -68,6 +68,12 @@ func _initialize():
 		session.show_menu(false)
 		var pilot = session.pilot
 		assert(pilot.ground)
+		key(KEY_H)
+		key(KEY_H, false)
+		assert(session.menu and session.bindings.visible)
+		press("Cancel")
+		press("Done")
+		session.show_menu(false)
 		key(KEY_S)
 		assert(session.input_frame()[2].y > 0)
 		key(KEY_S, false)
@@ -117,7 +123,7 @@ func _initialize():
 			key(KEY_Q)
 			key(KEY_Q,false)
 		for i in 3: await physics_frame
-		assert(pilot.hp == before_clicks - 32)
+		assert(pilot.hp == before_clicks - 2*session.Pilot.BOOST_COST)
 		for i in 2:
 			key(KEY_SPACE,false)
 			for j in 2: await physics_frame
@@ -141,7 +147,7 @@ func _initialize():
 		press("Done")
 		assert(InputMap.action_get_events("jump")[0].keycode == KEY_J)
 		assert(not InputMap.has_action("wing_lock"))
-		assert("J" in session.bindings.help_keys()[1])
+		assert("J" in session.bindings.prompt("jump"))
 		press("Settings")
 		press("Controls")
 		press("Defaults")

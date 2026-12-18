@@ -195,7 +195,9 @@ func exercise():
 	await nested(game.panel.controls)
 	check(game.practice_mode == "solo" and game.menu,"still paused")
 
-	if not await activate(game.panel.home_button): return
+	if not await activate(game.panel.practice_maps): return
+	check(game.hangar.practice.visible,"back to Practice")
+	await tap(BACK)
 	await school()
 
 func school():
@@ -208,7 +210,7 @@ func school():
 	audit(game.tutorial)
 	await markers("School",game.tutorial.chapters[0],game.tutorial.chapters[1])
 	await tap(BACK)
-	check(game.hangar.visible and game.hangar.modes.solo.has_focus(),"School back to Practice opener")
+	check(game.hangar.practice.visible and game.hangar.practice.rows[game.hangar.practice.selected].has_focus(),"School back to Practice")
 
 func _initialize():
 	await physics_frame

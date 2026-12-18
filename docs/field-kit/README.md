@@ -7,7 +7,7 @@ Choose a collection, click an image to enlarge it and use the arrow keys to brow
 ## What stays current
 
 - Arenas and Surfaces read the JPEGs in [game/previews](../../game/previews/) and [game/surfaces](../../game/surfaces/) directly.
-- The [capture script](../../game/tests/field_kit.gd) renders the menus, pilots, weapons and underpass into `captures/`. It exports isolated previews from [effects.gd](../../game/effects.gd) and waveform data into `audio/`. These snapshots reflect the last refresh. In-game volume and distance adjustments apply during gameplay.
+- The [capture script](../../game/tests/field_kit.gd) renders the menus, combat HUD, pilots, gliding wings, weapons and underpass into `captures/`. It exports isolated previews from [effects.gd](../../game/effects.gd) and waveform data into `audio/`. These snapshots reflect the last refresh. In-game volume and distance adjustments apply during gameplay.
 
 ## Refresh the snapshots
 

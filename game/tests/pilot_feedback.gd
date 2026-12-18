@@ -60,7 +60,7 @@ func _initialize():
 		for armor in [false,true]:
 			body.armored = armor
 			body.hp = 100.
-			check(body.call("safe_boosts") == (31 if armor else 6),"safe uses at full health")
+			check(body.call("safe_boosts") == (49 if armor else 9),"safe uses at full health")
 			for delta in [-.1,0.,.1]:
 				body.hp = body.boost_cost + delta
 				check(body.call("safe_boosts") == int(delta > 0) and body.boost_lethal == (delta <= 0),"lethal threshold")

@@ -36,9 +36,10 @@ func _initialize():
 	wall.position = Vector3(0,80,-11)
 	root.add_child(wall)
 	await physics_frame
+	q.body.ground = true
 	# A swept edge may overlap the pilot even when the projectile center misses.
 	for kind in ["Pellet","Arrow"]:
-		var reach := .51 if kind == "Pellet" else .60
+		var reach := .56 if kind == "Pellet" else .66
 		for offset in [0.,reach-.01,reach+.01]:
 			q.body.hp = 100
 			meter._launch(p,kind,q.start+Vector3(offset,0,1),Vector3.FORWARD*140.,10)
@@ -52,6 +53,27 @@ func _initialize():
 		check(meter._trace(p,Vector3(0,80,-10),Vector3(0,80,-10.86),reach-.38).is_empty(),"cover blocks "+kind)
 		q.start = q.body.position
 	check(meter._trace(p,q.start+Vector3(.4,0,1),q.start+Vector3(.4,0,-1)).is_empty(),"hitscan stays narrow")
+	var high: Vector3 = q.start+Vector3(1.85,.82,0)
+	var low: Vector3 = q.start+Vector3(.44,0,0)
+	check(not meter._trace(p,low+Vector3.BACK,low+Vector3.FORWARD),"grounded width unchanged")
+	q.body.ground = false
+	check(meter._trace(p,low+Vector3.BACK,low+Vector3.FORWARD).has("player"),"airborne margin")
+	check(not meter._trace(p,high+Vector3.BACK,high+Vector3.FORWARD),"folded wing misses")
+	q.body.deployed = true
+	q.body.wing_right = Vector3.RIGHT
+	for side in [-1.,1.]:
+		var wing: Vector3 = high*Vector3(side,1,1)
+		var hit := meter._trace(p,wing+Vector3.BACK,wing+Vector3.FORWARD)
+		check(hit.has("player") and not Pilot.Utility.head_hit(hit.point,q.start,0.),"deployed wing takes body damage")
+		check(not meter._trace(p,wing+Vector3.BACK-Vector3.UP,wing+Vector3.FORWARD-Vector3.UP),"below wing misses")
+	var edge: Vector3 = q.start+Vector3(2.64,.88,0)
+	check(not meter._trace(p,edge+Vector3.BACK,edge+Vector3.FORWARD),"hitscan misses outside wingtip")
+	for kind in ["Arrow","Pellet","Rocket","Missile"]:
+		check(meter._trace(p,edge+Vector3.BACK,edge+Vector3.FORWARD,meter.PROJECTILE_RADIUS[kind]).has("player"),"projectile clips wingtip "+kind)
+	q.body.wing_right = Vector3.BACK
+	check(not meter._trace(p,high+Vector3.BACK,high+Vector3.FORWARD),"side-on wings turn with pilot")
+	q.body.deployed = false
+	q.body.ground = true
 	var log := FileAccess.open("user://pellets.csv",FileAccess.WRITE)
 	log.store_csv_line(["distance","crouch","elevation","wall","draw","direct","splash","criticals","endpoints"])
 	var rows := 0

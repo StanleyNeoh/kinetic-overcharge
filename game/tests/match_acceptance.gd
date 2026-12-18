@@ -232,7 +232,7 @@ func pulse_controls() -> bool:
 		bodies[1].position = Vector3(0,30,0)
 		bodies[2].position = Vector3(0,30,2)
 		tick({1:Pilot.BOOST,2:Pilot.BOOST})
-		check(bodies[2].hp == (84 if protection else 39),"independent protection setting")
+		check(bodies[2].hp == (90 if protection else 45),"independent protection setting")
 	teams.action(1,"sandbox",{})
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,2)

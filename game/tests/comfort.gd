@@ -8,7 +8,7 @@ func _initialize():
 	var view = game.team_view
 	var menu = game.settings
 	menu.open()
-	for key in ["master","voice","wind","cues","minimal","steady","dim","weapon","help"]:
+	for key in ["master","voice","wind","cues","minimal","steady","dim","weapon"]:
 		if not menu.choices.has(key):
 			printerr("Missing preference ",key)
 			quit(1)
@@ -20,10 +20,10 @@ func _initialize():
 	assert(game.camera.fov == 87)
 	menu.tabs.Audio.pressed.emit()
 	assert(menu.pages.Audio.visible and menu.choices.master.has_focus())
-	for key in ["master","wind","voice","cues","help","weapon"]:
+	for key in ["master","wind","voice","cues","weapon"]:
 		menu.choices[key].item_selected.emit(0)
 	assert(AudioServer.is_bus_mute(0) and game.chat.voice_gain == 0)
-	assert(not game.hud.help and not view.options.weapon)
+	assert(not view.options.weapon)
 	assert(game.sounds.wind_gain == 0 and game.sounds.cue_gain == 0)
 	menu.close()
 	assert(menu.visible and menu.tabs.Audio.has_focus())
@@ -34,7 +34,7 @@ func _initialize():
 	var saved := ConfigFile.new()
 	assert(saved.load(view.PREFS) == OK)
 	assert(saved.get_value("comfort","fov") == 87 and saved.get_value("comfort","voice") == 0)
-	assert(not saved.get_value("comfort","help"))
+	assert(not saved.get_value("comfort","weapon"))
 	game.queue_free()
 	await process_frame
 	print("COMFORT COMPLETE")

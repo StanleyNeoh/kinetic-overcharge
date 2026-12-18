@@ -76,8 +76,8 @@ func setup(main):
 		option(sound,key,{"master":"Master","cues":"Effects","wind":"Wind and ambience","voice":"Incoming voice"}[key],levels)
 	panel.button(sound,"Preview effects",preview_effect)
 	panel.text(sound,"Cycle through boost, shotgun, sniper and bow.",15)
-	for key in ["steady","dim","numbers","minimal","weapon","help"]:
-		option(access,key,{"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","weapon":"Show weapon","help":"Control hints"}[key],["Off","On"])
+	for key in ["steady","dim","numbers","minimal","weapon"]:
+		option(access,key,{"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","weapon":"Show weapon"}[key],["Off","On"])
 	back = panel.button(page,"Done",close.bind(true),true)
 	set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
 	var cfg := ConfigFile.new()

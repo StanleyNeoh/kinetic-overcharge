@@ -124,9 +124,9 @@ func duel(approach: String, distance: float, defense: String, blade: bool):
 	if blade:
 		check(cue >= 4 and receipt == cue,label+" blade damage cue")
 		if defense == "guard": check(hp == 100.,label+" timed parry")
-		elif defense != "armor": check(is_equal_approx(hp,29. if defense in ["shield","evade"] else 45.),label+" blade damage")
+		elif defense != "armor": check(is_equal_approx(hp,35. if defense in ["shield","evade"] else 45.),label+" blade damage")
 	elif gap > 2.5: check(not cue and not receipt,label+" outside strike reach")
-	elif defense == "shield": check(cue >= 4 and is_equal_approx(hp,84.),label+" shield stops strike")
+	elif defense == "shield": check(cue >= 4 and is_equal_approx(hp,90.),label+" shield stops strike")
 	elif defense == "armor": check(cue >= 4 and is_equal_approx(hp,8.),label+" armor mitigates strike")
 	print("DUEL ",label," gap=",gap," hp=",hp," cue=",cue," receipt=",receipt," death=",death)
 

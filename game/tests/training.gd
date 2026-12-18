@@ -34,6 +34,44 @@ func check_swing(run):
 	check(not pilot.tethered and pilot.velocity.length()>10,"release carries speed")
 	pilot.reset()
 
+func check_loadouts():
+	var original: String = game.active_role
+	for role in game.inventory.ROLES:
+		game.team_action("class",{"role":role})
+		for slot in [1,2,3]:
+			game.team_view.select_slot(slot)
+			step()
+			var expected: String = game.inventory.equipment(slot,role)
+			check(game.active_role == role and game.equipped_slot == slot,"class and slot "+role+" "+expected)
+			if slot < 3: check(game.team_state.me.weapon == expected,"equipped "+expected)
+			else: check(game.pilot.tool_equipped,"grapple available for "+role)
+	game.team_action("class",{"role":original})
+	game.team_view.select_slot(1)
+	step()
+
+func check_marker_accuracy():
+	var stats: Dictionary = game.training.stats
+	game.team_action("class",{"role":"Hacker"})
+	game.pitch = -.35
+	step(50)
+	game.team_action("ability")
+	game.team_action("fire")
+	step()
+	check(game.team_state.me.placed and not stats.shots,"beacon excluded from accuracy")
+	game.team_action("class",{"role":"Rogue"})
+	game.team_view.select_slot(2)
+	step(50)
+	game.team_action("ability")
+	game.team_action("charge")
+	game.team_action("release_charge")
+	step(18)
+	check(game.team_state.me.blink_planted and not stats.shots,"Blink Arrow excluded from accuracy")
+	step(5)
+	game.team_action("charge")
+	game.team_action("release_charge")
+	step()
+	check(stats.shots == 1,"ordinary arrow counts once")
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -47,6 +85,9 @@ func _initialize():
 	var ui = h.practice
 	await capture("menu")
 	ui.config.scored = false
+	for role in ["Operator","Rogue","Hacker"]:
+		ui.classes[role].pressed.emit()
+		check(game.inventory.role == role and ui.note.text.contains(game.inventory.equipment(2)),"practice loadout "+role)
 	ui.start()
 	await physics_frame
 	step(4)
@@ -109,29 +150,46 @@ func _initialize():
 	var before: Vector3 = runner.position
 	step(8)
 	check(absf(runner.position.z-lane)<.1 and before.distance_to(runner.position)>.1,"runner resumes its route")
-	game.toggle_training()
 	game.restart_practice()
-	check(not game.pilot.safe,"impact setting retained")
+	check(not game.pilot.safe,"impact on by default")
 	game.training_menu()
 	ui.config.count = 0
+	ui.modifiers.toggle_rule(game.Pilot.Modifier.NO_IMPACT)
+	ui.modifiers.toggle_rule(game.Pilot.Modifier.UNLIMITED_BOOST)
 	ui.start()
+	check(game.pilot.safe and game.pilot.boost_cost == 0.,"combined Free World modifiers")
+	game.restart_practice()
+	check(game.pilot.safe and game.pilot.boost_cost == 0.,"restart preserves Free World modifiers")
 	step()
 	check(game.bots.is_empty(),"clear field")
+	check_loadouts()
+	check_marker_accuracy()
 	game.training_menu()
 	for index in range(1,9):
 		ui.choose(index)
+		var role: String = game.inventory.ROLES[index%3]
+		ui.classes[role].pressed.emit()
 		ui.config.scored = index==4
 		ui.start()
 		await physics_frame
 		var run = game.training
 		step(4)
+		check(game.active_role == role and game.team_state.me.weapon == game.inventory.equipment(1),"course loadout "+str(index))
 		await capture(str(index))
+		check_loadouts()
 		if index<4:
 			step(150)
 			run.ticks = run.limit-1
 			step()
 		else:
 			check(run.course.legs.size()==(16 if index==8 else 10),"route length")
+			check(game.teams.players[2].role == "Hacker" and game.teams.players[3].role == "Operator" and game.teams.players[4].role == "Rogue" and game.teams.players[4].slot == 1,"course has sniper, rocket and bow defenders")
+			if index == 4:
+				var archer: Dictionary = game.teams.players[4]
+				run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
+				run.targets.age = 113 # The fourth pilot draws at tick 114 on Normal.
+				step(50)
+				check(archer.shot_ticks and archer.shot[game.teams.combat.Shot.KIND] == "Bow" and archer.shot[game.teams.combat.Shot.CHARGED],"course archer releases full draw")
 			if index==5: check_swing(run)
 			for leg in run.course.legs:
 				for pos in leg.path:

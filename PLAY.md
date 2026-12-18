@@ -10,9 +10,9 @@ If **Invite friends** fails, your lobby stays local. Retry when the connection r
 
 ## Choose an arena
 
-Choose **Create lobby** to play locally or invite friends. Choose a mode, map and modifier in Room settings. Time trial offers three courses on Overcharge, one on each of the other nine arenas and two dedicated tracks.
+Choose **Create lobby** to play locally or invite friends. Choose a mode, map and modifiers in Room settings. Time trial offers three courses on Overcharge, one on each of the other nine arenas and two dedicated tracks.
 
-In **Join lobby**, the host chooses the map. Your own choice returns when you leave. Press **Esc** to check the current arena and modifier. The host can select **Esc → Return to lobby** to end the current match and keep everyone connected. Choose a mode and arena, then select **Launch game**. The room code and modifier stay the same. Pursuit supports two pilots. Competitive modes require pilots on both teams.
+In **Join lobby**, the host chooses the map. Your own choice returns when you leave. Press **Esc** to check the current arena and modifiers. The host can select **Esc → Return to lobby** to end the current match and keep everyone connected. Choose a mode and arena, then select **Launch game**. The room code and modifier stay the same. Pursuit supports two pilots. Competitive modes require pilots on both teams.
 
 ## Offline play
 
@@ -29,19 +29,25 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Scope, reload, place and destroy a beacon, fire and charge the shotgun, deploy smoke |
 | Operator | Fire rockets and salvos, detonate midair, land an airshot, lock a missile, burn a target, activate armor and chain a launch into a lock |
-| Rogue | Draw the bow, blink, slash, launch a wave, parry and dash |
+| Rogue | Draw the bow, channel Blink, slash, launch a wave, parry, destroy both deployables and dash |
+
+In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Blink Arrow. A close-range slash does not count.
 
 Select **Receive attack** on a combat drill to face the bot in first person. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. As Hacker, press **E** with the shotgun equipped to hide from a beacon or break missile guidance. The range tracks these demonstrations separately.
 
-Press **Esc** or controller **Start** to pause, restart, change drills, switch sides or return to the hangar. Keyboard shortcuts are **Backspace** to replay, **F** to swap sides when available and **N** to continue. During defense, **N** skips to the next incoming demonstration. Rebinding F or N to another action takes priority over that shortcut.
+Press **Esc** or controller **Start** to pause, restart, change drills, switch sides or quit to Practice. Keyboard shortcuts are **Backspace** to replay, **F** to swap sides when available and **N** to continue. During defense, **N** skips to the next incoming demonstration. Rebinding F or N to another action takes priority over that shortcut.
 
 ### Training
 
-Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Pilot class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
+Select **Hacker**, **Operator** or **Rogue** beside **Start training**. This updates your saved class for Free World, aim drills and all five combat courses. School temporarily equips the class and weapon shown in the briefing.
 
-Impact damage starts off. Press **T** to toggle it. **Backspace** or **Esc → Restart training** resets the encounter and keeps your impact setting.
+Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Change class** to switch immediately. As Operator, press **E** with the flamethrower for Armor Overcharge, then hold left-click to fire blue flames. See the [class abilities](#class-abilities) below.
 
-Choose **Training maps** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
+Impact damage is on by default. In Free World, select **Modifiers → No impact damage** to disable it. **Backspace** or **Esc → Restart training** keeps your chosen modifiers.
+
+The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Easy targets are passive. On Normal and Expert, watch for incoming arrows and break sight before the bow releases. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Blink Arrows.
+
+Choose **Quit to Practice** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
 
 | Map | Goal |
 | --- | --- |
@@ -83,7 +89,7 @@ Choose **Create lobby**, select **Time trial**, pick an arena and course, then c
 | Sunset Slalom | Sunset Slalom | Medium | 7 | Carve between amber pylons. |
 | Polar Express | Polar Express | Easy | 7 | Dive through the ice tunnel. |
 
-Press **Backspace** to retry. Local runs also support **Esc > Restart trial** and **T** for assisted checkpoint recovery. Assisted runs and modifiers cannot set records. Personal bests persist locally for each course and movement preset. The host can choose **Esc > Return to lobby** to change courses.
+Press **Backspace** to retry. Local runs also support **Esc > Restart trial**. Assisted runs and modifiers cannot set records. Personal bests persist locally for each course and movement preset. The host can choose **Esc > Return to lobby** to change courses.
 
 ## In the arena
 
@@ -97,11 +103,12 @@ Press **Esc > Settings > Controls** to remap inputs. Settings also includes grap
 
 ## Private room modifiers
 
-Select **Modifier** in the lobby before launch. The host chooses one rule for everyone.
+Open **Modifiers** in the lobby before launch. The host can check multiple rules for everyone. Select **Reset to standard** to clear them. The same menu is available in Free World.
 
 | Modifier | How it plays |
 | --- | --- |
 | Standard | Use normal movement and your saved equipment. Orbit always has half gravity. |
+| No impact damage | Prevent damage from hitting walls, ceilings and other pilots. Knockback still applies. |
 | Low gravity | Gravity falls from 30 to 15 m/s². Orbit stays at 15 m/s². |
 | Unlimited boost | **Q** costs no health and leaves healing uninterrupted. |
 | Permanent wings | Wings open automatically in the air. |
@@ -146,14 +153,14 @@ To bunny hop, tap **Space** for the first jump, then press it again just before 
 | Left-click / right-click | Fire / zoom, or use the equipped tool |
 | R | Reload your weapon |
 | E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
-| F9 / H | Preview an alternate field of view / show or hide controls |
+| F9 / H | Preview an alternate field of view / open Controls |
 | Esc / Tab | Pause and settings / team scoreboard |
 
-Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 16 HP and can kill you at 16 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
+Outside Unlimited boost rooms and Armor Overcharge, **each boost costs 10 HP and can kill you at 10 HP or less**, even in practice. Pulses stack without a cooldown. In team combat, a pulse deals 45 damage within 9 m unless blocked by cover or protection. Boosting delays healing by 0.55 seconds. Taking damage still delays healing by three seconds. A nearby surface within 1 m of the blast adds 35% to its impulse. Landings cost no health. Hard wall and ceiling hits can cost up to 8 HP when impact damage is enabled and always leave at least 1 HP.
 
 On the full HUD, check health and recovery at lower left, speed and movement state in the centre and blast direction at lower right. **LETHAL** means the next boost will kill you.
 
-Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Esc > Settings > Pilot**. **Reduced flashes** dims bursts and tracers. **Reduced effects** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and ambience and **Cues** for sounds such as boosts and hits. **Settings → Audio and comfort** also includes master and incoming voice volume, a sound preview, weapon visibility and control hints. F9 leaves your saved field of view unchanged.
+Old defaults migrate and custom bindings can carry over. Check **Esc > Settings > Controls** if your keys differ. Select an action and press a new input, then **Save**. **Defaults → Save** replaces your layout with the bindings above. During play, close the menu and open **Esc > Settings > Pilot**. **Reduced flashes** dims bursts and tracers. **Reduced effects** cuts down on trails and sparks and hides indicators through cover. **Reduced shake** steadies the camera. Adjust **Wind** for flight noise and ambience and **Cues** for sounds such as boosts and hits. **Settings → Audio** includes master and incoming voice volume and a sound preview. Use **Settings → Comfort** to change weapon visibility. F9 leaves your saved field of view unchanged.
 
 ### Movement tools
 
@@ -184,6 +191,8 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join lobby** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 
 ## Weapon damage
+
+Airborne pilots are easier to hit. Gliding opens the wings into a wider target. Aim across the wings for body damage or lead the head for a critical hit. Fold your wings or turn sideways to expose less of your suit. Pellets, arrows, rockets and missiles can clip a wing even when the center of the projectile passes just outside it.
 
 These counts assume a fresh 100 HP target, no protection or healing, and close range. Sniper headshots deal triple damage and bow headshots deal double damage and show a gold marker and damage number. An enemy you hit shows their remaining HP for two seconds, then the bar fades over half a second.
 
@@ -223,8 +232,8 @@ In Training or team matches, choose **1** or **2**, then press **E** to use that
 | Class | Slot 1 + E | Slot 2 + E |
 | --- | --- | --- |
 | Hacker | Load or recall a Beacon Round | Deploy smoke and a moving decoy |
-| Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Toggle armor with **E**. Activation requires at least 30 HP and sets you to **10 HP**. Armor has no passive drain and reduces damage by 80%, including impacts and self-damage. Each boost costs 3.2 HP. Turn armor off manually or it shuts down at 1 HP or after 30 seconds. The 30-second cooldown and four-second healing pause begin together |
-| Rogue | Dash through enemies | Load a Blink Arrow or teleport to it |
+| Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Toggle armor with **E**. Activation requires at least 30 HP and sets you to **10 HP**. Armor has no passive drain and reduces damage by 80%, including impacts and self-damage. Each boost costs 2 HP. Turn armor off manually or it shuts down at 1 HP or after 30 seconds. The 30-second cooldown and four-second healing pause begin together |
+| Rogue | Dash through enemies | Load a Blink Arrow or hold for 5s to teleport |
 
 **Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
 
@@ -232,7 +241,7 @@ For a guided follow-up, press **E** during rocket recovery and track the target 
 
 **Hacker**
 
-- **Sniper + E** toggles a non-damaging Beacon Round. Shoot a surface within 245 m to place one 45 HP sensor. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
+- **Sniper + E** toggles a non-damaging Beacon Round. An amber ring lights up around the eyepiece while loaded. When scoped, look for **BEACON LOADED** above the reticle. Shoot a surface within 245 m to place one 45 HP sensor. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. A direct hit from the Rogue's energy wave destroys a full-health beacon. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
 - **Shotgun + E** creates a 15 m smoke cloud for six seconds and a moving decoy for four. Smoke hides pilots from scans and breaks missile guidance. Only the owner sees through the cloud. The cooldown is 20 seconds.
 
 The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Hackers get direction arrows to scanned enemies.
@@ -240,9 +249,9 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 **Rogue**
 
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
-- **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.4 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
+- **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks, splash and flames bypass guard.
-- **Bow + E** loads a 30 HP Blink Arrow. Press **E** again before firing to cancel. Tap left-click to fire or hold and release for a faster shot. Press **E** to teleport to a clear landing spot. You have three seconds in flight. Once planted, the arrow stays until you use it, an enemy destroys it or you respawn. Enemies can shoot it in flight or after it sticks. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
+- **Bow + E** loads a 30 HP Blink Arrow. The shaft turns magenta and two pairs of fins appear while loaded. Press **E** again before firing to cancel. Tap left-click to fire or hold and release for a faster shot. Hold **E** with the bow equipped for five uninterrupted seconds to teleport to a clear landing spot. You can move while your weapons are put away. Enemies can see your hands gather around a glow. Release early to cancel. You can start holding during the arrow's three seconds of flight. Once planted, the arrow stays until you use it, an enemy destroys it or you respawn. Enemy shots and katana energy waves can destroy it in flight or after it sticks, interrupting the teleport. A marker shows its HP while in sight. The 20-second cooldown starts at launch.
 
 ## Exploring the arena
 

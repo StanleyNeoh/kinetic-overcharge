@@ -77,7 +77,6 @@ func _initialize():
 		for i in 8: await physics_frame
 		check(guest.team_state.phase == "live","live match")
 		for game in [host,guest]:
-			game.toggle_training()
 			check(not game.pilot.safe,"training toggle unavailable")
 			game.team_action("practice")
 		for i in 8: await physics_frame

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Combat = preload("res://team_combat.gd")
 const Pilot = preload("res://pilot.gd")
 const Menu = preload("res://practice_menu.gd")
 var game
@@ -24,6 +25,7 @@ func place(id: int,kind: int,base: Vector3,axis := Vector3.RIGHT,span := 6.,heal
 	var p: Dictionary = game.teams.players[id]
 	p.practice_spawn = base
 	game.teams._spawn(p)
+	if p.role == "Rogue" and game.training.map >= 4: p.slot = 1
 	p.body.hp = health
 	paths[id] = {"kind":kind,"base":base,"axis":axis,"span":span,"time":0.,"last":base,"health":health,"dead":false,"eliminated":false,"dodge":0.,"spawn":p.spawn_id,"physics":false,"returning":false}
 
@@ -38,7 +40,7 @@ func free_world(options: Dictionary):
 	var fixed := 2 if 0 in enabled else 0
 	for i in count:
 		var id := i+2
-		add(id,"Hacker" if i%2 == 0 else "Rogue")
+		add(id,["Hacker","Rogue","Operator"][i%3])
 		if i < fixed:
 			place(id,0,Vector3(0,.903,30) if i==0 else Vector3(6,.903,26))
 			continue
@@ -166,12 +168,23 @@ func prepare(fire_level: int,wave: int):
 		var p: Dictionary = game.teams.players[id]
 		if not p.alive or not fire_level or age<60: continue
 		var delta: Vector3 = game.pilot.position-p.body.position
-		if delta.length()>100 or p.blind or game.teams.players[1].hidden or p.body.ray(p.body.position,game.pilot.position): continue
+		if delta.length()>100 or p.blind or game.teams.players[1].hidden or p.body.ray(p.body.position,game.pilot.position):
+			if p.charging: game.teams.action(id,"cancel_charge",{})
+			continue
 		var interval := maxi(36,155-40*fire_level-wave*8)
+		if p.role == "Rogue":
+			# Compensate for arrow drop at full draw.
+			delta -= p.body.eye_offset
+			delta.y += .5*Combat.ARROW_GRAVITY*pow(delta.length()/Combat.ARROW_SPEED,2)
 		var aim := delta.normalized()
 		var yaw := atan2(-aim.x,-aim.z)
 		game.headings[id] = yaw
 		game.teams.aim(id,yaw,asin(aim.y))
+		if p.role == "Rogue":
+			if p.slot == 0: game.teams.action(id,"slot_2",{})
+			elif p.charging >= Combat.CHARGE_TICKS: game.teams.action(id,"release_charge",{})
+			elif not p.charging and (age+id*29)%interval == 0: game.teams.action(id,"charge",{})
+			continue
 		if (age+id*29)%interval: continue
 		if p.role=="Hacker":
 			game.teams.action(id,"fire",{})

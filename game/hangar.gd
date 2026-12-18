@@ -20,10 +20,9 @@ const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Toggle a scanning round. Shoot a surface. Recall after 15 s. Destroyed cores take 30 s to rebuild.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Overcharge","At %d+ HP, trade down to %d HP for %d%% resistance and 24 m flame. No healing until 4 s after venting."%[Pilot.ARMOR_MIN_HP,Pilot.ARMOR_HP,Pilot.ARMOR_RESISTANCE*100],Color("ff9656")],
-	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Load and fire a marker. Press again to blink. Respawning clears your arrow.",Color("c89bff")]
+	"Rogue":["Parry shots, slash up close or draw the bow.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Blink arrow","Load and fire a marker. Hold for 5s to blink. Weapons stay holstered until you finish or release.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
-const MODIFIERS := ["Standard","Low gravity","Unlimited boost","Permanent wings","Grapple only","Friendly fire"]
 var game
 var kit
 var stage := Control.new()

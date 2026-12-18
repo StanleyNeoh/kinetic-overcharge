@@ -4,7 +4,7 @@ const PROJECTILE_RADIUS = preload("res://team_combat.gd").PROJECTILE_RADIUS
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
 const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
-	"master":100,"voice":100,"weapon":true,"help":true,"minimal":false,"wind":50,"cues":80,"reduced":false}
+	"master":100,"voice":100,"weapon":true,"minimal":false,"wind":50,"cues":80,"reduced":false}
 var preview := false
 var options := DEFAULTS.duplicate()
 var game
@@ -89,7 +89,6 @@ func setup(main):
 
 func apply():
 	if not scoped: game.camera.fov = field_of_view()
-	game.hud.help = options.help
 	AudioServer.set_bus_mute(0,options.master == 0)
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,pow(options.master/100.,2))))
 	game.chat.voice_gain = pow(options.voice/100.,2)
@@ -176,7 +175,11 @@ func cancel_charge():
 		charging = false
 		game.team_action("cancel_charge")
 
+func blinking() -> bool:
+	return game.team_state.get("me",{}).get("blink_channel",0.) > 0
+
 func select_slot(slot: int):
+	if blinking(): return
 	cancel_charge()
 	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
@@ -222,7 +225,8 @@ func _input(event: InputEvent):
 			toggle()
 		return
 	if game.practice_mode and game.teams.phase == "result": return
-	if game.menu or not event.is_pressed() or event.is_echo(): return
+	if game.menu or blinking() or not event.is_pressed() or event.is_echo(): return
+	if game.equipped_slot == 2 and event.is_action_pressed("ability") and game.team_state.get("me",{}).get("blink_hp",0): return
 	for slot in range(1,4):
 		if event.is_action_pressed("slot_%d" % slot):
 			select_slot(slot)
@@ -415,7 +419,8 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
+	if blinking(): fire_held = false
+	if not mine.alive or blinking() or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -623,7 +628,7 @@ func arrow_model() -> Node3D:
 		arrow.add_child(fin)
 	return arrow
 
-func missile_model() -> Node3D:
+func missile_model(radius: float = PROJECTILE_RADIUS.Missile) -> Node3D:
 	var rocket := Node3D.new()
 	rocket.set_meta("missile",true)
 	var stripe := GradientTexture2D.new()
@@ -633,7 +638,7 @@ func missile_model() -> Node3D:
 	stripe.gradient.colors = PackedColorArray([Color("ff4625"),Color("392d41"),Color("fff6d5"),
 		Color("ff4625"),Color("fff6d5"),Color("383047"),Color("ffad31")])
 	stripe.fill_to = Vector2.DOWN
-	var hull := sphere(.26,Color.WHITE)
+	var hull := sphere(radius,Color.WHITE)
 	hull.scale.y = 4.0
 	hull.rotation.x = -PI/2
 	hull.material_override.albedo_texture = stripe

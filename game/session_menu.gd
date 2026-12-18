@@ -26,7 +26,8 @@ var invite: Button
 var bot_rows := []
 var side_buttons := []
 var side_row: HBoxContainer
-var modifier := OptionButton.new()
+const ModifierPicker = preload("res://modifier_picker.gd")
+var modifier := ModifierPicker.new()
 var course_pick := OptionButton.new()
 const Bot = preload("res://practice_bot.gd")
 var tables := []
@@ -39,7 +40,6 @@ var launch: Button
 var controls: Button
 var resume: Button
 var restart: Button
-var damage: Button
 var practice_maps: Button
 var teams: Button
 var share: Button
@@ -133,6 +133,7 @@ func setup(main):
 	heading.add_theme_font_override("font",strong)
 	text(header,"",15,LIME,online).size_flags_horizontal = SIZE_EXPAND_FILL
 	online.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	online.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	session = row(body)
 	session.add_theme_constant_override("separation",14)
 	var nav := VBoxContainer.new()
@@ -153,8 +154,7 @@ func setup(main):
 		game.team_view.toggle()
 		game.team_view.sheet.toggle_options())
 	restart = button(nav,"Restart training",restart_training)
-	damage = button(nav,"",toggle_damage)
-	practice_maps = button(nav,"Training maps",func(): game.training_menu())
+	practice_maps = button(nav,"Quit to Practice",func(): game.training_menu())
 	teams = button(nav,"Teams",func(): game.team_view.toggle())
 	invite = button(nav,"Invite friends",game.invite)
 	share = button(nav,"",game.copy_room_code)
@@ -182,11 +182,13 @@ func setup(main):
 	lobby.add_child(preview)
 	for mode in game.ROOM_MODES: lobby_mode.add_item(Hangar.MODES[mode][0])
 	for arena in Hangar.Catalog.NAMES: lobby_arena.add_item(arena)
-	for rule in Hangar.MODIFIERS: modifier.add_item("Modifier   /   "+rule)
-	for pick in [lobby_mode,lobby_arena,modifier]:
+	for pick in [lobby_mode,lobby_arena]:
 		lobby.add_child(pick)
 		pick.custom_minimum_size.y = 40
 		pick.item_selected.connect(select_room)
+	lobby.add_child(modifier)
+	modifier.custom_minimum_size.y = 40
+	modifier.changed.connect(select_room)
 	lobby.add_child(course_pick)
 	course_pick.custom_minimum_size.y = 40
 	course_pick.item_selected.connect(select_room)
@@ -338,7 +340,7 @@ func select_room(_index: int):
 	var map := lobby_arena.selected
 	if mode != "trial" and map >= Hangar.Catalog.NAMES.size(): map = 0
 	var index := course_pick.selected if mode == "trial" and map == 0 and course_pick.visible else 0
-	game.team_action("select_room",{"mode":mode,"map":map,"course":index,"modifier":modifier.selected})
+	game.team_action("select_room",{"mode":mode,"map":map,"course":index,"modifier":modifier.mask})
 
 func restart_training():
 	if game.trial_index >= 0:
@@ -351,10 +353,6 @@ func restart_training():
 		game.yaw = 0
 		game.pitch = -0.16
 	game.show_menu(false)
-
-func toggle_damage():
-	game.toggle_training()
-	refresh()
 
 func choose(role: String):
 	if game.in_lobby:
@@ -435,15 +433,14 @@ func refresh():
 	if game.local_room: online.text = "LOCAL    /    PAUSED"
 	elif not game.solo:
 		online.text = ("HOST" if host else "GUEST") + "    /    MATCH CONTINUES" if game.connected else "CONNECTING"
-	online.text = "%s   /   %s     •     %s"%[Hangar.Catalog.title(game.arena_id),Hangar.MODIFIERS[game.modifier_id],online.text]
+	online.text = "%s   /   %s     •     %s"%[Hangar.Catalog.title(game.arena_id),ModifierPicker.describe(game.modifier_id),online.text]
 	restart.visible = game.solo or (trial and game.local_room)
 	restart.text = "Restart trial" if trial else ("Rematch" if bots else "Restart training")
-	practice_maps.visible = game.training != null
-	damage.visible = restart.visible and not bots and (not game.training or game.training.map == 0)
+	practice_maps.visible = game.practice_mode != "" and not game.in_lobby
+	home_button.visible = not practice_maps.visible
 	if game.training:
 		heading.text = game.training.title()
-		online.text = "PRACTICE    /    PAUSED"
-	damage.text = "Impact damage    /    " + ("Off" if game.pilot.safe else "On")
+		online.text = ModifierPicker.describe(game.modifier_id)+"    /    PRACTICE    /    PAUSED"
 	lobby_card.visible = game.in_lobby
 	lobby_note.visible = game.in_lobby
 	lobby_button.visible = not game.in_lobby and game.can_manage()
@@ -472,8 +469,7 @@ func refresh():
 		online.text = "%d %s    /    %s"%[game.lobby_size,"PILOT" if game.lobby_size == 1 else "PILOTS","HOST" if game.lobby_manager else "GUEST"]
 		lobby_note.text = "Choose a mode and arena for everyone in the room." if game.lobby_manager else "The host is choosing the next game."
 		lobby_note.text += "\n\n" + ("Spectating" if game.spectating else ("Playing on "+game.TeamMatch.TEAM_NAMES[game.lobby_teams[multiplayer.get_unique_id()]] if game.lobby_mode in game.BOT_MODES else "Playing"))
-		modifier.disabled = not game.lobby_manager
-		modifier.select(game.modifier_id)
+		modifier.display(game.modifier_id,game.lobby_manager)
 		lobby_mode.disabled = not game.lobby_manager
 		lobby_arena.disabled = not game.lobby_manager
 		lobby_mode.select(game.ROOM_MODES.find(game.lobby_mode))
@@ -549,7 +545,7 @@ func refresh():
 	equipment.text = "%s    /    %s"%[inventory.equipment(1,role),profile[1]]
 	abilities.text = "%s    /    %s"%[inventory.equipment(2,role),profile[3]]
 	if game.pilot.utility_only:
-		equipment.text = "Slot 3 locked    /    "+Hangar.MODIFIERS[game.modifier_id]
+		equipment.text = "Slot 3 locked    /    Grapple only"
 		abilities.text = "Host rules override your inventory."
 	if not status.text:
 		status.text = "Esc    Resume     /     Class abilities are available in team modes."

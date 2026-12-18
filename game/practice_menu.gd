@@ -4,11 +4,11 @@ const Record = preload("res://practice_record.gd")
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
 	"Explore Overcharge. Warm up on the two dummies ahead, then follow the signs to moving targets. Change class from the pause menu.",
-	"Lead launched targets with rockets. Start with slow arcs or try a full minute of increasingly fast flights. Choose Operator in the hangar for rockets.",
+	"Lead moving targets through five flight patterns. Aim across open wings. Choose Operator to score direct rocket airshots.",
 	"Turn, track and switch targets in a 360-degree chamber. Eliminate as many as possible before the clock expires.",
-	"Survive waves of incoming fire. Use cover, smoke and jamming to break sightlines. Stay alive until the clock runs out.",
+	"Survive incoming rockets and missile locks. Use cover to break sightlines. Hacker smoke breaks guidance and beacons slow missiles.",
 	"10 sections   /   Vault, wall-run and cross moving platforms before climbing the tower.",
-	"10 sections   /   Hook the cyan edges with slot 3. Swing around corners and reel in to climb, then switch weapons for rooftop kills.",
+	"10 sections   /   Grapple the cyan edges. Swing around corners and reel in to climb, then switch weapons for rooftop kills.",
 	"10 sections   /   Ride a launch channel, dive through gates and engage airborne targets on the descent.",
 	"10 sections   /   Breach tight corridors, clear ambushes and chase targets across exposed courtyards.",
 	"16 sections   /   Chain parkour, corner swings, dives and room clears in one championship run."
@@ -23,8 +23,10 @@ var patterns := []
 var title: Label
 var note: Label
 var launch: Button
+var classes := {}
 var result: Label
-var config := {"difficulty":1,"scored":true,"duration":1,"speed":1,"count":2,"ammo":false,"god":false,"instant":false,"disabled":[],"drill":0,"impact":false}
+var modifiers := preload("res://modifier_picker.gd").new()
+var config := {"difficulty":1,"scored":true,"duration":1,"speed":1,"count":2,"ammo":false,"god":false,"instant":false,"disabled":[],"drill":0,"modifiers":0}
 
 func setup(hangar):
 	ui = hangar
@@ -44,11 +46,16 @@ func setup(hangar):
 	note = ui.label(self,"",449,152,730,18,ui.DIM)
 	for i in 6:
 		options.append(ui.button(self,"",449+i%2*372,255+int(i/2)*54,354,46,cycle.bind(i)))
+	ui.place(self,modifiers,821,363,354,46)
+	modifiers.changed.connect(func(mask): config.modifiers = mask)
 	for i in TYPES.size():
 		patterns.append(ui.button(self,"",449+i%3*248,432+int(i/3)*46,230,38,toggle.bind(i)))
 	result = ui.label(self,"",449,426,750,17,ui.WHITE)
 	launch = ui.button(self,"Start training",449,608,350,56,start,21)
 	ui.highlight(launch,true)
+	for role in ui.game.inventory.ROLES:
+		var x := 821+classes.size()*128
+		classes[role] = ui.button(self,role,x,608,120,56,select_role.bind(role),16)
 	hide()
 
 func open(summary := ""):
@@ -58,11 +65,16 @@ func open(summary := ""):
 	refresh()
 	if summary:
 		for row in patterns+options: row.hide()
+		modifiers.hide()
 		result.position.y = 244
 		result.text = summary
 		launch.text = "Run again"
 		launch.grab_focus()
 	else: rows[selected].grab_focus()
+
+func select_role(role: String):
+	ui.select_role(role)
+	refresh()
 
 func school():
 	ui.hide()
@@ -79,7 +91,7 @@ func toggle(i: int):
 	refresh()
 
 func fields() -> Array:
-	if selected == 0: return ["count","speed","ammo","god","instant","impact"]
+	if selected == 0: return ["count","speed","ammo","god","instant"]
 	if selected == 1: return ["drill","scored"]
 	if selected == 2: return ["drill","duration","scored"]
 	if selected == 3: return ["difficulty","duration","scored"]
@@ -102,11 +114,15 @@ func cycle(i: int):
 	refresh()
 
 func refresh():
-	var names := {"count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"Instant abilities","impact":"Impact damage","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
+	var names := {"count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"No ability cooldowns","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
 	for i in rows.size(): ui.mark_selection(rows[i],i == selected)
 	title.text = MAPS[selected]
-	note.text = NOTES[selected]
+	for role in classes: ui.mark_selection(classes[role],role == ui.game.inventory.role,ui.PROFILE[role][5])
+	var kit = ui.game.inventory
+	note.text = NOTES[selected]+"\n%s    /    %s    /    %s"%[kit.equipment(1),kit.equipment(2),kit.equipment(3)]
 	launch.text = "Start training"
+	modifiers.visible = selected == 0
+	modifiers.display(config.modifiers)
 	var keys := fields()
 	for i in options.size():
 		options[i].visible = i < keys.size()
@@ -132,7 +148,7 @@ func refresh():
 	if not config.scored: result.text += "Practice runs do not update records."
 	elif not record.readable: result.text += "Records unavailable. This run cannot be saved."
 	else: result.text += "Scored runs save on this device. Free World assists are off."
-	result.text += "\nHits count shots that connect. A spread counts once. Rockets require direct hits."
+	result.text += "\nAccuracy counts each volley once and direct rocket hits. Marker rounds are excluded."
 
 func start():
 	ui.hide()
