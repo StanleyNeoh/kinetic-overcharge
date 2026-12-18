@@ -50,6 +50,8 @@ const BLINK_HP := 30
 const BLINK_LIFE := 180
 const BLINK_DELAY := 1200
 const SMOKE_DELAY := 1200
+# Match the visible pellet sphere and widest part of the arrowhead.
+const PROJECTILE_RADIUS := {"Pellet":0.13,"Arrow":0.22}
 const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
 const LOCK_DOT := cos(deg_to_rad(25.))
 const TRACK_DOT := cos(deg_to_rad(35.))
@@ -776,19 +778,18 @@ func _damage_beacon(p: Dictionary, b: Dictionary, amount: float):
 			if players.has(b.owner): players[b.owner].beacon_cd = BEACON_REBUILD
 			_burst(p,b.position,"Beacon destroyed")
 
-func _trace(p: Dictionary, start: Vector3, end: Vector3) -> Dictionary:
+func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0.) -> Dictionary:
 	var hit := {}
 	for q in live:
 		if p == q or (p.team == q.team and not settings.friendly):
 			continue
-		var up := Vector3.UP*0.52
-		var closest := Geometry3D.get_closest_points_between_segments(start,end,q.start-up,q.start+up-Vector3.UP*q.body.stance_drop)
-		if closest[0].distance_to(closest[1]) <= 0.38 and p.body.ray(start,q.start).is_empty():
-			end = closest[0]
+		var contact := Pilot.Utility.capsule_contact(start,end,q.start,q.body.stance_drop,radius)
+		if contact.is_finite() and p.body.ray(start,q.start).is_empty():
+			end = contact
 			hit = {"player":q,"point":end}
 	for b in _cores():
 		if b.team == p.team: continue
-		var contact := Pilot.Utility.beacon_contact(start,end,b.position)
+		var contact := Pilot.Utility.beacon_contact(start,end,b.position,radius)
 		if contact.is_finite() and not p.body.ray(start,b.position):
 			end = contact
 			hit = {"beacon":b,"point":end}
@@ -907,7 +908,7 @@ func _projectiles():
 		if orb.kind == "Wave":
 			_wave(p,orb,end,not wall.is_empty())
 			continue
-		var hit := _trace(p,orb.position,end)
+		var hit := _trace(p,orb.position,end,PROJECTILE_RADIUS.get(orb.kind,0.))
 		orb.position = hit.point if hit else end
 		if not hit and not wall and orb.time > 0: continue
 		var scale := 1.

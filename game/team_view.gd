@@ -1,5 +1,6 @@
 extends Node
 
+const PROJECTILE_RADIUS = preload("res://team_combat.gd").PROJECTILE_RADIUS
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
 const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
@@ -589,7 +590,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				model.get_meta("arrow").albedo_color = Color("ed92ff") if item.kind == "Blink" else Color("ffcf74")
 				if item.kind == "Lodged": continue
 			else:
-				model.scale = Vector3.ONE*.13 if item.kind == "Pellet" else Vector3.ONE*.32
+				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
 				model.material_override.albedo_color = color
 			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
 			fx.path_tracer(item.trail,item.position,tint,1.)
@@ -606,7 +607,7 @@ func arrow_model() -> Node3D:
 		var mesh := CylinderMesh.new()
 		mesh.radial_segments = 8
 		mesh.top_radius = 0. if tip else .085
-		mesh.bottom_radius = .22 if tip else .085
+		mesh.bottom_radius = PROJECTILE_RADIUS.Arrow if tip else .085
 		mesh.height = .48 if tip else 1.65
 		part.mesh = mesh
 		part.material_override = paint

@@ -36,6 +36,22 @@ func _initialize():
 	wall.position = Vector3(0,80,-11)
 	root.add_child(wall)
 	await physics_frame
+	# A swept edge may overlap the pilot even when the projectile center misses.
+	for kind in ["Pellet","Arrow"]:
+		var reach := .51 if kind == "Pellet" else .60
+		for offset in [0.,reach-.01,reach+.01]:
+			q.body.hp = 100
+			meter._launch(p,kind,q.start+Vector3(offset,0,1),Vector3.FORWARD*140.,10)
+			var shot: Dictionary = meter.orbs.back()
+			shot.merge({"power":30.,"remaining":25.,"volley":{"hit":false}})
+			meter._projectiles()
+			check((q.body.hp < 100) == (offset < reach),"%s contact at %.2f m" % [kind,offset])
+			meter.orbs.clear()
+		var behind := Vector3(0,80,-11.35)
+		q.start = behind
+		check(meter._trace(p,Vector3(0,80,-10),Vector3(0,80,-10.86),reach-.38).is_empty(),"cover blocks "+kind)
+		q.start = q.body.position
+	check(meter._trace(p,q.start+Vector3(.4,0,1),q.start+Vector3(.4,0,-1)).is_empty(),"hitscan stays narrow")
 	var log := FileAccess.open("user://pellets.csv",FileAccess.WRITE)
 	log.store_csv_line(["distance","crouch","elevation","wall","draw","direct","splash","criticals","endpoints"])
 	var rows := 0

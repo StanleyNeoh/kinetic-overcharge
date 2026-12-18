@@ -100,11 +100,11 @@ static func follow_target(p):
 	p.reel_speed = 0.0
 	return null
 
-static func capsule_contact(start: Vector3, end: Vector3, center: Vector3, drop := 0.) -> Vector3:
+static func capsule_contact(start: Vector3, end: Vector3, center: Vector3, drop := 0., projectile_radius := 0.) -> Vector3:
 	var half_axis := Vector3.UP * 0.52
 	var pair := Geometry3D.get_closest_points_between_segments(start, end,
 		center - half_axis, center + half_axis - Vector3.UP*drop)
-	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 else Vector3.INF
+	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 + projectile_radius else Vector3.INF
 
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
 	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
@@ -117,11 +117,11 @@ static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, cr
 	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
 		"critical":critical,"direction":direction,"push":push}
 
-static func beacon_contact(start: Vector3, end: Vector3, center: Vector3) -> Vector3:
-	const CORE_RADIUS := 1.5
-	if start.distance_squared_to(center) <= CORE_RADIUS*CORE_RADIUS: return start
+static func beacon_contact(start: Vector3, end: Vector3, center: Vector3, projectile_radius := 0.) -> Vector3:
+	var radius := 1.5 + projectile_radius
+	if start.distance_squared_to(center) <= radius*radius: return start
 	if start.is_equal_approx(end): return Vector3.INF
-	var hit := Geometry3D.segment_intersects_sphere(start,end,center,CORE_RADIUS)
+	var hit := Geometry3D.segment_intersects_sphere(start,end,center,radius)
 	return Vector3.INF if hit.is_empty() else hit[0]
 
 static func advance_pulses(p):
