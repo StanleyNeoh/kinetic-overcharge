@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, blink_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, blink_arrows, blink_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -49,6 +49,222 @@ func enter(id: int, token := "") -> String:
 	root.add_child(body)
 	bodies[id] = body
 	return teams.join(id,body,token if token else str(id))
+
+func timed_modes() -> bool:
+	duel()
+	teams.action(1,"settings",{"mode":"hill"})
+	teams.action(1,"start",{})
+	bodies[1].position = Vector3.UP
+	bodies[2].position = Vector3(10,1,0)
+	teams._resolve()
+	check(teams.hill_owner == -2 and teams.hill_ticks == [0,0],"contested center pauses scoring")
+	bodies[2].position.y = 10
+	for i in 60: teams._resolve()
+	check(teams.wins == [1,0],"one point per uncontested second")
+	teams.timer = 0
+	teams._resolve()
+	check(teams.final_score == [1,0],"hill final")
+	teams.action(1,"settings",{"mode":"deathmatch"})
+	teams.action(1,"rematch",{})
+	tick()
+	teams.combat._damage(teams.players[1],teams.players[2],101.)
+	tick()
+	check(teams.wins == [1,0] and teams.players[2].respawn == 180,"kill scores and schedules return")
+	teams.timer = 1
+	bodies[1].hp = 0
+	tick()
+	check(teams.final_score == [1,0] and teams.winning_team == 0,"uncredited death gives no points")
+	teams.action(1,"rematch",{})
+	teams.timer = 1
+	teams.combat._damage(teams.players[2],teams.players[1],101.)
+	tick()
+	check(teams.final_score == [0,1],"final tick kill counts after rematch")
+	return true
+
+func capture_zone() -> bool:
+	duel()
+	for team in 2:
+		var id := team+1
+		var home: Vector3 = Teams.BASES[team]
+		var away: Vector3 = Teams.BASES[1-team]
+		var body: Pilot = bodies[id]
+		teams.action(1,"sandbox",{})
+		teams.action(1,"settings",{"mode":"ctf"})
+		teams.action(1,"start",{})
+		body.position = away
+		teams._resolve()
+		body.position = home + Vector3(0,6,0)
+		teams._resolve()
+		check(body.hammer,"above the ring does not score")
+		body.position = home - Vector3.UP*2
+		teams._resolve()
+		check(body.hammer,"below the deck does not score")
+		body.position = home + Vector3.RIGHT*5.4
+		teams._resolve()
+		check(body.hammer,"outside the home ring")
+		body.position = home + Vector3.RIGHT*5
+		teams._resolve()
+		check(not body.hammer and teams.wins[team] == 1,"walking into the visible edge scores")
+		body.position = away
+		teams._resolve()
+		body.position = home + Vector3.RIGHT*12
+		teams.aim(id,PI*.5,0.)
+		teams.action(id,"throw_hammer",{})
+		tick({},12)
+		check(teams.wins[team] == 2 and teams.players[id].captures == 2,"throw into home credits thrower once")
+		check(teams.combat.loose_hammers.is_empty() and teams.carriers == [0,0],"scored hammer resets")
+		body.position = away
+		teams._resolve()
+		body.position = home + Vector3.RIGHT*12
+		bodies[2-team].position = home
+		teams.action(id,"throw_hammer",{})
+		tick({},7)
+		check(teams.wins[team] == 2 and teams.state_for(id).has("hammers"),"stolen hammer locks thrown scores")
+		bodies[2-team].hp = 0
+		tick()
+		check(teams.wins[team] == 3 and teams.phase == "result","in-zone hammer scores on unlock")
+	return true
+
+func hammer_throw() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	teams.action(1,"settings",{"mode":"ctf"})
+	teams.action(1,"start",{})
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(60,2,60)
+	floor_body.add_child(shape)
+	floor_body.position = Vector3(0,11,-96)
+	root.add_child(floor_body)
+	var p: Dictionary = teams.players[1]
+	var base: Vector3 = Teams.BASES[1]
+	p.body.position = base
+	bodies[2].position = base + Vector3.FORWARD*12
+	bodies[3].position = base + Vector3.FORWARD*6
+	bodies[4].position = Teams.BASES[0]
+	tick()
+	check(teams.action(1,"throw_hammer",{}) == "","throw accepted")
+	tick()
+	check(not p.body.hammer and teams.state_for(1).me.weapon == "Sniper","throw releases carrier and restores weapons")
+	check(teams.carriers == [4,0] and not teams.state_for(1).hammers[1].landed,"one hammer in flight")
+	bodies[4].position = base + Vector3.RIGHT*3
+	tick({},32)
+	check(teams.players[3].alive and not teams.players[2].alive and p.kills == 1,"throw passes ally and kills enemy")
+	check(teams.wins == [0,0] and not p.body.hammer,"missing hammer denies score and base pickup")
+	var loose: Dictionary = teams.state_for(1).hammers[1]
+	check(loose.landed and loose.position.distance_to(bodies[2].position) < 2,"throw lands at victim")
+	bodies[3].position = loose.position + Vector3.UP
+	tick()
+	check(teams.carriers[1] == 3 and bodies[3].hammer,"teammate can pick up the throw")
+	teams.aim(3,0,-1.5)
+	teams.action(3,"throw_hammer",{})
+	tick({},6)
+	check(not bodies[3].hammer and teams.combat.loose_hammers[1].landed,"no immediate self pickup")
+	bodies[4].position = bodies[3].position + Vector3.RIGHT*2
+	p.body.position = base+Vector3.RIGHT*10
+	tick()
+	check(not teams.combat.loose_hammers.has(1),"defender returns dropped hammer")
+	bodies[4].position = base
+	tick()
+	check(teams.wins[1] == 1,"recovered hammer enables capture")
+	bodies[4].position = base + Vector3.FORWARD*15
+	bodies[3].position = base + Vector3.LEFT*10
+	p.body.position = base
+	tick()
+	var wall := StaticBody3D.new()
+	var barrier := CollisionShape3D.new()
+	barrier.shape = BoxShape3D.new()
+	barrier.shape.size = Vector3(12,10,.2)
+	wall.add_child(barrier)
+	wall.position = base + Vector3.FORWARD*8
+	root.add_child(wall)
+	teams.aim(1,0,0)
+	teams.action(1,"throw_hammer",{})
+	tick({},40)
+	check(teams.players[4].alive and teams.combat.loose_hammers[1].landed,"wall stops throw before enemy")
+	check(teams.combat.loose_hammers[1].position.z > wall.position.z,"throw drops on near side of cover")
+	p.body.position = base + Vector3.RIGHT*10
+	teams.combat.loose_hammers[1].ticks = 1
+	tick()
+	check(teams.combat.loose_hammers.is_empty() and not p.body.hammer,"unclaimed hammer resets to base")
+	wall.free()
+	floor_body.free()
+	return true
+
+func hammer_jump() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	teams.action(1,"settings",{"mode":"ctf"})
+	teams.action(1,"start",{})
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(40,2,40)
+	floor_body.add_child(shape)
+	floor_body.position = Vector3(0,11,-96)
+	root.add_child(floor_body)
+	var p: Dictionary = teams.players[1]
+	p.body.position = Teams.BASES[1]
+	bodies[2].position = p.body.position + Vector3.RIGHT*2
+	bodies[4].position = p.body.position + Vector3.LEFT*6
+	tick({},3)
+	check(p.body.hammer and p.body.ground,"ready at hammer base")
+	p.body.velocity = Vector3.FORWARD*6
+	teams.action(1,"super_jump",{})
+	tick()
+	check(p.body.velocity.y > 47 and p.body.velocity.z == -6,"super jump preserves forward speed")
+	teams.action(1,"super_jump",{})
+	tick({},40)
+	check(p.body.position.y > Teams.BASES[1].y+24 and is_equal_approx(p.body.velocity.y,27.5),"no forced dive or double jump")
+	p.body.step([0.,0.,Vector2.RIGHT,Pilot.WING])
+	check(p.body.velocity.x > 0 and not p.body.deployed,"carrier strafes without flying")
+	p.body.velocity.x = 0
+	p.body.velocity.z = 0
+	bodies[2].position = Vector3(p.body.position.x+2,12.903,p.body.position.z)
+	tick({},155)
+	check(p.body.ground and bodies[2].hp == 100 and not p.bursts,"landing has no attack")
+	var wall := test_wall()
+	p.body.position = Vector3(0,80,-11.4)
+	p.body.ground = false
+	p.body.velocity = Vector3.RIGHT*18.
+	p.body.step([0.,0.,Vector2.ZERO,Pilot.JUMP|Pilot.WING])
+	check(p.body.wall_running and not p.body.deployed,"hammer wall run")
+	p.body.step([0.,0.,Vector2.ZERO,Pilot.PRESS|Pilot.JUMP])
+	check(not p.body.wall_running and p.body.velocity.z > 9 and p.body.velocity.y > 10,"hammer wall kick")
+	wall.free()
+	floor_body.free()
+	return true
+
+func hammer_run() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	teams.action(1,"settings",{"mode":"ctf"})
+	teams.action(1,"start",{})
+	var p: Dictionary = teams.players[1]
+	p.body.position = Teams.BASES[1]
+	p.body.tethered = true
+	p.body.modifier_id = Pilot.Modifier.PERMANENT_WINGS
+	teams._resolve()
+	check(teams.state_for(1).me.weapon == "Power hammer" and not p.body.tethered,"pickup replaces weapon and cuts tether")
+	for action in ["ability","slot_2","charge","guard","melee"]:
+		check(teams.action(1,action,{}) != "","carrier blocks "+action)
+	bodies[2].position = p.body.position + Vector3.FORWARD*3
+	bodies[4].position = bodies[2].position + Vector3.RIGHT*2
+	teams.action(1,"fire",{})
+	tick({1:Pilot.WING|Pilot.UTILITY|Pilot.USE_TOOL|Pilot.BOOST})
+	check(not p.body.deployed and not p.body.hook_flying and not p.body.boosted,"no carrier movement powers")
+	check(not teams.players[2].alive and bodies[4].hp < 100 and bodies[4].hp > 0,"lethal strike with weaker splash")
+	teams.action(1,"fire",{})
+	tick()
+	check(teams.players[4].alive and p.cooldown > 0,"hammer recovery")
+	p.body.position = Teams.BASES[0]
+	teams._resolve()
+	check(not p.body.hammer and teams.state_for(1).me.weapon == "Sniper","capture restores loadout")
+	return true
 
 func roster() -> bool:
 	teams.action(1,"sandbox",{})
@@ -597,6 +813,45 @@ func rockets() -> bool:
 	for sample in [[0,40],[6,24],[12,8],[15,0],[16,0]]:
 		var blast := {"at":bodies[2].position+Vector3.UP*sample[0],"target":null}
 		check(Pilot.Utility.damage(blast,bodies[2]) == sample[1],"airburst falloff "+str(sample))
+	return true
+
+func sentry_equipment() -> bool:
+	duel()
+	for id in [1,2]: teams.action(id,"class",{"role":"Operator"})
+	var combat = teams.combat
+	bodies[1].position = Vector3(0,80,120)
+	bodies[2].position = Vector3(0,80,-120)
+	var gun := {"owner":1,"team":0,"kind":"Sentry","position":Vector3(0,80,0),"hp":75,
+		"ammo":120,"spotted":{},"next":0,"aim":Vector3.FORWARD}
+	var rival := gun.duplicate(true)
+	rival.merge({"team":1,"owner":2,"position":Vector3(0,80,-70),"aim":Vector3.BACK},true)
+	combat.sentries.append_array([gun,rival])
+	combat_ticks(30)
+	check(gun.ammo == 120 and rival.ammo == 120,"sentries respect equipment range")
+	rival.position.z = -30
+	combat.clouds.append({"position":Vector3(0,80,-15),"team":0,"radius":5.,"time":50})
+	combat_ticks(30)
+	check(gun.ammo == 120 and rival.ammo == 120,"smoke hides opposing guns")
+	combat.clouds.clear()
+	var wall := test_wall()
+	bodies[1].position = Vector3(0,80,120)
+	bodies[2].position = Vector3(0,80,-120)
+	combat_ticks(30)
+	check(gun.ammo == 120 and rival.ammo == 120,"sentries do not shoot through cover")
+	wall.free()
+	combat_ticks(25)
+	check(gun.hp < 75 and rival.hp < 75,"opposing guns deliberately exchange fire")
+	combat.sentries.erase(rival)
+	teams.action(2,"class",{"role":"Hacker"})
+	var beacon := {"team":1,"owner":2,"created":combat.combat_tick,"discovery":{},"position":Vector3(0,80,-30),"hp":45}
+	combat.beacons.append(beacon)
+	combat_ticks(90)
+	check(not beacon.hp and combat.beacons.is_empty(),"sentry destroys exposed beacon")
+	teams.action(2,"class",{"role":"Rogue"})
+	var arrow := {"kind":"Blink","owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"normal":Vector3.UP}
+	combat.orbs.append(arrow)
+	combat_ticks(75)
+	check(not arrow.hp and arrow not in combat.orbs,"sentry shoots down planted Blink")
 	return true
 
 func sentry() -> bool:

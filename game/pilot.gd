@@ -95,7 +95,7 @@ var boost_cost: float:
 var boost_lethal: bool:
 	get: return boost_cost > 0. and hp <= boost_cost
 var utility_only: bool:
-	get: return bool(modifier_id & Modifier.GRAPPLE_ONLY)
+	get: return not hammer and bool(modifier_id & Modifier.GRAPPLE_ONLY)
 var channels: Array = Arena.CHANNELS
 var spawn := Arena.START
 var safe := false
@@ -115,6 +115,7 @@ var motion_dt: float:
 var armored := false
 var healing_blocked := false
 var continuous := false
+var hammer := false
 var tool_equipped := false
 var hook_flying := false
 var hook_position := Vector3.ZERO
@@ -179,6 +180,7 @@ func restore(values: Array):
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
+	hammer = false
 	crouched = false
 	wall_exhausted = false
 	_clear_wall()
@@ -299,6 +301,10 @@ func step(cmd: Array):
 	if disabled:
 		return
 	var flags: int = cmd[3]
+	if hammer:
+		flags &= SPRINT | CROUCH | JUMP | PRESS
+		tethered = false
+		hook_flying = false
 	if team_mode:
 		flags &= ~RESET
 	if flags & RESET:
@@ -363,7 +369,7 @@ func step(cmd: Array):
 			try_vault(wish)
 	# Jump and glide share a button. Wall runs and kicks take precedence
 	# when the pilot passes alongside a vertical surface.
-	var permanent := bool(modifier_id & Modifier.PERMANENT_WINGS)
+	var permanent := not hammer and bool(modifier_id & Modifier.PERMANENT_WINGS)
 	var can_run := not (ground or takeoff or tethered or permanent or flags & BOOST)
 	if not can_run: _clear_wall()
 	var on_wall := can_run and _wall_step(flags)
@@ -397,7 +403,7 @@ func step(cmd: Array):
 			hp -= boost_cost
 			heal = maxf(heal,BOOST_HEAL_DELAY)
 	Utility.step(self, flags, look)
-	if launch<=0:
+	if not hammer and launch<=0:
 		for p in channels:
 			if Arena.in_channel(position,p):
 				velocity.y = maxf(velocity.y,60)

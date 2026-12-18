@@ -26,6 +26,7 @@ var guard_weight := 0.
 var core := StandardMaterial3D.new()
 var fins: Array[Node3D] = []
 var bars: Array[Node3D] = []
+var hammer_motion := 0.
 var kick := 0.0
 var swap := 0.0
 var fold := 0.0
@@ -279,6 +280,14 @@ func fit_weapon(kind: String):
 	for part in attachment.get_children():
 		part.hide()
 		part.queue_free()
+	if kind == "Power hammer":
+		for part in get_children(): part.visible = part == attachment
+		plate(attachment,Vector3(0,16,0),Vector3(7,102,7),Suit.STEEL)
+		plate(attachment,Vector3(0,56,0),Vector3(28,28,56),Suit.INK)
+		for side in [-1,1]:
+			plate(attachment,Vector3(0,56,side*25),Vector3(32,32,6),Color("ffb434"))
+			plate(attachment,Vector3(0,56,side*32),Vector3(34,34,8),Suit.STEEL)
+		plate(attachment,Vector3(-14,56,0),Vector3(3,12,24),Color("ffb434"))
 	if compact: build_receiver(kind)
 	match kind:
 		"Shotgun":
@@ -387,6 +396,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			swap = 1
 			kick = 0
 			fold = 0
+		elif next_weapon == "Power hammer" and previous.cooldown < info.cooldown: hammer_motion = 1.
 		elif not solo and previous.ammo > info.ammo: kick = 1
 	previous = info
 	var loading: bool = info.reload > 0
@@ -439,6 +449,11 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	position = Vector3((57+sin(stride)*bob-14*fold+12*dip)*extent,
 		(-65+cos(stride*2)*bob+4*kick-86*dip+9*fold-5*seat)*extent,-109+kick*5)*0.001
 	rotation = Vector3(0.2*kick-.34*dip+.1*seat,0.1+.22*fold,0.16+.76*fold-.52*dip)
+	if weapon == "Power hammer":
+		hammer_motion = maxf(0.,hammer_motion-dt/.38)
+		var swing := sin(PI*hammer_motion) * (.25 if options.reduced else 1.)
+		position.x -= swing*.055*extent
+		rotation = Vector3(-.38-1.45*swing,-.2,.12+.72*swing)
 	if weapon in ["Grapple","Shotgun","Sniper","Minigun"]:
 		position.x += .016*extent
 		rotation.y += .09

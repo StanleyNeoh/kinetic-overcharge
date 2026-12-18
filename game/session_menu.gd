@@ -495,7 +495,7 @@ func refresh():
 		lobby_arena.select(game.lobby_map)
 		launch.visible = game.lobby_manager
 		var seats: Array = game.lobby_teams.values()
-		var competitive: bool = game.lobby_mode in ["lts","elimination","ctf"]
+		var competitive: bool = game.lobby_mode in game.TeamMatch.MODES
 		if competitive: lobby_note.text += "\n\n" + Hangar.MODES[game.lobby_mode][1]
 		var missing := 1 if not seats.has(0) else (2 if not seats.has(1) else 0)
 		var pilots := seats.count(0)+seats.count(1)

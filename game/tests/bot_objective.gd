@@ -32,6 +32,15 @@ func mirror(role: String):
 	check(mutual < 180,"mutual freeze prevents all fire")
 	check(teams.phase == "result",role+" mirror did not finish")
 
+func hold_center():
+	start("hill","Hacker")
+	game.roster[other].position = Vector3(400,100,400)
+	var bot := Bot.new(true)
+	for step in 1200:
+		game.step_roster(bot.think(teams,1),{other:[0.,0.,Vector2.ZERO,0]})
+		if teams.wins[0] >= 2: break
+	check(teams.wins[0] >= 2,"bot reaches and holds center on map %d"%game.arena_id)
+
 func run_flag(id: int):
 	start("ctf","Hacker")
 	var p: Dictionary = teams.players[id]
@@ -139,6 +148,7 @@ func _initialize():
 		await physics_frame
 		await physics_frame
 		for role in ["Hacker","Rogue"]: mirror(role)
+		hold_center()
 		for id in [1,other]: run_flag(id)
 		if map == 0:
 			for id in [1,other]:

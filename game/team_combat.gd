@@ -64,7 +64,14 @@ const BLINK_DELAY := 1200
 const SMOKE_DELAY := 1200
 # Match the visible pellet sphere and widest part of the arrowhead.
 const PROJECTILE_RADIUS := {"Minigun":BULLET_RADIUS,"Sentry":BULLET_RADIUS,"Pellet":.18,"Arrow":.28,"Rocket":Pilot.Utility.ROCKET_RADIUS,"Missile":.34}
-const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0}
+const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0,"Hammer":5.0}
+const LEAP_SPEED := 48.
+const THROW_SPEED := 72.
+const RETURN_TICKS := 900
+# Keyed by the team whose hammer was stolen, like TeamMatch.carriers.
+var loose_hammers := {}
+const HAMMER_DELAY := 84
+const HAMMER_REACH := 4.5
 const LOCK_DOT := cos(deg_to_rad(25.))
 const TRACK_DOT := cos(deg_to_rad(35.))
 const LOCK_TICKS := 12
@@ -77,6 +84,7 @@ const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
 const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","armor_cd","hidden",
 	"influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","smoke_cd","blink_cd","beacon_cd","sentry_cd"]
+signal kill_scored(team: int)
 var players: Dictionary
 var settings: Dictionary
 var clouds := []
@@ -114,6 +122,9 @@ func switch_role(p: Dictionary):
 	p.role = p.next
 	p.body.is_operator = p.role == "Operator"
 	p.ammo = p.magazines.get(p.role,full_ammo(p.role))
+	_reset_equipment(p)
+
+func _reset_equipment(p: Dictionary):
 	p.slot = 0
 	p.scoped = false
 	p.body.scoped = false
@@ -170,6 +181,7 @@ func spawn(p: Dictionary):
 		p.body.healing_blocked = p.recovery > 0 or p.armor > 0
 
 func reset():
+	loose_hammers.clear()
 	clouds.clear()
 	beacons.clear()
 	sentries.clear()
@@ -188,7 +200,7 @@ func public_state(p: Dictionary) -> Dictionary:
 		"hidden":p.hidden/60.0,"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
-	if p.role == "Rogue" and p.slot == 0 and p.body and not p.body.tool_equipped:
+	if p.role == "Rogue" and p.slot == 0 and p.body and not p.body.hammer and not p.body.tool_equipped:
 		state.blade = blade_state(p)
 	if p.role == "Operator" and p.slot and p.charging:
 		state.spin = float(p.charging)/SPIN_MAX
@@ -235,7 +247,7 @@ func private_state(p: Dictionary) -> Dictionary:
 			if p.body.ray(p.body.position+p.body.eye_offset,q.body.position): continue
 			var left: int = p.focus[id].until-combat_tick
 			if left > 0: health[id] = Vector2(ceili(q.body.hp),smoothstep(0.,HEALTH_FADE,left))
-	var weapon: String = kit.name
+	var weapon: String = "Power hammer" if p.body and p.body.hammer else kit.name
 	var ammo: int = p.ammo[p.slot]
 	var capacity: int = kit.capacity
 	var sentry := _owned(p,"Sentry")
@@ -260,7 +272,112 @@ func _can_pickup(p: Dictionary, gun: Dictionary) -> bool:
 	return not gun.is_empty() and p.alive and p.body != null and not p.body.utility_only \
 		and p.body.position.distance_to(gun.position) <= 3. and not p.body.ray(p.body.position,gun.position)
 
+func equip_hammer(p: Dictionary):
+	_reset_equipment(p)
+	_clear_deployables(p)
+	p.blink_loaded = false
+	p.beacon_loaded = false
+	p.cooldown = 0
+	p.body.hammer = true
+	p.body.tethered = false
+	p.body.hook_flying = false
+	p.body.tool_equipped = false
+	p.body.remote_index = -1
+	p.body.deployed = false
+	p.body.velocity = p.body.velocity.limit_length(Pilot.SPRINT_SPEED)
+
+func _throw_hammer(p: Dictionary):
+	loose_hammers[1-p.team] = {
+		"owner":p.id,"position":p.start+p.body.eye_offset,
+		"velocity":p.commands.throw_hammer*THROW_SPEED,"landed":false,
+		"falling":false,"ticks":360,
+	}
+	p.body.hammer = false
+	p.cooldown = 12
+
+func _advance_hammers():
+	for team in loose_hammers.keys():
+		var hammer: Dictionary = loose_hammers[team]
+		hammer.ticks -= 1
+		if hammer.ticks <= 0:
+			loose_hammers.erase(team)
+			continue
+		if hammer.landed: continue
+		var p: Dictionary = players.get(hammer.owner,{})
+		if not p or not p.body:
+			loose_hammers.erase(team)
+			continue
+		var start: Vector3 = hammer.position
+		hammer.previous = start
+		hammer.velocity.y -= p.body.gravity*Pilot.DT
+		var end: Vector3 = start + hammer.velocity*Pilot.DT
+		var wall: Dictionary = p.body.ray(start,end)
+		if wall: end = wall.position
+		# A direct hit spends the throw. Drop vertically until we find a floor.
+		if not hammer.falling:
+			var hit := _trace(p,start,end,.65,false)
+			if hit:
+				var q: Dictionary = hit.player
+				_damage(p,q,ceilf(q.body.hp/q.body.damage_taken(1.)),false,false,false,"Hammer throw")
+				_burst(p,hit.point,"Strike")
+				hammer.position = hit.point
+				hammer.velocity = Vector3.DOWN*6.
+				hammer.falling = true
+				continue
+		hammer.position = end
+		if wall:
+			hammer.position += wall.normal*.1
+			hammer.velocity = Vector3.DOWN*6.
+			hammer.falling = true
+			if wall.normal.y > .65:
+				hammer.landed = true
+				hammer.ticks = RETURN_TICKS
+				_burst(p,hammer.position,"Strike")
+
+func _hammer_actions(p: Dictionary):
+	if p.body.hp <= 0 or p.freeze: return
+	# Preserve horizontal momentum and leave the rest of the arc to Pilot.step.
+	if p.commands.has("super_jump") and p.body.ground:
+		p.body.velocity.y = LEAP_SPEED
+		p.body.ground = false
+		p.body.jump_buffer = 0.
+	if p.cooldown: return
+	if p.commands.has("throw_hammer"):
+		_throw_hammer(p)
+		return
+	if not p.commands.has("fire"): return
+	p.cooldown = HAMMER_DELAY
+	var aim: Vector3 = p.commands.fire
+	var at: Vector3 = p.start + aim * HAMMER_REACH
+	var wall: Dictionary = p.body.ray(p.start,at)
+	if wall: at = wall.position + wall.normal * .05
+	var direct := {}
+	var nearest := HAMMER_REACH
+	for q in live:
+		if q == p or q.body.hp <= 0 or (q.team == p.team and not settings.friendly): continue
+		var offset: Vector3 = q.start - p.start
+		if offset.length() > nearest or offset.normalized().dot(aim) < .7: continue
+		if p.body.ray(p.start,q.start): continue
+		nearest = offset.length()
+		direct = q
+	if direct: at = direct.start
+	_burst(p,at,"Hammer")
+	var radius: float = BLAST_RADIUS.Hammer
+	for q in live:
+		if q == p or q.body.hp <= 0 or (q.team == p.team and not settings.friendly): continue
+		var target: Vector3 = q.start
+		var distance := at.distance_to(target)
+		if distance >= radius or p.body.ray(at,target): continue
+		var damage := 40. * (1. - distance / radius)
+		if q == direct:
+			damage = ceilf(q.body.hp / q.body.damage_taken(1.))
+		_damage(p,q,damage,false,false,false,"Power hammer")
+
 func queue(p: Dictionary, command: String) -> String:
+	if p.body and p.body.hammer:
+		if command not in ["fire","super_jump","throw_hammer"]: return "Hammer equipped"
+		p.commands[command] = p.look
+		return ""
 	if p.body and p.body.controlling_rocket(): return "Controlling rocket"
 	if p.casting == "Blink": return ""
 	if p.body and p.body.utility_only and command not in ["melee","practice"]:
@@ -347,7 +464,7 @@ func before():
 			p.warning = ""
 			p.tracked = false
 	for p in live:
-		if settings.abilities:
+		if settings.abilities and not p.body.hammer:
 			_abilities(p)
 	_update_exposure()
 	for p in live:
@@ -373,13 +490,15 @@ func before():
 		if p.blocking or p.body.tool_equipped or p.commands.get("slot",p.slot) != p.slot:
 			p.follow = 0
 			p.cut_buffer = 0
+	_advance_hammers()
 	_projectiles()
 	_update_sentries()
 	for p in live:
-		if not _channel_blink(p): _equipment(p)
+		if p.body.hammer: _hammer_actions(p)
+		elif not _channel_blink(p): _equipment(p)
 		p.body.scoped = p.scoped and not p.reload
 		p.ready_target = 0
-		if settings.abilities and not p.casting and not p.body.tool_equipped and not p.body.utility_only:
+		if settings.abilities and not p.body.hammer and not p.casting and not p.body.tool_equipped and not p.body.utility_only:
 			if _missile_ready(p):
 				p.ready_target = _target(p,"Lock",p.look)
 		p.commands.clear()
@@ -420,6 +539,7 @@ func after():
 			p.incoming_seq += 1
 			if source and source.team != p.team:
 				source.kills += 1
+				kill_scored.emit(source.team)
 				source.hit_seq += 1
 				source.hit = "ELIMINATION"
 
@@ -822,6 +942,35 @@ func _deploy_sentry(p: Dictionary):
 	_burst(p,origin,"Sentry")
 	p.commands.slot = 0
 
+# A map marker alone never authorizes a shot. Check from the actual observer,
+# which can be far from the Operator who deployed the gun.
+func core_visible(observer: Dictionary, origin: Vector3, core: Dictionary) -> bool:
+	if core.team == observer.team or core.hp <= 0: return false
+	return not observer.body.ray(origin,core.position) and not _smoke(observer,origin,core.position)
+
+func select_core(observer: Dictionary, origin: Vector3, reach: float, bot := false, current := {}) -> Dictionary:
+	var best := {}
+	var best_score := -INF
+	for core in _cores():
+		if core.team == observer.team or core.hp <= 0: continue
+		var distance := origin.distance_to(core.position)
+		if distance > reach: continue
+		if bot and observer.look.dot(origin.direction_to(core.position)) < .6: continue
+		# Bias toward working guns and active teleports. A small commitment
+		# bonus keeps a strafing bot from alternating between similar targets.
+		var score := -distance
+		match core.get("kind","Beacon"):
+			"Sentry": score += 46. if core.ammo else -30.
+			"Blink":
+				var channeling: bool = players.get(core.owner,{}).get("casting","") == "Blink"
+				score += 65. if channeling else 18.
+			_: score += 12.
+		if is_same(core,current): score += 10.
+		if score <= best_score or not core_visible(observer,origin,core): continue
+		best_score = score
+		best = core
+	return best
+
 func _update_sentries():
 	for gun in sentries.duplicate():
 		var owner: Dictionary = players.get(gun.owner,{})
@@ -846,8 +995,16 @@ func _update_sentries():
 				_burst(owner,gun.position,"Empty")
 				gun.next = combat_tick+120
 			continue
-		if not target: continue
-		var aim: Vector3 = gun.position.direction_to(_intercept(gun.position,target,BULLET_SPEED))
+		var point: Vector3
+		if target:
+			point = _intercept(gun.position,target,BULLET_SPEED)
+		else:
+			var core := select_core(owner,gun.position,SENTRY_RANGE)
+			if not core: continue
+			point = core.position
+			if core.get("kind") == "Blink" and not core.has("normal"):
+				point += core.velocity * (point.distance_to(gun.position)/BULLET_SPEED)
+		var aim: Vector3 = gun.position.direction_to(point)
 		if aim.is_zero_approx(): continue
 		var heading: Vector3 = gun.aim
 		var step := SENTRY_TURN_RATE*Pilot.DT
@@ -899,7 +1056,7 @@ func _damage_beacon(p: Dictionary, b: Dictionary, amount: float):
 			if players.has(b.owner): players[b.owner].beacon_cd = BEACON_REBUILD
 			_burst(p,b.position,"Beacon destroyed")
 
-func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0.) -> Dictionary:
+func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0., include_cores := true) -> Dictionary:
 	var hit := {}
 	for q in live:
 		if p == q or (p.team == q.team and not settings.friendly):
@@ -908,6 +1065,7 @@ func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0.) -> Dictio
 		if contact.is_finite() and p.body.ray(start,q.start).is_empty():
 			end = contact
 			hit = {"player":q,"point":end}
+	if not include_cores: return hit
 	for b in _cores():
 		if b.team == p.team: continue
 		var contact := Pilot.Utility.beacon_contact(start,end,b.position,radius)

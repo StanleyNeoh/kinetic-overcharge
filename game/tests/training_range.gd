@@ -179,8 +179,33 @@ func _initialize():
 	game.hangar.select_mode("solo")
 	await capture("hangar")
 	game.hangar.deploy()
-	game.hangar.practice.school()
-	guide = game.tutorial
+	for role in ["Operator","Rogue","Hacker"]:
+		game.hangar.practice.classes[role].pressed.emit()
+		game.hangar.practice.school()
+		guide = game.tutorial
+		guide.save_path = "user://range_test.cfg"
+		guide.progress.clear()
+		guide.choose(3)
+		guide.select(1)
+		check(role in guide.defense.text and guide.receive.text == "Receive attack","defense preview "+role)
+		guide.receive.pressed.emit()
+		tick(2)
+		check(game.active_role == role and game.teams.players[1].role == role,"receive as "+role)
+		check(game.teams.players[2].role == "Hacker","instructor keeps scope kit")
+		check(("reflect" in guide.prompt or "reflect" in guide.defense.text) == (role == "Rogue"),"scope hint "+role)
+		guide.progress.set_value("receive","scope",true)
+		guide.launch(false)
+		guide.pause(true)
+		check(guide.receive.text == "Replay defense","replay available")
+		guide.receive.pressed.emit()
+		guide.restart()
+		check(game.active_role == role and game.inventory.role == role,"replay and restart as "+role)
+		guide.advance()
+		check(game.active_role == role and guide.drill.key == "beacon","next defense as "+role)
+		if role != "Hacker":
+			game.training_menu()
+			await process_frame
+	guide.pause(true)
 	guide.save_path = "user://range_test.cfg"
 	guide.progress.clear()
 	await physics_frame
@@ -221,8 +246,8 @@ func _initialize():
 				check(not guide.drill.complete and game.teams.players[2].body.hp == 100,"restart")
 			if row.size() > 5:
 				guide.launch(true)
-				var kit: Array = guide.defense_kit(row[0])
-				check(game.active_role == kit[0] and game.equipped_slot == kit[1],"defense loadout "+row[0])
+				var expected_slot := 2 if row[0] in ["beacon","missile"] else 1
+				check(game.active_role == "Hacker" and game.equipped_slot == expected_slot,"defense loadout "+row[0])
 				if row[0] == "combo":
 					game.pitch = -.2
 					act("ability")

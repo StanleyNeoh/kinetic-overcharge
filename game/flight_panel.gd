@@ -3,7 +3,7 @@ extends PanelContainer
 const ICE = Color("52f8ff")
 const LIME = Color("ccff47")
 const DIM = Color("b6c9e0")
-const MODES = {"lts":"Last team standing","elimination":"Elimination","ctf":"Capture the flag"}
+const MODES = {"lts":"Last team standing","elimination":"Elimination series","ctf":"Capture the hammer","deathmatch":"Deathmatch","hill":"King of the Hill"}
 const OPTIONS = {"abilities":"Class abilities","balance":"Auto balance","contact":"Contact","knockback":"Pulse push","protection":"Pulse shield","continuous":"Continuous healing"}
 var boards := []
 var headings := []
@@ -282,8 +282,8 @@ func refresh():
 			"mode": values[key].text = MODES[v]
 			"size": values[key].text = "Up to %d per team"%v
 			"respawns":
-				values[key].text = "Unlimited respawns" if settings.mode=="ctf" else "No respawns"
-				if settings.mode=="lts": values[key].text = "1 respawn per pilot" if v == 1 else "%d respawns per pilot"%v
+				values[key].text = "Unlimited respawns" if settings.mode in ["ctf","deathmatch","hill"] else "No respawns"
+				if settings.mode=="lts": values[key].text = "Elimination (0)" if v == 0 else "1 respawn per pilot" if v == 1 else "%d respawns per pilot"%v
 			"duration": values[key].text = "Timer    %02d:%02d"%[int(v/60),int(v)%60]
 			_: values[key].text = OPTIONS[key] + ("    /    ON" if v else "    /    OFF")
 

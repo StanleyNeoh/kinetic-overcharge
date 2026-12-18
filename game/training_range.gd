@@ -181,10 +181,24 @@ func choose(i: int):
 	select(lesson if drill and chapter == current else 0)
 
 func defense_kit(key: String) -> Array:
-	match key:
-		"scope": return ["Rogue",1]
-		"beacon","missile": return ["Hacker",2]
-		_: return ["Hacker",1]
+	var role: String = game.inventory.role
+	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","blink"])
+	return [role,2 if secondary else 1]
+
+func defense_hint(row: Array) -> String:
+	var role: String = game.inventory.role
+	match row[0]:
+		"scope" when role != "Rogue":
+			return "The bot scopes for three seconds. Move behind cover before it fires."
+		"beacon" when role == "Rogue":
+			return "Hold {fire} and release a katana wave to destroy the glowing scan core."
+		"beacon" when role == "Operator":
+			return "Aim at the glowing scan core and fire a direct rocket to destroy it."
+		"missile" when role != "Hacker":
+			return "Break sight during the lock. If the missile launches, move behind cover."
+		"combo" when role != "Hacker":
+			return "The bot fires at your feet, then locks on. Boost sideways and get behind cover."
+	return row[5]
 
 func select(i: int):
 	index = i
@@ -195,7 +209,7 @@ func select(i: int):
 	objective.text = "%s    /    %s    /    Slot %d\n%s"%[group[1],game.inventory.equipment(row[3],group[1]),row[3],explain(row[2])]
 	receive.visible = row.size() > 5
 	var kit := defense_kit(row[0])
-	defense.text = "DEFEND    /    %s    /    %s\n%s"%[kit[0],game.inventory.equipment(kit[1],kit[0]),explain(row[5])] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
+	defense.text = "DEFEND    /    %s    /    %s\n%s"%[kit[0],game.inventory.equipment(kit[1],kit[0]),explain(defense_hint(row))] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
 	receive.text = "Replay defense" if done(row,true) else "Receive attack"
 	begin.text = "Practice again" if done(row) else "Start drill"
 
@@ -345,7 +359,7 @@ func draw_guide(h):
 	h.word(Vector2(46,75),row[1],18,Color.WHITE,true)
 	if prompt.is_empty() or pad_prompt != game.bindings.using_pad:
 		pad_prompt = game.bindings.using_pad
-		prompt = explain(row[5] if drill.receiving else row[2])
+		prompt = explain(defense_hint(row) if drill.receiving else row[2])
 	h.draw_multiline_string(h.font,Vector2(302,44),prompt,HORIZONTAL_ALIGNMENT_LEFT,x-630,16,3,DIM)
 	var hint: String = game.bindings.prompt("menu").replace("Escape","Esc")+"  Chapters"
 	if not game.bindings.using_pad:

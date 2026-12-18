@@ -11,7 +11,9 @@ var game
 var sheet := preload("res://flight_panel.gd").new()
 var open := false
 var suits := {}
+var hill_ring: MeshInstance3D
 var flags := []
+var capture_zones := []
 var flag_holders := [0,0]
 var flag_returns := [0.,0.]
 var clouds := []
@@ -62,6 +64,7 @@ func setup(main):
 	fx.ability_cue.connect(func(kind, _at, own):
 		if own and kind == "Launch" and game.equipped_slot == 1: emitter.kick = 1.)
 	fx.explosion.connect(func(at: Vector3, kind: String):
+		if kind == "Hammer" and game.camera.global_position.distance_to(at) < 32: game.sounds.play("impact")
 		pulse(at,fx.TINT.get(kind,fx.ICE),false,preload("res://team_combat.gd").BLAST_RADIUS[kind]))
 	haze.mesh = QuadMesh.new()
 	haze.mesh.size = Vector2(2,2)
@@ -124,6 +127,8 @@ func clear():
 	sheet.start_pending_until = 0
 	for flag in flags: flag.queue_free()
 	flags.clear()
+	for zone in capture_zones: zone.queue_free()
+	capture_zones.clear()
 	flag_holders.fill(0)
 	flag_returns.fill(0.)
 	popups.clear()
@@ -183,7 +188,7 @@ func rebuilding_minigun() -> bool:
 	return info.get("weapon","") == "Rocket launcher" and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
-	if blinking() or (slot == 2 and rebuilding_minigun()): return
+	if game.pilot.hammer or blinking() or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
 	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
@@ -230,6 +235,17 @@ func _input(event: InputEvent):
 		return
 	if game.practice_mode and game.teams.phase == "result": return
 	if game.menu or blinking() or game.pilot.controlling_rocket() or not event.is_pressed() or event.is_echo(): return
+	if game.pilot.hammer:
+		if event.is_action_pressed("ability"):
+			get_viewport().set_input_as_handled()
+			game.team_action("throw_hammer")
+		elif event.is_action_pressed("aim"):
+			get_viewport().set_input_as_handled()
+			game.team_action("super_jump")
+		elif event.is_action_pressed("fire"):
+			get_viewport().set_input_as_handled()
+			game.team_action("fire")
+		return
 	if game.equipped_slot == 2 and event.is_action_pressed("ability") and game.team_state.get("me",{}).get("blink_hp",0): return
 	for slot in range(1,4):
 		if event.is_action_pressed("slot_%d" % slot):
@@ -304,15 +320,91 @@ func _process(dt: float):
 	game.sounds.sustained_mix({} if silent else game.team_state,multiplayer.get_unique_id(),dt)
 	fx.finish(dt)
 
+func present_hill(state: Dictionary):
+	var live: bool = state.get("active",false) and state.phase == "live" and state.settings.mode == "hill"
+	if hill_ring: hill_ring.visible = live
+	if not live: return
+	if not hill_ring:
+		hill_ring = MeshInstance3D.new()
+		var ring := CylinderMesh.new()
+		ring.top_radius = game.TeamMatch.HILL_RADIUS
+		ring.bottom_radius = ring.top_radius
+		ring.height = 8
+		ring.cap_top = false
+		ring.cap_bottom = false
+		hill_ring.mesh = ring
+		hill_ring.position.y = 4
+		var paint := StandardMaterial3D.new()
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hill_ring.material_override = paint
+		add_child(hill_ring)
+	var tint: Color = Suit.COLORS[state.hill_owner] if state.hill_owner >= 0 else (Color.ORANGE_RED if state.hill_owner == -2 else Color.GOLD)
+	hill_ring.material_override.albedo_color = Color(tint,.19)
+
+func _capture_zone(team: int) -> Node3D:
+	var zone := Node3D.new()
+	zone.name = game.TeamMatch.TEAM_NAMES[team] + "CaptureZone"
+	add_child(zone)
+	zone.position = game.TeamMatch.BASES[team]
+	zone.position.y = game.TeamMatch.DECK_Y
+	var radius: float = game.TeamMatch.CAPTURE_RADIUS
+	var height: float = game.TeamMatch.CAPTURE_HEIGHT
+	var tint: Color = Suit.COLORS[team]
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = tint
+	# Two open hoops frame the full scoring volume without blocking sightlines.
+	for high in [false,true]:
+		var hoop := MeshInstance3D.new()
+		hoop.name = "Top" if high else "Rim"
+		var ring := TorusMesh.new()
+		var width := .045 if high else .16
+		ring.outer_radius = radius+width
+		ring.inner_radius = radius-width
+		hoop.mesh = ring
+		hoop.material_override = paint
+		hoop.position.y = height if high else .05
+		hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		zone.add_child(hoop)
+	var field := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	cylinder.cap_top = false
+	field.mesh = cylinder
+	field.position.y = height*.5+.025
+	var glass := paint.duplicate() as StandardMaterial3D
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.albedo_color = Color(tint,.12)
+	field.material_override = glass
+	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zone.add_child(field)
+	var label := Label3D.new()
+	label.name = "Objective"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = height + 1.25
+	label.pixel_size = .022
+	label.font_size = 64
+	label.outline_size = 14
+	label.modulate = tint
+	zone.add_child(label)
+	return zone
+
 func present_flags(state: Dictionary, dt: float):
 	var capture: bool = state.get("active",false) and state.phase == "live" and state.settings.mode == "ctf"
 	for flag in flags: flag.visible = capture
+	for zone in capture_zones: zone.visible = capture
 	if not capture:
 		flag_holders.fill(0)
 		flag_returns.fill(0.)
 		return
 	for team in 2:
 		if flags.size() <= team:
+			capture_zones.append(_capture_zone(team))
 			var flag := Node3D.new()
 			add_child(flag)
 			flags.append(flag)
@@ -322,11 +414,19 @@ func present_flags(state: Dictionary, dt: float):
 			for pole in [true,false]:
 				var part := MeshInstance3D.new()
 				var mesh := BoxMesh.new()
-				mesh.size = Vector3(.09,3.8,.09) if pole else Vector3(1.65,1.05,.09)
-				part.position = Vector3(0,1,0) if pole else Vector3(.82,2.37,0)
+				mesh.size = Vector3(.21,3.8,.21) if pole else Vector3(2.4,1,1)
+				part.position = Vector3(0,1,0) if pole else Vector3(0,2.37,0)
 				part.mesh = mesh
 				part.material_override = material
 				flag.add_child(part)
+		var label: Label3D = capture_zones[team].get_node("Objective")
+		var home: bool = state.players.get(multiplayer.get_unique_id(),{}).get("team",-1) == team
+		var locked: bool = game.TeamMatch.capture_locked(state,team)
+		var tint: Color = Color("ff5353") if home and locked else Suit.COLORS[team]
+		label.text = game.TeamMatch.TEAM_NAMES[team].to_upper()+"  /  BASE"
+		if home: label.text = "HOME  /  LOCKED" if locked else "HOME  /  CAPTURE"
+		label.modulate = tint
+		capture_zones[team].get_node("Rim").material_override.albedo_color = tint
 		var holder: int = state.carriers[team]
 		var previous: int = flag_holders[team]
 		if holder:
@@ -341,7 +441,15 @@ func present_flags(state: Dictionary, dt: float):
 			flag_returns[team] = maxf(0.,flag_returns[team]-dt)
 		flag_holders[team] = holder
 		flags[team].position = state.players.get(holder,{}).get("position",game.TeamMatch.BASES[team])
-		flags[team].rotation.y = game.yaw
+		var loose: Dictionary = state.get("hammers",{}).get(team,{})
+		flags[team].rotation = Vector3(0,game.yaw,0)
+		flags[team].scale = Vector3.ONE
+		if loose:
+			flags[team].position = loose.position + Vector3.UP*.9
+			if not loose.landed:
+				flags[team].scale = Vector3.ONE*.55
+				flags[team].rotation.x = loose.ticks*.32
+				flags[team].position = loose.position - flags[team].transform.basis.y*1.9
 		flags[team].visible = holder != multiplayer.get_unique_id()
 
 func present_observed_pilots(state: Dictionary, dt: float):
@@ -386,6 +494,7 @@ func refresh(dt: float):
 		clear()
 		if keep_open: toggle()
 	active = state.get("active",false)
+	present_hill(state)
 	present_flags(state,dt)
 	if game.in_lobby: return
 	if game.spectating:

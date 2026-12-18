@@ -61,6 +61,7 @@ func _initialize():
 	game.team_action("select_room",{"mode":"ctf","map":0})
 	game.add_bot(1,"Operator")
 	game.add_bot(0,"Rogue")
+	game.add_bot(1,"Operator")
 	game.publish_lobby()
 	await process_frame
 	await process_frame
@@ -80,17 +81,28 @@ func _initialize():
 	game.pilot.position = match_state.BASES[1]
 	tick()
 	check(match_state.carriers == [0,1],"steal")
-	await capture("eligible",["Return to base"])
+	await capture("eligible",["Return to base","SWING","LAND TO JUMP" if not game.pilot.ground else "SUPER JUMP","THROW"])
+	for action in ["fire","aim","ability"]:
+		var press := InputEventAction.new()
+		press.action = action
+		press.pressed = true
+		game.team_view._input(press)
+		check(match_state.players[1].commands.has({"fire":"fire","aim":"super_jump","ability":"throw_hammer"}[action]),action+" hammer binding")
+		match_state.players[1].commands.clear()
 	enemy.body.position = match_state.BASES[0]
 	game.pilot.position = match_state.BASES[0]+Vector3.RIGHT*3
 	tick()
 	check(match_state.carriers == [enemy.id,1] and match_state.wins == [0,0],"same-tick denial")
-	await capture("blocked",["Recover"])
-	enemy.body.position = Vector3(0,80,0)
+	await capture("blocked",["CAPTURE LOCKED","Recover your hammer"])
+	var zone: Node3D = game.team_view.capture_zones[0]
+	check(zone.visible and "LOCKED" in zone.get_node("Objective").text,"visible locked home ring")
+	var shooter: Dictionary = match_state.players[game.bots.keys()[2]]
+	shooter.body.position = Vector3(0,80,0)
+	enemy.body.position = Vector3(6,80,0)
 	game.pilot.position = Vector3(0,80,-36)
 	match_state.aim(1,PI,-.12)
-	match_state.aim(enemy.id,0.,0.)
-	match_state.action(enemy.id,"ability1",{})
+	match_state.aim(shooter.id,0.,0.)
+	match_state.action(shooter.id,"ability1",{})
 	tick()
 	check(game.team_state.me.warning == "Lock","real lock")
 	await capture("lock",["MISSILE LOCK","Recover"])
@@ -108,7 +120,8 @@ func _initialize():
 	match_state.combat._damage(ally,enemy,200.)
 	tick()
 	check(match_state.carriers == [0,1],"home flag recovered")
-	await capture("recovered",["Return to base","Flag returned"])
+	await capture("recovered",["Return to base","Hammer returned"])
+	check("CAPTURE" in zone.get_node("Objective").text,"ring unlocks on return")
 	game.team_view.present_flags(game.team_state,2.1)
 	check(game.team_view.flag_returns[0] == 0.,"return cue expires")
 	match_state.timer = 1
@@ -116,6 +129,7 @@ func _initialize():
 	tick()
 	check(game.team_state.final_score == [1,0],"score on final tick")
 	await capture("score",["Victory","captures"])
+	check(not zone.visible,"hide ring at results")
 	var view = game.team_view
 	check(view.flag_returns == [0.,0.] and view.flag_holders == [0,0],"result clears cues")
 	game.team_action("rematch")

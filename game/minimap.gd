@@ -67,12 +67,18 @@ func _draw():
 	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
 	if active:
 		var team: int = state.players[id].team
+		if state.settings.mode == "hill" and state.phase == "live":
+			draw_arc(pin(Vector3.ZERO),10,0,TAU,32,Color.YELLOW,3.,true)
 		if state.settings.mode == "ctf" and state.phase != "sandbox":
 			for i in 2:
 				var base := pin(game.TeamMatch.BASES[i])
 				var tint := ALLY if team == i else FOE
 				draw_rect(Rect2(base-Vector2.ONE*7,Vector2.ONE*14),tint,false,2)
-				if not state.carriers[i]: draw_circle(base,3,tint)
+				if i in state.get("hammers",{}):
+					var hammer := pin(state.hammers[i].position)
+					draw_circle(hammer,6,Color.WHITE)
+					draw_circle(hammer,4,tint)
+				elif not state.carriers[i]: draw_circle(base,3,tint)
 				if game.team_view.flag_returns[i] > 0:
 					draw_arc(base,12,0,TAU,24,Color.WHITE,2.,true)
 		for gun in state.get("beacons",[]):

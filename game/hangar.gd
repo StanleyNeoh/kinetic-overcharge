@@ -8,12 +8,14 @@ const ORANGE := Color("ff7845")
 const MODES := {
 	"solo":["Practice","Start with First flight, visit School or choose a training map, aim drill or combat time trial."],
 	"create":["Create lobby","Choose a mode and map, add bots or invite friends with a room code."],
-	"ctf":["Capture the flag","Bring their flag home with yours safe. Same-tick steals block scores. Death returns flags. First to 3 wins. Tied at time means a draw."],
+	"ctf":["Capture the hammer","Carry or throw their hammer into your home ring to score. If locked, recover your hammer first. First to 3 or most at time wins."],
+	"deathmatch":["Deathmatch","Most enemy kills when time runs out wins. Respawn after 3 seconds."],
+	"hill":["King of the Hill","Hold the center alone as a team to score a point per second. Contested time scores nothing. Most points at time wins."],
 	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
 	"pursuit":["Pursuit","Two pilots, grapples only. Each catch scores. The host can swap roles and reset the count."],
 	"sandbox":["Team sandbox","Try both teams and class abilities. Use Esc to open Match rules."],
-	"lts":["Last team standing","Share a pool of respawns. Eliminate the other team to win."],
-	"elimination":["Elimination","One life per round. Stay alive and win the series."],
+	"lts":["Last team standing","Share respawns. Set the pool to zero for elimination. Eliminate the other team to win."],
+	"elimination":["Elimination series","One life per round. First to five rounds wins."],
 	"join":["Join lobby","Type or paste the 8-character code from your host."]
 }
 const Pilot = preload("res://pilot.gd")

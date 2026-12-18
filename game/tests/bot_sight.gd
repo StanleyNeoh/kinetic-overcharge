@@ -9,6 +9,54 @@ func check(ok: bool, message: String):
 		printerr("FAIL ",message)
 		failures += 1
 
+func equipment_sight(teams, bot, p: Dictionary, q: Dictionary):
+	var combat = teams.combat
+	var eye: Vector3 = p.body.position + p.body.eye_offset
+	var gun := {"kind":"Sentry","position":eye+Vector3.FORWARD*30,"team":q.team,"owner":q.id,"hp":75,"ammo":80}
+	var beacon := {"position":eye+Vector3.FORWARD*16,"team":q.team,"owner":q.id,"hp":45}
+	var blink := {"kind":"Blink","position":eye+Vector3.FORWARD*27,"team":q.team,"owner":q.id,"hp":30,"normal":Vector3.UP}
+	combat.sentries.append(gun)
+	combat.beacons.append(beacon)
+	combat.orbs.append(blink)
+	p.look = Vector3.FORWARD
+	bot.target = q.id
+	bot.goal = eye + Vector3.FORWARD*35
+	bot.consider_equipment(teams,p,0)
+	check(is_same(bot.core,gun),"loaded gun outranks ordinary pilot and closer beacon")
+	q.casting = "Blink"
+	bot.consider_equipment(teams,p,0)
+	check(is_same(bot.core,blink),"interrupt a channeling teleport")
+	bot.consider_equipment(teams,p,q.id)
+	check(not bot.core,"visible hammer thief takes priority")
+	bot.goal = eye + Vector3.FORWARD*6
+	bot.consider_equipment(teams,p,0)
+	check(not bot.core,"close rush takes priority")
+	q.casting = ""
+	combat.orbs.clear()
+	bot.target = 0
+	gun.ammo = 0
+	bot.consider_equipment(teams,p,0)
+	check(is_same(bot.core,beacon),"live scan before empty gun")
+	combat.clouds.append({"position":eye+Vector3.FORWARD*8,"radius":3.})
+	bot.think(teams,p.id)
+	check(not bot.core,"drop equipment target through smoke")
+	combat.clouds.clear()
+	p.look = Vector3.FORWARD
+	bot.consider_equipment(teams,p,0)
+	check(bot.still_visible(teams,p),"reacquire after smoke")
+	combat.beacons[0] = beacon.duplicate()
+	check(not bot.still_visible(teams,p),"replacement is a new target even in the same spot")
+	combat.beacons[0] = beacon
+	p.look = Vector3.BACK
+	bot.consider_equipment(teams,p,0)
+	check(not bot.core,"no rear vision for equipment")
+	p.look = Vector3.FORWARD
+	beacon.team = p.team
+	combat.sentries.clear()
+	bot.consider_equipment(teams,p,0)
+	check(not bot.core,"ignore allied equipment")
+	combat.beacons.clear()
+
 func _initialize():
 	await physics_frame
 	var teams := Teams.new()
@@ -47,6 +95,7 @@ func _initialize():
 	p.blind = 0
 	for i in 12: bot.think(teams,1)
 	check(bot.target == 2,"reacquire visible carrier")
+	equipment_sight(teams,bot,p,q)
 	teams.leave(2)
 	bot.think(teams,1)
 	check(not bot.target,"disconnect clears contact")

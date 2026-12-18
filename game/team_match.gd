@@ -8,6 +8,11 @@ const DEFAULTS := {
 	"impact":true, "abilities":true, "balance":true, "contact":true,
 	"knockback":true, "protection":true, "continuous":false,
 }
+const MODES := ["lts","elimination","ctf","deathmatch","hill"]
+const TIMED := ["deathmatch","hill"]
+const HILL_RADIUS := 24.
+var hill_ticks := [0,0]
+var hill_owner := -1
 const ROLES := ["Hacker","Operator","Rogue"]
 
 var settings := DEFAULTS.duplicate()
@@ -22,6 +27,10 @@ var players := {}
 var pool := [0,0]
 var wins := [0,0]
 const BASES := [Vector3(0,12.903,96),Vector3(0,12.903,-96)]
+# The deck ends at the cover wall 5.5 m in front of the base.
+const CAPTURE_RADIUS := 5.25
+const CAPTURE_HEIGHT := 6.
+const DECK_Y := 12.
 const MEMORY_TICKS := 120
 var sightings := {}
 var sight_tick := 0
@@ -36,12 +45,16 @@ var combat := preload("res://team_combat.gd").new()
 
 func _init():
 	combat.players = players
+	combat.kill_scored.connect(func(team: int):
+		if phase == "live" and settings.mode == "deathmatch":
+			wins[team] += 1)
 	combat.settings = settings
 
 func clear():
 	sightings.clear()
 	for p in players.values():
 		if is_instance_valid(p.body):
+			p.body.hammer = false
 			p.body.team_mode = false
 			p.body.disabled = false
 			p.body.frozen = false
@@ -136,6 +149,7 @@ func leave(id: int):
 	elif p.body != null:
 		p.commands.clear()
 		combat.cancel_blink(p)
+		p.body.hammer = false
 		p.saved = p.body.snapshot()
 		p.body = null
 		p.grace = 1800
@@ -280,7 +294,7 @@ func _configure(data: Dictionary) -> String:
 		if not settings.has(key) or typeof(data[key]) != typeof(settings[key]):
 			return "Invalid setting"
 		next[key] = data[key]
-	if next.mode not in ["lts","elimination","ctf"]:
+	if next.mode not in MODES:
 		return "Invalid mode"
 	if next.mode != settings.mode and not data.has("duration"):
 		next.duration = 600 if next.mode == "lts" else 180
@@ -307,6 +321,7 @@ func _host_action(command: String, data: Dictionary) -> String:
 		for p in players.values():
 			p.alive = true
 			p.respawn = 0
+			p.body.hammer = false
 			p.body.team_mode = false
 			p.body.spawn = Pilot.Arena.START + Vector3(3,0,4)*i
 			p.body.disabled = false
@@ -361,6 +376,8 @@ func _host_action(command: String, data: Dictionary) -> String:
 func _round():
 	sightings.clear()
 	carriers = [0,0]
+	hill_ticks = [0,0]
+	hill_owner = -1
 	# Elimination rounds start with the same resources as a fresh match.
 	# Individual LTS and flag returns still use the ordinary spawn rules.
 	combat.reset()
@@ -377,6 +394,7 @@ func _round():
 
 func _death(p: Dictionary):
 	combat.cancel_blink(p)
+	p.body.hammer = false
 	p.alive = false
 	p.deaths += 1
 	p.death_site = p.body.position
@@ -387,7 +405,7 @@ func _death(p: Dictionary):
 		elif p.body.boosted and p.body.boost_cost > 0: cause = "Boost cost"
 		p.death = {"cause":cause,"overkill":maxi(0,roundi(-p.body.hp))}
 	p.body.disabled = true
-	if phase == "sandbox" or settings.mode == "ctf":
+	if phase == "sandbox" or settings.mode == "ctf" or settings.mode in TIMED:
 		p.respawn = 180
 	elif phase == "live" and pool[p.team] > 0:
 		pool[p.team] -= 1
@@ -398,33 +416,98 @@ func _death(p: Dictionary):
 func _flags():
 	for team in 2:
 		var carrier: Dictionary = players.get(carriers[team],{})
-		if carrier.is_empty() or not carrier.alive or not carrier.body:
+		if team in combat.loose_hammers or carrier.is_empty() or not carrier.alive or not carrier.body:
 			carriers[team] = 0
+	# Defenders win simultaneous touches on a dropped hammer.
+	for p in players.values():
+		if not p.alive or not p.body: continue
+		var home: Dictionary = combat.loose_hammers.get(p.team,{})
+		if home and home.landed and _touches_hammer(p,home):
+			combat.loose_hammers.erase(p.team)
 	var pickups := [0,0]
 	for p in players.values():
 		if not p.alive or not p.body: continue
 		var enemy: int = 1-p.team
-		if carriers[enemy] or p.body.position.distance_to(BASES[enemy]) > 4:
+		if carriers[enemy]: continue
+		var loose: Dictionary = combat.loose_hammers.get(enemy,{})
+		if loose:
+			if not loose.landed or not _touches_hammer(p,loose): continue
+			if loose.owner == p.id and loose.ticks > combat.RETURN_TICKS-24: continue
+		elif p.body.position.distance_to(BASES[enemy]) > 4:
 			continue
 		# Reconnecting changes peer IDs and iteration order, but not slots.
 		if not pickups[enemy] or p.slot_id < players[pickups[enemy]].slot_id:
 			pickups[enemy] = p.id
 	for team in 2:
 		if pickups[team]:
+			combat.loose_hammers.erase(team)
 			carriers[team] = pickups[team]
+			combat.equip_hammer(players[pickups[team]])
 	for team in 2:
 		var enemy: int = 1-team
-		if carriers[team] or not carriers[enemy]:
-			continue
-		if players[carriers[enemy]].body.position.distance_to(BASES[team]) <= 4:
-			wins[team] += 1
-			players[carriers[enemy]].captures += 1
+		if carriers[team] or team in combat.loose_hammers: continue
+		var scorer: Dictionary
+		if carriers[enemy]:
+			scorer = players[carriers[enemy]]
+			var at: Vector3 = scorer.body.position
+			if not touches_capture_zone(team,at,at): continue
+			scorer.body.hammer = false
 			carriers[enemy] = 0
+		elif enemy in combat.loose_hammers:
+			var hammer: Dictionary = combat.loose_hammers[enemy]
+			var at: Vector3 = hammer.position
+			var previous: Vector3 = at if hammer.landed else hammer.get("previous",at)
+			if not touches_capture_zone(team,previous,at): continue
+			scorer = players.get(hammer.owner,{})
+			combat.loose_hammers.erase(enemy)
+		else:
+			continue
+		wins[team] += 1
+		if scorer: scorer.captures += 1
+
+# Clip the path to the deck's vertical band before checking the floor circle.
+# A fast throw can cross the rim between two physics samples.
+static func touches_capture_zone(team: int, start: Vector3, end: Vector3) -> bool:
+	var ceiling := DECK_Y + CAPTURE_HEIGHT
+	if maxf(start.y,end.y) < DECK_Y or minf(start.y,end.y) > ceiling: return false
+	var motion := end-start
+	if not is_zero_approx(motion.y):
+		var low := (DECK_Y-start.y)/motion.y
+		var high := (ceiling-start.y)/motion.y
+		end = start + motion*clampf(maxf(low,high),0.,1.)
+		start += motion*clampf(minf(low,high),0.,1.)
+	var base: Vector3 = BASES[team]
+	var a := Vector2(start.x-base.x,start.z-base.z)
+	var b := Vector2(end.x-base.x,end.z-base.z)
+	var nearest := a if a == b else Geometry2D.get_closest_point_to_segment(Vector2.ZERO,a,b)
+	return nearest.length_squared() <= CAPTURE_RADIUS*CAPTURE_RADIUS
+
+static func capture_locked(state: Dictionary, team: int) -> bool:
+	return state.carriers[team] != 0 or team in state.get("hammers",{})
+
+func _touches_hammer(p: Dictionary, hammer: Dictionary) -> bool:
+	return p.body.position.distance_to(hammer.position) <= 3. and not p.body.ray(p.body.position,hammer.position)
+
+func _hill():
+	var present := [false,false]
+	for p in players.values():
+		if not p.alive or not p.body: continue
+		var at: Vector3 = p.body.position
+		if at.y >= 0 and at.y <= 8 and Vector2(at.x,at.z).length() <= HILL_RADIUS:
+			present[p.team] = true
+	hill_owner = -2 if present[0] and present[1] else present.find(true)
+	if hill_owner >= 0:
+		hill_ticks[hill_owner] += 1
+		wins[hill_owner] = floori(hill_ticks[hill_owner]/60.)
 
 func _resolve():
 	var counts := _counts()
 	var score: Array = counts.effective
-	if settings.mode == "ctf":
+	if settings.mode in TIMED:
+		if settings.mode == "hill": _hill()
+		score = wins
+		if timer and counts.size.min() > 0: return
+	elif settings.mode == "ctf":
 		_flags()
 		score = wins
 		if timer and score.max() < 3 and counts.size.min() > 0: return
@@ -547,6 +630,12 @@ func public_roster() -> Dictionary:
 
 func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 	var state := _counts()
+	if combat.loose_hammers:
+		state.hammers = {}
+		for team in combat.loose_hammers:
+			var hammer: Dictionary = combat.loose_hammers[team]
+			state.hammers[team] = {"position":hammer.position,"landed":hammer.landed,"ticks":hammer.ticks}
+	if settings.mode == "hill": state.hill_owner = hill_owner
 	if phase == "result":
 		state.final_mode = final_mode
 		state.final_score = final_score.duplicate()

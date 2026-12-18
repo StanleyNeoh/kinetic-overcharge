@@ -343,7 +343,7 @@ func recap_lines(state: Dictionary, view) -> Array[String]:
 	if state.phase == "result":
 		var mode: String = state.final_mode
 		var score: Array = state.final_score
-		var unit: String = {"ctf":"captures","lts":"lives","elimination":"rounds"}[mode]
+		var unit: String = {"deathmatch":"kills","hill":"points","ctf":"captures","lts":"lives","elimination":"rounds"}[mode]
 		var verdict := ""
 		if state.get("winning_team",-1) >= 0:
 			verdict = "Victory   /   " if state.winning_team == mine.team else "Defeat   /   "
@@ -389,7 +389,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 	var x := size.x/2
 	var y := size.y
 	var mode_id: String = state.get("final_mode",state.settings.mode)
-	var mode: String = {"lts":"LTS","elimination":"ELIMINATION","ctf":"CAPTURE THE FLAG"}[mode_id]
+	var mode: String = {"lts":"LTS","elimination":"ELIMINATION","ctf":"CAPTURE THE HAMMER","deathmatch":"DEATHMATCH","hill":"KING OF THE HILL"}[mode_id]
 	var seconds := ceili(state.timer)
 	var title := "SANDBOX" if state.phase=="sandbox" else "%s    %02d:%02d"%[mode,int(seconds/60),seconds%60]
 	if game.practice_mode == "solo": title = "SOLO TRAINING"
@@ -408,19 +408,32 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		var score: String = game.TeamMatch.TEAM_NAMES[team].to_upper()+"    /    "
 		var detail := "%d alive    •    %d reserved    •    %d available"%[state.living[team],state.reserved[team],state.pool[team]]
 		if state.phase == "result":
-			var unit: String = {"ctf":"captures","lts":"team lives","elimination":"rounds won"}[mode_id]
-			if state.final_score[team] == 1: unit = {"ctf":"capture","lts":"team life","elimination":"round won"}[mode_id]
+			var unit: String = {"deathmatch":"kills","hill":"points","ctf":"captures","lts":"team lives","elimination":"rounds won"}[mode_id]
+			if state.final_score[team] == 1: unit = {"deathmatch":"kill","hill":"point","ctf":"capture","lts":"team life","elimination":"round won"}[mode_id]
 			score += "%d %s" % [state.final_score[team],unit]
 			detail = "Final score"
 		elif state.phase=="sandbox":
 			score += "%d alive"%state.living[team]
 			detail = "Practice   /   Unlimited respawns"
+		elif mode_id == "deathmatch":
+			score += "%d kills"%state.wins[team]
+			detail = "Most kills at time wins"
+		elif mode_id == "hill":
+			score += "%d points"%state.wins[team]
+			detail = "Contested" if state.hill_owner == -2 else ("Holding  +1/s" if state.hill_owner == team else "Take the center")
 		elif mode_id == "ctf":
 			score += "%d / 3 captures"%state.wins[team]
-			detail = "Flag at base" if not state.carriers[team] else "Flag stolen"
-			if view.flag_returns[team] > 0 and not state.carriers[team]: detail = "Flag returned"
+			detail = "Hammer at base" if not state.carriers[team] else "Hammer stolen"
+			if view.flag_returns[team] > 0 and not state.carriers[team]: detail = "Hammer returned"
+			var loose: Dictionary = state.get("hammers",{}).get(team,{})
+			if loose:
+				detail = "Hammer in flight"
+				if loose.landed:
+					var action := "Return hammer" if mine.team == team else "Pick up hammer"
+					detail = "%s   /   %ds to reset"%[action,ceili(loose.ticks/60.)]
 			if state.carriers[team] == multiplayer.get_unique_id():
-				detail = "Carrying flag   /   Recover yours first" if state.carriers[1-team] else "Carrying flag   /   Return to base"
+				var missing: bool = game.TeamMatch.capture_locked(state,1-team)
+				detail = "LOCKED   /   Recover your hammer" if missing else "Return to base   /   Enter the ring"
 		elif mode=="LTS": score += "1 team life" if state.effective[team]==1 else "%d team lives"%state.effective[team]
 		else:
 			score += "%d rounds won"%state.wins[team]
@@ -433,6 +446,16 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		if recap[1]: caption(at+Vector2(0,56),recap[1],HOT,18)
 		caption(at+Vector2(0,102 if recap[1] else 56),recap[2],W,16)
 		return
+	if mode_id == "ctf" and state.phase == "live" and state.carriers[1-mine.team] == id:
+		var home: Vector3 = game.TeamMatch.BASES[mine.team]
+		var locked: bool = game.TeamMatch.capture_locked(state,mine.team)
+		var distance := roundi(game.pilot.position.distance_to(home))
+		if locked:
+			caption(Vector2(x,174),"CAPTURE LOCKED   /   Recover your hammer",HOT,17)
+		elif distance > 9:
+			marker(home+Vector3.UP*5,SUIT.COLORS[mine.team],"HOME   %d m"%distance)
+		else:
+			caption(Vector2(x,174),"Enter the home ring to score",L,17)
 	scan_arrows(state,mine)
 	var labels: Array[Rect2] = []
 	var pilots: Array[Rect2] = []
@@ -594,6 +617,14 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		bar(size*.5+Vector2(-90,96),180,remaining*60./Combat.ARMOR_TICKS,gold)
 		var armor_label := "ARMOR   %d%% RESIST"%roundi(Pilot.ARMOR_RESISTANCE*100)
 		caption(size*.5+Vector2(0,89),("ARMOR ENDING" if remaining <= 1.5 else armor_label)+"   %.1fs"%tenths(remaining),gold,15)
+	if info.weapon == "Power hammer":
+		var ready := "Run home   /   Flight offline"
+		if info.cooldown > 0: ready = "%.1fs"%info.cooldown
+		caption(size-Vector2(200,82),info.weapon+"   /   "+ready,L,16)
+		var alt := "SUPER JUMP" if game.pilot.ground else "LAND TO JUMP"
+		caption(size-Vector2(200,108),"%s  THROW   /   No recall"%key("ability"),L,15)
+		caption(size-Vector2(200,56),"%s  SWING     %s  %s"%[key("fire"),key("aim"),alt],W,14)
+		return
 	if minimal and game.equipped_slot != 3:
 		var ammo := "" if info.weapon in ["Katana","Bow"] else "   %d / %d"%[info.ammo,info.capacity]
 		caption(size-Vector2(156,64),info.weapon+ammo,W,15)

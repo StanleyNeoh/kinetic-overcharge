@@ -155,4 +155,19 @@ The sum of living team members, **Reserved respawns** and the remaining **Shared
 A team mode in which players draw from a **Shared respawn pool** until it runs out.
 
 **Elimination**:
-A team mode with no respawns in which the last team with a surviving player wins the round.
+A round of **Last Team Standing** with zero shared respawns. In an Elimination series, the first team to win five rounds wins the match.
+
+**Capture the Hammer**:
+Steal the opposing team's **Power hammer** and carry or throw it into the marked home ring on your launch deck. Scoring is automatic. If your own hammer is away, the ring shows LOCKED. Keep the enemy hammer inside to score as soon as yours returns. Death or disconnect returns a carried hammer. The first team to three captures wins. At timeout the higher score wins, with equal scores producing a draw.
+
+**Power hammer**:
+The carrier's only weapon. Fire swings the hammer for a lethal direct hit and explosive splash. Aim triggers a grounded super jump that preserves momentum. The carrier can air strafe, wall run and wall kick. Flight, boosts, grappling and class abilities stay disabled while carrying.
+
+**Hammer throw**:
+The ability button throws the hammer and restores the thrower's equipment. The first direct hit kills and the hammer falls to the ground. Attackers can retrieve it and defenders can send it home by touching it. An unclaimed hammer resets to its base after 15 seconds on the ground. A team cannot score while its own hammer is away.
+
+**Deathmatch**:
+A timed team match scored by enemy kills. Each pilot respawns after three seconds.
+
+**King of the Hill**:
+A timed team match scored by holding the central zone. Each full second of uncontested control earns one point regardless of how many teammates are inside. Pilots respawn after three seconds. Like **Deathmatch**, the higher score wins and ties are draws.

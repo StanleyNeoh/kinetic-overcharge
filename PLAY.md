@@ -33,7 +33,7 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 
 In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Blink Arrow. A close-range slash does not count.
 
-Select **Receive attack** on a combat drill to face the bot in first person. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. As Hacker, press **E** with the shotgun equipped to hide from a beacon or break missile guidance. The range tracks these demonstrations separately.
+Select **Receive attack** or **Replay defense** to face the bot using the class you selected in Practice. Return to Practice to change defenders. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. As Hacker, press **E** with the shotgun equipped to hide from a beacon or break missile guidance. The range tracks these demonstrations separately.
 
 Press **Esc** or controller **Start** to pause, restart, change drills, switch sides or quit to Practice. Keyboard shortcuts are **Backspace** to replay, **F** to swap sides when available and **N** to continue. During defense, **N** skips to the next incoming demonstration. Rebinding F or N to another action takes priority over that shortcut.
 
@@ -178,15 +178,21 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 
 ## Team matches • 1v1 to 4v4
 
-1. In the lobby, choose **Team sandbox**, **Last team standing**, **Capture the flag** or **Elimination**. Choose a team and class. Duplicate classes are allowed.
+1. In the lobby, choose **Team sandbox** or one of the modes below. Choose a team and class. Duplicate classes are allowed.
 2. Select **Launch game**. Lobby team assignments stay fixed. For custom rules, launch Team sandbox and open **Esc > Match rules** to edit the timer, returns and team options.
 3. Use **Tab > Rematch** after the result or **Esc > Return to lobby** to change the roster.
 
 | Mode | Default rules |
 | --- | --- |
 | Last team standing | Five shared returns per pilot. A reserved return takes three seconds. At ten minutes, living pilots plus reserved and unused returns decide the winner. A tie starts sudden death with existing reservations honoured. |
-| Capture the flag | Take the opposing flag and bring it to your base with your flag home. A downed or disconnected carrier returns the flag. Unlimited respawns. First to three captures or the leader at timeout wins. |
-| Elimination | No returns. The team with more survivors after three minutes wins the round. Replay ties. First to five wins. |
+| Capture the hammer | Carry or throw the enemy hammer into your home ring. If the ring shows LOCKED, recover your own hammer first. First to three captures or the leader at timeout wins. |
+| Elimination series | No returns. The team with more survivors after three minutes wins the round. Replay ties. First to five wins. Set Last team standing to zero returns for a single elimination match. |
+| Deathmatch | Most enemy kills after three minutes wins. Respawn after three seconds. |
+| King of the Hill | Hold the center uncontested to earn one point per second. Most points after three minutes wins. Respawn after three seconds. |
+
+**Hammer controls** — Left-click for an explosive swing, right-click on the ground to super jump, or press **E** to throw the hammer for a lethal direct hit. A thrown hammer drops on impact. Retrieve it before a defender returns it or it resets after 15 seconds. While carrying, you can air strafe, wall run and wall kick. Flight, boosts, grappling and class abilities are disabled.
+
+**Equipment targeting** — Sentries track visible pilots first. With no pilot in range, they can fire at enemy sentries, beacons and Blink arrows within 65 m. Bots also attack exposed equipment. Cover and smoke can break their sightlines.
 
 In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join lobby** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 

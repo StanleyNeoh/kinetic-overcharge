@@ -14,7 +14,7 @@ const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
 const TINT = {"Blink":VIOLET,"Arrow":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
 	"Sniper":VIOLET,"Missile":AMBER,
-	"Strike":Color.WHITE}
+	"Hammer":Color("ffba39"),"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
 var events := []

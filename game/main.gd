@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-30"
+const VERSION = "ko-31"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -131,8 +131,8 @@ var panel := preload("res://session_menu.gd").new()
 
 var hangar
 var inventory := preload("res://inventory.gd").new()
-const ROOM_MODES := ["pursuit","sandbox","lts","elimination","ctf","trial"]
-const BOT_MODES := ["sandbox","lts","elimination","ctf"]
+const ROOM_MODES := ["pursuit","sandbox","lts","elimination","ctf","deathmatch","hill","trial"]
+const BOT_MODES := ["sandbox"] + TeamMatch.MODES
 var lobby_course := 0
 var bot_levels := {}
 var lobby_bots: int:
@@ -418,7 +418,7 @@ func input_frame() -> Array:
 	if not Input.is_action_pressed("jump"): wait_for_jump_release = false
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
-	var glide := not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
+	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
 	if equipped_slot == 2 and Input.is_action_pressed("ability") and team_state.get("me",{}).get("blink_hp",0):
 		flags |= Pilot.BLINK_HOLD
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper"]:
@@ -742,6 +742,7 @@ func step_roster(cmd: Array, commands := {}):
 		for id in roster:
 			if id not in teams.players: continue
 			var p: Dictionary = teams.players[id]
+			if p.body and p.body.hammer: continue
 			var flags: int = commands[id][3] if commands.has(id) else (cmd[3] if id == 1 else inbox[id].combat_flags())
 			if flags & Pilot.BLINK_HOLD and not flags & Pilot.UTILITY:
 				p.commands.blink_hold = true
@@ -1435,6 +1436,11 @@ func apply_team_state(state: Dictionary):
 	if spectating:
 		team_state = state
 		return
+	if state.active and state.phase == "live" and state.settings.mode == "ctf" and team_state.get("phase") == "live":
+		for side in 2:
+			if state.wins[side] > team_state.wins[side]:
+				sounds.play("gate")
+				tell("%s captured the hammer!   %d / 3"%[TeamMatch.TEAM_NAMES[side],state.wins[side]])
 	if state.has("race"):
 		var run: Dictionary = state.race[id]
 		if gate < run.gate: sounds.play("gate")
@@ -1478,6 +1484,8 @@ func apply_team_state(state: Dictionary):
 			team_action("class",{"role":inventory.role})
 		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
 			equip(current.role)
+	pilot.hammer = state.me.get("weapon","") == "Power hammer"
+	if pilot.hammer: equipped_slot = 1
 	team_state = state
 	tool_view.age = 0.0
 
@@ -1741,7 +1749,7 @@ func room_action(action: String, data: Dictionary) -> String:
 			body.online = not local_room
 			body.reset()
 			race[id] = {"gate":0,"ticks":0,"best":0}
-	elif lobby_mode in ["lts","elimination","ctf"]:
+	elif lobby_mode in TeamMatch.MODES:
 		reason = teams.action(1,"settings",{"mode":lobby_mode})
 		if not reason: reason = teams.action(1,"start",{})
 	else:

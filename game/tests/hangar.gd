@@ -170,7 +170,7 @@ func _initialize():
 	for tick in 4: await process_frame
 	tap(KEY_ESCAPE)
 	assert(ui.choices.visible)
-	for id in ["pursuit","sandbox","elimination","ctf"]:
+	for id in ["pursuit","sandbox","elimination","ctf","hill","deathmatch"]:
 		if ui.mode != "create": ui.modes.create.pressed.emit()
 		ui.launch.pressed.emit()
 		game.team_action("select_room",{"mode":id,"map":0})

@@ -82,8 +82,66 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 	a.free()
 	b.free()
 
+# Isolate equipment aim from pathing. The enemy pilot stays out of sight.
+func equipment_trial(role: String, kind: String, level: int, seed_id: int, first_only := false) -> bool:
+	var teams := Teams.new()
+	var bot := Bot.new(true)
+	bot.difficulty = level
+	bot.seed_value = seed_id
+	var a := Pilot.new()
+	var b := Pilot.new()
+	root.add_child(a)
+	root.add_child(b)
+	teams.join(1,a,"a")
+	teams.join(2,b,"b")
+	teams.action(1,"sandbox",{})
+	teams.action(1,"class",{"role":role})
+	var combat = teams.combat
+	a.position = Vector3(0,1,60)
+	b.position = Vector3(0,100,150)
+	var p: Dictionary = teams.players[1]
+	var core := {"owner":2,"team":1,"position":a.position+Vector3.FORWARD*40,"normal":Vector3.UP}
+	match kind:
+		"Sentry":
+			teams.action(2,"class",{"role":"Operator"})
+			core.merge({"kind":kind,"hp":combat.SENTRY_HP,"ammo":120,"aim":Vector3.BACK,"spotted":{},"next":combat.combat_tick+combat.SPIN_START})
+			combat.sentries.append(core)
+		"Blink":
+			teams.action(2,"class",{"role":"Rogue"})
+			core.merge({"kind":kind,"hp":combat.BLINK_HP,"time":600,"velocity":Vector3.ZERO})
+			combat.orbs.append(core)
+		_:
+			core.merge({"hp":combat.BEACON_HP,"created":0,"discovery":{}})
+			combat.beacons.append(core)
+	for step in 420:
+		bot.think(teams,1)
+		a.tool_blasts.clear()
+		teams.before_tick()
+		Pilot.Utility.advance_pulses(a)
+		teams.after_tick()
+		if step < Bot.REACTION[level]-1: check(not p.shot_seq and not a.rockets,"reaction delay")
+		if core.hp <= 0 or not p.alive or (first_only and p.shot_seq): break
+	var hit: bool = core.hp <= 0
+	if not first_only:
+		check(hit,role+" failed to destroy "+kind)
+		if kind == "Sentry": check(a.hp < 100 and p.alive,role+" survived return fire")
+		bot.think(teams,1)
+		check(not bot.core,"release destroyed "+kind)
+	a.free()
+	b.free()
+	return hit
+
 func _initialize():
 	await physics_frame
+	for role in Teams.ROLES:
+		for kind in ["Sentry","Beacon","Blink"]:
+			equipment_trial(role,kind,1,2)
+	var hits := [0,0,0]
+	for level in 3:
+		for seed_id in 24:
+			if equipment_trial("Hacker","Beacon",level,seed_id,true): hits[level] += 1
+	print("ACCURACY 40m first hits / 24 ",hits)
+	check(hits[0] < hits[1] and hits[1] < hits[2] and hits[2] < 24,"difficulty aim progression")
 	for team in 2:
 		encounter("Hacker",team,18.,["secondary","beacon","shotgun","damage"])
 		encounter("Operator",team,10.,["secondary","minigun","damage"])
