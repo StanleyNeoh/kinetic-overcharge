@@ -85,7 +85,7 @@ func setup(main):
 	callsign.text = str(cfg.get_value("pilot","name",""))
 	saved_name = callsign.text
 	for key in GRAPHICS:
-		var value = cfg.get_value("graphics",key,2 if key == "msaa" else 0)
+		var value = cfg.get_value("graphics",key,2 if key == "msaa" and not OS.has_feature("web") else 0)
 		if value is int: choices[key].select(clampi(value,0,choices[key].item_count-1))
 	apply_graphics()
 	if choices.fullscreen.selected: apply_display()

@@ -1,4 +1,4 @@
-param([switch]$InstallOnly, [switch]$EditorOnly)
+param([switch]$InstallOnly, [switch]$EditorOnly, [switch]$Web)
 
 . "$PSScriptRoot\common.ps1" -Installing
 if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or -not [Environment]::Is64BitOperatingSystem) {
@@ -58,15 +58,16 @@ function Install-GodotFiles($destination, $files, $archiveName, $sha, $prefix) {
 # Godot 4.8-stable SHA512-SUMS.txt
 Install-GodotFiles $tools $files "$name.zip" '77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a' ''
 Write-Host "Godot ready at $tools"
-if (!$EditorOnly -and !$InstallOnly) {
+if ($Web -or (!$EditorOnly -and !$InstallOnly)) {
     $templates = Join-Path $tools 'data\Godot\export_templates\4.8.stable'
+    $manifest = if ($Web) { 'web.sha256' } else { 'templates.sha256' }
     $desktop = @{}
-    foreach ($line in Get-Content -LiteralPath "$root\scripts\shared\templates.sha256") {
+    foreach ($line in Get-Content -LiteralPath "$root\scripts\shared\$manifest") {
         if ($line -notmatch '^([a-f0-9]{64})  ([a-z0-9_.]+)$') { throw 'Invalid template manifest' }
         $desktop[$Matches[2]] = $Matches[1]
     }
     if (!$desktop.Count) { throw 'Empty template manifest' }
     Install-GodotFiles $templates $desktop 'Godot_v4.8-stable_export_templates.tpz' '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307' 'templates/'
-    Write-Host "Desktop release templates ready at $templates"
+    Write-Host "Export templates ready at $templates"
 }
 if (!$InstallOnly) { Initialize-GodotProject }

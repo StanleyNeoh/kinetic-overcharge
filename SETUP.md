@@ -27,6 +27,14 @@ Run one command from your row. Both options verify the local executables and rep
 
 For full offline setup, add `Godot_v4.8-stable_export_templates.tpz` alongside the editor ZIP. For editor-only setup, put the original ZIP in a local directory and set `KO_ARCHIVES` before running setup. Use `$env:KO_ARCHIVES = "$HOME\Downloads"` in PowerShell with `Godot_v4.8-stable_win64.exe.zip`, or `export KO_ARCHIVES="$HOME/Downloads"` in Bash with `Godot_v4.8-stable_linux.x86_64.zip`. While set, missing archives cause an error. Clear the setting with `Remove-Item Env:KO_ARCHIVES` or `unset KO_ARCHIVES` to resume downloads.
 
+## Browser build on Windows
+
+From the repository root, run `.\scripts\windows\build-web.ps1` in PowerShell. The first build downloads the official Godot 4.8 editor and template archive if needed and verifies their checksums. For offline setup, point `KO_ARCHIVES` at the folder containing the archives described above.
+
+To preview with Python 3, run `py -m http.server 8000 --bind 127.0.0.1 --directory build/web` and open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. Opening the HTML file directly will not load the game.
+
+For friends, upload the contents of `build/releases/KineticOvercharge-v<version>-web.zip` to a private HTTPS static host. Keep `index.html` at the root and serve `.wasm` as `application/wasm`. Share the hosted URL. Use a desktop browser with WebGL 2, a mouse and a keyboard. For multiplayer, use **Invite friends** and **Join lobby** with matching versions. Browser clients use WebRTC and cannot join direct UDP sessions.
+
 ## Versioned releases
 
 Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.

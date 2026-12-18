@@ -32,6 +32,7 @@ var choices := Control.new()
 var brief := Control.new()
 var mode := "create"
 var code := LineEdit.new()
+var paste_callback
 var host_note: Label
 var summary: Label
 var description: Label
@@ -140,6 +141,12 @@ func setup(main):
 	summary = label(choices,"",48,320,322,17,DIM)
 	code.placeholder_text = "Room code"
 	code.max_length = 32
+	if OS.has_feature("web"):
+		var bridge = JavaScriptBridge.get_interface("koRoomCode")
+		if bridge:
+			paste_callback = JavaScriptBridge.create_callback(paste_room_code)
+			code.focus_entered.connect(func(): bridge.onPaste = paste_callback)
+			code.focus_exited.connect(func(): bridge.onPaste = null)
 	code.text_submitted.connect(func(_value): deploy())
 	code.text_changed.connect(func(_value):
 		summary.position.y = 423
@@ -201,7 +208,7 @@ func portrait():
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
-	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_4X
 	frame.add_child(viewport)
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
@@ -312,6 +319,17 @@ func class_brief(profile: Array):
 	abilities[7].text = MODES[mode][1]
 	if mode == "join": abilities[7].text = "The host selects the mode and arena."
 	elif mode in ["lts","elimination"]: abilities[7].text = "Once a rival joins, press %s in the arena to start the match."%key("roster")
+
+func paste_room_code(args: Array):
+	if not code.has_focus() or not code.is_visible_in_tree(): return
+	var value := preload("res://rtc_room.gd").public_code(args[0])
+	if value.is_empty():
+		summary.text = "!   Paste 8 letters or numbers."
+		summary.add_theme_color_override("font_color",ORANGE)
+		return
+	code.text = value
+	code.caret_column = value.length()
+	code.text_changed.emit(value)
 
 func copy_room_code():
 	game.copy_room_code()

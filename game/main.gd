@@ -211,7 +211,9 @@ func _ready():
 		if arg.begins_with("--join="):
 			address.text = arg.trim_prefix("--join=")
 	dedicated = "--server" in OS.get_cmdline_user_args()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Browsers require a player gesture before locking the pointer.
+	if not OS.has_feature("web"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()
 	if "--rtc" in args:
 		if dedicated or "--host" in args or "--join="+address.text in args:
@@ -235,7 +237,12 @@ func go_home():
 		hud.add_child(hangar)
 		hud.move_child(hangar,0)
 		hangar.setup(self)
+		# The hangar preview uses its own viewport. Avoid compiling arena
+		# shaders behind the opaque menu on the browser's first frame.
+		if OS.has_feature("web"):
+			hangar.visibility_changed.connect(func(): get_viewport().disable_3d = hangar.visible)
 	hangar.home()
+	if OS.has_feature("web"): get_viewport().disable_3d = true
 	hud.radar.hide()
 	hud.queue_redraw()
 
@@ -1024,10 +1031,25 @@ func room_progress(words: String):
 		hangar.update_room_code(words)
 	panel.refresh()
 
+var copy_callback
+
 func copy_room_code():
+	if not can_share_room_code(): return
+	if OS.has_feature("web"):
+		var bridge = JavaScriptBridge.get_interface("koRoomCode")
+		if bridge:
+			if not copy_callback:
+				copy_callback = JavaScriptBridge.create_callback(room_copy_finished)
+			bridge.copy(room,copy_callback)
+		else:
+			room_progress("Copy the displayed code manually")
+		return
+	DisplayServer.clipboard_set(room)
+	tell("Room code copied")
+
+func room_copy_finished(args: Array):
 	if can_share_room_code():
-		DisplayServer.clipboard_set(room)
-		tell("Room code copied")
+		room_progress("Room code copied" if args[0] else "Copy the selected code manually")
 
 func start_rtc(create: bool, signal_url := ""):
 	offline("")

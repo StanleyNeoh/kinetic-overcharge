@@ -1,0 +1,14 @@
+#status { background: #091421; font: 16px system-ui, sans-serif; gap: 1rem; }
+#status-splash { display: none; }
+#status::before {
+    content: "KINETIC OVERCHARGE";
+    color: #d2ff40;
+    font: italic 900 clamp(20px, 5vw, 52px) system-ui, sans-serif;
+}
+#status-progress { position: static; margin: 0; accent-color: #54eaff; }
+#status:has(progress)::after {
+    content: "Downloading game and preparing graphics. First launch may take a minute.";
+    text-align: center;
+    padding: 0 1rem;
+}
+#status:has(#status-notice:not(:empty))::after { display: none; }
