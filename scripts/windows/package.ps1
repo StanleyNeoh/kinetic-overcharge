@@ -44,12 +44,13 @@ function Restore-MacZipModes([string]$Path) {
 }
 
 function New-ReleaseArchive {
-    param([string]$Folder, [string[]]$Files, [string]$Version)
+    param([string]$Folder, [string[]]$Files, [string]$Version, [switch]$StockWindows)
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $destination = Join-Path $root 'build\releases'
     [void][IO.Directory]::CreateDirectory($destination)
     $arch = if ($Folder -eq 'macos') { 'universal' } else { 'x86_64' }
-    $name = "KineticOvercharge-v$Version-$Folder-$arch.zip"
+    $suffix = if ($StockWindows) { '-stock' } else { '' }
+    $name = "KineticOvercharge-v$Version-$Folder-$arch$suffix.zip"
     $stage = Join-Path $destination ('.package-' + [guid]::NewGuid().ToString('N'))
     $payload = Join-Path $stage 'payload'
     $archive = Join-Path $stage $name

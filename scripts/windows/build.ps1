@@ -1,10 +1,14 @@
 param(
     [ValidateSet('Windows','Linux','Both','macOS','All')]
     [string]$Platform = 'Windows',
-    [switch]$Release
+    [switch]$Release,
+    [switch]$StockWindows
 )
 
 . "$PSScriptRoot\common.ps1"
+if ($StockWindows -and $Platform -in 'Linux','macOS') {
+    throw '-StockWindows requires Windows, Both or All.'
+}
 $templates = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
 $targets = @(
     if ($Platform -in 'Windows','Both','All') {
@@ -31,12 +35,20 @@ foreach ($target in $targets) {
 function Export-DesktopBuild($target) {
     $folder = $target.Folder
     $output = Join-Path $root "build\$folder"
+    $stock = $StockWindows -and $folder -eq 'windows'
+    if ($stock) { $output += '-stock' }
     # Validate all artifacts before replacing a previously working export.
     $stage = Join-Path $output ('.export-' + [guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($stage)
     $exe = Join-Path $stage "KineticOvercharge.$($target.Extension)"
     $pack = Join-Path $stage 'KineticOvercharge.pck'
     Invoke-GodotCheck "export-$folder" @('--export-release',$target.Preset,$exe)
+    if ($stock) {
+        $template = Join-Path $templates $target.Template
+        if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath $template).Hash) {
+            throw 'Stock Windows executable differs from the Godot release template.'
+        }
+    }
     if ($folder -eq 'macos') {
         Invoke-GodotCheck 'check-macos' @('--script',"$root\scripts\shared\check_macos.gd",'--',$exe,$pack)
         $files = @($exe)
@@ -60,7 +72,7 @@ function Export-DesktopBuild($target) {
         Invoke-GodotCheck "smoke-$folder" @('--main-pack',$pack,'--quit-after','120')
     } finally { $editor = $originalEditor }
     if ($Release) {
-        New-ReleaseArchive -Folder $folder -Files $files -Version $version
+        New-ReleaseArchive -Folder $folder -Files $files -Version $version -StockWindows:$stock
     }
     Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $output -Force
     if ($folder -eq 'macos') { Remove-Item -LiteralPath $pack }
@@ -79,6 +91,14 @@ try {
     if ($useLocal) { $env:APPDATA = $localData }
     robocopy.exe $source $game /E /XD .godot /XF '~*.dll' '~*.dll~*.TMP' /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw "Could not copy the project for export (robocopy exit $LASTEXITCODE)." }
+    if ($StockWindows) {
+        # Restore the original Windows resource settings only in the export snapshot.
+        $preset = Join-Path $game 'export_presets.cfg'
+        $settings = [IO.File]::ReadAllText($preset)
+        $settings = $settings.Replace('application/modify_resources=true', 'application/modify_resources=false')
+        $settings = $settings.Replace('application/icon="res://kinetic.svg"', 'application/icon=""')
+        [IO.File]::WriteAllText($preset, $settings)
+    }
     if ($Release) {
         . "$PSScriptRoot\package.ps1"
         $version = Get-ReleaseVersion

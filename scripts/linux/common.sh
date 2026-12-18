@@ -40,7 +40,7 @@ check_log() {
 run_checked() {
     local log=$1
     shift
-    timeout -k 5s 180s "$@" >"$log" 2>&1 || {
+    "${TIMEOUT_CMD:-timeout}" -k 5s 180s "$@" >"$log" 2>&1 || {
         cat "$log" >&2
         fail "Command failed or timed out. See $log"
     }
@@ -48,10 +48,10 @@ run_checked() {
 }
 
 import_game() {
-    require_commands timeout
+    require_commands "${TIMEOUT_CMD:-timeout}"
     check_editor
     mkdir -p "$BUILD/logs"
-    run_checked "$BUILD/logs/import.log" "$GODOT" --headless --path "$ROOT/game" --import
+    run_checked "$BUILD/logs/import.log" "$GODOT" --headless --path "${1:-$ROOT/game}" --import
 }
 
 use_local_fonts() {

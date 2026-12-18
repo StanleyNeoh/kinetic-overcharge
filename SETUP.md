@@ -6,6 +6,7 @@
 | --- | --- |
 | Windows x64 development PC | [Run PowerShell tests and exports](#windows-automation) |
 | Linux VPS or development container | [Install Godot, test and package desktop builds](#linux-automation) |
+| Mac development machine | [Build a Windows release on macOS](#versioned-releases) |
 | The game was built on a VPS and you play on Windows | [Download a build](#download-a-build-from-a-vps), then [launch it locally](#launch-a-desktop-build) |
 | Play with friends | [Host or join with a room code](#room-codes) |
 | Fresh Git checkout | [Run from source](#run-from-source) or [export desktop builds](#export-desktop-builds) |
@@ -32,6 +33,8 @@ Set `config/version="1.1.0"` in the `[application]` section of [game/project.god
 
 On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and all three desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/linux/setup-godot.sh` with no flags. Then choose one command from the repository root.
 
+On macOS, install Godot 4.8 Standard as `/Applications/Godot.app` or set `GODOT_BIN` to its executable. Install matching templates from **Editor → Manage Export Templates** and run `brew install coreutils` for `gtimeout` and `gsha256sum`. Close the editor before exporting. Use the Bash commands below with `scripts/macos/release.sh` in place of `scripts/linux/release.sh`. With no arguments the Mac script builds for macOS.
+
 | Target | Windows PowerShell | Linux Bash |
 | --- | --- | --- |
 | Current platform | `.\scripts\windows\release.ps1` | `bash scripts/linux/release.sh` |
@@ -40,6 +43,16 @@ On Windows, run `.\scripts\windows\setup-godot.ps1` to install the editor and al
 | macOS universal | `.\scripts\windows\release.ps1 macos` | `bash scripts/linux/release.sh macos` |
 | All three | `.\scripts\windows\release.ps1 all` | `bash scripts/linux/release.sh all` |
 | Windows and Linux | `.\scripts\windows\release.ps1 both` | `bash scripts/linux/release.sh both` |
+
+To keep the original Godot Windows executable without the custom icon or version metadata, use the command for your build machine.
+
+| Host | Stock Windows release |
+| --- | --- |
+| Windows | `.\scripts\windows\release.ps1 -StockWindows` |
+| Linux | `bash scripts/linux/release.sh windows --stock-windows` |
+| macOS | `bash scripts/macos/release.sh windows --stock-windows` |
+
+The scripts check the executable against the release template and write a separate `-stock.zip` and checksum under `build/releases/`. The unpacked build goes to `build/windows-stock/`. With `both` or `all`, the switch affects only Windows. The executable remains unsigned.
 
 Each command exports and smoke-tests the game, then verifies the ZIP. For example, version 1.1.0 produces `build/releases/KineticOvercharge-v1.1.0-windows-x86_64.zip` and a matching `.zip.sha256` file for Windows. Linux uses `linux` in the filename. Rebuilding the same version replaces that platform’s ZIP and checksum. Older versions stay in place.
 
