@@ -214,11 +214,12 @@ func course_info(minimal: bool):
 			caption(Vector2(x/2,77),"Return to lobby to invite a friend",W,15)
 		return
 	if minimal: return
-	draw_rect(Rect2(26,25,280,62),BG)
+	draw_rect(Rect2(26,25,322,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
-	word(Vector2(46,50),"KINETIC   /   "+A.Catalog.title(game.arena_id).to_upper(),17,W,true)
+	draw_texture_rect(preload("res://kinetic.svg"),Rect2(43,39,34,34),false)
+	word(Vector2(88,50),"KINETIC   /   "+A.Catalog.title(game.arena_id).to_upper(),17,W,true)
 	var mode := "SOLO    /    " + str(p.tuning).to_upper() if game.solo else "FREE PURSUIT"
-	word(Vector2(46,73),mode,13,L,true)
+	word(Vector2(88,73),mode,13,L,true)
 	draw_rect(Rect2(x-294,25,268,62),BG)
 	word(Vector2(x-277,49),"GATES    %02d / %02d"%[game.gate,game.arena.points.size()],14,L,true)
 	if game.assisted: word(Vector2(x-161,46),"ASSISTED",12,A.ORANGE,true)

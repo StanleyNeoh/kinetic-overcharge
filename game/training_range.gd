@@ -53,7 +53,8 @@ func setup(main):
 	stage.draw.connect(background)
 	resized.connect(layout)
 	layout()
-	ui.label(stage,"PRACTICE   /   SCHOOL",48,31,550,32,LIME,true)
+	game.panel.brand_icon(stage,38).position = Vector2(46,34)
+	ui.label(stage,"PRACTICE   /   SCHOOL",94,31,550,32,LIME,true)
 	counter = ui.label(stage,"",710,45,340,17,DIM,true)
 	ui.button(stage,"Quit to Practice",1000,31,232,44,game.training_menu)
 	for item in [[48,"01    CHAPTER"],[390,"02    DRILL"],[802,"03    BRIEFING"]]:

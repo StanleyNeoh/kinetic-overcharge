@@ -56,7 +56,6 @@ func _initialize():
 	root.add_child(game)
 	game.set_physics_process(false)
 	audition(game.sounds)
-	await capture("Home")
 	game.create_lobby()
 	game.add_bot(1)
 	game.publish_lobby()
@@ -206,6 +205,7 @@ func _initialize():
 	await capture("Underpass")
 	game.hud.show()
 	game.go_home()
+	await capture("Home")
 	for role in ["Hacker","Operator","Rogue"]:
 		game.hangar.select_role(role)
 		await capture(role)

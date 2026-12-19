@@ -28,7 +28,7 @@ func setup(main):
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation",14)
 	add_child(page)
-	panel.text(page,"SETTINGS",30,panel.WHITE)
+	panel.text(panel.branded_header(page),"SETTINGS",30,panel.WHITE)
 	var layout = panel.row(page)
 	var nav := VBoxContainer.new()
 	nav.custom_minimum_size.x = 176

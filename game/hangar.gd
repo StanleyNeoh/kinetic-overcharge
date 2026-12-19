@@ -128,6 +128,7 @@ func setup(main):
 	resized.connect(layout)
 	layout()
 	portrait()
+	game.panel.brand_icon(stage,38).position = Vector2(46,25)
 	for page in [choices,brief]:
 		place(stage,page,0,0,1280,720)
 	pilot_name = label(stage,"",385,PORTRAIT_Y+161,510,42,WHITE)
@@ -199,8 +200,6 @@ func backdrop():
 	for i in 3:
 		var x := 554+i*72
 		stage.draw_colored_polygon([Vector2(x,PORTRAIT_Y-174),Vector2(x+60,PORTRAIT_Y-174),Vector2(x-40,PORTRAIT_Y+157),Vector2(x-100,PORTRAIT_Y+157)],accent.darkened(0.43+i*0.10))
-		x = 50+i*10
-		stage.draw_colored_polygon([Vector2(x+11,29),Vector2(x+17,29),Vector2(x+6,59),Vector2(x,59)],LIME)
 	stage.draw_line(Vector2(48,83),Vector2(1232,83),ink,2)
 	stage.draw_line(Vector2(48,83),Vector2(373,83),LIME,3)
 	stage.draw_line(Vector2(907,266),Vector2(1232,266),ink,2)

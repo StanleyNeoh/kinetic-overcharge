@@ -33,7 +33,8 @@ func setup(hangar):
 	ui = hangar
 	ui.place(ui.stage,self,0,0,1280,720)
 	add_theme_stylebox_override("panel",ui.game.panel.surface(ui.INK,0))
-	ui.label(self,"PRACTICE",48,28,430,32,ui.LIME,true)
+	ui.game.panel.brand_icon(self,38).position = Vector2(46,31)
+	ui.label(self,"PRACTICE",94,28,430,32,ui.LIME,true)
 	ui.button(self,"First flight    /    Guided takeoff",680,28,380,44,ui.start_flight,17).name = "FirstFlight"
 	ui.button(self,"Hangar",1080,28,150,44,ui.home)
 	ui.button(self,"School    /    Guided chapters",48,98,345,48,school,18)

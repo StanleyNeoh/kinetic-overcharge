@@ -82,7 +82,7 @@ func setup(owner_view):
 	var body := VBoxContainer.new()
 	add_child(body)
 	body.add_theme_constant_override("separation",13)
-	label(body,"",22,LIME,title)
+	label(game.panel.branded_header(body,26),"",22,LIME,title)
 	var columns := row(body)
 	columns.add_theme_constant_override("separation",24)
 	var pilots := VBoxContainer.new()

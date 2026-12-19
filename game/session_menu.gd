@@ -81,6 +81,22 @@ func row(parent) -> HBoxContainer:
 	parent.add_child(line)
 	return line
 
+func brand_icon(parent: Control, pixels: int) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = preload("res://kinetic.svg")
+	icon.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2.ONE*pixels
+	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(icon)
+	return icon
+
+func branded_header(parent: Control, pixels := 34) -> HBoxContainer:
+	var header := row(parent)
+	brand_icon(header,pixels)
+	return header
+
 func card(parent, heading: String, accent: Color) -> VBoxContainer:
 	var slab := PanelContainer.new()
 	parent.add_child(slab)
@@ -125,7 +141,7 @@ func setup(main):
 	var body := VBoxContainer.new()
 	add_child(body)
 	body.add_theme_constant_override("separation",15)
-	var header := row(body)
+	var header := branded_header(body)
 	heading = text(header,"",30,WHITE)
 	var strong := FontVariation.new()
 	strong.base_font = ThemeDB.fallback_font
