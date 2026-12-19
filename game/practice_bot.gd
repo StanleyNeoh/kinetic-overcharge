@@ -7,11 +7,16 @@ const LEVELS := ["Easy","Normal","Hard"]
 const REACTION := [80,52,25]
 const SAMPLE := [12,6,3]
 const DRIFT := [1.65,1.0,0.48]
+const ESTIMATE_ERROR := [1.5,1.,.82]
+const STEADY_DRIFT := [.59,.375,.31]
+const REACTION_VARIATION := [17,13,7]
+const BEACON_SETTLE := [0,5,3]
 const EQUIPMENT_DRIFT := [1.3,.84,.61]
 const TURN := [0.055,0.085,0.13]
 var difficulty := 1
 var seed_value := 0
 var life := -1
+var lives := 0
 var side := 1
 var last_thief := Vector3.ZERO
 var thief_until := 0
@@ -29,8 +34,17 @@ var yaw := PI
 var pitch := 0.
 var sampled_at := 0
 var observed_velocity := Vector3.ZERO
+var aim_error := Vector3.ZERO
+var react_at := 0
+var aim_phase := 0.
 var incoming_seq := 0
 var investigate_until := 0
+var commit_until := 0
+var regrouping := false
+var lane := 1.
+var flank_until := 0
+var hammer_contact := 0
+var hammer_ready := 0
 var last_contact := 0
 var coin_aim := false
 var previous := CENTER
@@ -48,6 +62,7 @@ func _init(fight: bool):
 
 func reset_life(p: Dictionary):
 	life = p.get("spawn_id",0)
+	lives += 1
 	next_beacon = 0
 	next_dash = 0
 	next_swap = 0
@@ -62,8 +77,16 @@ func reset_life(p: Dictionary):
 	sampled_at = 0
 	last_contact = 0
 	observed_velocity = Vector3.ZERO
+	aim_error = Vector3.ZERO
+	react_at = REACTION[difficulty]
+	aim_phase = 0.
 	incoming_seq = p.incoming_seq
 	investigate_until = 0
+	commit_until = 0
+	regrouping = false
+	flank_until = 0
+	hammer_contact = 0
+	hammer_ready = 0
 	pitch = 0.
 	coin_aim = false
 	core = {}
@@ -77,7 +100,7 @@ func reset_life(p: Dictionary):
 func visible_enemy(p: Dictionary, q: Dictionary) -> bool:
 	return not p.blind and not q.is_empty() and q.body != null and q.alive and q.team != p.team and q.id not in p.smoked
 
-func perceive(p: Dictionary, players: Dictionary, priority := 0):
+func perceive(p: Dictionary, players: Dictionary, priority := 0, finish := false):
 	var nearest := INF
 	var next := 0
 	var origin: Vector3 = p.body.position
@@ -91,6 +114,9 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0):
 		if distance >= 90. or facing.dot(delta) < distance*.35: continue
 		# Small range differences shouldn't restart the reaction timer.
 		var score := distance * (.85 if q.id == target else 1.)
+		# Use the same temporary health readout the shooter earns on a hit.
+		if finish and q.id in p.focus and q.id not in p.obscured and p.focus[q.id].spawn == q.spawn_id and q.body.hp <= 35:
+			score *= .65
 		if q.id != priority and (score > nearest or (score == nearest and next and q.slot_id >= players[next].slot_id)):
 			continue
 		if p.body.ray(eye,q.body.position):
@@ -102,6 +128,13 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0):
 		seen = 0
 		observed_velocity = Vector3.ZERO
 		target = next
+		aim_error = Vector3.ZERO
+		if target:
+			# A brief, reproducible variation in recognition and aim. Never
+			# react sooner than the difficulty's minimum contact time.
+			var roll := hash([seed_value,tick,lives])
+			react_at = REACTION[difficulty]+roll%REACTION_VARIATION[difficulty]
+			aim_phase = (roll%997)*TAU/997.
 	if target:
 		var contact: Vector3 = players[target].body.position
 		if seen and tick > sampled_at:
@@ -109,6 +142,15 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0):
 		sampled_at = tick
 		last_contact = tick
 		goal = contact
+		# Estimate a point on the target, with correlated error on both axes.
+		# Sight checks use this estimate too, so waiting for alignment cannot
+		# secretly cancel all of the error. Keep navigation and velocity clean.
+		var phase := aim_phase + seen*.043
+		var lateral := (goal-eye).cross(Vector3.UP).normalized()
+		# Faster recognition and less sway already improve the harder bot.
+		# Preserve a spatial error floor even on Hard, especially at range.
+		var radius: float = (.07 + eye.distance_to(goal)*.006)*ESTIMATE_ERROR[difficulty]
+		aim_error = (lateral*sin(phase) + Vector3.UP*cos(phase*1.31)*.72)*radius
 	elif tick >= investigate_until and (origin.distance_to(goal) < 3 or tick % 120 < 6):
 		var phase := tick*0.01+seed_value
 		goal = Vector3(side*8*sin(phase),CENTER.y,side*(7*cos(phase)-CENTER.z))
@@ -144,7 +186,12 @@ func engage(teams, p: Dictionary, distance: float):
 			if abilities and p.slot and not p.smoke_cd and p.body.hp < 35 and (distance > 20 or not p.body.boost_lethal):
 				request(teams,p,"ability2","smoke")
 			if abilities and not p.slot and not p.beacon_cd and tick >= next_beacon and not p.reload and not p.cooldown:
-				if distance >= 30. and seen < REACTION[difficulty]+36 and not lined_up(p): return
+				# Take a moment to line up the one-shot beacon on a long
+				# sightline. Slow reactions already allow time to settle.
+				if distance > 60. and seen < REACTION[difficulty]+BEACON_SETTLE[difficulty]:
+					if not p.scoped: request(teams,p,"scope","scope")
+					return
+				if distance >= 30. and seen < react_at+36 and not lined_up(p): return
 				request(teams,p,"ability1","beacon")
 				if not teams.combat._owned(p,"Beacon"):
 					request(teams,p,"fire","fire")
@@ -209,7 +256,7 @@ func engage(teams, p: Dictionary, distance: float):
 		count("blocked_cooldown")
 
 func lined_up(p: Dictionary) -> bool:
-	var sight: Vector3 = goal - p.body.position - p.body.eye_offset
+	var sight: Vector3 = goal + aim_error - p.body.position - p.body.eye_offset
 	return sight.dot(p.look) > 0 and sight.cross(p.look).length() <= .35
 
 func consider_equipment(teams, p: Dictionary, holder: int):
@@ -283,6 +330,48 @@ func track_equipment(teams, p: Dictionary) -> Array:
 	var move := Vector2(.72*sin(phase*.45),clampf((18.-distance)/12.,-.65,.7)).limit_length()
 	return [yaw,core_pitch,move,0]
 
+func regroup(teams, p: Dictionary):
+	# Ally positions are always available on the minimap. Do not expose
+	# another life for a chase while hurt or waiting for reinforcements.
+	var closest := 45.
+	for ally in teams.players.values():
+		if ally.team != p.team or ally.id == p.id or not ally.alive or not ally.body: continue
+		var range_to_ally: float = p.body.position.distance_to(ally.body.position)
+		if range_to_ally < closest:
+			closest = range_to_ally
+			goal = ally.body.position
+			regrouping = true
+
+func hill_position(teams, p: Dictionary) -> Vector3:
+	# Approach the scoring circle beside the ring. When the far side is
+	# hidden, peek around the edge rather than staring into the column.
+	if tick == 1 or tick%60 == 0:
+		lane = 1.
+		for ally in teams.players.values():
+			if ally.team == p.team and ally.slot_id < p.slot_id: lane *= -1.
+	if teams.hill_owner == -2: flank_until = tick+90
+	if p.body.arena_id == 0:
+		return Vector3(lane*18,1,side*(8 if tick >= flank_until else 2))
+	return Vector3(lane*10,1,side*12)
+
+func steer_to(offset: Vector3) -> Vector2:
+	var local := offset.rotated(Vector3.UP,-yaw)
+	return Vector2(local.x,local.z).normalized()
+
+func defend_carrier(teams, p: Dictionary):
+	# The route overrides the combat target between samples. Remember when
+	# this threat was first spotted to keep the full reaction delay.
+	if hammer_contact != target:
+		hammer_contact = target
+		hammer_ready = tick+react_at
+	if not target or p.cooldown or tick < hammer_ready: return
+	var delta: Vector3 = goal-p.body.position
+	if delta.length() > teams.combat.HAMMER_REACH: return
+	if p.look.dot(delta.normalized()) > .7:
+		request(teams,p,"fire","hammer")
+	elif p.body.ground:
+		request(teams,p,"super_jump","vault")
+
 func think(teams, id: int) -> Array:
 	var p: Dictionary = teams.players[id]
 	if p.body and life != p.get("spawn_id",0): reset_life(p)
@@ -300,10 +389,26 @@ func think(teams, id: int) -> Array:
 		target = 0
 		seen = 0
 	var capture: bool = teams.settings.mode == "ctf" and teams.phase == "live"
+	var hill: bool = teams.settings.mode == "hill" and teams.phase == "live"
+	var survival: bool = teams.phase in ["live","sudden"] and teams.settings.mode in ["elimination","lts"]
+	var deathmatch: bool = teams.settings.mode == "deathmatch" and teams.phase == "live"
 	var holder: int = teams.carriers[p.team] if capture else 0
+	var escort: int = teams.carriers[1-p.team] if capture else 0
+	var carrying: bool = escort == id
 	if (tick+seed_value)%SAMPLE[difficulty] == 0:
-		perceive(p,teams.players,holder)
-		consider_equipment(teams,p,holder)
+		perceive(p,teams.players,holder,deathmatch)
+		regrouping = false
+		if not target and survival and p.body.hp < 45 and tick >= investigate_until:
+			regroup(teams,p)
+		if carrying:
+			defend_carrier(teams,p)
+		else:
+			hammer_contact = 0
+		if (capture and (holder or escort or tick < commit_until)) or (hill and teams.hill_owner != p.team):
+			core = {}
+			core_ticks = 0
+		else:
+			consider_equipment(teams,p,holder)
 	if core:
 		# Stop immediately if the object is retrieved, destroyed or obscured.
 		if still_visible(teams,p): return track_equipment(teams,p)
@@ -320,24 +425,30 @@ func think(teams, id: int) -> Array:
 		if holder and holder == target:
 			last_thief = goal
 			thief_until = tick + teams.MEMORY_TICKS
-	var close_threat := target != 0 and (target == holder or origin.distance_to(goal) <= 24)
-	var carrying: bool = capture and teams.carriers[1-p.team] == id
-	if capture and (not close_threat or (carrying and not holder) or (not holder and seen > 180)):
+	var close_threat := target != 0 and (target == holder or origin.distance_to(goal) <= (40. if escort else 24.))
+	if capture and not holder and not escort and seen > 180:
+		commit_until = tick+90
+	if capture and (carrying or (target != holder and tick < commit_until) or not close_threat):
 		# In a standoff, only the carrier waits at home. Teammates search
 		# the opposing base until they spot the thief or recover our flag.
-		var return_home: bool = carrying or (teams.carriers[1-p.team] != 0 and not holder)
+		var return_home: bool = carrying or (escort != 0 and not holder)
 		goal = teams.BASES[p.team if return_home else 1-p.team]
+		if escort and not carrying and not holder:
+			var ally: Dictionary = teams.players.get(escort,{})
+			if ally and ally.body and ally.body.position.distance_to(goal) > 12:
+				# Screen the carrier's route a few metres ahead, avoiding body contact.
+				goal = ally.body.position.move_toward(goal,8.)
 		# Cross Overcharge beside the hub ring, then line up with the ramp.
 		if p.body.arena_id == 0 and absf(origin.z) < 62 and origin.z*goal.z < 2200:
 			crossing = true
 			goal = Vector3(side*(29 if seed_value%2 else -29),1,signf(goal.z)*30)
 		elif p.body.arena_id == 0 and absf(origin.z) < 52 and absf(origin.x) > 10:
 			goal = Vector3(0,1,signf(goal.z)*40)
-		if holder and tick < thief_until and (not carrying or origin.distance_to(goal) < 8):
+		if holder and tick < thief_until and not carrying:
 			goal = last_thief
 		target = 0
-	var hill: bool = teams.settings.mode == "hill" and teams.phase == "live"
-	if hill and not target: goal = Vector3(0,1,side*16)
+	var hill_goal := hill_position(teams,p) if hill else Vector3.ZERO
+	if hill and not target: goal = hill_goal
 	if capture and not carrying:
 		var loose: Dictionary = teams.combat.loose_hammers.get(p.team,teams.combat.loose_hammers.get(1-p.team,{}))
 		if loose and loose.landed:
@@ -364,7 +475,7 @@ func think(teams, id: int) -> Array:
 		tunnel_exit = 0
 	# Approach the hub from a flank before crossing. A straight line runs
 	# into the central ring and keeps both teams out of view.
-	if not hill and not capture and not target and tick >= investigate_until and p.body.arena_id == 0 and absf(origin.z) < 65:
+	if not hill and not capture and not target and tick >= investigate_until and p.body.arena_id == 0 and absf(origin.z) < 65 and not regrouping:
 		var flank := side*(29 if seed_value%2 else -29)
 		# The tunnel runs east-west below the hub. Commit to the far
 		# ramp so crossing the midpoint cannot reverse the route.
@@ -379,11 +490,15 @@ func think(teams, id: int) -> Array:
 	var wave := tick*0.052 + seed_value*2.3
 	# Track a sampled position with limited turn speed and lateral aim drift.
 	var aim: Vector3 = offset - p.body.eye_offset
-	if target: aim += lead(p,distance)
-	var drift: float = (0.48 + distance*.018)*DRIFT[difficulty]
+	if hill and not target and distance < 3:
+		aim = Vector3(0,1,-side*32)-origin
+	if target: aim += lead(p,distance) + aim_error
+	var sway: float = DRIFT[difficulty]
 	if p.role == "Rogue" and p.slot and p.body.ground and distance > teams.combat.DISC_RANGE and p.body.velocity.length() < .8:
-		drift *= .45
-	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * drift
+		# A planted revolver has less horizontal sway. The sampled estimate
+		# remains imperfect even when the weapon is steady.
+		sway = STEADY_DRIFT[difficulty]
+	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * (.48 + distance*.018) * sway
 	if target and p.role == "Hacker" and not p.slot and teams.settings.abilities and not p.beacon_cd and tick >= next_beacon and not p.body.ground and distance < 30.:
 		# Airborne spread makes a terrain plant safer than a precision shot.
 		aim.y -= distance*.35
@@ -397,19 +512,7 @@ func think(teams, id: int) -> Array:
 	pitch = move_toward(pitch,asin(aim.normalized().y),TURN[difficulty])
 	teams.aim(id,yaw,pitch)
 	count("slot_2_ticks" if p.slot else "slot_1_ticks")
-	var move := Vector2.ZERO if hill and not target and distance < 3 else Vector2.UP
-	if carrying:
-		for enemy in teams.players.values():
-			if not visible_enemy(p,enemy): continue
-			var reach := origin.distance_to(enemy.body.position)
-			if p.cooldown or reach > teams.combat.HAMMER_REACH: continue
-			if p.body.ray(origin,enemy.body.position): continue
-			if p.look.dot(origin.direction_to(enemy.body.position)) > .7:
-				teams.action(id,"fire",{})
-				break
-			if p.body.ground:
-				teams.action(id,"super_jump",{})
-				break
+	var move := Vector2.ZERO if not target and distance < 3 and (hill or carrying or regrouping) else Vector2.UP
 	var escaping := false
 	var settling := false
 	if target:
@@ -421,13 +524,13 @@ func think(teams, id: int) -> Array:
 		if carrying: spacing = 2.
 		move = Vector2(0.55*sin(wave*0.65),clampf((spacing-distance)/8,-1,0.6)).limit_length()
 		# Settle briefly before precision shots. Moving still incurs normal spread.
-		if distance > 12 and p.body.ground and not p.reload and seen >= REACTION[difficulty]-8:
+		if distance > 12 and p.body.ground and not p.reload and seen >= react_at-8:
 			if p.role == "Hacker" and not p.slot:
 				settling = p.cooldown < 8 and (distance <= 60. or not p.scoped or p.charging > 164 or target in p.focus)
 			elif p.role == "Rogue" and p.slot:
 				settling = p.cooldown < 12
 			if settling: move = Vector2.ZERO
-		if seen < REACTION[difficulty]: count("blocked_reaction")
+		if seen < react_at: count("blocked_reaction")
 		elif p.blind or p.body.utility_only: count("blocked_status")
 		elif p.look.dot(aim.normalized()) <= 0.999: count("blocked_turn")
 		else:
@@ -457,7 +560,13 @@ func think(teams, id: int) -> Array:
 		count("sidestep_ticks")
 		move = Vector2.RIGHT if seed_value%2 else Vector2.LEFT
 		sidestep -= 1
-	if p.body.ground and (sidestep == 35 or (target and (tick+seed_value*71)%216 == 0)):
+	# Keep aiming at a visible enemy while entering or defending the zone.
+	if hill and target and not escaping and not sidestep:
+		var radial := Vector2(origin.x,origin.z).length()
+		if radial > teams.HILL_RADIUS-3. or origin.y > 8. or origin.y < 0.:
+			move = steer_to(hill_goal-origin)
+			settling = false
+	if p.body.ground and (sidestep == 35 or (target and not settling and (tick+seed_value*71)%216 == 0)):
 		flags |= Pilot.JUMP | Pilot.PRESS
 	# Vault the lip from either side, including a flag return up the ramp.
 	var lip := signf(origin.z)*Pilot.Arena.COVER_Z-origin.z
@@ -471,7 +580,7 @@ func think(teams, id: int) -> Array:
 		if p.body.stamina >= 60 and not p.freeze:
 			flags |= Pilot.SPRINT
 			count("sprint_ticks")
-	if target and seen >= REACTION[difficulty] and not carrying and not p.blind and not p.freeze and tick >= next_boost:
+	if target and seen >= react_at and not carrying and not p.blind and not p.freeze and tick >= next_boost:
 		# Make space for spin-up, but don't back into cover or sacrifice the last hit.
 		var make_space: bool = p.role == "Operator" and distance < 6. and p.body.hp > 65. and p.look.dot(offset.normalized()) > .9 and not p.body.ray(origin,origin-p.look*5.)
 		if escaping or make_space or (offset.y > 6 and pitch > .32 and p.body.hp > 60):

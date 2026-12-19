@@ -1,0 +1,40 @@
+experiment,run,HO_H,HO_O,HR_H,HR_R,OR_O,OR_R,draws,timeouts,volt,ember
+control,base-field,40,38,44,33,44,35,0,6,119,115
+control,base-fresh,107,51,94,57,90,69,1,11,239,229
+aim and reaction,v2-fresh,85,71,86,64,99,59,0,16,227,237
+aim and reaction,aim-field,37,41,39,34,44,36,1,8,124,107
+aim and reaction,v2-lobby,27,31,28,31,33,27,0,3,89,88
+early revolver draw,draw-fresh,85,71,92,60,87,70,0,15,230,235
+early revolver draw,draw-field,37,41,41,31,46,33,1,10,122,107
+early revolver draw,draw-lobby,27,31,29,26,32,27,0,8,71,101
+steady 0.35,steady-fresh,80,78,77,77,76,83,1,8,219,252
+steady 0.35,steady-field,38,40,34,42,32,48,0,6,121,113
+steady 0.35,steady-lobby,27,30,30,29,25,35,0,4,77,99
+steady 0.40,mid-fresh,80,78,81,75,91,68,0,7,235,238
+steady 0.40,mid-field,38,40,39,35,37,43,0,8,116,116
+steady 0.40,mid-lobby,27,30,40,19,26,34,0,4,86,90
+steady 0.40,proof-verify,104,53,85,69,77,81,0,11,217,252
+scope delay 12,scope-fresh,66,91,68,87,91,68,1,8,251,220
+scope delay 12,scope-field,33,45,29,45,37,43,0,8,109,123
+scope delay 12,scope-lobby,23,35,38,21,26,34,0,3,92,85
+scope delay 12,scope-verify,68,89,64,88,77,81,0,13,223,244
+no scope delay,result-fresh,80,78,77,77,76,83,1,8,219,252
+no scope delay,result-field,38,40,34,42,32,48,0,6,121,113
+no scope delay,result-lobby,27,30,30,29,25,35,0,4,77,99
+no scope delay,result-verify,104,53,83,72,64,94,0,10,219,251
+diagonal rocket approach,strafe-fresh,82,75,77,77,73,85,1,10,218,251
+diagonal rocket approach,strafe-field,39,40,34,42,31,49,0,5,119,116
+diagonal rocket approach,strafe-lobby,27,32,30,29,24,35,1,2,79,98
+diagonal rocket approach,strafe-verify,98,60,83,72,66,91,0,10,228,242
+scope minimum 10,settle-fresh,66,91,64,89,83,76,2,9,237,232
+scope minimum 10,settle-field,34,45,31,45,33,47,0,5,104,131
+scope minimum 10,settle-lobby,23,35,38,21,26,34,0,3,92,85
+scope minimum 10,settle-verify,68,89,63,89,69,89,0,13,226,241
+final,release-fresh,78,79,75,80,83,76,2,7,232,239
+final,release-field,36,43,34,42,33,47,0,5,113,122
+final,release-lobby,28,30,39,20,26,34,0,3,86,91
+final,release-verify,89,68,72,82,69,89,0,11,230,239
+first Hard,proof-field-hard,46,33,37,43,7,73,0,1,112,127
+adjusted Hard,floor-field-hard,44,36,43,36,48,29,3,1,108,128
+first Easy,proof-field-easy,39,38,35,34,44,28,0,22,115,103
+adjusted Easy,floor-field-easy,38,36,34,35,42,31,0,24,115,101

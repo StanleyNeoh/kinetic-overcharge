@@ -71,6 +71,8 @@ func _initialize():
                     "bot_kit": "BOT KIT COMPLETE failures=0",
                     "bot_motion": "BOT MOTION COMPLETE failures=0",
                     "bot_route": "BOT ROUTE COMPLETE failures=0",
+                    "bot_aim": "BOT AIM COMPLETE failed=false",
+                    "bot_modes": "BOT MODES COMPLETE failed=false",
                     "lobby_stakes": "LOBBY COMPLETE failures=0",
                     "guest_fire": "GUEST FIRE COMPLETE failures=0",
                     "roles": "ROLES COMPLETE failures=0",

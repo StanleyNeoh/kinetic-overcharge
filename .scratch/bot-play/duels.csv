@@ -1,0 +1,241 @@
+revision,difficulty,batch,map,class_A,class_B,A_wins,B_wins,draws,timeouts,volt_wins,ember_wins
+base,normal,field,Overcharge,Hacker,Operator,2,4,0,2,3,3
+base,normal,field,Overcharge,Hacker,Rogue,3,4,0,1,6,1
+base,normal,field,Overcharge,Operator,Rogue,6,2,0,0,6,2
+base,normal,field,Vertigo,Hacker,Operator,3,5,0,0,3,5
+base,normal,field,Vertigo,Hacker,Rogue,6,2,0,0,6,2
+base,normal,field,Vertigo,Operator,Rogue,5,3,0,0,3,5
+base,normal,field,Freefall,Hacker,Operator,4,4,0,0,2,6
+base,normal,field,Freefall,Hacker,Rogue,6,2,0,0,4,4
+base,normal,field,Freefall,Operator,Rogue,6,2,0,0,4,4
+base,normal,field,Velocity,Hacker,Operator,4,4,0,0,4,4
+base,normal,field,Velocity,Hacker,Rogue,4,4,0,0,4,4
+base,normal,field,Velocity,Operator,Rogue,3,5,0,0,5,3
+base,normal,field,Rift,Hacker,Operator,6,2,0,0,6,2
+base,normal,field,Rift,Hacker,Rogue,5,3,0,0,7,1
+base,normal,field,Rift,Operator,Rogue,6,2,0,0,4,4
+base,normal,field,Reactor,Hacker,Operator,4,4,0,0,4,4
+base,normal,field,Reactor,Hacker,Rogue,4,4,0,0,4,4
+base,normal,field,Reactor,Operator,Rogue,4,4,0,0,2,6
+base,normal,field,Undertow,Hacker,Operator,5,3,0,0,3,5
+base,normal,field,Undertow,Hacker,Rogue,5,3,0,0,3,5
+base,normal,field,Undertow,Operator,Rogue,2,6,0,0,6,2
+base,normal,field,Avalanche,Hacker,Operator,4,4,0,0,4,4
+base,normal,field,Avalanche,Hacker,Rogue,4,3,0,1,4,3
+base,normal,field,Avalanche,Operator,Rogue,2,6,0,0,2,6
+base,normal,field,Orbit,Hacker,Operator,3,5,0,0,1,7
+base,normal,field,Orbit,Hacker,Rogue,4,3,0,1,3,4
+base,normal,field,Orbit,Operator,Rogue,5,2,0,1,3,4
+base,normal,field,Neon District,Hacker,Operator,5,3,0,0,3,5
+base,normal,field,Neon District,Hacker,Rogue,3,5,0,0,5,3
+base,normal,field,Neon District,Operator,Rogue,5,3,0,0,5,3
+base,normal,fresh,Overcharge,Hacker,Operator,10,4,0,2,8,6
+base,normal,fresh,Overcharge,Hacker,Rogue,6,5,0,5,3,8
+base,normal,fresh,Overcharge,Operator,Rogue,8,7,0,1,6,9
+base,normal,fresh,Vertigo,Hacker,Operator,13,3,0,0,7,9
+base,normal,fresh,Vertigo,Hacker,Rogue,11,4,1,0,6,9
+base,normal,fresh,Vertigo,Operator,Rogue,5,11,0,0,5,11
+base,normal,fresh,Freefall,Hacker,Operator,12,4,0,0,6,10
+base,normal,fresh,Freefall,Hacker,Rogue,11,5,0,0,5,11
+base,normal,fresh,Freefall,Operator,Rogue,10,6,0,0,8,8
+base,normal,fresh,Velocity,Hacker,Operator,11,5,0,0,9,7
+base,normal,fresh,Velocity,Hacker,Rogue,11,5,0,0,9,7
+base,normal,fresh,Velocity,Operator,Rogue,8,8,0,0,10,6
+base,normal,fresh,Rift,Hacker,Operator,11,5,0,0,9,7
+base,normal,fresh,Rift,Hacker,Rogue,10,6,0,0,12,4
+base,normal,fresh,Rift,Operator,Rogue,6,10,0,0,10,6
+base,normal,fresh,Reactor,Hacker,Operator,11,5,0,0,9,7
+base,normal,fresh,Reactor,Hacker,Rogue,12,4,0,0,6,10
+base,normal,fresh,Reactor,Operator,Rogue,9,7,0,0,7,9
+base,normal,fresh,Undertow,Hacker,Operator,12,4,0,0,8,8
+base,normal,fresh,Undertow,Hacker,Rogue,10,6,0,0,8,8
+base,normal,fresh,Undertow,Operator,Rogue,11,5,0,0,9,7
+base,normal,fresh,Avalanche,Hacker,Operator,10,6,0,0,6,10
+base,normal,fresh,Avalanche,Hacker,Rogue,7,9,0,0,9,7
+base,normal,fresh,Avalanche,Operator,Rogue,10,6,0,0,8,8
+base,normal,fresh,Orbit,Hacker,Operator,8,8,0,0,8,8
+base,normal,fresh,Orbit,Hacker,Rogue,7,7,0,2,10,4
+base,normal,fresh,Orbit,Operator,Rogue,13,3,0,0,9,7
+base,normal,fresh,Neon District,Hacker,Operator,9,7,0,0,9,7
+base,normal,fresh,Neon District,Hacker,Rogue,9,6,0,1,10,5
+base,normal,fresh,Neon District,Operator,Rogue,10,6,0,0,10,6
+result,normal,field,Overcharge,Hacker,Operator,0,7,0,1,4,3
+result,normal,field,Overcharge,Hacker,Rogue,1,6,0,1,2,5
+result,normal,field,Overcharge,Operator,Rogue,7,1,0,0,5,3
+result,normal,field,Vertigo,Hacker,Operator,5,3,0,0,5,3
+result,normal,field,Vertigo,Hacker,Rogue,4,3,0,1,4,3
+result,normal,field,Vertigo,Operator,Rogue,3,5,0,0,3,5
+result,normal,field,Freefall,Hacker,Operator,3,5,0,0,3,5
+result,normal,field,Freefall,Hacker,Rogue,1,7,0,0,3,5
+result,normal,field,Freefall,Operator,Rogue,2,6,0,0,4,4
+result,normal,field,Velocity,Hacker,Operator,1,7,0,0,3,5
+result,normal,field,Velocity,Hacker,Rogue,3,5,0,0,5,3
+result,normal,field,Velocity,Operator,Rogue,4,4,0,0,4,4
+result,normal,field,Rift,Hacker,Operator,2,6,0,0,2,6
+result,normal,field,Rift,Hacker,Rogue,2,6,0,0,4,4
+result,normal,field,Rift,Operator,Rogue,4,4,0,0,2,6
+result,normal,field,Reactor,Hacker,Operator,6,2,0,0,4,4
+result,normal,field,Reactor,Hacker,Rogue,5,3,0,0,3,5
+result,normal,field,Reactor,Operator,Rogue,3,5,0,0,5,3
+result,normal,field,Undertow,Hacker,Operator,4,4,0,0,4,4
+result,normal,field,Undertow,Hacker,Rogue,3,5,0,0,3,5
+result,normal,field,Undertow,Operator,Rogue,4,4,0,0,4,4
+result,normal,field,Avalanche,Hacker,Operator,7,1,0,0,3,5
+result,normal,field,Avalanche,Hacker,Rogue,6,2,0,0,4,4
+result,normal,field,Avalanche,Operator,Rogue,1,7,0,0,5,3
+result,normal,field,Orbit,Hacker,Operator,4,4,0,0,4,4
+result,normal,field,Orbit,Hacker,Rogue,6,0,0,2,3,3
+result,normal,field,Orbit,Operator,Rogue,2,6,0,0,4,4
+result,normal,field,Neon District,Hacker,Operator,4,4,0,0,6,2
+result,normal,field,Neon District,Hacker,Rogue,3,5,0,0,5,3
+result,normal,field,Neon District,Operator,Rogue,3,5,0,0,3,5
+result,normal,fresh,Overcharge,Hacker,Operator,8,6,0,2,5,9
+result,normal,fresh,Overcharge,Hacker,Rogue,6,8,0,2,4,10
+result,normal,fresh,Overcharge,Operator,Rogue,11,4,0,1,6,9
+result,normal,fresh,Vertigo,Hacker,Operator,6,10,0,0,2,14
+result,normal,fresh,Vertigo,Hacker,Rogue,8,7,0,1,2,13
+result,normal,fresh,Vertigo,Operator,Rogue,7,9,0,0,7,9
+result,normal,fresh,Freefall,Hacker,Operator,5,11,0,0,11,5
+result,normal,fresh,Freefall,Hacker,Rogue,6,10,0,0,8,8
+result,normal,fresh,Freefall,Operator,Rogue,8,8,0,0,10,6
+result,normal,fresh,Velocity,Hacker,Operator,4,11,1,0,7,8
+result,normal,fresh,Velocity,Hacker,Rogue,8,8,0,0,12,4
+result,normal,fresh,Velocity,Operator,Rogue,8,8,0,0,10,6
+result,normal,fresh,Rift,Hacker,Operator,9,7,0,0,5,11
+result,normal,fresh,Rift,Hacker,Rogue,7,9,0,0,7,9
+result,normal,fresh,Rift,Operator,Rogue,5,11,0,0,7,9
+result,normal,fresh,Reactor,Hacker,Operator,13,3,0,0,11,5
+result,normal,fresh,Reactor,Hacker,Rogue,12,4,0,0,10,6
+result,normal,fresh,Reactor,Operator,Rogue,9,7,0,0,9,7
+result,normal,fresh,Undertow,Hacker,Operator,9,7,0,0,7,9
+result,normal,fresh,Undertow,Hacker,Rogue,7,9,0,0,5,11
+result,normal,fresh,Undertow,Operator,Rogue,7,9,0,0,9,7
+result,normal,fresh,Avalanche,Hacker,Operator,6,10,0,0,8,8
+result,normal,fresh,Avalanche,Hacker,Rogue,7,9,0,0,9,7
+result,normal,fresh,Avalanche,Operator,Rogue,10,6,0,0,6,10
+result,normal,fresh,Orbit,Hacker,Operator,9,7,0,0,7,9
+result,normal,fresh,Orbit,Hacker,Rogue,7,8,0,1,11,4
+result,normal,fresh,Orbit,Operator,Rogue,9,7,0,0,13,3
+result,normal,fresh,Neon District,Hacker,Operator,9,7,0,0,9,7
+result,normal,fresh,Neon District,Hacker,Rogue,7,8,1,0,6,9
+result,normal,fresh,Neon District,Operator,Rogue,9,7,0,0,9,7
+result,normal,verify,Overcharge,Hacker,Operator,7,7,0,2,6,8
+result,normal,verify,Overcharge,Hacker,Rogue,8,6,0,2,5,9
+result,normal,verify,Overcharge,Operator,Rogue,6,8,0,2,7,7
+result,normal,verify,Vertigo,Hacker,Operator,11,5,0,0,9,7
+result,normal,verify,Vertigo,Hacker,Rogue,8,8,0,0,8,8
+result,normal,verify,Vertigo,Operator,Rogue,8,8,0,0,6,10
+result,normal,verify,Freefall,Hacker,Operator,11,5,0,0,9,7
+result,normal,verify,Freefall,Hacker,Rogue,7,8,0,1,7,8
+result,normal,verify,Freefall,Operator,Rogue,6,10,0,0,8,8
+result,normal,verify,Velocity,Hacker,Operator,11,5,0,0,9,7
+result,normal,verify,Velocity,Hacker,Rogue,8,8,0,0,2,14
+result,normal,verify,Velocity,Operator,Rogue,4,12,0,0,4,12
+result,normal,verify,Rift,Hacker,Operator,11,5,0,0,11,5
+result,normal,verify,Rift,Hacker,Rogue,5,11,0,0,9,7
+result,normal,verify,Rift,Operator,Rogue,7,9,0,0,13,3
+result,normal,verify,Reactor,Hacker,Operator,10,6,0,0,8,8
+result,normal,verify,Reactor,Hacker,Rogue,9,7,0,0,9,7
+result,normal,verify,Reactor,Operator,Rogue,10,6,0,0,10,6
+result,normal,verify,Undertow,Hacker,Operator,6,10,0,0,6,10
+result,normal,verify,Undertow,Hacker,Rogue,8,8,0,0,6,10
+result,normal,verify,Undertow,Operator,Rogue,6,10,0,0,8,8
+result,normal,verify,Avalanche,Hacker,Operator,7,9,0,0,7,9
+result,normal,verify,Avalanche,Hacker,Rogue,5,11,0,0,7,9
+result,normal,verify,Avalanche,Operator,Rogue,6,10,0,0,8,8
+result,normal,verify,Orbit,Hacker,Operator,9,6,0,1,9,6
+result,normal,verify,Orbit,Hacker,Rogue,8,5,0,3,7,6
+result,normal,verify,Orbit,Operator,Rogue,8,8,0,0,6,10
+result,normal,verify,Neon District,Hacker,Operator,6,10,0,0,10,6
+result,normal,verify,Neon District,Hacker,Rogue,6,10,0,0,8,8
+result,normal,verify,Neon District,Operator,Rogue,8,8,0,0,8,8
+result,normal,lobby,Overcharge,Hacker,Operator,4,1,0,1,2,3
+result,normal,lobby,Overcharge,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Overcharge,Operator,Rogue,3,3,0,0,0,6
+result,normal,lobby,Vertigo,Hacker,Operator,3,3,0,0,2,4
+result,normal,lobby,Vertigo,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Vertigo,Operator,Rogue,2,4,0,0,3,3
+result,normal,lobby,Freefall,Hacker,Operator,2,4,0,0,3,3
+result,normal,lobby,Freefall,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Freefall,Operator,Rogue,3,3,0,0,4,2
+result,normal,lobby,Velocity,Hacker,Operator,3,3,0,0,2,4
+result,normal,lobby,Velocity,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Velocity,Operator,Rogue,2,4,0,0,3,3
+result,normal,lobby,Rift,Hacker,Operator,2,4,0,0,3,3
+result,normal,lobby,Rift,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Rift,Operator,Rogue,3,3,0,0,4,2
+result,normal,lobby,Reactor,Hacker,Operator,2,4,0,0,3,3
+result,normal,lobby,Reactor,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Reactor,Operator,Rogue,3,3,0,0,4,2
+result,normal,lobby,Undertow,Hacker,Operator,3,3,0,0,2,4
+result,normal,lobby,Undertow,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Undertow,Operator,Rogue,2,4,0,0,3,3
+result,normal,lobby,Avalanche,Hacker,Operator,2,4,0,0,3,3
+result,normal,lobby,Avalanche,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Avalanche,Operator,Rogue,3,3,0,0,4,2
+result,normal,lobby,Orbit,Hacker,Operator,4,1,0,1,3,2
+result,normal,lobby,Orbit,Hacker,Rogue,3,2,0,1,2,3
+result,normal,lobby,Orbit,Operator,Rogue,3,3,0,0,4,2
+result,normal,lobby,Neon District,Hacker,Operator,3,3,0,0,2,4
+result,normal,lobby,Neon District,Hacker,Rogue,4,2,0,0,3,3
+result,normal,lobby,Neon District,Operator,Rogue,2,4,0,0,3,3
+result,easy,verify,Overcharge,Hacker,Operator,1,10,0,5,4,7
+result,easy,verify,Overcharge,Hacker,Rogue,4,6,0,6,4,6
+result,easy,verify,Overcharge,Operator,Rogue,3,6,0,7,3,6
+result,easy,verify,Vertigo,Hacker,Operator,8,8,0,0,4,12
+result,easy,verify,Vertigo,Hacker,Rogue,10,5,0,1,6,9
+result,easy,verify,Vertigo,Operator,Rogue,9,6,0,1,7,8
+result,easy,verify,Freefall,Hacker,Operator,9,7,0,0,7,9
+result,easy,verify,Freefall,Hacker,Rogue,7,8,0,1,4,11
+result,easy,verify,Freefall,Operator,Rogue,9,7,0,0,5,11
+result,easy,verify,Velocity,Hacker,Operator,8,8,0,0,6,10
+result,easy,verify,Velocity,Hacker,Rogue,9,6,0,1,8,7
+result,easy,verify,Velocity,Operator,Rogue,11,5,0,0,9,7
+result,easy,verify,Rift,Hacker,Operator,13,3,0,0,9,7
+result,easy,verify,Rift,Hacker,Rogue,10,6,0,0,10,6
+result,easy,verify,Rift,Operator,Rogue,8,7,0,1,9,6
+result,easy,verify,Reactor,Hacker,Operator,10,6,0,0,8,8
+result,easy,verify,Reactor,Hacker,Rogue,8,7,0,1,8,7
+result,easy,verify,Reactor,Operator,Rogue,9,6,0,1,6,9
+result,easy,verify,Undertow,Hacker,Operator,11,5,0,0,7,9
+result,easy,verify,Undertow,Hacker,Rogue,8,6,0,2,8,6
+result,easy,verify,Undertow,Operator,Rogue,10,6,0,0,6,10
+result,easy,verify,Avalanche,Hacker,Operator,7,9,0,0,7,9
+result,easy,verify,Avalanche,Hacker,Rogue,6,10,0,0,8,8
+result,easy,verify,Avalanche,Operator,Rogue,10,6,0,0,4,12
+result,easy,verify,Orbit,Hacker,Operator,4,10,0,2,6,8
+result,easy,verify,Orbit,Hacker,Rogue,5,10,0,1,8,7
+result,easy,verify,Orbit,Operator,Rogue,8,7,0,1,8,7
+result,easy,verify,Neon District,Hacker,Operator,10,6,0,0,10,6
+result,easy,verify,Neon District,Hacker,Rogue,10,6,0,0,8,8
+result,easy,verify,Neon District,Operator,Rogue,7,9,0,0,9,7
+result,hard,verify,Overcharge,Hacker,Operator,14,2,0,0,6,10
+result,hard,verify,Overcharge,Hacker,Rogue,10,5,0,1,6,9
+result,hard,verify,Overcharge,Operator,Rogue,4,10,0,2,6,8
+result,hard,verify,Vertigo,Hacker,Operator,12,4,0,0,6,10
+result,hard,verify,Vertigo,Hacker,Rogue,7,9,0,0,7,9
+result,hard,verify,Vertigo,Operator,Rogue,8,8,0,0,10,6
+result,hard,verify,Freefall,Hacker,Operator,7,9,0,0,11,5
+result,hard,verify,Freefall,Hacker,Rogue,7,9,0,0,13,3
+result,hard,verify,Freefall,Operator,Rogue,7,9,0,0,7,9
+result,hard,verify,Velocity,Hacker,Operator,7,9,0,0,9,7
+result,hard,verify,Velocity,Hacker,Rogue,9,7,0,0,7,9
+result,hard,verify,Velocity,Operator,Rogue,8,8,0,0,4,12
+result,hard,verify,Rift,Hacker,Operator,6,10,0,0,6,10
+result,hard,verify,Rift,Hacker,Rogue,4,12,0,0,10,6
+result,hard,verify,Rift,Operator,Rogue,9,7,0,0,11,5
+result,hard,verify,Reactor,Hacker,Operator,8,8,0,0,6,10
+result,hard,verify,Reactor,Hacker,Rogue,6,9,1,0,6,9
+result,hard,verify,Reactor,Operator,Rogue,5,11,0,0,9,7
+result,hard,verify,Undertow,Hacker,Operator,9,7,0,0,9,7
+result,hard,verify,Undertow,Hacker,Rogue,7,8,0,1,7,8
+result,hard,verify,Undertow,Operator,Rogue,12,4,0,0,4,12
+result,hard,verify,Avalanche,Hacker,Operator,3,13,0,0,7,9
+result,hard,verify,Avalanche,Hacker,Rogue,4,12,0,0,8,8
+result,hard,verify,Avalanche,Operator,Rogue,9,7,0,0,7,9
+result,hard,verify,Orbit,Hacker,Operator,13,2,0,1,8,7
+result,hard,verify,Orbit,Hacker,Rogue,12,4,0,0,10,6
+result,hard,verify,Orbit,Operator,Rogue,5,11,0,0,11,5
+result,hard,verify,Neon District,Hacker,Operator,5,11,0,0,5,11
+result,hard,verify,Neon District,Hacker,Rogue,4,12,0,0,4,12
+result,hard,verify,Neon District,Operator,Rogue,7,9,0,0,9,7

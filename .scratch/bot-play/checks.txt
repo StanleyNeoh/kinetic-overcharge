@@ -1,0 +1,68 @@
+[bot_aim]
+AIM,Hacker,0,0,48,19,81,140
+AIM,Hacker,0,8,48,13,82,140
+AIM,Hacker,1,0,48,22,54,103
+AIM,Hacker,1,8,48,25,53,104
+AIM,Hacker,2,0,48,36,27,68
+AIM,Hacker,2,8,48,32,27,67
+AIM,Rogue,0,0,48,20,80,145
+AIM,Rogue,0,8,48,16,80,141
+AIM,Rogue,1,0,48,29,53,95
+AIM,Rogue,1,8,48,28,53,107
+AIM,Rogue,2,0,48,34,26,59
+AIM,Rogue,2,8,48,36,26,55
+BOT AIM COMPLETE failed=false
+
+[bot_kit]
+ACCURACY 40m first hits / 24 [3, 8, 13]
+BOT KIT COMPLETE failures=0
+
+[bot_sight]
+TURN target=2 seen=14 commands={  } goal=(0.0, 100.0, 52.0) yaw=3.10008858890391
+SIGHT COMPLETE failures=0
+
+[bot_identity]
+BOT IDENTITY COMPLETE failures=0
+
+[bot_motion]
+BOT MOTION COMPLETE failures=0
+
+[bot_objective]
+MIRROR 0 Hacker ticks=778 mutual=0 outcome=Ember wins
+MIRROR 0 Rogue ticks=974 mutual=0 outcome=Ember wins
+FLAG map=0 side=0 pickup=911 ticks=1745 score=[1, 0]
+FLAG map=0 side=1 pickup=928 ticks=1765 score=[0, 1]
+DECK RECOVERY 0 depth=134.5 ticks=815 pos=(0.293528, 15.31677, -92.98864)
+DECK RECOVERY 0 depth=87.5 ticks=567 pos=(-0.14922, 15.50276, -93.1315)
+DECK RECOVERY 1 depth=134.5 ticks=815 pos=(-0.292518, 15.31745, 92.99196)
+DECK RECOVERY 1 depth=87.5 ticks=567 pos=(0.149196, 15.50285, 93.13179)
+MIRROR 3 Hacker ticks=296 mutual=0 outcome=Draw
+MIRROR 3 Rogue ticks=1086 mutual=0 outcome=Ember wins
+FLAG map=3 side=0 pickup=738 ticks=1431 score=[1, 0]
+FLAG map=3 side=1 pickup=737 ticks=1431 score=[0, 1]
+PRESSURE size=2 team=0 abilities=true score=[1, 0]
+PRESSURE size=2 team=0 abilities=false score=[1, 0]
+PRESSURE size=2 team=1 abilities=true score=[0, 1]
+PRESSURE size=2 team=1 abilities=false score=[0, 1]
+PRESSURE size=4 team=0 abilities=true score=[1, 0]
+PRESSURE size=4 team=0 abilities=false score=[1, 0]
+PRESSURE size=4 team=1 abilities=true score=[0, 1]
+PRESSURE size=4 team=1 abilities=false score=[0, 1]
+BOT OBJECTIVE COMPLETE failures=0
+
+[bot_route]
+ROUTE level=0 contact=612 damage=955 positions=(30.96116, -0.348998, -1.131794) (15.08445, -4.31652, -4.707669)
+ROUTE level=1 contact=624 damage=799 positions=(-10.47528, -5.099, 0.602406) (4.551188, -5.099, -3.964974)
+ROUTE level=2 contact=612 damage=654 positions=(-26.45716, -1.474031, 3.700843) (13.59027, -2.590251, -3.267042)
+BOT ROUTE COMPLETE failures=0
+
+[bot_underpass]
+EXIT side=-1 ticks=249
+EXIT side=1 ticks=249
+BOT UNDERPASS COMPLETE failures=0
+
+[bot_modes]
+BOT MODES COMPLETE failed=false
+
+[team_rules]
+TEAM RULES 1043 checks, 0 failures

@@ -7,6 +7,9 @@ var teams
 var other: int
 var failed := false
 var validation := false
+var varied := false
+var level := 1
+var causes := {}
 
 func action(id: int, command: String, data := {}):
 	var reason: String = teams.action(id,command,data)
@@ -28,6 +31,13 @@ func duel(first: String, second: String, distance: int, pair: int, flip: int) ->
 	var swap := (pair % 2) if validation else 0
 	a.seed_value = pair*2+1+swap
 	b.seed_value = pair*2+2-swap
+	a.difficulty = level
+	b.difficulty = level
+	if varied:
+		# Vary phase and lane independently across arenas. Retain the same
+		# controllers on each side when the two classes exchange places.
+		a.seed_value = hash([pair,game.arena_id,0]) % 10000
+		b.seed_value = hash([pair,game.arena_id,1]) % 10000
 	if distance:
 		game.pilot.position = Vector3(0,150.903,distance*.5)
 		game.roster[other].position = Vector3(0,150.903,-distance*.5)
@@ -35,6 +45,10 @@ func duel(first: String, second: String, distance: int, pair: int, flip: int) ->
 		var cmd := a.think(teams,1)
 		game.step_roster(cmd,{other:b.think(teams,other)})
 		if teams.phase == "result":
+			for player in teams.players.values():
+				if not player.alive:
+					var cause: String = player.death.cause
+					causes[cause] = causes.get(cause,0)+1
 			return (teams.winning_team ^ flip) if teams.winning_team >= 0 else 2
 	return 3
 
@@ -53,15 +67,23 @@ func matchups(distance: int, start: int, count: int):
 
 func duels():
 	action(1,"settings",{"mode":"lts","respawns":0})
-	validation = "--validation" in OS.get_cmdline_user_args()
-	if validation or "--maps" in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	validation = "--validation" in args
+	varied = "--field" in args or "--fresh" in args or "--verify" in args
+	if "--easy" in args: level = 0
+	if "--hard" in args: level = 2
+	if validation or varied or "--maps" in args or "--lobby" in args:
 		for map in game.Catalog.NAMES.size():
 			game.load_arena(map)
 			for body in game.roster.values(): game.configure_pilot(body)
 			await physics_frame
 			await physics_frame
 			print("MAP ",game.Catalog.title(map))
-			if validation: matchups(0,20,8)
+			if "--verify" in args: matchups(0,300,8)
+			elif "--fresh" in args: matchups(0,200,8)
+			elif "--field" in args: matchups(0,100,4)
+			elif "--lobby" in args: matchups(0,0,3)
+			elif validation: matchups(0,20,8)
 			else: matchups(0,16,4)
 		return
 	var floor_body := StaticBody3D.new()
@@ -89,6 +111,8 @@ func squads(rotation := 0):
 		if not rotation and game.add_bot(i%2):
 			failed = true
 			return
+	# A capped scrimmage can leave the previous rotation live.
+	action(1,"sandbox")
 	action(1,"settings",{"mode":"lts","respawns":0})
 	for map in game.Catalog.NAMES.size():
 		if rotation and map not in [0,1,8]: continue
@@ -172,6 +196,7 @@ func _initialize():
 			for rotation in range(1,4): await squads(rotation)
 	elif "--duels" in OS.get_cmdline_user_args():
 		await duels()
+		print("CAUSES ",JSON.stringify(causes))
 	else:
 		failed = not measure() or failed
 	game.free()
