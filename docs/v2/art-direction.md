@@ -2,7 +2,7 @@
 
 [World index](README.md) · [Art roster](roster.md)
 
-Try stylized 3D with anime proportions, graphic novel shadows, hand-painted surfaces and expressive faces. Change architecture, costume, light and materials between worlds. Keep shape language consistent. Reserve team and combat cues for gameplay even when a local palette uses similar colours.
+After [story review](README.md#one-world-at-a-time), translate the [character pillars](character-pillars.md) into each local design. Try stylized 3D with anime proportions, graphic novel shadows, hand-painted surfaces and expressive faces. Change architecture, costume, light and materials between worlds. Keep shape language consistent. Reserve team and combat cues for gameplay even when a local palette uses similar colours.
 
 | Pilot | Shape at a distance | Close detail | Performance |
 | --- | --- | --- | --- |
@@ -23,6 +23,8 @@ Try carrying one shape players can read in flight and one personal habit across 
 For the first studies, shuffle unlabelled portraits and flight silhouettes from several worlds. Can viewers group the pilots by role at a distance? Up close, can they guess what each person does for a living and point to the detail that feels familiar? If the role gets lost, try adjusting posture or equipment before making faces more alike.
 
 ## Concept sheets
+
+Use expressive anime illustrations on the selection screen. Frame enough of the outfit and weapon to connect the face to the playable model. Prioritize clothing, armour, wing shape and weapons for recognition in the FPS. See the [Overcharge study](worlds/overcharge/study-01.png).
 
 Start each world with a wide establishing view from a playable approach. Include the landmark, a pilot for scale, the route through the image and a small palette. Then compare a lineup at equal scale. Test black silhouettes against the brightest and darkest parts of the scene.
 

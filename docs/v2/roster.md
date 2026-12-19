@@ -22,14 +22,9 @@ The proposed scope is 15 environment concepts and 45 local character concepts. G
 | [Afterglow](worlds/afterglow/README.md) | [Studies](worlds/afterglow/study-01.png) | [Studies](worlds/afterglow/study-01.png) | [Studies](worlds/afterglow/study-01.png) | [Studies](worlds/afterglow/study-01.png) | [Studies](worlds/afterglow/study-01.png) |
 | [Genesis](worlds/genesis/README.md) | [Studies](worlds/genesis/study-01.png) | [Studies](worlds/genesis/study-01.png) | [Studies](worlds/genesis/study-01.png) | [Studies](worlds/genesis/study-01.png) | [Studies](worlds/genesis/study-01.png) |
 
-## First art pass
+## Review before regeneration
 
-1. Establish the default trio and scale in Overcharge.
-2. Test silhouette recognition with mechanical wings and historical weapons in Rift.
-3. Translate equipment into magic in Freefall.
-4. Test fashion, rain and bright backgrounds in Neon District.
-
-Compare these four lineups together before expanding. The order is provisional.
+Phase 1 boards are exploratory. Keep them for comparison. Follow the [story review sequence](README.md#one-world-at-a-time) and [character pillars](character-pillars.md) for each world. Record what to retain and what to redraw before commissioning a revision.
 
 ## Updating one cell
 
