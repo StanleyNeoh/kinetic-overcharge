@@ -6,7 +6,7 @@ header,main{width:min(92%,1520px);margin:auto}
 header{justify-content:space-between;padding:26px 0}
 header span,small{font:600 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
 .brand{gap:10px;text-transform:uppercase;font-weight:900;font-style:italic;letter-spacing:-.04em;font-size:21px}
-svg,#intro small,h2 small,.transport a,dialog a{color:var(--lime)}
+#intro small,h2 small,.transport a,dialog a{color:var(--lime)}
 a{text-decoration:none;color:inherit}
 nav{background:#0b1015f7;position:sticky;top:0;z-index:1;gap:4px;overflow:auto;border-block:1px solid var(--line);padding:8px 0}
 nav a,button,label{cursor:pointer}
