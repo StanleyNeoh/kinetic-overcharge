@@ -724,7 +724,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(Vector2(size.x*.5,size.y*.21),"REVEALED   /   ENEMY BEACON",HOT,20)
 	if info.warning and info.warning not in ["Lock","Missile"]: alerts.append(info.warning.to_upper())
 	if p.casting == "Lock": alerts.append("%s    %.1fs"%[p.casting.to_upper(),ceilf(p.windup*10.)/10.])
-	for pair in [["recovery","NO REGEN"],["shield","PULSE / ROCKET / MELEE"],["hidden","CONCEALED"],["blind","SMOKE"]]:
+	for pair in [["recovery","NO REGEN"],["shield","PULSE / ROCKET / MELEE"],["blind","SMOKE"]]:
 		var duration: float = p.get(pair[0],info.get(pair[0],0))
 		if duration>0:
 			var label: String = pair[1]

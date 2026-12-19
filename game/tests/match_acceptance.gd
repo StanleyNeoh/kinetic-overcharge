@@ -61,10 +61,9 @@ func traversal_kits():
 			check(p.body.velocity.z < -10 and p.body.position.z < 28,"forward momentum "+role)
 			if role == "Rogue":
 				p.slot = 0
-				p.hidden = 120
 				teams.action(1,"fire",{})
 				tick(flags)
-				check(p.hidden == 119 and p.swing > 0,"slash preserves concealment")
+				check(p.swing > 0 and (p.body.wall_running if wall else p.body.deployed),"slash keeps traversal")
 			else:
 				p.ammo[1] -= 1
 				teams.action(1,"reload",{})
@@ -191,18 +190,20 @@ func dash_chain() -> bool:
 		teams.action(1,"ability1",{})
 		combat_ticks(1)
 		check(p.body.axis.is_equal_approx(Vector3.FORWARD) and is_equal_approx(-p.body.velocity.z,64.+24*index),"dash realigns wings and adds speed")
-		check(p.charges == 2-index and p.hidden == 240 and p.redirect_seq == index+1,"refresh concealment once")
-		check(teams.state_for(2).players[1].redirect_seq == index+1,"observer receives trail event")
+		check(p.charges == 2-index and p.redirect_seq == index+1,"one charge per dash")
+		var observer: Dictionary = teams.state_for(2)
+		check(observer.players[1].redirect_seq == index+1,"observer receives trail event")
+		check(1 not in observer.me.obscured and not observer.players[1].get("hidden",0),"dash keeps Rogue visible")
 	tick({1:Pilot.BOOST})
 	check(p.body.boosted and not p.charges,"ordinary boost with empty dash pool")
 	combat_ticks(18)
 	teams.action(1,"ability1",{})
 	combat_ticks(1)
 	check(p.redirect_seq == 3 and teams.combat.clouds.is_empty(),"empty pool denies dash")
-	combat_ticks(219)
-	check(p.hidden == 1 and p.charges == 1,"first recharge precedes visibility")
+	combat_ticks(121)
+	check(p.charges == 0 and p.recharge == 1,"no early dash recharge")
 	combat_ticks(1)
-	check(not p.hidden and not teams.state_for(2).players[1].hidden,"concealment expires on both views")
+	check(p.charges == 1 and p.recharge == 180,"one charge returns after three seconds")
 	return true
 
 func smoke_expiry() -> bool:

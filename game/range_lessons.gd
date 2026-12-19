@@ -62,6 +62,6 @@ const CHAPTERS = [
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
 		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half of frontal damage. Rear hits and splash bypass guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
-		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
+		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."]
 	]]
 ]

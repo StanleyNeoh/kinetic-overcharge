@@ -111,14 +111,10 @@ A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with
 Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. Each round does less damage than a single shot.
 
 **Dash slash**:
-A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed, cut through nearby enemies and trigger **Outline suppression**.
-
-**Outline suppression**:
-A temporary loss of the enemy-visible outline while the player remains visible in direct view.
-_Avoid_: Invisibility
+A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Ricochet Coin**:
-A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy without **Outline suppression** within 25 m of the coin, if one is available.
+A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy within 25 m of the coin, if one is available.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

@@ -168,7 +168,7 @@ func prepare(fire_level: int,wave: int):
 		var p: Dictionary = game.teams.players[id]
 		if not p.alive or not fire_level or age<60: continue
 		var delta: Vector3 = game.pilot.position-p.body.position
-		if delta.length()>100 or p.blind or game.teams.players[1].hidden or p.body.ray(p.body.position,game.pilot.position):
+		if delta.length()>100 or p.blind or p.body.ray(p.body.position,game.pilot.position):
 			if p.charging: game.teams.action(id,"cancel_charge",{})
 			continue
 		var interval := maxi(36,155-40*fire_level-wave*8)

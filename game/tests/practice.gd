@@ -112,7 +112,7 @@ func _initialize():
 	game.team_action("class",{"role":"Rogue"})
 	game.team_action("ability")
 	advance(1)
-	check(game.teams.players[1].hidden > 0,"dash slash")
+	check(game.teams.players[1].dash > 0 and not game.team_state.players[1].get("hidden",0),"dash slash without concealment")
 	game.team_action("class",{"role":"Operator"})
 	game.team_view.select_slot(2)
 	advance(15)

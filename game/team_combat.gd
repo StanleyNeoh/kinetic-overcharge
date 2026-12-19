@@ -103,7 +103,7 @@ const MISSILE_COOLDOWN := 240
 const BEACON_MISSILE_SPEED_SCALE := .25
 const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
-const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","armor_cd","hidden",
+const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","blind","armor","recovery","armor_cd",
 	"influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","smoke_cd","disc_cd","beacon_cd","sentry_cd"]
 signal kill_scored(team: int)
 var players: Dictionary
@@ -165,7 +165,6 @@ func _reset_equipment(p: Dictionary):
 	p.casting = ""
 	p.windup = 0
 	p.target = 0
-	p.hidden = 0
 	if p.armor: _vent(p)
 	p.armor = 0
 	p.body.armored = false
@@ -222,7 +221,7 @@ func reset():
 
 func public_state(p: Dictionary) -> Dictionary:
 	var state := {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze,"slow":float(p.slow)/STALL_FULL,"tracked":p.tracked,
-		"hidden":p.hidden/60.0,"shield":p.shield/60.0,
+		"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 	if p.role == "Rogue" and p.slot == 0 and p.body and not p.body.hammer and not p.body.tool_equipped:
@@ -918,7 +917,7 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	var target := {}
 	var head := Vector3.ZERO
 	for q in live:
-		if q.team == p.team or q.body.hp <= 0 or q.hidden: continue
+		if q.team == p.team or q.body.hp <= 0: continue
 		var aim: Vector3 = q.start+Vector3.UP*(.76-q.body.stance_drop)
 		var distance := origin.distance_to(aim)
 		if distance > nearest or p.body.ray(origin,aim) or _smoke(p,origin,aim): continue
@@ -1095,7 +1094,7 @@ func _update_sentries():
 				if not q.body.ray(eye,gun.position) and not _smoke(q,eye,gun.position):
 					gun.spotted[q.team] = true
 			var distance: float = gun.position.distance_to(q.start)
-			if gun.ammo and distance <= nearest and not q.hidden and _visible(owner,q,gun.position):
+			if gun.ammo and distance <= nearest and _visible(owner,q,gun.position):
 				target = q
 				nearest = distance
 		if not gun.hp: continue
@@ -1421,7 +1420,6 @@ func _abilities(p: Dictionary):
 				p.dash = 15
 				p.dash_hits.clear()
 				p.redirect_seq += 1
-				p.hidden = 240
 				var aim: Vector3 = p.commands.ability1
 				_burst(p,p.start,"Redirect")
 				_blade_arc(p,aim,"Slash",2.)
@@ -1608,8 +1606,8 @@ func _visibility(p: Dictionary):
 	for q in live:
 		if p.id == q.id: continue
 		var blocked := not clouds.is_empty() and _smoke(p,p.start,q.start)
-		if blocked: p.smoked.append(q.id)
-		if blocked or (p.team != q.team and q.hidden):
+		if blocked:
+			p.smoked.append(q.id)
 			p.obscured.append(q.id)
 
 func _pulse(p: Dictionary):

@@ -81,7 +81,6 @@ func _initialize():
 			# of the randomized takeoff spread covered by team_rules.
 			p.body.steady_air_ticks = p.body.AIM_RECOVERY_TICKS
 		victim.body.position.z = -3
-		shooter.hidden = 120
 		guest.pitch = -atan(.6/3.) if slot else -.15
 		guest.team_action("slot_2" if slot else "slot_1")
 		for i in 20: await physics_frame
@@ -90,7 +89,7 @@ func _initialize():
 		for i in 18: await physics_frame
 		check(shooter.body.position.z < -8 and not shooter.body.ground,"moving airborne pursuit")
 		check(victim.incoming_seq == before+1 and guest.team_state.me.hit_seq == shooter.hit_seq,"one mirrored pursuit hit")
-		check(shooter.hidden > 0 and 2 in host.team_state.me.obscured,"attack keeps outline hidden")
+		check(2 not in host.team_state.me.obscured,"airborne attacker stays visible")
 	guest.offline("")
 	host.offline("")
 	print("PAIRED COVER %d checks, %d failures" % [checks,failures])

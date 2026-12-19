@@ -117,11 +117,11 @@ func _initialize():
 	teams.carriers[0] = 2
 	for i in 12: bot.think(teams,1)
 	check(bot.target == 2,"observable thief")
-	q.hidden = 240
-	p.obscured = [2]
+	q.dash = 15
 	for i in 12: bot.think(teams,1)
-	check(bot.target == 2,"outline suppression preserves direct sight")
-	q.hidden = 0
+	check(bot.target == 2,"dash preserves direct sight")
+	q.dash = 0
+	p.obscured = [2]
 	p.smoked = [2]
 	q.body.position = Vector3(80,100,-35)
 	bot.think(teams,1)
