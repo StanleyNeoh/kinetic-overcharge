@@ -2,6 +2,14 @@
 
 Godot 4.8 on Windows, fixed 60 Hz simulation. The control is commit `2f74c31`. The target set in [the spec](../.scratch/bot-play/spec.md) is 45–55% of decided head-to-head appearances per class on Normal. Difficulty levels are tested against their own level. Human weapon stats, physics and gear costs are unchanged.
 
+## Tactical flight
+
+The [bot controller](../game/practice_bot.gd) uses the pilot's ordinary sprint, jump and wing inputs. A long approach gives the bot time to build speed, clear low cover and see over it. Against a visible opponent, a deliberate sprint jump requires at least 42 m of horizontal room and a height disadvantage of at least 5 m. That height is roughly one jump. The bot checks overhead and ahead before jumping. If it already has momentum in the air, it can continue tracking a distant opponent even on level terrain.
+
+Opening the wings too early steers the pilot forward before the jump clears cover. The bot waits for upward speed to fall below 11 m/s. It folds for close combat or a sharp turn, leaving at least 18 m or 0.8 seconds of forward travel, whichever is greater. A planted precision shot, a contested hill approach, a tunnel exit and carrying the hammer take priority over flight.
+
+In the [opening route](../game/tests/bot_route.gd) on Normal, first contact moved from 10.4 s on `657373d` to 4.1 s. The first pilot spent 129 ticks gliding before the first damage event, including 29 with a target, up from 62 and zero. In the [runway check](../game/tests/bot_motion.gd), the Operator gained 6.2 m against a target 10 m higher and kept its wings folded against a level target at the same range. These are specific movement checks. The balance results below predate this change.
+
 ## Decisions by mode
 
 These are 2v2 simulations with lobby seeds 0–3. I ran the same six modes across all ten combat arenas on both builds. Each sample runs for up to 30 seconds, except Capture the Flag at 60 seconds. Elimination stops at the first round break. Both sides share one class and have one different class. Classes rotate by arena. These tests probe strategy under pressure. The changing lineups make them unsuitable for judging equal team win rates. Unarmed Pursuit and the race modes do not accept practice bots.

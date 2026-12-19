@@ -358,6 +358,37 @@ func steer_to(offset: Vector3) -> Vector2:
 	var local := offset.rotated(Vector3.UP,-yaw)
 	return Vector2(local.x,local.z).normalized()
 
+func flight_input(p: Dictionary, offset: Vector3) -> int:
+	var body: Pilot = p.body
+	if p.blind or p.freeze or body.hammer or body.tethered or body.wall_running or sidestep:
+		return 0
+	var flat := Vector3(offset.x,0,offset.z)
+	var direction := flat.normalized()
+	var speed := body.velocity.dot(direction)
+	# Leave room to land before a turn or a close fight. The wider entry
+	# threshold prevents repeated takeoffs near the edge of weapon range.
+	var approach := maxf(18.,speed*.8)
+	if flat.length() < approach or p.look.dot(direction) < .75:
+		return 0
+	if body.ground:
+		if flat.length() < 42. or (target and (seen < react_at or offset.y < 5.)):
+			return 0
+		if speed < 16.:
+			return Pilot.SPRINT if target and body.stamina >= 60 else 0
+		# A sprint jump climbs about five metres. Check the headroom and
+		# the lane over the obstacle before committing to the jump.
+		var eye := body.position+body.eye_offset
+		var crest := eye+Vector3.UP*5.
+		if body.ray(eye,crest) or body.ray(crest,crest+direction*20.):
+			return 0
+		return Pilot.JUMP | Pilot.PRESS
+	# Let the jump clear the lip before steering the wings forward.
+	if speed < 10. or (not body.deployed and (body.velocity.y > 11. or flat.length() < 30.)):
+		return 0
+	if body.ray(body.position,body.position+body.velocity.normalized()*8.):
+		return 0
+	return Pilot.JUMP | Pilot.WING
+
 func defend_carrier(teams, p: Dictionary):
 	# The route overrides the combat target between samples. Remember when
 	# this threat was first spotted to keep the full reaction delay.
@@ -493,6 +524,9 @@ func think(teams, id: int) -> Array:
 	if hill and not target and distance < 3:
 		aim = Vector3(0,1,-side*32)-origin
 	if target: aim += lead(p,distance) + aim_error
+	elif p.body.deployed and distance > 22.:
+		# Keep altitude on the approach instead of diving at a ground waypoint.
+		aim.y = maxf(aim.y,-distance*.06)
 	var sway: float = DRIFT[difficulty]
 	if p.role == "Rogue" and p.slot and p.body.ground and distance > teams.combat.DISC_RANGE and p.body.velocity.length() < .8:
 		# A planted revolver has less horizontal sway. The sampled estimate
@@ -597,7 +631,8 @@ func think(teams, id: int) -> Array:
 			grapple_until = 0
 		else:
 			flags |= Pilot.UTILITY | Pilot.REEL
-	elif not target and not p.body.ground and p.body.velocity.y < -2 and distance > 35 and origin.y > 15:
-		flags |= Pilot.WING | Pilot.JUMP
-		count("wing_requests")
+	elif not carrying and not escaping and not settling and not regrouping and not tunnel_exit and not (hill and target):
+		var flight := flight_input(p,offset)
+		flags |= flight
+		if flight & Pilot.WING: count("wing_requests")
 	return [yaw,pitch,move,flags]

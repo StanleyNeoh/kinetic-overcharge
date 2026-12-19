@@ -24,14 +24,22 @@ func _initialize():
 		b.difficulty = level
 		var contact := 0
 		var damage := 0
+		var flight := 0
+		var pursuit := 0
 		for tick in 1800:
 			game.step_roster(a.think(teams,1),{other:b.think(teams,other)})
+			if game.pilot.deployed:
+				flight += 1
+				if a.target: pursuit += 1
 			if not contact and (a.target or b.target): contact = tick+1
 			if contact and (teams.players[1].receipts or teams.players[other].receipts):
 				damage = tick+1
 				break
-		print("ROUTE level=",level," contact=",contact," damage=",damage," positions=",game.pilot.position," ",game.roster[other].position)
+		print("ROUTE level=",level," contact=",contact," damage=",damage," flight=",flight," pursuit=",pursuit," positions=",game.pilot.position," ",game.roster[other].position)
 		if not contact or not damage: failures += 1
+		if flight < 60 or pursuit < 10:
+			printerr("Expected a sustained approach and continued flight after contact")
+			failures += 1
 	game.queue_free()
 	await process_frame
 	print("BOT ROUTE COMPLETE failures=",failures)

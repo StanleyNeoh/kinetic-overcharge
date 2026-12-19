@@ -19,6 +19,15 @@ func _initialize():
 	var p: Dictionary = teams.players[1]
 	var other: Dictionary = teams.players[game.bots.keys()[0]]
 	teams.action(1,"sandbox",{})
+	# Isolate the approach from the arena's spawn cover and launch channels.
+	var runway := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(20,2,150)
+	collision.shape = slab
+	runway.add_child(collision)
+	runway.position.y = 99.
+	game.add_child(runway)
 	await physics_frame
 	for side in [0,1]:
 		p.team = side
@@ -53,7 +62,7 @@ func _initialize():
 		check(flew,"glide across open descent")
 		other.body.position = p.body.position + Vector3(0,0,-10*facing)
 		for tick in 9: p.body.step(bot.think(teams,1))
-		check(not p.body.deployed and bot.target != 0,"fold on contact")
+		check(not p.body.deployed and bot.target != 0,"fold for close combat")
 		teams._spawn(p)
 		p.body.position = Vector3(0,150,10*facing)
 		other.body.position = Vector3(0,150,0)
@@ -61,6 +70,27 @@ func _initialize():
 		p.body.heal = 180
 		for tick in 85: p.body.step(bot.think(teams,1))
 		check(p.body.hp > 0 and p.body.position.z*facing > 13,"survive and open escape distance")
+		# Same runway and range. Only the opponent's elevation changes.
+		teams.action(1,"class",{"role":"Operator"})
+		for height in [0.,10.]:
+			teams._spawn(p)
+			p.body.position = Vector3(0,100.903,62*facing)
+			p.body.velocity = Vector3.ZERO
+			other.body.position = p.body.position+Vector3(0,height,-62*facing)
+			bot.reset_life(p)
+			var airborne := 0
+			var gain := 0.
+			for step in 125:
+				p.body.step(bot.think(teams,1))
+				if p.body.deployed and bot.target:
+					airborne += 1
+					gain = maxf(gain,p.body.position.y-100.903)
+			print("CLIMB side=",side," target_height=",height," wing_ticks=",airborne," gain=",gain)
+			check(bot.target != 0,"keeps sight along runway")
+			if height:
+				check(airborne >= 20 and gain > 4.,"climb toward elevated target")
+			else:
+				check(not airborne,"stay grounded on level firing lane")
 	game.queue_free()
 	await process_frame
 	print("BOT MOTION COMPLETE failures=",failures)
