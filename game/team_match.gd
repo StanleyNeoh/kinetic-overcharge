@@ -678,5 +678,6 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 			state.orbs.back().own = orb.owner == id
 			state.orbs.back().yaw = orb.yaw
 			state.orbs.back().age = orb.get("age",0)/60.
+			if orb.has("rest_normal"): state.orbs.back().rest_normal = orb.rest_normal
 
 	return state

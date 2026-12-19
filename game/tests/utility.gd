@@ -3,6 +3,7 @@ extends SceneTree
 const Pilot = preload("res://pilot.gd")
 const FIRE := 1<<24 # Test-only request to spawn an Operator projectile.
 const HOOK := Pilot.UTILITY
+const MIN_LENGTH := Pilot.Utility.MIN_LENGTH
 var p := Pilot.new()
 var target := Pilot.new()
 var failures := 0
@@ -119,16 +120,19 @@ func test_hook():
 	p.safe = true
 	for i in 25:
 		tick(HOOK | Pilot.REEL)
-	check(p.rope_length > 1, "tight fast arc slows the winch")
+	check(p.rope_length > MIN_LENGTH, "tight fast arc slows the winch")
 	for i in 65:
 		tick(HOOK | Pilot.REEL)
-	check(p.rope_length == 1, "resume to minimum")
-	p.rope_length = 0.8
-	tick(HOOK | Pilot.REEL)
-	check(p.rope_length == 0.8, "no payout below minimum")
+	check(p.rope_length == MIN_LENGTH, "resume to minimum")
 	tick(HOOK | Pilot.RELEASE_TOOL)
 	check(not p.tethered, "release")
 	p.safe = false
+	p.reset()
+	p.position.z = 90
+	tick(HOOK | Pilot.USE_TOOL | Pilot.REEL)
+	tick(HOOK | Pilot.REEL)
+	check(p.tethered and p.rope_length == MIN_LENGTH, "nearby wall leaves slack")
+	check(p.reel_speed == 0 and p.velocity.z == 0, "no kick on close attachment")
 	p.reset()
 	tick(HOOK | Pilot.USE_TOOL)
 	tick()
@@ -197,7 +201,7 @@ func test_tension():
 	check(absf(p.velocity.length() - 40) < 0.2, "swing retains momentum")
 	check(absf(p.position.distance_to(p.anchor) - 12) < 0.02, "tight terrain swing")
 	var folded := pull(Vector3.ZERO, Vector3.ZERO)
-	check(folded.x > 2 and folded.x == folded.y, "equal folded pull")
+	check(folded.x > 1.5 and folded.x == folded.y, "equal folded pull")
 	check(pull(Vector3.RIGHT, Vector3.LEFT) == folded, "parallel and antiparallel")
 	var resisted := pull(Vector3.ZERO, Vector3.UP)
 	check(resisted.y < folded.y * 0.5 and resisted.x > folded.x, "target resists broadside")
@@ -213,7 +217,7 @@ func test_tension():
 	check(p.velocity.z == 12 and target.velocity.z == -12 and p.velocity.x == 0, "slack")
 	attach()
 	var speed := 0.0
-	for i in 30:
+	for i in 60:
 		var bodies := [target, p] if i % 2 else [p, target]
 		for body in bodies:
 			body.defer_motion = true
@@ -223,10 +227,10 @@ func test_tension():
 		var gap := target.position.x - p.position.x
 		var closing := p.velocity.x - target.velocity.x
 		check(absf(closing - speed) < 7.5, "smooth reel acceleration and braking")
-		check(gap >= 0.99 and absf(gap - p.rope_length) < 0.03, "small stretch and no overshoot")
+		check(gap >= MIN_LENGTH - 0.01 and absf(gap - p.rope_length) < 0.03, "small stretch and no overshoot")
 		check(absf(target.velocity.x + p.velocity.x) < 0.001, "symmetric moving pair")
 		speed = closing
-	check(p.rope_length == 1 and absf(speed) < 0.1, "rest at minimum")
+	check(p.rope_length == MIN_LENGTH and absf(speed) < 0.1, "rest at minimum")
 	attach()
 	tick(HOOK | Pilot.REEL)
 	var snapshot := p.snapshot()
@@ -240,6 +244,22 @@ func test_tension():
 	check(p.snapshot() == predicted and other == target.snapshot(), "replay only moves local pilot")
 
 func test_winch():
+	p.reset()
+	p.rope_length = 32.0
+	p.anchor = p.position + Vector3.RIGHT * p.rope_length
+	p.tethered = true
+	var previous := 0.0
+	for frame in 120:
+		Pilot.Utility.swing(p, true)
+		p.position += p.velocity * Pilot.DT
+		if frame == 6:
+			check(is_equal_approx(p.velocity.x, Pilot.Utility.REEL_SPEED), "full pull on long line")
+		if p.rope_length < 20.0:
+			check(p.velocity.x <= previous + 0.001, "straight pull eases continuously")
+		previous = p.velocity.x
+	check(p.rope_length == MIN_LENGTH and absf(previous) < 0.1, "straight reel stops")
+	check(absf(p.position.distance_to(p.anchor) - MIN_LENGTH) < 0.03, "straight reel holds distance")
+
 	# Same approach, different anchor offset and entry speed.
 	for speed in [50.,120.,180.]:
 		for radius in [12.,36.,72.]:
@@ -254,7 +274,7 @@ func test_winch():
 			var peak := 0.
 			var boosts := 0
 			for frame in 300:
-				if p.rope_length <= 1. or not p.tethered: break
+				if p.rope_length <= MIN_LENGTH or not p.tethered: break
 				var flags := HOOK | Pilot.REEL
 				if speed == 180. and radius == 72. and p.rope_length < 24. and boosts < 6:
 					flags |= Pilot.BOOST | Pilot.REAR

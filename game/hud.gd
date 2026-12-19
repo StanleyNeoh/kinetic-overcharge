@@ -318,7 +318,7 @@ func disc_visible(point: Vector3, clouds: Array, own := false) -> bool:
 
 func scan_markers(state: Dictionary, mine: Dictionary):
 	for orb in state.get("orbs",[]):
-		if orb.kind != "Disc" or not disc_visible(orb.position,state.clouds,orb.own): continue
+		if orb.kind != "Disc" or orb.has("rest_normal") or not disc_visible(orb.position,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(orb.position)
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)

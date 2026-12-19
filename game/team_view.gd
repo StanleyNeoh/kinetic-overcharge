@@ -700,7 +700,10 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				models[i] = model
 			model.position = item.position
 			if disc:
-				model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
+				if item.has("rest_normal"):
+					model.basis = Basis(Quaternion(Vector3.UP,item.rest_normal))
+				else:
+					model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
 				model.visible = game.camera.global_position.distance_squared_to(item.position) > .25
 				continue
 			if missile:

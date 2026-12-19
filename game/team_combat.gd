@@ -75,6 +75,10 @@ const DISC_RADIUS := .12
 const DISC_HIT_RADIUS := DISC_RADIUS*1.3
 const DISC_RANGE := 25.
 const DISC_GRAVITY := 10.
+const DISC_RESTITUTION := 0.75
+const DISC_INHERITANCE := 0.25
+const DISC_THROW_SPEED := 6.0
+const DISC_MIN_FORWARD := 4.0
 # Local to the original throw, independent of subsequent aim or target changes.
 const DISC_KICKS := [Vector3(3.75,5,0),Vector3(-3.75,5,0),Vector3(0,6,0)]
 
@@ -843,13 +847,13 @@ func _owned(p: Dictionary, kind: String) -> Dictionary:
 			if b.owner == p.id: return b
 	else:
 		for orb in orbs:
-			if orb.owner == p.id and orb.kind == kind: return orb
+			if orb.owner == p.id and orb.kind == kind and not orb.has("rest_normal"): return orb
 	return {}
 
 func _cores() -> Array:
 	var cores := beacons + sentries
 	for orb in orbs:
-		if orb.kind == "Disc": cores.append(orb)
+		if orb.kind == "Disc" and not orb.has("rest_normal"): cores.append(orb)
 	return cores
 
 func clear_coins(p: Dictionary):
@@ -862,6 +866,14 @@ func _clear_deployables(p: Dictionary):
 	var beacon := _owned(p,"Beacon")
 	if beacon: beacons.erase(beacon)
 
+static func _disc_velocity(forward: Vector3, motion: Vector3, lateral: Vector3) -> Vector3:
+	var inherited := (motion * DISC_INHERITANCE).limit_length(DISC_THROW_SPEED)
+	var velocity := forward * DISC_THROW_SPEED + Vector3.UP * 6.0 + inherited + lateral
+	# Lift alone can satisfy the aim minimum on steep upward throws.
+	var heading := forward.slide(Vector3.UP).normalized()
+	velocity -= heading * minf(0.0, velocity.dot(heading))
+	return velocity + forward * maxf(0.0, DISC_MIN_FORWARD - velocity.dot(forward))
+
 func _toss_disc(p: Dictionary):
 	var forward: Vector3 = p.commands.ability2
 	var right: Vector3 = p.body.wing_right
@@ -871,7 +883,8 @@ func _toss_disc(p: Dictionary):
 	# Separate coins tossed in quick succession so the player can pick one.
 	var lane := 0.
 	if _owned(p,"Disc"): lane = -1. if p.coins == 2 else 1.
-	_launch(p,"Disc",origin,p.body.velocity+forward*6.+Vector3.UP*6.+right*lane*1.55,DISC_LIFE)
+	var velocity := _disc_velocity(forward,p.body.velocity,right*lane*1.55)
+	_launch(p,"Disc",origin,velocity,DISC_LIFE)
 	var disc: Dictionary = orbs.back()
 	disc.hp = DISC_HP
 	disc.history = []
@@ -1238,6 +1251,22 @@ func _reflect(orb: Dictionary, q: Dictionary):
 		orb.struck = {}
 	if orb.kind == "Missile": orb.guided = false
 
+func _move_disc(disc: Dictionary, end: Vector3, wall: Dictionary):
+	disc.position = end
+	if wall:
+		var normal: Vector3 = wall.normal
+		if normal.y > 0.65:
+			disc.rest_normal = normal
+			disc.position = wall.position + normal * DISC_RADIUS * 0.2
+			disc.velocity = Vector3.ZERO
+			# Retire every past shot position as soon as the coin lands.
+			disc.history.clear()
+			return
+		# Only damp the component into the wall, preserving the vertical arc.
+		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)
+	disc.history.push_front(end)
+	if disc.history.size() > 7: disc.history.pop_back()
+
 func _projectiles():
 	for orb in orbs.duplicate():
 		if orb.get("hp",1) <= 0: continue
@@ -1250,6 +1279,7 @@ func _projectiles():
 		if orb.kind == "Disc" and orb.time <= 0:
 			orbs.erase(orb)
 			continue
+		if orb.has("rest_normal"): continue
 		var bullet: bool = orb.kind == "Sentry"
 		if bullet:
 			orb.trail = PackedVector3Array([orb.position])
@@ -1273,12 +1303,7 @@ func _projectiles():
 		var wall: Dictionary = _bullet_wall(p.body,orb.position,travel) if bullet else p.body.ray(orb.position,end)
 		if wall: end = wall.position if bullet else wall.position+wall.normal*.04
 		if orb.kind == "Disc":
-			orb.position = end
-			if wall:
-				orbs.erase(orb)
-			else:
-				orb.history.push_front(end)
-				if orb.history.size() > 7: orb.history.pop_back()
+			_move_disc(orb,end,wall)
 			continue
 		if orb.kind == "Wave":
 			_wave(p,orb,end,not wall.is_empty())

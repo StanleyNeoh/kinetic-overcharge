@@ -152,9 +152,11 @@ func _initialize():
 	for i in 60: await send(Pilot.AUTO_FIRE)
 	for i in 15: await send()
 	check(guest.team_state.me.weapon == "Minigun" and host.teams.players[id].shot_seq >= first+6 and not guest.team_state.me.reload,"guest sustains minigun fire on host without reload")
-	for i in Pilot.Utility.MAX_PULSES:
+	# The guided rocket can still be in flight. Fill only the remaining slots.
+	for i in range(remote.rockets.size(), Pilot.Utility.MAX_PULSES):
 		remote.rockets.append([Vector3.ZERO,Vector3.FORWARD,3])
 		remote.rocket_ticks.append(60)
+	check(remote.rockets.size() == Pilot.Utility.MAX_PULSES, "Full rocket load")
 	check(var_to_bytes(remote.snapshot()).size() < 950,"Pilot snapshot budget")
 	print("TOOL NETWORK failures=",failures)
 	quit(int(failures > 0))

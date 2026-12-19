@@ -99,7 +99,7 @@ static func advance_hook(p):
 		p.anchor_velocity = Vector3.ZERO
 		p.anchor_mobility = 0.0
 		p.tethered = true
-		p.rope_length = p.position.distance_to(p.anchor)
+		p.rope_length = maxf(MIN_LENGTH, p.position.distance_to(p.anchor))
 
 static func follow_target(p):
 	for target in p.tool_targets:
@@ -207,7 +207,8 @@ static func impulse(offset: Vector3) -> Vector3:
 
 const REEL_SPEED := 38.0
 const REEL_ACCEL := 380.0
-const MIN_LENGTH := 1.0
+const MIN_LENGTH := 4.0
+const REEL_EASE_DISTANCE := 16.0
 
 static func mobility(body, radial: Vector3) -> float:
 	if body.frozen or body.controlling_rocket():
@@ -235,8 +236,11 @@ static func swing(p, reel: bool):
 	# Ease the winch under lateral load. Late reeling on a tight arc
 	# gives less leverage than building momentum on a wider approach.
 	var transverse: float = (p.velocity-p.anchor_velocity).slide(radial).length()
-	var load_factor := smoothstep(0.4,2.5,transverse/maxf(p.rope_length,1.))
-	var winch_speed := REEL_SPEED*lerpf(1.,.25,load_factor*smoothstep(0.,1.,1.-remaining/32.))
+	var load_factor := smoothstep(0.4, 2.5, transverse / maxf(p.rope_length, MIN_LENGTH))
+	var load_limit := lerpf(1.0, 0.25, load_factor * smoothstep(0.0, 1.0, 1.0 - remaining / 32.0))
+	# Ease even straight pulls. Keep a slow crawl to finish the stroke.
+	var reach := lerpf(0.1, 1.0, minf(remaining / REEL_EASE_DISTANCE, 1.0))
+	var winch_speed := REEL_SPEED * minf(reach, load_limit)
 	var previous: float = p.reel_speed
 	p.reel_speed = 0.0
 	if reel and remaining > 0:
@@ -244,17 +248,21 @@ static func swing(p, reel: bool):
 		# Reserve enough distance to brake over subsequent fixed steps.
 		var steps := ceilf(sqrt(2.0 * remaining / (ramp * p.motion_dt) + 0.25) - 0.5)
 		var safe_speed: float = remaining / (steps * p.motion_dt) + ramp * (steps - 1) * 0.5
-		p.reel_speed = minf(minf(maxf(winch_speed,previous-ramp), previous + ramp), safe_speed)
-		if remaining <= ramp * p.motion_dt:
+		p.reel_speed = minf(clampf(winch_speed, previous - ramp, previous + ramp * reach), safe_speed)
+		if remaining <= p.reel_speed * p.motion_dt:
 			p.reel_speed = remaining / p.motion_dt
 			p.rope_length = MIN_LENGTH
 		else:
 			p.rope_length -= p.reel_speed * p.motion_dt
 
 	var relative: Vector3 = p.velocity - p.anchor_velocity
+	var correction := Vector3.ZERO
+	# Brake the winch before solving tension, even if a little stretch remains.
+	if reel and previous > p.reel_speed and offset.length() >= p.rope_length - 0.01:
+		correction = radial * minf(maxf(0, -relative.dot(radial) - p.reel_speed), previous - p.reel_speed)
+		relative += correction
 	var next: Vector3 = offset + relative * p.motion_dt
 	var excess: float = next.length() - p.rope_length
-	var correction := Vector3.ZERO
 	if excess > 0:
 		# Leave only a small fraction of one step of stretch. Cap recovery
 		# from a blocked line so clearing a wall cannot launch either pilot.
@@ -269,12 +277,9 @@ static func swing(p, reel: bool):
 		# shaving off a little tangential speed on every physics tick.
 		var projection := radial.dot(normal)
 		if projection > 0.9:
-			correction = -radial * (pull / projection)
+			correction -= radial * (pull / projection)
 		else:
-			correction = -normal * pull
-	elif reel and previous > p.reel_speed and offset.length() >= p.rope_length - 0.01:
-		# Brake only the reel's own closing speed at the end of the stroke.
-		correction = radial * minf(maxf(0, -relative.dot(radial) - p.reel_speed), previous - p.reel_speed)
+			correction -= normal * pull
 	var own := mobility(p, radial)
 	var share: float = own / (own + p.anchor_mobility)
 	p.velocity += correction * share

@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, airborne_accuracy, projectile_accuracy, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, airborne_accuracy, projectile_accuracy, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -607,6 +607,55 @@ func projectile_accuracy() -> bool:
 				widest = maxf(widest,pellet.velocity.angle_to(Vector3.FORWARD))
 			check(widest >= cone*.859 and widest <= cone+.00001,"outer pellets match reticle")
 			combat.orbs.clear()
+	return true
+
+func coin_bounce() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var wall := test_wall()
+	var p: Dictionary = teams.players[1]
+	var combat = teams.combat
+	var forward := Vector3.FORWARD
+	var still: Vector3 = combat._disc_velocity(forward,Vector3.ZERO,Vector3.ZERO)
+	check(still.is_equal_approx(Vector3(0,6,-6)),"stationary toss keeps its arc")
+	var retreat: Vector3 = combat._disc_velocity(forward,Vector3.BACK*15,Vector3.ZERO)
+	check(retreat.is_equal_approx(Vector3(0,6,-4)),"backpedaling cannot reverse a toss")
+	var sprint: Vector3 = combat._disc_velocity(forward,forward*12,Vector3.ZERO)
+	check(sprint.is_equal_approx(Vector3(0,6,-9)),"toss inherits a quarter of forward speed")
+	var boost: Vector3 = combat._disc_velocity(forward,Vector3.RIGHT*180,Vector3.ZERO)
+	check(is_equal_approx(boost.x,6.0),"boost momentum is capped")
+	for pitch in [-1.3,1.3]:
+		var steep := forward.rotated(Vector3.RIGHT,pitch)
+		var tossed: Vector3 = combat._disc_velocity(steep,Vector3.BACK*120,Vector3.ZERO)
+		check(tossed.dot(steep) >= 3.999 and tossed.z <= 0,"steep toss stays forward")
+	p.slot = 1
+	p.body.ground = true
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	var disc: Dictionary = combat._owned(p,"Disc")
+	disc.position = Vector3(0,81,-11.85)
+	disc.velocity = Vector3(0,3,-12)
+	combat._projectiles()
+	check(disc in combat.orbs and disc.velocity.z > 0 and disc.velocity.y > 0,"wall reflects flying coin")
+	combat._projectiles()
+	var eye: Vector3 = p.start+p.body.eye_offset
+	combat._hitscan(p,eye,eye.direction_to(disc.position),combat.KITS.Rogue[1],false)
+	check(disc.kick == 1 and disc.time == combat.DISC_LIFE,"revolver kicks a bounced coin")
+	# Drop onto the top face of the same box.
+	disc.position = Vector3(0,85.05,-12)
+	disc.velocity = Vector3.DOWN*6
+	disc.history = [disc.position]
+	combat._projectiles()
+	var landed: Vector3 = disc.position
+	check(disc in combat.orbs and disc.velocity == Vector3.ZERO and disc.history.is_empty(),"landing retires shot history")
+	check(not combat._owned(p,"Disc") and disc not in combat._cores(),"resting coin is no longer a target")
+	combat._projectiles()
+	combat._hitscan(p,eye,eye.direction_to(landed),combat.KITS.Rogue[1],false)
+	check(disc.kick == 1 and disc.position == landed,"resting coin stays put when shot")
+	disc.time = 1
+	combat._projectiles()
+	check(disc not in combat.orbs,"resting coin expires")
+	wall.free()
 	return true
 
 func coin_stack() -> bool:
@@ -1461,14 +1510,14 @@ func guest_melee() -> bool:
 		if i == 3:
 			bodies[2].tethered = true
 			bodies[2].anchor = bodies[1].position
-			bodies[2].rope_length = 2.0
+			bodies[2].rope_length = Pilot.Utility.MIN_LENGTH
 		teams.before_tick()
 		bodies[1].step([0.0,0.0,Vector2.ZERO,0])
 		stream.advance(bodies[2])
 		teams.after_tick()
 		check(teams.players[1].alive == (i < 3),"wait for buffered movement slot")
 	check(teams.wins == [0,1] and teams.players[2].kills == 1,"vertical reel melee scores round")
-	check(bodies[2].tethered and bodies[2].rope_length < 2,"strike preserves reel")
+	check(bodies[2].tethered and bodies[2].rope_length == Pilot.Utility.MIN_LENGTH,"strike preserves close tether")
 	return true
 
 func melee() -> bool:
