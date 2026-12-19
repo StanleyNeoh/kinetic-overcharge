@@ -48,6 +48,8 @@ function Export-DesktopBuild($target) {
         if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath $template).Hash) {
             throw 'Stock Windows executable differs from the Godot release template.'
         }
+    } elseif ($folder -eq 'windows') {
+        Invoke-GodotCheck 'disable-wintab' @('--script',"$root\tooling\shared\disable_wintab.gd",'--',(Join-Path $templates $target.Template),$exe)
     }
     if ($folder -eq 'macos') {
         Invoke-GodotCheck 'check-macos' @('--script',"$root\tooling\shared\check_macos.gd",'--',$exe,$pack)

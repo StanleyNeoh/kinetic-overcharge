@@ -52,6 +52,9 @@ mkdir -p "$logs"
 run_checked "$logs/export.log" "$GODOT" --headless --path "$project" --export-release "$preset" "$stage/$exe"
 if $stock; then
     cmp -s "$stage/$exe" "$TEMPLATES/$template" || fail "Stock Windows executable differs from the Godot release template."
+elif [[ $platform == windows ]]; then
+    run_checked "$logs/disable-wintab.log" "$GODOT" --headless --path "$project" \
+        --script "$ROOT/tooling/shared/disable_wintab.gd" -- "$TEMPLATES/$template" "$stage/$exe"
 fi
 if [[ $platform == macos ]]; then
     run_checked "$logs/check.log" "$GODOT" --headless --path "$ROOT/game" --script "$ROOT/tooling/shared/check_macos.gd" -- "$stage/$exe" "$stage/$pack"
