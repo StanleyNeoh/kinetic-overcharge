@@ -40,7 +40,7 @@ _Avoid_: Jet thrust
 A launch away from a nearby rocket impact.
 
 **Grapple**:
-The slot 3 movement tool that tethers a pilot to terrain or another pilot. The line stretches slightly. Reeling pulls both pilots together. Open wings perpendicular to the line resist the pull most.
+The slot 3 movement tool that tethers a pilot to terrain or another pilot. The line stretches slightly. Long lines pull harder. The reel eases below 20 m and stops at 4 m. A closer attachment leaves slack. Reeling pulls both pilots together. Open wings perpendicular to the line resist the pull most.
 
 **Melee**:
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.
@@ -105,7 +105,10 @@ A class with a rocket launcher and a minigun. Holding Aim takes control of the l
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that uses rapid redirection and temporary outline suppression to escape or reverse a **Pursuit**.
+A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap.
+
+**Fan fire**:
+Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. Each round does less damage than a single shot.
 
 **Dash slash**:
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed, cut through nearby enemies and trigger **Outline suppression**.
@@ -115,7 +118,7 @@ A temporary loss of the enemy-visible outline while the player remains visible i
 _Avoid_: Invisibility
 
 **Ricochet Coin**:
-A coin tossed by a **Rogue**. Shooting it with the revolver redirects the round to a visible enemy within 25 m and kicks the coin into another arc.
+A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy without **Outline suppression** within 25 m of the coin, if one is available.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

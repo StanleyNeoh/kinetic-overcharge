@@ -193,6 +193,10 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 
 var spur: Node3D
 var fan_hand: Node3D
+var refund_round: Node3D
+const REFUND_SLIDE_TIME := .09
+var refund_pending := 0
+var refund_phase := 0.
 var fan_weight := 0.
 var strike_age := 1.
 var blued: StandardMaterial3D
@@ -247,6 +251,8 @@ func build_revolver():
 		brass = gunmetal(Color("ffca6b"),.52)
 	strike_age = 1.
 	fan_weight = 0.
+	refund_pending = 0
+	refund_phase = 0.
 	# The cylinder swings out on reload, with six brass case heads facing the player.
 	drum = Node3D.new()
 	attachment.add_child(drum)
@@ -297,11 +303,37 @@ func build_revolver():
 	grip.scale = Vector3.ONE*1.5
 	build_glove(1,grip)
 	build_fanning_hand()
+	refund_round = Node3D.new()
+	attachment.add_child(refund_round)
+	sleeve(refund_round,0,23,5.6,brass)
+	sleeve(refund_round,-14,6,4.8,blued)
+	sleeve(refund_round,11,2,6,brass)
+	sleeve(refund_round,12,2,2.7,blued)
+	refund_round.hide()
 	disc_lights = Node3D.new()
 	attachment.add_child(disc_lights)
 	for side in [-1,1]:
 		plate(attachment,Vector3(side*6,31,10),Vector3(6,7,9),Suit.INK)
 		plate(disc_lights,Vector3(side*6,31,15),Vector3(3,4,1),disc_paint)
+
+func pose_coin_reload(dt: float):
+	# Slide each cartridge in from the left, leaving the cylinder seated.
+	var slide := smoothstep(.28,.61,refund_phase)
+	var start := Vector3(-72,1,19)
+	var side := Vector3(-28,9,5)
+	refund_round.position = start.lerp(side,smoothstep(0.,.28,refund_phase)).lerp(Vector3(-15,9,-9),slide)
+	refund_round.rotation.y = -.34*(1.-slide)
+	refund_round.visible = refund_phase < .61
+	fan_hand.visible = true
+	var grip := Vector3(-22,3,8)
+	var withdraw := smoothstep(.61,1.,refund_phase)
+	fan_hand.position = refund_round.position.lerp(start,withdraw) + grip
+	var reach := smoothstep(0.,.58,refund_phase) * (1.-withdraw)
+	fan_hand.rotation = Vector3(.12,-.18,-.25*reach)
+	refund_phase += dt / REFUND_SLIDE_TIME
+	var finished := mini(refund_pending,floori(refund_phase))
+	refund_pending -= finished
+	refund_phase = refund_phase - finished if refund_pending else 0.
 
 func build_receiver(kind: String):
 	var accent := GOLD if kind == "Minigun" else TEAL
@@ -461,6 +493,11 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			kick = 0
 			fold = 0
 		elif next_weapon == "Power hammer" and previous.cooldown < info.cooldown: hammer_motion = 1.
+		elif next_weapon == "Revolver" and info.get("refund_seq",0) > previous.get("refund_seq",0):
+			kick = 1.
+			strike_age = 0.
+			# A received snapshot can confirm several hits at once.
+			refund_pending += info.refund_seq - previous.get("refund_seq",0)
 		elif not solo and previous.ammo > info.ammo:
 			kick = 1
 			if next_weapon == "Revolver": strike_age = 0.
@@ -531,7 +568,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		fan_weight = move_toward(fan_weight,float(ready),dt*8.)
 		var weight := smoothstep(0.,1.,fan_weight)
 		var cycle := strike_age/(.08333 if fanning else .24)
-		# The sear releases on the ammo change. The palm drags the spur
+		# The sear releases on each shot. The palm drags the spur
 		# back and lifts clear while the cylinder indexes the next chamber.
 		var cock := smoothstep(.19,.74,cycle)
 		var sweep := sin(PI*clampf((cycle-.08)/.89,0.,1.))
@@ -543,6 +580,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var slap := sweep if fanning and not options.reduced else 0.
 		fan_hand.position = Vector3(-103,-65,37).lerp(Vector3(-7,47,43),weight)+Vector3(8,-15,12)*slap
 		fan_hand.rotation = Vector3(.1+.27*slap,.15-.25*slap,.27-.46*slap)
+		refund_round.hide()
+		if loading or options.reduced or next_weapon != weapon:
+			refund_pending = 0
+			refund_phase = 0.
+		elif refund_pending and not fanning:
+			pose_coin_reload(dt)
 		strike_age += dt
 		disc_lights.visible = next_weapon == weapon and info.get("disc_active",false)
 		disc_paint.albedo_color = DISC_LIGHT.darkened(.3 if options.dim else 0.)

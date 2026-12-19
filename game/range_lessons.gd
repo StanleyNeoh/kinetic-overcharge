@@ -11,7 +11,7 @@ const CHAPTERS = [
 		["strafe","Air strafe","Sprint and tap {jump}. Release forward, steer sideways and turn gently in the same direction.",1],
 		["wall","Wall run","Sprint beside the right wall and hold {jump}. You attach automatically.",1],
 		["kick","Wall jump","Hold {jump} alongside the right wall. Release {jump} and tap again within 0.16 s to kick away.",1],
-		["recover","Boost and recover","Aim up and pulse {boost}. Wait for 100 HP. Boosts cost 10 HP and delay healing. Hard landings hurt.",1]
+		["recover","Boost and recover","Aim up and pulse {boost}. Wait for 100 HP. Boosts cost 10 HP and delay healing. Landing is safe. Avoid hitting walls.",1]
 	]],
 	["Flight school","Hacker",[
 		["boost","Pulse boost","Aim slightly up and press {boost}. Each pulse costs 10 HP. Close surfaces add 35% thrust.",1],
@@ -26,8 +26,8 @@ const CHAPTERS = [
 	["Tools and impact","Operator",[
 		["swap","Switch equipment","Select {slot_2} for the minigun, {slot_3} for the grapple and {slot_1} for rockets. You can also cycle slots.",1],
 		["hook","Grapple","Aim up at the lime panel. Hold {fire} to attach. Release to detach.",3],
-		["reel","Reel in","Hold {fire} on the overhead beam, then hold {aim} to shorten the rope.",3],
-		["swing","Swing and release","Hook the beam with {fire}. Boost sideways with {boost}, swing and release in the air.",3],
+		["reel","Reel in","Hold {fire} on the lime panel. Keep holding and add {aim}. Feel the pull ease below 20 m and stop at 4 m.",3],
+		["swing","Swing and release","Hold {fire} on the beam. Boost sideways with {boost}. Release {fire} on the wide arc to carry speed.",3],
 		["pull","Pull a pilot","Hold {fire} on the bot, then hold {aim} to pull together. Wings resist the pull.",3,16,"The bot will hook and reel you in. Boost sideways or use your own grapple."],
 		["melee","Grapple strike","Aim at the bot within 2.5 m. Tap {ability} in slot 3 for a lethal strike.",3,2,"Stay beyond 2.5 m or pulse {boost} just before a strike. The 0.35 s shield blocks melee, rockets and pulses."],
 		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades or homing missiles."],
@@ -35,7 +35,7 @@ const CHAPTERS = [
 	]],
 	["Hacker","Hacker",[
 		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
-		["scope","Charged scope","Hold {aim} for 3 s to charge from 85 to 100 damage. Sniper headshots deal 3x damage with or without a charge.",1,54,"The bot scopes for three seconds. Face it and press {aim} just before the shot to reflect it."],
+		["scope","Charged scope","{scope} to zoom. Stay scoped for 3 s, then hit the bot for 100 body damage. Headshots always deal 3x.",1,54,"The bot scopes for three seconds. Face it and press {aim} just before the shot to reflect it."],
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
 		["beacon","Beacon round","Press {ability} to load. Hit the bot to kill and plant a beacon, or shoot nearby to scan 60 m. Recall after 15 s.",1,22,"Press {ability} for smoke to hide from scans. Shoot the 45 HP core or cut it with a katana wave."],
 		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
@@ -49,17 +49,18 @@ const CHAPTERS = [
 		["guide","Rocket cam","Fire high with {fire}. Hold {aim}, steer with {look}, then release {aim}. Your Operator stays still.",1,48,"The Operator is stationary while steering a rocket. Dodge late or move behind cover."],
 		["airshot","Manual airshot","Hit the jumping bot directly with {fire}. Airborne body hits deal 90. Try launching it with a foot shot too.",1,16,"The bot aims at your feet, then leads a second rocket. Boost sideways after launch."],
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. Launch one missile for 45 direct damage, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
-		["minigun","Minigun","Hold {fire} to spin up. Aim directly at moving targets. Moving widens spread. Hits deal 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
+		["minigun","Minigun","Hold {fire} to full speed and hit the bot. Aim directly at moving targets. Hits deal 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
 		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."]
 	]],
 	["Rogue","Rogue",[
-		["revolver","Revolver","Tap {fire} for a precise 50 damage shot. Hold {aim} to queue up to six rounds, then release for a rapid burst.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Flip a coin with {ability}. Shoot it with {fire} for a 1.5x mini crit within 25 m. The coin kicks right, left, then straight up. The pattern repeats.",2,20,"Shoot the gold coin before the Rogue does, or get behind cover."],
+		["revolver","Revolver","Hit the bot. Tap {fire} for 50 body damage or hold {aim} and release to fan up to six shots for 30 each.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
+		["disc","Ricochet Coin","Toss with {ability}. Hit the airborne coin with {fire} to get your round back. Redirect it to the bot within 25 m for 1.5x damage.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["bank","Coin wall bounce","Toss with {ability} at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash bypasses guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
+		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half of frontal damage. Rear hits and splash bypass guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]
 	]]

@@ -130,7 +130,7 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	if approach == "reel":
 		p.body.tethered = true
 		p.body.anchor = q.body.position
-		p.body.rope_length = distance
+		p.body.rope_length = maxf(distance,Pilot.Utility.MIN_LENGTH)
 	var flags := 0
 	if weapon == "strike":
 		flags = Pilot.UTILITY
@@ -152,7 +152,8 @@ func close_range(weapon: String, approach: String, defense: String, distance: fl
 	if defense == "guard": check(q.blocking,label+" guard active")
 	if weapon == "strike":
 		check(p.melee_cd == teams.combat.MELEE_TICKS,label+" recovery")
-		if approach == "reel": check(p.body.tethered and p.body.rope_length < distance,label+" reel")
+		if approach == "reel":
+			check(p.body.tethered and p.body.rope_length == Pilot.Utility.MIN_LENGTH and p.body.reel_speed == 0.,label+" reel stops at minimum")
 	compare_views(label)
 	return not q.alive
 

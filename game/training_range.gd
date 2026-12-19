@@ -62,8 +62,9 @@ func setup(main):
 		var row = ui.button(stage,"",48,154+62*i,306,52,choose.bind(i),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		chapters.append(row)
-	for i in 8:
-		var row = ui.button(stage,"",390,154+51*i,374,44,select.bind(i),16)
+	var most_lessons: int = Course.CHAPTERS.map(func(group): return group[2].size()).max()
+	for i in most_lessons:
+		var row = ui.button(stage,"",390,154+46*i,374,41,select.bind(i),16)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		lessons.append(row)
 	overview = ui.label(stage,"",802,154,422,23,Color.WHITE,true)
@@ -218,6 +219,7 @@ func explain(text: String) -> String:
 	var words := {}
 	for action in ["crouch","sprint","jump","boost","fire","aim","ability","reload","slot_1","slot_2","slot_3"]:
 		words[action] = b.prompt(action)
+	words.scope = ("Tap " if b.toggle_aim else "Hold ") + words.aim
 	words.look = "the right stick" if b.using_pad else "the mouse"
 	words.reverse = "Use "+b.prompt("forward_blast")+" to boost back." if b.using_pad else "Face away to retreat."
 	words.move = "the left stick" if b.using_pad else " / ".join([b.prompt("forward"),b.prompt("left"),b.prompt("back"),b.prompt("right")])
@@ -321,8 +323,12 @@ func launch(side: bool):
 	game.equipped_slot = slot
 	game.yaw = 0.
 	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing"] else -atan2(.6,distance)
+	if row[0] == "bank":
+		# Catch the inside face so the rebound has a clear line to the bot.
+		game.yaw = -0.66
+		game.pitch = 0.
 	game.camera.position = start+Vector3.UP*.6
-	game.camera.rotation = Vector3(game.pitch,0,0)
+	game.camera.rotation = Vector3(game.pitch,game.yaw,0)
 	pause(false)
 
 func bot(id: int) -> Array:

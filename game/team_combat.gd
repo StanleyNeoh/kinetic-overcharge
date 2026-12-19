@@ -66,6 +66,7 @@ const PARRY_WINDOW := 12
 const PARRY_DELAY := 39
 const FAN_LOAD_TICKS := 8
 const FAN_INTERVAL := 5
+const SHOT_VISIBLE_TICKS := 10
 const FAN_DAMAGE := 30.
 const DISC_HP := 30
 const DISC_DELAY := 120
@@ -126,7 +127,7 @@ var live := []
 
 func register(p: Dictionary):
 	p.merge({"hit_seq":0,"incoming_seq":0,"pulse_seq":0,"redirect_seq":0,
-		"shot_seq":0,"burst_seq":0,"hit_multiplier":1.,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
+		"shot_seq":0,"refund_seq":0,"burst_seq":0,"hit_multiplier":1.,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
 		"armor_cd":0,"missile":0,"coins":DISC_CAPACITY,"charges":3,"recharge":0,"recovery":0})
 	spawn(p)
 
@@ -182,6 +183,7 @@ func _vent(p: Dictionary, before_timers := true):
 func spawn(p: Dictionary):
 	p.erase("death")
 	p.disc_used = false
+	p.disc_bank_hit = false
 
 	p.airshot_until = 0
 	p.salvo_size = 0
@@ -288,7 +290,8 @@ func private_state(p: Dictionary) -> Dictionary:
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"fan":fan_size(p) if weapon == "Revolver" and p.charging else 0,
-		"fanning":weapon == "Revolver" and (p.salvo > 0 or (p.shot_ticks and p.shot[Shot.KIND] == "Revolver" and p.shot[Shot.CHARGED])),
+		"refund_seq":p.refund_seq,
+		"fanning":weapon == "Revolver" and (p.salvo > 0 or (p.shot_ticks > SHOT_VISIBLE_TICKS-FAN_INTERVAL and p.shot[Shot.KIND] == "Revolver" and p.shot[Shot.CHARGED])),
 		"reload_duration":kit.reload/60.0,"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":primary/60.0,"cd2":secondary/60.0,
 		"charges":p.charges,"recharge":p.recharge/60.0,
 		"blind":p.blind/60.0,"warning":p.warning,"obscured":p.obscured.duplicate(),"smoked":p.smoked.duplicate(),
@@ -718,7 +721,7 @@ func _guard(q: Dictionary, direction: Vector3, reflected := false) -> float:
 
 func _shot(p: Dictionary, eye: Vector3, end: Vector3, kind: String, impact: bool, charged: bool):
 	p.shot_seq += 1
-	p.shot_ticks = 10
+	p.shot_ticks = SHOT_VISIBLE_TICKS
 	p.shot = [p.shot_seq,eye,end,kind,impact,charged]
 
 # Added half-angles in degrees at walk speed, sprint speed and in free fall.
@@ -791,6 +794,10 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	var amount: float = kit.power
 	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
 	if bounce.is_finite():
+		# Return only the fired round, even when the coin finds no target.
+		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
+		p.reload = 0
+		p.refund_seq += 1
 		hit = _ricochet(p,disc,bounce)
 		if not hit: return
 		aim = bounce.direction_to(hit.point)
@@ -895,6 +902,8 @@ func _toss_disc(p: Dictionary):
 	if not p.disc_cd: p.disc_cd = DISC_DELAY
 
 func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
+	var banked: bool = disc.get("banked",false)
+	disc.banked = false
 	var kick: Vector3 = DISC_KICKS[disc.kick]
 	disc.velocity = kick.rotated(Vector3.UP,disc.yaw)
 	disc.kick = (disc.kick+1)%DISC_KICKS.size()
@@ -918,6 +927,7 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 		_burst(p,origin,"Ricochet")
 		return {}
 	p.disc_used = true
+	p.disc_bank_hit = banked
 	_burst(p,origin,"Ricochet",PackedVector3Array([head]))
 	return {"player":target,"point":head}
 
@@ -1263,6 +1273,7 @@ func _move_disc(disc: Dictionary, end: Vector3, wall: Dictionary):
 			disc.history.clear()
 			return
 		# Only damp the component into the wall, preserving the vertical arc.
+		if absf(normal.y) <= 0.65: disc.banked = true
 		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)
 	disc.history.push_front(end)
 	if disc.history.size() > 7: disc.history.pop_back()

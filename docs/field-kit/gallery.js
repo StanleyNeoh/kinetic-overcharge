@@ -1,9 +1,9 @@
 const $ = selector => document.querySelector(selector)
 const groups = {
-  Weapons: ['Sniper','Beacon loaded','Beacon scope','Beacon','Shotgun','Rocket launcher','Flamethrower','Grapple','Bow','Bomb loaded','Katana'],
+  Weapons: ['Sniper','Beacon loaded','Beacon scope','Beacon','Shotgun','Rocket launcher','Minigun','Grapple','Katana','Revolver','Fan fire','Coin active','Coin reload'],
   Pilots: ['Hacker','Operator','Rogue','Glide'],
   Arenas: ['Overcharge','Vertigo','Freefall','Velocity','Rift','Reactor','Undertow','Avalanche','Orbit','Neon District','Underpass'],
-  Menus: ['Home','Practice','School','Combat courses','HUD','Lobby','Teams','Pause','Classes','Pilot','Graphics','Audio','Comfort'],
+  Menus: ['Home','Practice','School','Coin wall bounce','Reel in','Combat courses','Swing City','HUD','Lobby','Teams','Pause','Classes','Pilot','Graphics','Audio','Comfort'],
   Surfaces: [],
 }
 const suffixes = {Color:'Base color',NormalGL:'Normal',Roughness:'Roughness'}
@@ -16,6 +16,8 @@ for (const material of ['Concrete023','Fabric036','Ground037','Metal009','Rock03
 }
 const slug = label => label.toLowerCase().replaceAll(' ','-')
 const notes = {
+  Weapons:'The gold revolver sights mark a live coin. Each hit returns a round. After fan fire, the left hand slides one round per hit into the closed cylinder.',
+  Menus:'Try Coin wall bounce in Rogue or Reel in under Tools and impact. Swing City uses the same 4 m minimum line length.',
   Surfaces:'1K material maps from ambientCG, released under CC0.',
   Arenas:'Ten map previews and a lighting study inside the underpass.'
 }

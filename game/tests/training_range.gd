@@ -84,6 +84,9 @@ func practice(key: String):
 			move(1)
 		"hook","pull","reel","swing":
 			move(12,Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)
+			if key == "reel":
+				check(not guide.drill.complete,"reel requires the full stroke")
+				move(140,Pilot.UTILITY | Pilot.REEL)
 			game.pitch = .6
 			move(1,Pilot.UTILITY | Pilot.BOOST)
 			move(2,Pilot.UTILITY | Pilot.RELEASE_TOOL)
@@ -117,8 +120,12 @@ func practice(key: String):
 		"reload":
 			act("fire",50)
 			act("reload",115)
-		"disc":
+		"disc","bank":
 			act("ability",34)
+			if key == "bank":
+				check(guide.drill.status() == "WAIT FOR BOUNCE","coin approaches cover")
+				tick(30)
+				check(guide.drill.status() == "SHOOT NOW","wall bounce opens shot")
 			var disc: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
 			if disc:
 				var aim: Vector3 = disc.position-game.pilot.position-game.pilot.eye_offset
@@ -236,6 +243,20 @@ func _initialize():
 			check(game.equipped_slot == row[3] and game.active_role == Course.CHAPTERS[c][1],"role and slot "+row[0])
 			if row[0] in ["glide","tap","wall","hook"]: await capture(row[0])
 			practice(row[0])
+			if row[0] == "scope":
+				var toggle: bool = game.bindings.toggle_aim
+				for mode in [true,false]:
+					game.bindings.toggle_aim = mode
+					check(guide.explain(row[2]).begins_with("Tap " if mode else "Hold "), "scope binding mode")
+				game.bindings.toggle_aim = toggle
+			if row[0] == "revolver":
+				check(guide.drill.complete, "single revolver hit")
+				guide.restart()
+				tick(5)
+				act("charge",45)
+				check(not guide.drill.complete and game.team_state.me.fan == 6, "queue a full cylinder")
+				act("release_charge",32)
+				check(guide.drill.complete, "fan fire completes revolver practice")
 			if row[0] == "tap":
 				game.team_action("charge")
 				game.team_action("release_charge")
@@ -284,7 +305,7 @@ func _initialize():
 				check(guide.drill.volleys >= 2,"repeat "+row[0])
 			await process_frame
 	var saved := ConfigFile.new()
-	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 48 and saved.get_section_keys("receive").size() == 24,"all progress saved")
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 49 and saved.get_section_keys("receive").size() == 24,"all progress saved")
 	guide.pause(true)
 	guide.advance()
 	check(guide.visible,"final drill returns to browser")

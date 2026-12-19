@@ -22,7 +22,7 @@ A new lobby starts locally. **Esc** pauses local play. **Quit to Home** leaves t
 
 ### School
 
-For a guided sprint, boost, glide and landing, select **Practice → First flight**. For individual drills, select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
+For a guided sprint, boost, glide and landing, select **Practice → First flight**. For 49 individual drills across six chapters, select **Practice → School**. Pick any drill and select **Start drill**. The banner gives an objective and shows when you complete it. Keep practicing as long as you like. Each exercise starts with fresh ammo, health and abilities. Progress saves locally.
 
 | Chapter | Practice |
 | --- | --- |
@@ -31,7 +31,13 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Scope, reload, place and destroy a beacon, fire and charge the shotgun, deploy smoke |
 | Operator | Fire rockets and salvos, steer a rocket in third person, land an airshot, lock a missile, hit a target and reach full minigun speed, deploy and retrieve a sentry and chain a launch into a lock |
-| Rogue | Fire and fan the revolver, ricochet a shot, slash, launch a wave, parry, break a beacon and dash |
+| Rogue | Fire and fan the revolver, shoot a tossed coin, bank one off a wall, slash, launch a wave, parry, break a beacon and dash |
+
+In **Tools and impact → [Reel in](docs/field-kit/captures/reel-in.png)**, hold Fire on the lime panel and add Aim. Watch the line length and reel speed in the banner. Keep both held until the line reaches 4 m. Try **Swing and release** next to practice letting go earlier.
+
+In **Rogue → Revolver**, land a hit with either a single shot or a fan burst. Restart to try the other. In **Ricochet Coin**, shoot the airborne coin to recover the round. To clear the drill, redirect the shot to the bot within 25 m of the coin.
+
+In **[Coin wall bounce](docs/field-kit/captures/coin-wall-bounce.png)**, start with the crosshair on the white block to your right. Toss without moving. Wait for **SHOOT NOW**, then hit the marked coin as it rebounds toward the lane. The coin needs a clear line to the bot. If it lands, toss again.
 
 In **Rogue → Break a beacon**, hold fire for half a second and release to send a katana wave through the beacon.
 
@@ -43,26 +49,26 @@ Press **Esc** or controller **Start** to pause, restart, change drills, switch s
 
 Select **Hacker**, **Operator** or **Rogue** beside **Start training**. This updates your saved class for Free World, aim drills and all five combat courses. School temporarily equips the class and weapon shown in the briefing.
 
-Choose **Practice → Free World → Start training**. Two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Change class** to switch immediately. As Operator, hold left-click in slot 2 to spin up the minigun. Press **E** to deploy it as a sentry. Even with Infinite ammo, a deployed sentry has one magazine. Return within 3 m and select **2** to recover it. See the [class abilities](#class-abilities) below.
+Choose **Practice → Free World → Start training**. With the default population and Dummy enabled, two passive targets stand ahead. Turn around and cross the ramp for the moving target field. Choose up to 40 bots, adjust their speed or disable patterns before launching. Aim at one, select **1** or **2**, then left-click to fire or press **E** for that slot’s ability. Try both abilities on each class using **Esc → Change class** to switch immediately. As Operator, hold left-click in slot 2 to spin up the minigun. Press **E** to deploy it as a sentry. Even with Infinite ammo, a deployed sentry has one magazine. Return within 3 m and select **2** to recover it. See the [class abilities](#class-abilities) below.
 
 Impact damage is on by default. In Free World, select **Modifiers → No impact damage** to disable it. **Backspace** or **Esc → Restart training** keeps your chosen modifiers.
 
-The five combat courses pair Hacker snipers, Operator rockets and Rogue revolvers. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds.
+Each combat course section has a Hacker with a sniper, an Operator with a rocket launcher and a Rogue with a revolver. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts each shotgun shell once and each revolver round separately, including fan fire. Rockets require direct hits. Loading or firing a Beacon Round and tossing a coin do not count as shots.
 
 Choose **Quit to Practice** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
 
 | Map | Goal |
 | --- | --- |
-| Airshot Academy | Lead targets through five flight patterns in 60 seconds. Choose Operator to practice direct rocket airshots. |
+| Airshot Academy | Choose one flight pattern or cycle through all five in 60 seconds. Aim directly with the sniper, revolver or handheld minigun. Lead rockets and shotgun pellets. |
 | Target Frenzy | Pick Flick, Track, Switch, Precision, Reflex or Overload for 30, 60 or 120 seconds. |
-| Evasion | Survive incoming fire and missile locks. Use cover and class abilities. |
+| Evasion | Survive four Operators for 30, 60 or 120 seconds. Break missile locks with cover or smoke. |
 | The Gauntlet | Vault, wall-run, balance and cross moving platforms. |
-| Swing City | Hook cyan edges with slot 3, reel in with Aim and release around corners. Switch back to a weapon to clear the decks. |
+| Swing City | Hook distant cyan edges with slot 3. Watch the line length, release on a wide arc for speed or reel to 4 m to climb. Switch back to a weapon to clear the decks. |
 | Terminal Velocity | Launch, dive and avoid moving hazards between aerial gates. |
 | Kill House | Clear tight passages, ambushes and multilevel rooms. |
 | Overdrive | Chain 16 sections from the four disciplines. |
 
-The five combat time trials require **three eliminations per section**. Follow the cyan gates in order, clear each group and cross the lime exit. An orange gate means enemies remain. Approach it to bring missed targets onto the exit deck. The timer continues through retries. Easy saves checkpoints every section, Normal every two and Expert every four. Practice gives a checkpoint every section. Scored runs track separate personal bests with and without return fire. Lobby time trials remain separate.
+The first four combat time trials have 10 sections each. Overdrive has 16. Each section requires **three eliminations**. Targets start with 20 HP on Easy, 40 on Normal and 65 on Expert. Follow the cyan gates in order, clear each group and cross the lime exit. An orange gate means enemies remain. Approach it to bring missed targets onto the exit deck. The timer continues through retries. Easy saves checkpoints every section, Normal every two and Expert every four. Practice gives a checkpoint every section. Scored runs share personal bests across classes and track separate times with and without return fire. Lobby time trials remain separate.
 
 ### Bot match
 
@@ -165,7 +171,7 @@ To bunny hop, tap **Space** for the first jump, then press it again just before 
 | Hold Space beside a wall | Wall runs start automatically within 0.9 m on either side when moving at least 6 m/s along the wall. Keep holding past the edge to glide again. Release to detach and tap again within 0.16 seconds to kick away. |
 | Q | Boost toward the crosshair with any slot equipped |
 | 1 / 2 / 3 or scroll | Select the two weapon slots or your movement tool. Weapons work in Training, Bot match and online teams |
-| Left-click / right-click | Fire / zoom, or use the equipped tool |
+| Left-click / right-click | Fire / Aim. Aim zooms, steers a rocket, guards with the katana, queues revolver shots or reels in the grapple |
 | R | Reload your weapon |
 | E | In combat modes, use the ability in slot 1 or 2, or strike with the tool in slot 3 |
 | F9 / H | Preview an alternate field of view / open Controls |
@@ -182,7 +188,8 @@ Old defaults migrate and custom bindings can carry over. Check **Esc > Settings 
 Press **3** in any mode to equip the grappling hook. Every class uses it.
 
 - **Rocket jump (Operator only, slot 1)** — Jump, look down and left-click the ground just behind you. The closer you are to the blast, the harder it pushes. To compare heights from a standstill, aim straight down and fire without jumping. Expect about 17 m. A single **Q** aimed straight up from the ground gives about 9.6 m on Baseline. The launcher holds six rockets. Emptying it starts a 1.5-second reload. Press **R** to reload early. Your own rocket splash deals up to 10 damage per rocket. Fire a single rocket for the strongest jump.
-- **Grapple** — Hold **left-click** to send a hook toward terrain or another pilot within 252 m. Swing around the anchor. Hold **right-click** to reel in and release it to stop shortening the line. Release left-click to detach. The winch slows during tight, fast turns. Enter on a wide arc and release near peak speed to carry momentum.
+- **Grapple** — Hold **left-click** to hook terrain or another pilot within 252 m. Hold **right-click** to reel in. Release right-click to pause the reel or left-click to detach.
+- **Reel speed** — Long lines pull hardest, reaching 38 m/s on a straight pull. The winch eases below 20 m and stops at 4 m. A closer hook leaves slack. Tight, fast turns also slow the winch. Release on a wide arc to carry speed through a corner.
 - **Pull together** — Reel in a pilot and the line pulls both of you together with a little spring. To resist the pull, open your wings and steer perpendicular to the line. Fold them or align them with the line to offer the least resistance.
 - **Keep swinging** — Switch to **1** or **2** before releasing left-click to keep the tether. Return to **3** and click to detach. **Q** still works while tethered or reloading.
 - **Melee** — With the grapple in **3**, aim at a nearby opponent and tap **E**. You can keep holding both grapple buttons and boost with **Q**. In combat modes a clear hit within **2.5 m** instantly eliminates an unprotected opponent. The tool takes **0.6 seconds** to recover, even on a miss. Try it on a target in Training. Pursuit stays unarmed.
@@ -276,7 +283,11 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. The wave travels up to 90 m and deals 45 damage per body hit or 67.5 per headshot (1.5× mini-crit).
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks and splash bypass guard.
-- **Revolver + E** tosses a Ricochet Coin. Shoot it to redirect the round toward the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage. The coin kicks right, left and then up on successive hits. Carry up to three coins and recover one every two seconds.
+- **Revolver + E** tosses a Ricochet Coin. The toss inherits 25% of your velocity, capped at 6 m/s. It starts at least 4 m/s along your aim even when you backpedal. Carry up to three coins and recover one every two seconds.
+- **Bank a coin** off a wall or ceiling and shoot it while the marker is visible. Enemies can shoot down the 30 HP coin. On landing it lies flat, loses its marker and stops working.
+- **Recover a round** immediately every time you hit your own airborne coin, even without a target. A last-round hit avoids the automatic reload. The coin kicks right, left and then up on successive hits. Each hit renews its two-second lifetime.
+- **Watch the left hand** [slide a round into the side of the closed cylinder](docs/field-kit/captures/coin-reload.png). During fan fire the hand stays on the hammer until the burst ends, then slides in one round per coin hit. Five hits give five quick slides.
+- **Redirect a shot** to the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage and a fan ricochet deals 45. Each round still counts toward accuracy.
 
 ## Exploring the arena
 

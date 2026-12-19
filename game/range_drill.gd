@@ -57,6 +57,13 @@ func status() -> String:
 		if ticks < next_attack: return "BOT IN   %.1f s"%((next_attack-ticks)/60.)
 		return ("SEEN" if complete else "INCOMING")+"   /   "+game.teams.players[2].role.to_upper()
 	if complete: return "DRILL COMPLETE"
+	if key == "reel":
+		if not game.pilot.tethered: return "HOOK THE BEAM"
+		return "LINE   %.1f m   /   %.1f m/s"%[game.pilot.rope_length,game.pilot.reel_speed]
+	if key == "bank":
+		var coin: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
+		if not coin: return "TOSS AT THE BLOCK"
+		return "SHOOT NOW" if coin.get("banked",false) else "WAIT FOR BOUNCE"
 
 	if key == "guide":
 		if steered: return "RELEASE AIM"
@@ -260,9 +267,12 @@ func observe(cmd: Array) -> bool:
 			complete = dived and b.deployed and b.velocity.y > -5
 		"fold": complete = glided and not b.deployed and not b.ground
 		"hook": complete = b.tethered
-		"reel","pull":
+		"reel":
 			if b.tethered and not hooked: rope = b.rope_length
-			complete = b.tethered and b.rope_length < rope-.3 and (key == "reel" or b.anchor_id == 2)
+			complete = b.tethered and rope > Pilot.Utility.MIN_LENGTH and b.rope_length == Pilot.Utility.MIN_LENGTH
+		"pull":
+			if b.tethered and not hooked: rope = b.rope_length
+			complete = b.tethered and b.rope_length < rope-.3 and b.anchor_id == 2
 		"swing": complete = hooked and not b.tethered and not b.ground and b.velocity.length() > 5
 		"melee": complete = p.melee_cd > 0 and not q.alive
 		"pulse": complete = b.boosted and source == "Boost pulse"
@@ -276,6 +286,7 @@ func observe(cmd: Array) -> bool:
 		"revolver": complete = source == "Revolver"
 		"disarm": complete = destroyed.has("Beacon")
 		"disc": complete = p.get("disc_used",false)
+		"bank": complete = p.disc_bank_hit
 		"core":
 			if combat._owned(q,"Beacon"): had_beacon = true
 			complete = had_beacon and q.beacon_cd == Combat.BEACON_REBUILD

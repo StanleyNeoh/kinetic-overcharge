@@ -15,7 +15,7 @@ func capture(tag: String):
 func audition(effects):
 	var waves := {}
 	effects.random.seed = 13
-	for key in ["accept","back","Sniper","Shotgun","Grapple","Minigun","wind","glide","Slash","Revolver","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
+	for key in ["accept","back","Sniper","Shotgun","Grapple","Minigun","wind","glide","Slash","Revolver","Ricochet","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
 		var clip: AudioStreamWAV = effects.synth(key)
 		var pcm := clip.data
 		var peak := 0.
@@ -132,7 +132,7 @@ func _initialize():
 			info[flag] = true
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
-			await capture("Beacon loaded" if beacon else "Disc active")
+			await capture("Beacon loaded" if beacon else "Coin active")
 			info.charge = 1.
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
@@ -141,10 +141,22 @@ func _initialize():
 			assert(not indicator.visible)
 		if kind == "Revolver":
 			info = info.duplicate()
+			info.refund_seq = 1
+			info.disc_active = true
+			model.present(.025,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			model.present(.02,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			if not view.options.reduced:
+				assert(model.fan_hand.visible and model.refund_round.visible and model.drum.position.x == 0.)
+			await capture("Coin reload")
+			model.present(.2,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			model.present(.1,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(not model.refund_round.visible and not model.fan_hand.visible and model.drum.position.x == 0.)
+			info = info.duplicate()
 			info.fan = 4
 			info.ammo = 6
 			model.present(.2,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(model.fan_hand.visible and model.spur.rotation.x > .5)
+			await capture("Fan fire")
 			info = info.duplicate()
 			info.fan = 0
 			info.fanning = true
@@ -154,9 +166,21 @@ func _initialize():
 			var lift: float = model.fan_hand.position.y
 			model.present(.06,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			if not view.options.reduced: assert(model.fan_hand.position.y < lift-10.)
+			# Five hits arrive in three snapshots. The hammer hand stays free during fire.
+			for hits in [1,2,2]:
+				info = info.duplicate()
+				info.refund_seq += hits
+				model.present(.08,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+				assert(not model.refund_round.visible and model.drum.position.x == 0.)
 			info.fanning = false
-			model.present(.3,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
-			assert(not model.fan_hand.visible)
+			var slides := 0
+			for frame in 36:
+				var visible_before: bool = model.refund_round.visible
+				model.present(1./60.,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+				if not visible_before and model.refund_round.visible: slides += 1
+				assert(model.drum.position.x == 0.)
+			assert(slides == (0 if view.options.reduced else 5))
+			assert(not model.fan_hand.visible and not model.refund_pending)
 	model.hide()
 	game.camera.position = Vector3(0,17.4,87)
 	game.camera.rotation = Vector3(-.44,0,0)
@@ -193,11 +217,19 @@ func _initialize():
 	game.hangar.practice.choose(6)
 	game.hangar.practice.rows[6].grab_focus()
 	await capture("Combat courses")
+	game.hangar.practice.choose(5)
+	game.hangar.practice.rows[5].grab_focus()
+	await capture("Swing City")
 	game.hangar.practice.school()
 	game.tutorial.choose(5)
-	game.tutorial.select(6)
+	game.tutorial.select(1)
 	game.tutorial.begin.grab_focus()
 	await capture("School")
+	game.tutorial.select(2)
+	await capture("Coin wall bounce")
+	game.tutorial.choose(2)
+	game.tutorial.select(2)
+	await capture("Reel in")
 	game.queue_free()
 	await create_timer(.25).timeout
 	print("FIELD KIT COMPLETE")

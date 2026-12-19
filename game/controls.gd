@@ -19,7 +19,7 @@ const TITLES := {
 	"help":"Open controls",
 	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
 	"jump":"Jump / hold wings",
-	"back":"Back / glide brake", "aim":"Zoom",
+	"back":"Back / glide brake", "aim":"Aim / alt fire",
 	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
 }

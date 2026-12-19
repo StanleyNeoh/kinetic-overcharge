@@ -22,7 +22,7 @@ const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Hit a pilot to kill and plant a beacon, even midair. Or shoot a surface. Recall after 15 s.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
-	"Rogue":["Slash up close or use the revolver. Hold aim and release to fan the hammer.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Ricochet Coin","Coins kick right, left, then straight up. Repeat to keep them airborne. Ricochets deal 1.5x mini crits within 25 m. Recover one coin every 2 s.",Color("c89bff")]
+	"Rogue":["Slash up close or use the revolver. Hold aim and release to fan the hammer.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Ricochet Coin","Hit an airborne coin to get the round back and deal 1.5x damage within 25 m. Wall bounces count. Landed coins go inactive.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 var game
@@ -412,7 +412,7 @@ func ready_to_play(note: String):
 		ability_heading.text = "MOVEMENT TOOL"
 		for line in abilities: line.text = ""
 		abilities[0].text = "Grapple"
-		abilities[1].text = "Hold %s to reel in."%key("aim")
+		abilities[1].text = "Hold %s to reel. Long lines pull harder. The reel stops at 4 m."%key("aim")
 		if mode == "pursuit":
 			abilities[2].text = "Pursuit"
 			abilities[3].text = MODES.pursuit[1]

@@ -4,12 +4,12 @@ const Record = preload("res://practice_record.gd")
 const DIFFICULTIES := ["Easy","Normal","Expert"]
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
-	"Explore Overcharge. Warm up on the two dummies ahead, then follow the signs to moving targets. Change class from the pause menu.",
-	"Lead moving targets through five flight patterns. Aim across open wings. Choose Operator to score direct rocket airshots.",
+	"Warm up on the dummies ahead, then cross the ramp for moving targets. Change class from the pause menu.",
+	"Aim at the pilot or open wings. Lead rockets and pellets. Aim directly with the sniper, minigun or revolver.",
 	"Turn, track and switch targets in a 360-degree chamber. Eliminate as many as possible before the clock expires.",
 	"Survive incoming rockets and missile locks. Use cover to break sightlines. Hacker smoke breaks guidance and beacons slow missiles.",
 	"10 sections   /   Vault, wall-run and cross moving platforms before climbing the tower.",
-	"10 sections   /   Grapple the cyan edges. Swing around corners and reel in to climb, then switch weapons for rooftop kills.",
+	"10 sections   /   Hook distant cyan edges. Release on a wide arc for speed or reel to 4 m to climb.",
 	"10 sections   /   Ride a launch channel, dive through gates and engage airborne targets on the descent.",
 	"10 sections   /   Breach tight corridors, clear ambushes and chase targets across exposed courtyards.",
 	"16 sections   /   Chain parkour, corner swings, dives and room clears in one championship run."
@@ -136,8 +136,12 @@ func refresh():
 	result.position.y = 426
 	result.text = ""
 	if selected == 0:
-		if kit.role == "Operator":
-			result.position.y = 566
+		result.position.y = 566
+		if kit.role == "Rogue":
+			result.text = "Slot 2   /   Toss with Ability. Hit a coin before it lands to get the round back."
+		elif kit.role == "Hacker":
+			result.text = "Use Ability with the sniper to load a Beacon Round or with the shotgun for smoke."
+		elif kit.role == "Operator":
 			result.text = "Infinite ammo applies to handheld weapons. A sentry uses one magazine."
 		return
 	var record := Record.new(selected,config,ui.game.practice_tuning)
@@ -146,14 +150,14 @@ func refresh():
 	if selected >= 4:
 		metric = "fastest time"
 		var interval: int = [1,2,4][config.difficulty] if config.scored else 1
-		result.text = "Pass cyan markers, clear orange targets and cross the lime exit.\n"
+		result.text = "Pass cyan markers, eliminate all three targets and cross the lime exit.\n"
 		result.text += "Checkpoint every %d section%s. Retries count toward your time.\n"%[interval,"" if interval==1 else "s"]
-		result.text += "Return fire on and off have separate best times.\n"
+		result.text += "Return fire uses a sniper, rockets and a revolver. Best times are separate.\n"
 	result.text += "All classes    /    %s tuning    /    %s    /    Personal best    %s\n"%[ui.game.practice_tuning,metric,record.best_text()]
 	if not config.scored: result.text += "Practice runs do not update records."
 	elif not record.readable: result.text += "Records unavailable. This run cannot be saved."
 	else: result.text += "Scored runs save on this device. Free World assists are off."
-	result.text += "\nAccuracy counts each volley once and direct rocket hits. Marker rounds are excluded."
+	result.text += "\nAccuracy counts shells and fan shots individually. Beacon Rounds are excluded."
 
 func start():
 	ui.hide()

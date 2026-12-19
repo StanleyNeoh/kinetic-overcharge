@@ -358,6 +358,11 @@ func draw_guide(hud):
 		if ticks<message_until: detail += "     "+message
 		var distance: float = game.pilot.position.distance_to(gate.position)
 		detail += "    /    %d m"%distance
+		if game.pilot.tethered:
+			var length: float = game.pilot.rope_length
+			detail += "    /    Line %.1f m"%length
+			if length <= Pilot.Utility.MIN_LENGTH: detail += "  ·  Rehook"
+			elif length < Pilot.Utility.MIN_LENGTH + Pilot.Utility.REEL_EASE_DISTANCE: detail += "  ·  Easing"
 		if not game.camera.is_position_in_frustum(gate.position):
 			hud.marker(gate.position,gate.material_override.albedo_color,"%dm"%distance)
 		if point==leg.path.size()-1:

@@ -681,7 +681,7 @@ func coin_stack() -> bool:
 		check(combat.orbs.size() == 3 and selected.time == combat.DISC_LIFE,"hit only selected coin")
 		check(selected.velocity.is_equal_approx(Vector3(3.75,5,0)),"each coin starts right in the original throw frame")
 		combat_ticks(29)
-	check(p.ammo[1] == 3 and combat.orbs.size() == 3 and p.coins == 0,"three independent reusable coins")
+	check(p.ammo[1] == 6 and combat.orbs.size() == 3 and p.coins == 0,"three independent reusable coins refund three shots")
 	combat_ticks(2)
 	check(p.coins == 1 and p.disc_cd == 120,"one coin after two seconds")
 	combat_ticks(240)
@@ -712,7 +712,7 @@ func coin_shots() -> bool:
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 5,"shot keeps coin in play")
+	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
 	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history.is_empty(),"jump starts a fresh arc")
 	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 75),"coin headshot applies 1.5x once")
 	check(p.hit == "MINI CRIT" and p.hit_multiplier == 1.5,"coin has its own feedback tier")
@@ -720,13 +720,13 @@ func coin_shots() -> bool:
 	combat_ticks(23)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.ammo[1] == 5 and p.cooldown == 6,"revolver cannot repeat at the old 24 tick boundary")
+	check(p.ammo[1] == 6 and p.cooldown == 6,"revolver cannot repeat at the old 24 tick boundary")
 	combat_ticks(5)
 	aim = disc.position-p.start-p.body.eye_offset
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.ammo[1] == 4 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
+	check(p.ammo[1] == 6 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
 	check(disc.velocity.is_equal_approx(Vector3(-3.75,5,0)) and disc.hp == combat.DISC_HP,"second kick goes left without damaging the coin")
 	check(q.body.hp <= 0 and p.amount == 75,"second ricochet deals another 75")
 	teams.aim(1,PI/2,0)
@@ -768,10 +768,14 @@ func coin_targeting() -> bool:
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
 	check(far.body.hp == 55 and near.body.hp == 100 and ally.body.hp == 100,"fan ricochet applies 1.5x and skips cover and allies")
+	check(p.ammo[1] == 6 and p.salvo == 0 and teams.state_for(1).me.refund_seq == 1,"fan refunds the shot without extending the burst")
+	check(teams.state_for(1).me.fanning,"last shot finishes the hammer motion")
 	wall.free()
 	near.body.position = Vector3(4,80,-6)
 	near.body.velocity = Vector3.LEFT*15.
-	combat_ticks(15)
+	combat_ticks(combat.FAN_INTERVAL)
+	check(not teams.state_for(1).me.fanning,"hand can reload after the final hammer cycle")
+	combat_ticks(15-combat.FAN_INTERVAL)
 	var hit: Dictionary = combat._ricochet(p,disc,disc.position)
 	check(hit.get("player") == near,"nearest visible enemy wins even while moving")
 	near.body.position = Vector3(70,80,0)
@@ -816,6 +820,15 @@ func coin_range() -> bool:
 		coin.history = [coin.position]
 		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
 		check(coin.history.is_empty() == (offset < .156),"coin hit boundary at %.3f m"%offset)
+	check(p.refund_seq == 1 and p.ammo[1] == 6,"only a live coin hit refunds without a target")
+	p.ammo[1] = 1
+	p.cooldown = 0
+	coin.position = eye+Vector3.FORWARD*5.
+	coin.velocity = Vector3.ZERO
+	teams.aim(1,0,0)
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(p.ammo[1] == 1 and not p.reload and p.refund_seq == 2,"last round returns without automatic reload")
 	return true
 
 func fan_fire() -> bool:
