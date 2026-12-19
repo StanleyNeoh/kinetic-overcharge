@@ -1328,7 +1328,7 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 		return
 	var multiplier := 1.
 	if critical and not blocked:
-		if mini_crit or cause in ["Shotgun","Minigun"]: multiplier = MINI_CRIT_MULTIPLIER
+		if mini_crit or cause in ["Shotgun","Minigun","Katana wave"]: multiplier = MINI_CRIT_MULTIPLIER
 		elif cause == "Sniper": multiplier = SUPER_CRIT_MULTIPLIER
 		else: multiplier = CRITICAL_MULTIPLIER
 	var kind := crit_label(multiplier)

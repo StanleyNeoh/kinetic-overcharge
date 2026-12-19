@@ -274,7 +274,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 **Rogue**
 
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
-- **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
+- **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. The wave travels up to 90 m and deals 45 damage per body hit or 67.5 per headshot (1.5× mini-crit).
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks and splash bypass guard.
 - **Revolver + E** tosses a Ricochet Coin. Shoot it to redirect the round toward the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage. The coin kicks right, left and then up on successive hits. Carry up to three coins and recover one every two seconds.
 

@@ -58,7 +58,7 @@ const CHAPTERS = [
 		["disc","Ricochet Coin","Flip a coin with {ability}. Shoot it with {fire} for a 1.5x mini crit within 25 m. The coin kicks right, left, then straight up. The pattern repeats.",2,20,"Shoot the gold coin before the Rogue does, or get behind cover."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
-		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. The wave deals 45 damage or 90 on a headshot. Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
+		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
 		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half damage. Splash bypasses guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Watch the Rogue cross your position. Its outline disappears for 4 s. Dodge sideways."]

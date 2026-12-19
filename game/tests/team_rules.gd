@@ -457,7 +457,7 @@ func projectile_headshots() -> bool:
 	p.body.position = Vector3(0,80,0)
 	q.body.position = Vector3(0,80,-8)
 	combat_ticks(1)
-	for row in [["Sentry",7.,7.],["Wave",45.,90.],["Pellet",9.,13.5]]:
+	for row in [["Sentry",7.,7.],["Wave",45.,67.5],["Pellet",9.,13.5]]:
 		for head in [false,true]:
 			for reflected in [false,true]:
 				q.body.hp = 100
@@ -473,6 +473,8 @@ func projectile_headshots() -> bool:
 				var amount: float = row[2] if head else row[1]
 				check(q.body.hp == 100.-amount and p.receipts.back().event[2] == amount,"projectile damage "+str([row[0],head,reflected]))
 				check(p.hit_multiplier == amount/row[1],"projectile tier "+row[0])
+				if row[0] == "Wave" and head:
+					check(p.hit == "MINI CRIT" and q.received == "MINI CRIT","wave headshot feedback")
 				combat.orbs.clear()
 	q.body.hp = 150
 	var volley := {"hit":false}
