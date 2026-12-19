@@ -71,15 +71,15 @@ const DISC_HP := 30
 const DISC_DELAY := 120
 const DISC_CAPACITY := 3
 const DISC_LIFE := 120
-const DISC_RADIUS := .10
-const DISC_HIT_RADIUS := .13
+const DISC_RADIUS := .12
+const DISC_HIT_RADIUS := DISC_RADIUS*1.3
 const DISC_RANGE := 25.
 const DISC_GRAVITY := 10.
 # Local to the original throw, independent of subsequent aim or target changes.
 const DISC_KICKS := [Vector3(3.75,5,0),Vector3(-3.75,5,0),Vector3(0,6,0)]
 
 const SMOKE_DELAY := 1200
-const PROJECTILE_RADIUS := {"Minigun":BULLET_RADIUS,"Sentry":BULLET_RADIUS,"Pellet":.18,"Rocket":Pilot.Utility.ROCKET_RADIUS,"Missile":.34}
+const PROJECTILE_RADIUS := {"Sentry":BULLET_RADIUS,"Pellet":.18,"Rocket":Pilot.Utility.ROCKET_RADIUS,"Missile":.34}
 const BLAST_RADIUS := {"Rocket":Pilot.Utility.DAMAGE_RADIUS,"Missile":8.0,"Hammer":5.0}
 const LEAP_SPEED := 48.
 const THROW_SPEED := 72.
@@ -106,6 +106,7 @@ var settings: Dictionary
 var clouds := []
 const BEACON_RADIUS := 60.
 const BEACON_HP := 45
+const BEACON_HIT := "Beacon round"
 const BEACON_REVEAL := 5*60
 const BEACON_RETRIEVE := 15*60
 const BEACON_REBUILD := 30*60
@@ -620,7 +621,7 @@ func _equipment(p: Dictionary):
 		if p.charging >= SPIN_START and not p.cooldown:
 			p.ammo[1] -= 1
 			p.cooldown = kit.delay+ceili((SPIN_MAX-p.charging)/10.)
-			_minigun(p,p.start+p.body.eye_offset,p.commands.fire,false)
+			_hitscan(p,p.start+p.body.eye_offset,p.commands.fire,kit,false)
 			if not p.ammo[1]:
 				p.reload = kit.reload
 				p.charging = 0
@@ -724,12 +725,15 @@ const MOVEMENT_CONES := {
 
 static func movement_spread(body: Pilot, weapon: String) -> float:
 	var angles: Vector3 = MOVEMENT_CONES.get(weapon,Vector3.ZERO)
+	if body.aim_impulse_pending: return deg_to_rad(angles.z)
+	var impulse := float(body.impulse_spread_ticks)/Pilot.AIM_RECOVERY_TICKS
 	if not body.ground:
-		return 0. if body.deployed else deg_to_rad(angles.z)
+		var airborne := 1.-float(body.steady_air_ticks)/Pilot.AIM_RECOVERY_TICKS
+		return deg_to_rad(angles.z*maxf(airborne,impulse))
 	var speed := Vector2(body.velocity.x,body.velocity.z).length()
 	var walk := clampf((speed-.8)/(Pilot.WALK_SPEED-.8),0.,1.)
 	var sprint := smoothstep(Pilot.WALK_SPEED,Pilot.SPRINT_SPEED,speed)
-	return deg_to_rad(angles.x*walk+(angles.y-angles.x)*sprint)
+	return deg_to_rad(maxf(angles.z*impulse,angles.x*walk+(angles.y-angles.x)*sprint))
 
 static func base_spread(weapon: String, draw := 0.) -> float:
 	match weapon:
@@ -747,7 +751,9 @@ func _spread_aim(p: Dictionary, aim: Vector3, weapon: String) -> Vector3:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p.slot_id,p.shot_seq,combat_tick])
 	var axis := aim.cross(Vector3.RIGHT if absf(aim.y) > .99 else Vector3.UP).normalized()
-	var angle := atan(tan(cone)*sqrt(rng.randf()))
+	var radius := sqrt(rng.randf())
+	# Keep the rotary gun's original angular distribution in both modes.
+	var angle := cone*radius if weapon in ["Minigun","Sentry"] else atan(tan(cone)*radius)
 	return aim.rotated(axis,angle).rotated(aim,rng.randf()*TAU)
 
 func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false):
@@ -903,12 +909,26 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
 	var end := eye+aim*KITS.Hacker[0].reach
 	var wall: Dictionary = p.body.ray(eye,end)
-	_shot(p,eye,wall.get("position",end),"Sniper",not wall.is_empty(),false)
+	if wall: end = wall.position
+	var ready: bool = settings.abilities and not p.beacon_cd and not _owned(p,"Beacon")
+	var hit := _trace(p,eye,end,0.,false) if ready else {}
+	_shot(p,eye,hit.get("point",end),"Sniper",not hit.is_empty() or not wall.is_empty(),false)
 	p.beacon_loaded = false
-	if not wall or not settings.abilities or p.beacon_cd or _owned(p,"Beacon"): return
-	var at: Vector3 = wall.position+wall.normal*.18
+	if p.has("range_stats"): p.range_stats.shots += 1
+	if not ready or (not hit and not wall): return
+	var at: Vector3
+	var normal := Vector3.UP
+	if hit:
+		# Snapshot the pilot's world position. The core stays there even in midair.
+		var target: Dictionary = hit.player
+		at = target.start
+		_damage(p,target,target.body.hp,false,false,false,BEACON_HIT)
+		if p.has("range_stats"): p.range_stats.hits += 1
+	else:
+		normal = wall.normal
+		at = wall.position+normal*.18
 	beacons.append({"owner":p.id,"team":p.team,"position":at,"hp":BEACON_HP,
-		"created":combat_tick,"normal":wall.normal,"discovery":{}})
+		"created":combat_tick,"normal":normal,"discovery":{}})
 	p.beacon_cd = BEACON_RETRIEVE
 	_burst(p,at,"Beacon")
 
@@ -969,18 +989,11 @@ func _dash_hits(p: Dictionary):
 		_damage(p,q,70.*scale,false,not scale,false,"Dash slash")
 		_burst(p,at,"Slice")
 
-func _minigun(p: Dictionary, origin: Vector3, aim: Vector3, mounted: bool):
-	var kit: Dictionary = KITS.Operator[1]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([p.slot_id,p.shot_seq,combat_tick])
-	var kind := "Sentry" if mounted else "Minigun"
-	var spread := weapon_spread(p.body,kind)*sqrt(rng.randf())
-	var axis := aim.cross(Vector3.RIGHT if absf(aim.y) > .99 else Vector3.UP).normalized()
-	var direction := aim.rotated(axis,spread).rotated(aim,TAU*rng.randf())
-	var reach := SENTRY_RANGE if mounted else float(kit.reach)
-	_shot(p,origin,origin+direction,kind,false,false)
-	_launch(p,kind,origin,direction*BULLET_SPEED,ceili(reach/(BULLET_SPEED*Pilot.DT)))
-	orbs.back().remaining = reach
+func _sentry_round(p: Dictionary, origin: Vector3, aim: Vector3):
+	var direction := _spread_aim(p,aim,"Sentry")
+	_shot(p,origin,origin+direction,"Sentry",false,false)
+	_launch(p,"Sentry",origin,direction*BULLET_SPEED,ceili(SENTRY_RANGE/(BULLET_SPEED*Pilot.DT)))
+	orbs.back().remaining = SENTRY_RANGE
 	if p.has("range_stats"): p.range_stats.shots += 1
 
 # Sweep the full round against terrain, including cover beside its centre line.
@@ -1084,7 +1097,7 @@ func _update_sentries():
 		gun.aim = aim
 		if combat_tick < gun.next: continue
 		gun.next = combat_tick+SENTRY_DELAY
-		_minigun(owner,gun.position,gun.aim,true)
+		_sentry_round(owner,gun.position,gun.aim)
 		gun.ammo -= 1
 		owner.ammo[1] = gun.ammo
 
@@ -1232,7 +1245,7 @@ func _projectiles():
 		if orb.kind == "Disc" and orb.time <= 0:
 			orbs.erase(orb)
 			continue
-		var bullet: bool = orb.kind in ["Minigun","Sentry"]
+		var bullet: bool = orb.kind == "Sentry"
 		if bullet:
 			orb.trail = PackedVector3Array([orb.position])
 		elif orb.kind != "Wave" and orb.time%4 == 0 and orb.trail[-1] != orb.position:
@@ -1277,12 +1290,11 @@ func _projectiles():
 				continue
 		orbs.erase(orb)
 		match orb.kind:
-			"Minigun","Sentry":
+			"Sentry":
 				if hit.has("player"):
 					if p.has("range_stats"): p.range_stats.hits += 1
 					var q: Dictionary = hit.player
-					var head: bool = orb.kind == "Minigun" and Pilot.Utility.head_hit(hit.point,q.start,q.body.stance_drop)
-					_damage(p,q,KITS.Operator[1].power*scale,head,false,false,orb.kind)
+					_damage(p,q,KITS.Operator[1].power*scale,false,false,false,orb.kind)
 					hit.player.incoming = -orb.velocity.normalized()
 				elif hit.has("beacon"): _damage_beacon(p,hit.beacon,KITS.Operator[1].power)
 			"Pellet":
@@ -1320,7 +1332,8 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 		kind = "PROTECTED"
 		amount = 0
 	else:
-		amount = q.body.damage_taken(amount*multiplier)
+		# Direct beacon hits consume the remaining HP, including through armor.
+		if cause != BEACON_HIT: amount = q.body.damage_taken(amount*multiplier)
 		# Collision damage stays nonlethal after armor scaling.
 		if cause == "Contact": amount = minf(amount,maxf(0.,q.body.hp-1.))
 		if q.has("range_stats"): q.range_stats.damage += amount
@@ -1369,6 +1382,7 @@ func _abilities(p: Dictionary):
 				var aim: Vector3 = p.commands.ability1
 				_burst(p,p.start,"Redirect")
 				_blade_arc(p,aim,"Slash",2.)
+				p.body.disrupt_aim()
 				p.body.velocity = aim*clampf(p.body.velocity.length()+24.,48.,p.body.MAX_SPEED)
 				if p.body.deployed: p.body.axis = aim
 		"Operator":

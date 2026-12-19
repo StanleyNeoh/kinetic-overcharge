@@ -272,7 +272,7 @@ func observe(cmd: Array) -> bool:
 		"reload":
 			if p.reload and p.slot == 0: loaded = true
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
-		"beacon": complete = q.id in game.team_state.contacts
+		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
 		"disarm": complete = destroyed.has("Beacon")
 		"disc": complete = p.get("disc_used",false)

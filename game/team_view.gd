@@ -709,8 +709,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
 				model.material_override.albedo_color = color
 			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
-			if item.kind in ["Minigun","Sentry"]:
-				# The launch starts at eye level. Keep the initial sphere and trail out of the sight.
+			if item.kind == "Sentry":
 				model.visible = game.camera.position.distance_squared_to(item.position) > .36
 				if not model.visible: continue
 				var tail: Vector3 = item.trail[0]
@@ -731,7 +730,7 @@ func disc_model() -> Node3D:
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = radius*[1.,.85,.68][layer]
 		mesh.bottom_radius = mesh.top_radius
-		mesh.height = .034+layer*.003
+		mesh.height = radius*(.34+layer*.03)
 		part.mesh = mesh
 		var paint := StandardMaterial3D.new()
 		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

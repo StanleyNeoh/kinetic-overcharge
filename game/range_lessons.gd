@@ -18,7 +18,7 @@ const CHAPTERS = [
 		["stack","Stack boosts","Aim upward. Pulse {boost} twice within one second. {reverse}",1],
 		["launch","Launch channel","Run onto the cyan pad. Its upward draft launches you. Hold {jump} to glide at the top.",1],
 		["glide","Deploy wings","Sprint off the edge, then hold {jump}. Steer toward the hoop. Open wings take body hits.",1],
-		["look","Steer a glide","Hold {jump} in the air and aim down to steer your wings into a dive.",1],
+		["look","Steer a glide","Hold {jump} in the air and aim down to dive. Aim steadies over 1.5 s of gliding or falling. Boosting resets it.",1],
 		["brake","Glide brake","Hold {jump} off the edge. Hold {brake} to slow down. Fold your wings to reduce your target size.",1],
 		["dive","Dive and recover","Hold {jump}, look down to dive, then pull up toward the horizon to level out.",1],
 		["fold","Fold wings","Run off the deck. Hold {jump} to glide, then release in the air to return to free fall.",1]
@@ -37,7 +37,7 @@ const CHAPTERS = [
 		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
 		["scope","Charged scope","Hold {aim} for 3 s to charge from 85 to 100 damage. Sniper headshots deal 3x damage with or without a charge.",1,54,"The bot scopes for three seconds. Face it and press {aim} just before the shot to reflect it."],
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
-		["beacon","Beacon round","Press {ability} for amber lights. Fire into the floor near the bot to scan 60 m. Recall after 15 s.",1,22,"Press {ability} for smoke to hide from scans. Shoot the 45 HP core or cut it with a katana wave."],
+		["beacon","Beacon round","Press {ability} to load. Hit the bot to kill and plant a beacon, or shoot nearby to scan 60 m. Recall after 15 s.",1,22,"Press {ability} for smoke to hide from scans. Shoot the 45 HP core or cut it with a katana wave."],
 		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
 		["tap","Pump shotgun","Tap {fire} to hit the bot. Each of ten pellets deals 9 damage or 13.5 on a headshot. Range 25 m. Lead moving targets.",2,12,"Strafe out of the spread."],
 		["charge","Tighten spread","Hold {fire} for 0.8 s and release to hit the bot. The tight spread reaches 60 m.",2,36,"Strafe before the pellets arrive."],
@@ -49,7 +49,7 @@ const CHAPTERS = [
 		["guide","Rocket cam","Fire high with {fire}. Hold {aim}, steer with {look}, then release {aim}. Your Operator stays still.",1,48,"The Operator is stationary while steering a rocket. Dodge late or move behind cover."],
 		["airshot","Manual airshot","Hit the jumping bot directly with {fire}. Airborne body hits deal 90. Try launching it with a foot shot too.",1,16,"The bot aims at your feet, then leads a second rocket. Boost sideways after launch."],
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. Launch one missile for 45 direct damage, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
-		["minigun","Minigun","Hold {fire} to spin up. Lead moving targets. Each round deals 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
+		["minigun","Minigun","Hold {fire} to spin up. Aim directly at moving targets. Moving widens spread. Hits deal 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
 		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."]
 	]],

@@ -27,7 +27,7 @@ func check_tracers():
 				fx.traces = 0
 				fx.used = 0
 				fx.discharge(event)
-				if kind == "Sniper": assert(fx.traces > 0)
+				if kind == "Sniper" or (kind == "Minigun" and not reduced): assert(fx.traces > 0)
 				else: assert(fx.used > 0 and not fx.traces)
 	fx.camera.free()
 	fx.free()
@@ -139,7 +139,7 @@ func _initialize():
 	assert(game.team_view.look_scale() == 1.)
 	game.set_physics_process(false)
 	var coin = game.team_view.disc_model()
-	assert(coin.get_child_count() == 3 and is_equal_approx(coin.get_child(0).mesh.top_radius,.10))
+	assert(coin.get_child_count() == 3 and is_equal_approx(coin.get_child(0).mesh.top_radius,.12))
 	coin.free()
 	var rocket = game.team_view.missile_model()
 	assert(rocket.get_child_count() == 4)

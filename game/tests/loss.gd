@@ -62,6 +62,7 @@ func _initialize():
 	host.advance(body)
 	client.reconcile(guest, host.tick, body.snapshot())
 	check(body.hp == 80 and guest.hp == 80, "both boosts charged once after reconciliation")
+	check(body.impulse_spread_ticks == Pilot.AIM_RECOVERY_TICKS and guest.impulse_spread_ticks == body.impulse_spread_ticks,"boost spread reconciles")
 	var clean := trial(body, guest, false)
 	var impaired := trial(body, guest, true)
 	check(clean.is_equal_approx(impaired), "same landing position")

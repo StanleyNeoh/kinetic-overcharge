@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, damage_tiers, projectile_headshots, movement_accuracy, projectile_accuracy, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, airborne_accuracy, projectile_accuracy, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -356,6 +356,62 @@ func beacons() -> bool:
 	wall.free()
 	return true
 
+func beacon_hits() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	var combat = teams.combat
+	var shooter: Dictionary = teams.players[1]
+	var victim: Dictionary = teams.players[2]
+	var ally: Dictionary = teams.players[3]
+	var behind: Dictionary = teams.players[4]
+	ally.team = shooter.team
+	behind.team = victim.team
+	teams.settings.friendly = false
+	var wall := test_wall()
+	shooter.body.ground = true
+	ally.body.position = Vector3(0,80,-2)
+	var at := Vector3(0,80,-6)
+	victim.body.position = at
+	victim.body.deployed = true
+	victim.body.velocity = Vector3.UP*30.
+	behind.body.position = Vector3(0,80,-9)
+	teams.aim(1,0.,-.1)
+	teams.action(1,"ability",{})
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(not victim.alive and shooter.kills == 1 and victim.death.cause == combat.BEACON_HIT,"direct beacon kill credited")
+	check(ally.body.hp == 100 and behind.body.hp == 100,"beacon skips friendly and stops at first enemy")
+	check(shooter.shot[4] and shooter.shot[2].z > -7. and not shooter.beacon_loaded,"tracer stops at pilot")
+	check(combat.beacons.size() == 1 and shooter.beacon_cd == combat.BEACON_RETRIEVE,"one beacon and normal cooldown")
+	check(behind.id in teams.state_for(1).contacts,"airborne beacon scans nearby survivors")
+	combat_ticks(181)
+	var core: Dictionary = teams.state_for(4).beacons[0]
+	check(victim.alive and core.position == at and core.normal == Vector3.UP,"beacon floats at kill position after respawn")
+	check(core.hp == combat.BEACON_HP and core.radius == combat.BEACON_RADIUS,"floating beacon properties")
+	combat.beacons.clear()
+	shooter.beacon_cd = 0
+	victim.body.position = Vector3(0,80,-16)
+	behind.body.position = Vector3(0,80,-20)
+	teams.aim(1,0.,0.)
+	teams.action(1,"ability",{})
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(victim.alive and behind.alive and combat.beacons[0].normal == Vector3.BACK,"wall stops beacon before enemy")
+	wall.free()
+	combat.beacons.clear()
+	shooter.beacon_cd = 0
+	shooter.cooldown = 0
+	victim.armor = 120
+	victim.body.ground = true
+	teams.aim(1,0.,-.04)
+	teams.action(1,"ability",{})
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(not victim.alive and shooter.kills == 2,"beacon round eliminates armored pilot without backdrop")
+	check(combat.beacons.size() == 1 and combat.beacons[0].position == victim.start,"grounded pilot anchors beacon at hit location")
+	return true
+
 func shoot_core(core: Dictionary):
 	var enemy: Dictionary = teams.players[2]
 	enemy.cooldown = 0
@@ -396,7 +452,7 @@ func projectile_headshots() -> bool:
 	p.body.position = Vector3(0,80,0)
 	q.body.position = Vector3(0,80,-8)
 	combat_ticks(1)
-	for row in [["Minigun",7.,10.5],["Sentry",7.,7.],["Wave",45.,90.],["Pellet",9.,13.5]]:
+	for row in [["Sentry",7.,7.],["Wave",45.,90.],["Pellet",9.,13.5]]:
 		for head in [false,true]:
 			for reflected in [false,true]:
 				q.body.hp = 100
@@ -444,6 +500,7 @@ func movement_accuracy() -> bool:
 	check(is_equal_approx(jumping,deg_to_rad(15.)),"jump spread")
 	for kit in [combat.KITS.Rogue[1],combat.KITS.Hacker[0]]:
 		body.deployed = false
+		body.steady_air_ticks = 0
 		var widest := 0.
 		for i in 12:
 			combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
@@ -453,6 +510,7 @@ func movement_accuracy() -> bool:
 			widest = maxf(widest,angle)
 		check(widest > deg_to_rad(11.),"jump shots exceed sprint spread "+kit.name)
 		body.deployed = true
+		body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 		combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
 		check(p.shot[combat.Shot.END].x == 0 and p.shot[combat.Shot.END].y == 80,"glide exact "+kit.name)
 	body.deployed = false
@@ -467,6 +525,46 @@ func movement_accuracy() -> bool:
 		check((combat.movement_spread(body,"Revolver") == 0.) == (input == Vector2.LEFT),"opposite tap stops faster than release")
 	return true
 
+func airborne_accuracy() -> bool:
+	duel()
+	var body: Pilot = bodies[1]
+	var combat = teams.combat
+	body.position = Vector3(0,200,0)
+	body.ground = true
+	var glide := [0.,0.,Vector2.ZERO,Pilot.WING]
+	var fall := [0.,0.,Vector2.ZERO,0]
+	var jump := [0.,0.,Vector2.ZERO,Pilot.JUMP | Pilot.PRESS | Pilot.WING]
+	body.prepare_aim(jump[3])
+	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(15.)),"jump and shot on same tick")
+	body.step(jump)
+	check(body.deployed and body.steady_air_ticks == 0,"jumping into glide starts unsteady")
+	var saved := []
+	for i in 91:
+		for weapon in combat.MOVEMENT_CONES:
+			var full: float = deg_to_rad(combat.MOVEMENT_CONES[weapon].z)
+			var penalty: float = combat.movement_spread(body,weapon)
+			check(is_equal_approx(penalty,full*(1.-i/90.)),"air recovery %s tick %d"%[weapon,i])
+		if i == 45: saved = body.snapshot()
+		body.step(glide if i < 30 or i >= 60 else fall)
+	body.restore(saved)
+	check(body.steady_air_ticks == 45 and not body.deployed,"prediction restores falling accuracy")
+	for i in 60: body.step(fall)
+	check(combat.movement_spread(body,"Sniper") == 0.,"sustained fall fully steadies aim")
+	body.prepare_aim(Pilot.WING | Pilot.BOOST)
+	check(is_equal_approx(combat.movement_spread(body,"Sniper"),deg_to_rad(15.)),"boost and shot on same tick")
+	body.step([0.,0.,Vector2.ZERO,Pilot.WING | Pilot.BOOST])
+	check(body.deployed and is_equal_approx(combat.movement_spread(body,"Minigun"),deg_to_rad(6.)),"boost resets glide accuracy")
+	for i in 45: body.step(glide)
+	check(is_equal_approx(combat.movement_spread(body,"Sniper"),deg_to_rad(7.5)),"half recovery after boost")
+	body.ground = true
+	body.velocity = Vector3.ZERO
+	check(combat.movement_spread(body,"Sniper") > 0.,"landing cannot cancel boost penalty")
+	body.step(jump)
+	check(body.steady_air_ticks == 0,"repeated jump restarts recovery")
+	body.reset()
+	check(body.steady_air_ticks == 0 and body.impulse_spread_ticks == 0,"respawn clears recovery")
+	return true
+
 func projectile_accuracy() -> bool:
 	duel()
 	var p: Dictionary = teams.players[1]
@@ -476,15 +574,23 @@ func projectile_accuracy() -> bool:
 			[false,false,8.,6.,3.],[false,true,50.,0.,0.]]:
 		body.ground = row[0]
 		body.deployed = row[1]
+		body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS if body.deployed else 0
 		body.velocity = Vector3.RIGHT*row[2]
 		var gun: float = deg_to_rad(1.8+row[3])
 		check(is_equal_approx(combat.weapon_spread(body,"Minigun"),gun),"handheld spread "+str(row))
 		for weapon in ["Rocket launcher","Missile","Katana","Wave","Sentry"]:
 			check(combat.movement_spread(body,weapon) == 0.,"unchanged "+weapon)
-		for mounted in [true,false]:
-			combat._minigun(p,body.position,Vector3.FORWARD,mounted)
-			var bullet: Dictionary = combat.orbs.pop_back()
-			check(bullet.velocity.angle_to(Vector3.FORWARD) <= (deg_to_rad(.65) if mounted else gun),"minigun cone")
+		var eye := Vector3(0,80,0)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([p.slot_id,p.shot_seq,combat.combat_tick])
+		var expected := gun*sqrt(rng.randf())
+		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Operator[1],false)
+		var ray: Vector3 = p.shot[2]-eye
+		check(absf(ray.angle_to(Vector3.FORWARD)-expected) < .00001,"minigun movement cone "+str(row))
+		check(is_equal_approx(ray.length(),110.) and combat.orbs.is_empty(),"minigun hitscan range")
+		combat._sentry_round(p,eye,Vector3.FORWARD)
+		var bullet: Dictionary = combat.orbs.pop_back()
+		check(bullet.velocity.angle_to(Vector3.FORWARD) <= deg_to_rad(.65),"sentry cone")
 		for draw in [0.,1.]:
 			var cone: float = deg_to_rad((.32 if draw else 6.)+row[4])
 			check(is_equal_approx(combat.weapon_spread(body,"Shotgun",draw),cone),"shotgun spread "+str(row))
@@ -641,6 +747,15 @@ func coin_range() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(q.body.hp == 50,"direct revolver still hits at 80 m")
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	var coin: Dictionary = combat._owned(p,"Disc")
+	var eye: Vector3 = p.start+p.body.eye_offset
+	for offset in [.157,.155]:
+		coin.position = eye+Vector3.FORWARD*5.+Vector3.RIGHT*offset
+		coin.history = [coin.position]
+		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
+		check(coin.history.is_empty() == (offset < .156),"coin hit boundary at %.3f m"%offset)
 	return true
 
 func fan_fire() -> bool:
@@ -722,7 +837,8 @@ func projectile_parry() -> bool:
 	var q: Dictionary = teams.players[2]
 	var combat = teams.combat
 	p.body.position = Vector3(0,80,0)
-	p.body.deployed = true # Accurate shot while airborne for the returned rocket.
+	p.body.deployed = true
+	p.body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	q.body.position = Vector3(0,80,-6)
 	teams.aim(2,PI,-.1)
 	teams.action(2,"guard",{})
@@ -804,6 +920,7 @@ func sniper_charge() -> bool:
 	tick({},180)
 	check(teams.state_for(1).me.charge == 1,"scope full after 3 seconds")
 	bodies[1].deployed = true
+	bodies[1].steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	teams.action(1,"fire",{})
 	tick()
 	check(not teams.players[2].alive and teams.players[1].receipts.back().event[2] == 100 and not teams.players[1].receipts.back().event[3],"charged sniper body hit deals 100")
@@ -871,13 +988,20 @@ func minigun() -> bool:
 	check(p.ammo[1] == 120 and not p.shot_seq,"wind-up spends no ammo")
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(bodies[2].hp == 100 and teams.combat.orbs.size() == 1,"minigun has travel time")
-	combat_ticks(2)
-	check(bodies[2].hp == 93 and p.ammo[1] == 119,"first minigun hit")
+	check(bodies[2].hp == 93 and p.ammo[1] == 119,"first minigun hit on firing tick")
+	check(teams.combat.orbs.is_empty() and p.shot[4],"minigun records an instant impact")
 	check(not p.shot[1].direction_to(p.shot[2]).is_equal_approx(p.look),"round has spread")
 	combat_ticks(10)
 	check(not p.charging and bodies[2].hp == 93,"spin down without afterburn")
+	var kit: Dictionary = teams.combat.KITS.Operator[1]
+	var head: Vector3 = teams.players[2].start+Vector3.UP*.76
+	teams.combat._hitscan(p,head+Vector3.BACK,Vector3.FORWARD,kit,false)
+	check(bodies[2].hp == 82.5 and p.hit_multiplier == 1.5,"instant minigun headshot")
 	var wall := test_wall()
+	bodies[2].position = Vector3(0,80,-14)
+	combat_ticks(1)
+	teams.combat._hitscan(p,p.start,Vector3.FORWARD,kit,false)
+	check(bodies[2].hp == 82.5 and p.shot[4] and p.shot[2].z > -12.,"cover stops minigun ray")
 	var edge := Vector3(6.06,80,-10)
 	check(not bodies[1].ray(edge,edge+Vector3.FORWARD*4.),"centre line clears wall")
 	check(not teams.combat._bullet_wall(bodies[1],edge,Vector3.FORWARD*4.).is_empty(),"bullet radius clips edge of cover")
@@ -1387,6 +1511,7 @@ func action_view() -> bool:
 	bodies[2].position = Vector3(6,30,0)
 	tick()
 	bodies[1].deployed = true
+	bodies[1].steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	teams.aim(1,-PI/2,0)
 	fire_weapon()
 	bodies[2].hp = 85
@@ -1481,6 +1606,7 @@ func loadouts() -> bool:
 			for body in bodies.values():
 				body.velocity = Vector3.RIGHT*12
 				body.deployed = true
+				body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 				body.axis = Vector3.RIGHT
 			if slot == 1:
 				teams.action(1,"swap",{})

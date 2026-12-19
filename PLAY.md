@@ -213,6 +213,8 @@ In **Team sandbox**, you switch class in place immediately. Health stays the sam
 
 ## Weapon damage
 
+Jumping starts the sniper, revolver, shotgun and handheld minigun at their full airborne spread penalty. The penalty fades over 1.5 seconds of continuous falling or gliding. Opening or folding the wings preserves progress. Boosts, Redirects, launch pads and wall kicks restart recovery. Ground movement adds spread with speed.
+
 Airborne pilots are easier to hit. Gliding opens the wings into a wider target. Aim across the wings for body damage or lead the head for a critical hit. Fold your wings or turn sideways to expose less of your suit. Pellets, arrows, rockets and missiles can clip a wing even when the center of the projectile passes just outside it.
 
 These counts assume a fresh 100 HP target, no protection or healing, and close range. Sniper headshots deal triple damage and bow headshots deal double damage and show a gold marker and damage number. An enemy you hit shows their remaining HP for two seconds, then the bar fades over half a second.
@@ -225,7 +227,8 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Rocket launcher, direct against grounded pilots | 3 | 1 |
 | Rocket launcher, direct against airborne pilots | 2 | 1 |
 | Homing missile, direct at any altitude | 3 | No bonus |
-| Minigun or sentry | 15 hits | No bonus |
+| Handheld minigun | 15 hits | 10 hits |
+| Sentry | 15 hits | No bonus |
 | Sniper | 2 | 1 |
 | Sniper, fully charged | 1 | 1 |
 | Katana | 2 | No bonus |
@@ -239,9 +242,9 @@ When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple 
 
 **Operator** — Tap left-click for one rocket. Hold for 0.4 seconds to load two or 0.8 seconds to load three, then release to fire the salvo. Each gold rocket below the crosshair represents one loaded round. Each rocket deals full damage to opponents. A single rocket delivers full knockback. A two-rocket salvo delivers 35% per rocket and a three-rocket salvo delivers 20% per rocket. This also applies to your own recoil. Direct body hits deal 45 damage on the ground and 90 in the air. Splash damage falls from 40 at the center to 24 at 6 m, 8 at 12 m and zero at 15 m. Your own rockets can hurt you. With the launcher equipped, hold **right-click** to follow the latest airborne rocket in third person. Steer with the mouse. Your Operator stays in place and can still take damage. Release to return to your Operator and let the rocket continue straight. Impact or expiry also ends control.
 
-Hold fire in slot 2 to spin up the **minigun**. The first shot takes 0.25 seconds. The gun accelerates to 20 rounds per second with a 1.8° spread from the crosshair. Each hit deals 7 damage. Both minigun modes fire rounds at 210 m/s with a 12 cm radius. Lead moving targets. Press **R** or empty the 120-round magazine to start a two-second reload.
+Hold fire in slot 2 to spin up the **minigun**. The first shot takes 0.25 seconds. The gun accelerates to 20 rounds per second with a 1.8° spread from the crosshair. The handheld minigun uses hitscan up to 110 m. Aim directly at moving targets. Hits deal 7 damage to the body or 10.5 to the head. Walking adds up to 2° of spread, sprinting adds up to 4° and free fall adds 6°. Press **R** or empty the 120-round magazine to start a two-second reload.
 
-Press **E** near the floor to deploy the minigun as a **sentry** and switch to rockets. It fires about 7 rounds per second from the remaining magazine with a tighter 0.65° spread. It tracks visible enemies within 65 m, turns at 180° per second and fires once lined up. When an opponent spots it, their whole team sees the marker. The sentry has 75 HP. Select **2** within 3 m to pick it up. It has only the rounds left in your magazine. When it runs dry, it stays deployed, clicks and alerts you. Picking it up preserves the remaining ammo, even at zero. Press **R** to reload. If an enemy destroys the sentry, slot 2 is unavailable for 30 seconds. The countdown continues through respawns. The replacement arrives with a full magazine.
+Press **E** near the floor to deploy the minigun as a **sentry** and switch to rockets. Its rounds travel at 210 m/s with a 12 cm radius. It fires about 7 rounds per second from the remaining magazine with a tighter 0.65° spread. It tracks visible enemies within 65 m, turns at 180° per second and fires once lined up. When an opponent spots it, their whole team sees the marker. The sentry has 75 HP. Select **2** within 3 m to pick it up. It has only the rounds left in your magazine. When it runs dry, it stays deployed, clicks and alerts you. Picking it up preserves the remaining ammo, even at zero. Press **R** to reload. If an enemy destroys the sentry, slot 2 is unavailable for 30 seconds. The countdown continues through respawns. The replacement arrives with a full magazine.
 
 **Rogue** — Use the katana up close. With the bow, hold left-click for up to 0.8 seconds. Tap, half draw and full draw deal 35, 60 and 90 body damage. Aim above distant targets to compensate for drop.
 
@@ -263,7 +266,7 @@ For a guided follow-up, press **E** during rocket recovery and track the target 
 
 **Hacker**
 
-- **Sniper + E** toggles a non-damaging Beacon Round. An amber ring lights up around the eyepiece while loaded. When scoped, look for **BEACON LOADED** above the reticle. Shoot a surface within 245 m to place one 45 HP sensor. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. A direct hit from the Rogue's energy wave destroys a full-health beacon. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
+- **Sniper + E** toggles a non-damaging Beacon Round. An amber ring lights up around the eyepiece while loaded. When scoped, look for **BEACON LOADED** above the reticle. Shoot a surface or pilot within 245 m to place one 45 HP sensor. A direct hit kills the pilot, even through armor, and leaves the sensor at their position. An airborne sensor floats in place. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. A direct hit from the Rogue's energy wave destroys a full-health beacon. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
 - **Shotgun + E** creates a 15 m smoke cloud for six seconds and a moving decoy for four. Smoke hides pilots from scans and breaks missile guidance. Only the owner sees through the cloud. The cooldown is 20 seconds.
 
 The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Hackers get direction arrows to scanned enemies.

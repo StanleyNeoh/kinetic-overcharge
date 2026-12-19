@@ -4,7 +4,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-31"
+const VERSION = "ko-32"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var tools_live := false
@@ -785,6 +785,7 @@ func step_roster(cmd: Array, commands := {}):
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
 			var flags: int = commands[id][3] if commands.has(id) else (cmd[3] if id == 1 else inbox[id].combat_flags())
+			if p.body: p.body.prepare_aim(flags)
 			if commands.has(id): continue
 			# Never turn a held button into a charge or release on a different weapon.
 			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Minigun"]: continue

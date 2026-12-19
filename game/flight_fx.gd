@@ -247,7 +247,11 @@ func discharge(e: Dictionary):
 		e.muzzle = muzzle
 	var muzzle: Vector3 = e.muzzle
 	if kind in ["Minigun","Sentry"]:
-		if age < .045: glow(muzzle,.15,e.tint,1.-age/.045)
+		if age < .045:
+			var fade := 1.-age/.045
+			glow(muzzle,.15,e.tint,fade)
+			if kind == "Minigun" and not reduced:
+				tracer(muzzle,e.at,e.tint,fade,.038)
 		return
 	var lifetime := .48 if kind == "Sniper" else .36
 	var tail := 1.-smoothstep(.045,lifetime,age)

@@ -85,7 +85,6 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			q.burn_owner = 1
 			q.burn_until = combat.combat_tick+1+combat.BURN_TICKS-combat.BURN_INTERVAL
 	teams.before_tick()
-	if kind == "minigun": combat._projectiles()
 	# The Boost event grants shield in after_tick, before melee, rockets
 	# and pulses. Earlier fire is resolved before the movement step.
 	if shield == 21:
