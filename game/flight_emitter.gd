@@ -194,9 +194,8 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 var spur: Node3D
 var fan_hand: Node3D
 var refund_round: Node3D
-const REFUND_SLIDE_TIME := .09
-var refund_pending := 0
-var refund_phase := 0.
+const REFUND_SLIDE_TIME := .20
+var refund_phase := 1.
 var fan_weight := 0.
 var strike_age := 1.
 var blued: StandardMaterial3D
@@ -251,8 +250,7 @@ func build_revolver():
 		brass = gunmetal(Color("ffca6b"),.52)
 	strike_age = 1.
 	fan_weight = 0.
-	refund_pending = 0
-	refund_phase = 0.
+	refund_phase = 1.
 	# The cylinder swings out on reload, with six brass case heads facing the player.
 	drum = Node3D.new()
 	attachment.add_child(drum)
@@ -330,10 +328,7 @@ func pose_coin_reload(dt: float):
 	fan_hand.position = refund_round.position.lerp(start,withdraw) + grip
 	var reach := smoothstep(0.,.58,refund_phase) * (1.-withdraw)
 	fan_hand.rotation = Vector3(.12,-.18,-.25*reach)
-	refund_phase += dt / REFUND_SLIDE_TIME
-	var finished := mini(refund_pending,floori(refund_phase))
-	refund_pending -= finished
-	refund_phase = refund_phase - finished if refund_pending else 0.
+	refund_phase = minf(1.,refund_phase + dt / REFUND_SLIDE_TIME)
 
 func build_receiver(kind: String):
 	var accent := GOLD if kind == "Minigun" else TEAL
@@ -496,8 +491,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		elif next_weapon == "Revolver" and info.get("refund_seq",0) > previous.get("refund_seq",0):
 			kick = 1.
 			strike_age = 0.
-			# A received snapshot can confirm several hits at once.
-			refund_pending += info.refund_seq - previous.get("refund_seq",0)
+			refund_phase = 1. if info.get("refund_fan",false) else 0.
 		elif not solo and previous.ammo > info.ammo:
 			kick = 1
 			if next_weapon == "Revolver": strike_age = 0.
@@ -581,10 +575,9 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		fan_hand.position = Vector3(-103,-65,37).lerp(Vector3(-7,47,43),weight)+Vector3(8,-15,12)*slap
 		fan_hand.rotation = Vector3(.1+.27*slap,.15-.25*slap,.27-.46*slap)
 		refund_round.hide()
-		if loading or options.reduced or next_weapon != weapon:
-			refund_pending = 0
-			refund_phase = 0.
-		elif refund_pending and not fanning:
+		if loading or ready or options.reduced or next_weapon != weapon:
+			refund_phase = 1.
+		elif refund_phase < 1.:
 			pose_coin_reload(dt)
 		strike_age += dt
 		disc_lights.visible = next_weapon == weapon and info.get("disc_active",false)

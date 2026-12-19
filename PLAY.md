@@ -286,7 +286,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Revolver + E** tosses a Ricochet Coin. The toss inherits 25% of your velocity, capped at 6 m/s. It starts at least 4 m/s along your aim even when you backpedal. Carry up to three coins and recover one every two seconds.
 - **Bank a coin** off a wall or ceiling and shoot it while the marker is visible. Enemies can shoot down the 30 HP coin. On landing it lies flat, loses its marker and stops working.
 - **Recover a round** immediately every time you hit your own airborne coin, even without a target. A last-round hit avoids the automatic reload. The coin kicks right, left and then up on successive hits. Each hit renews its two-second lifetime.
-- **Watch the left hand** [slide a round into the side of the closed cylinder](docs/field-kit/captures/coin-reload.png). During fan fire the hand stays on the hammer until the burst ends, then slides in one round per coin hit. Five hits give five quick slides.
+- **Single shots** show the left hand [sliding a round into the closed cylinder](docs/field-kit/captures/coin-reload.png) over 0.2 seconds. During fan fire the hand works the hammer. If all five shots in a burst hit a coin, all five rounds return without a reload animation.
 - **Redirect a shot** to the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage and a fan ricochet deals 45. Each round still counts toward accuracy.
 
 ## Exploring the arena

@@ -127,7 +127,7 @@ var live := []
 
 func register(p: Dictionary):
 	p.merge({"hit_seq":0,"incoming_seq":0,"pulse_seq":0,"redirect_seq":0,
-		"shot_seq":0,"refund_seq":0,"burst_seq":0,"hit_multiplier":1.,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
+		"shot_seq":0,"refund_seq":0,"refund_fan":false,"burst_seq":0,"hit_multiplier":1.,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
 		"armor_cd":0,"missile":0,"coins":DISC_CAPACITY,"charges":3,"recharge":0,"recovery":0})
 	spawn(p)
 
@@ -290,7 +290,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"fan":fan_size(p) if weapon == "Revolver" and p.charging else 0,
-		"refund_seq":p.refund_seq,
+		"refund_seq":p.refund_seq,"refund_fan":p.refund_fan,
 		"fanning":weapon == "Revolver" and (p.salvo > 0 or (p.shot_ticks > SHOT_VISIBLE_TICKS-FAN_INTERVAL and p.shot[Shot.KIND] == "Revolver" and p.shot[Shot.CHARGED])),
 		"reload_duration":kit.reload/60.0,"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":primary/60.0,"cd2":secondary/60.0,
 		"charges":p.charges,"recharge":p.recharge/60.0,
@@ -798,6 +798,8 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
 		p.reload = 0
 		p.refund_seq += 1
+		# A snapshot may arrive after the last hammer stroke has finished.
+		p.refund_fan = charged
 		hit = _ricochet(p,disc,bounce)
 		if not hit: return
 		aim = bounce.direction_to(hit.point)

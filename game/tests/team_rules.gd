@@ -774,7 +774,7 @@ func coin_targeting() -> bool:
 	near.body.position = Vector3(4,80,-6)
 	near.body.velocity = Vector3.LEFT*15.
 	combat_ticks(combat.FAN_INTERVAL)
-	check(not teams.state_for(1).me.fanning,"hand can reload after the final hammer cycle")
+	check(not teams.state_for(1).me.fanning and teams.state_for(1).me.refund_fan,"late fan confirmation skips the reload slide")
 	combat_ticks(15-combat.FAN_INTERVAL)
 	var hit: Dictionary = combat._ricochet(p,disc,disc.position)
 	check(hit.get("player") == near,"nearest visible enemy wins even while moving")
@@ -828,7 +828,7 @@ func coin_range() -> bool:
 	teams.aim(1,0,0)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.ammo[1] == 1 and not p.reload and p.refund_seq == 2,"last round returns without automatic reload")
+	check(p.ammo[1] == 1 and not p.reload and p.refund_seq == 2 and not teams.state_for(1).me.refund_fan,"last single round returns without automatic reload")
 	return true
 
 func fan_fire() -> bool:

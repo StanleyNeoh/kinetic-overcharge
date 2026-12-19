@@ -8,7 +8,7 @@ The [shared runner](../tooling/shared/tests.gd) checks process exit codes, engin
 
 ## Manual commands
 
-For grapple and coin changes, run [utility.gd](tests/utility.gd) for reel speed and braking, [team_rules.gd](tests/team_rules.gd) for bounces and round refunds, and [training_range.gd](tests/training_range.gd) for the full reel and wall bounce drills. [field_kit.gd](tests/field_kit.gd) checks the left-hand reload at single-shot and fan speeds. See the [field kit](../docs/field-kit/README.md) to refresh its previews.
+For grapple and coin changes, run [utility.gd](tests/utility.gd) for reel speed and braking, [team_rules.gd](tests/team_rules.gd) for bounces and round refunds, and [training_range.gd](tests/training_range.gd) for the full reel and wall bounce drills. [field_kit.gd](tests/field_kit.gd) checks single-shot reload timing and verifies that fan refunds skip the slide even when confirmation arrives late. See the [field kit](../docs/field-kit/README.md) to refresh its previews.
 
 Open project.godot in Godot 4.8 Standard and press F6 on main.tscn or F5. See [play instructions](../PLAY.md) for controls and network setup. Run commands below inside game with Godot on PATH.
 

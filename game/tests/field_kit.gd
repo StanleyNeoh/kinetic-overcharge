@@ -143,12 +143,13 @@ func _initialize():
 			info = info.duplicate()
 			info.refund_seq = 1
 			info.disc_active = true
-			model.present(.025,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
-			model.present(.02,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			model.present(.056,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			model.present(.044,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			if not view.options.reduced:
 				assert(model.fan_hand.visible and model.refund_round.visible and model.drum.position.x == 0.)
 			await capture("Coin reload")
-			model.present(.2,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			model.present(.10,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			if not view.options.reduced: assert(model.refund_round.visible)
 			model.present(.1,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(not model.refund_round.visible and not model.fan_hand.visible and model.drum.position.x == 0.)
 			info = info.duplicate()
@@ -166,21 +167,18 @@ func _initialize():
 			var lift: float = model.fan_hand.position.y
 			model.present(.06,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			if not view.options.reduced: assert(model.fan_hand.position.y < lift-10.)
-			# Five hits arrive in three snapshots. The hammer hand stays free during fire.
+			# The last two of five refunds arrive after the hammer motion.
 			for hits in [1,2,2]:
 				info = info.duplicate()
 				info.refund_seq += hits
+				info.refund_fan = true
+				info.fanning = info.refund_seq < 6
 				model.present(.08,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 				assert(not model.refund_round.visible and model.drum.position.x == 0.)
-			info.fanning = false
-			var slides := 0
 			for frame in 36:
-				var visible_before: bool = model.refund_round.visible
 				model.present(1./60.,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
-				if not visible_before and model.refund_round.visible: slides += 1
-				assert(model.drum.position.x == 0.)
-			assert(slides == (0 if view.options.reduced else 5))
-			assert(not model.fan_hand.visible and not model.refund_pending)
+				assert(not model.refund_round.visible and model.drum.position.x == 0.)
+			assert(not model.fan_hand.visible)
 	model.hide()
 	game.camera.position = Vector3(0,17.4,87)
 	game.camera.rotation = Vector3(-.44,0,0)

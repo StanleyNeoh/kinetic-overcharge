@@ -16,7 +16,7 @@ for (const material of ['Concrete023','Fabric036','Ground037','Metal009','Rock03
 }
 const slug = label => label.toLowerCase().replaceAll(' ','-')
 const notes = {
-  Weapons:'The gold revolver sights mark a live coin. Each hit returns a round. After fan fire, the left hand slides one round per hit into the closed cylinder.',
+  Weapons:'The gold revolver sights mark a live coin. Each hit returns a round. Only single shots show the left hand sliding it into the closed cylinder.',
   Menus:'Try Coin wall bounce in Rogue or Reel in under Tools and impact. Swing City uses the same 4 m minimum line length.',
   Surfaces:'1K material maps from ambientCG, released under CC0.',
   Arenas:'Ten map previews and a lighting study inside the underpass.'
