@@ -3,35 +3,35 @@
 Use the local Godot 4.8 Standard editor on Linux x86-64 with glibc. Install the [system prerequisites](../../SETUP.md#prepare-the-machine) first. Run the following in Bash from the repository root with the editor closed.
 
 ```bash
-./scripts/linux/setup-godot.sh --editor-only
-./scripts/linux/godot.sh --headless --version
-./scripts/linux/test.sh --movement-only
+./scripts/bash/setup-godot.sh --editor-only
+./scripts/bash/godot.sh --headless --version
+./scripts/bash/test.sh --movement-only
 ```
 
-Setup verifies or downloads the editor in `.tools/linux/godot/4.8/` and imports the project. The scripts keep Godot data and caches there. To install without importing, run `./scripts/linux/setup-godot.sh --install-only`. See [local editor setup](../../SETUP.md#local-editor-setup) for offline archives.
+Setup verifies or downloads the editor in `.tools/linux/godot/4.8/` and imports the project. The scripts keep Godot data and caches there. To install without importing, run `./scripts/bash/setup-godot.sh --install-only`. See [local editor setup](../../SETUP.md#local-editor-setup) for offline archives.
 
-See [desktop commands](../../SETUP.md#desktop-commands) for the shared input, offline, WebRTC, eight-player, signaling, packet and package checks. Run `bash scripts/linux/test-webrtc.sh` for local rooms and `bash scripts/linux/test-team-network.sh` for eight pilots. Close other test processes first.
+See [desktop commands](../../SETUP.md#desktop-commands) for the shared input, offline, WebRTC, eight-player, signaling, packet and package checks. Run `bash scripts/bash/test-webrtc.sh` for local rooms and `bash scripts/bash/test-team-network.sh` for eight pilots. Close other test processes first.
 
-Expect version `4.8.stable.official.6b1d9928d`. Each command must exit with code 0. The [test script](../../scripts/linux/test.sh) checks for script errors and verifies the movement summary and the other suite results. Inspect `build/logs/` on failure. The movement log should contain `COMPLETE N checks, 0 failures` with a positive check count.
+Expect version `4.8.stable.official.6b1d9928d`. Each command must exit with code 0. The [test script](../../scripts/bash/test.sh) checks for script errors and verifies the movement summary and the other suite results. Inspect `build/logs/` on failure. The movement log should contain `COMPLETE N checks, 0 failures` with a positive check count.
 
-- Run `./scripts/linux/test.sh` to include loopback tests with UDP 39125 free.
-- Run `bash scripts/linux/release.sh both` for [versioned release ZIPs](../../SETUP.md#versioned-releases) after full setup. Omit `both` for Linux alone.
-- Run `bash scripts/linux/release.sh macos` for a [universal Mac playtest build](../../SETUP.md#macos-playtest-builds). Use `all` for Windows, Linux and macOS.
-- On a desktop, run `./scripts/linux/godot.sh --editor` to edit or `./scripts/linux/godot.sh` to play.
-- For [desktop builds](../../SETUP.md#linux-automation), run `./scripts/linux/verify-playtest.sh`. Full setup reuses the installed editor and obtains missing export templates separately.
+- Run `./scripts/bash/test.sh` to include loopback tests with UDP 39125 free.
+- Run `bash scripts/bash/release.sh both` for [versioned release ZIPs](../../SETUP.md#versioned-releases) after full setup. Omit `both` for Linux alone.
+- Run `bash scripts/bash/release.sh macos` for a [universal Mac playtest build](../../SETUP.md#macos-playtest-builds). Use `all` for Windows, Linux and macOS.
+- On a desktop, run `./scripts/bash/godot.sh --editor` to edit or `./scripts/bash/godot.sh` to play.
+- For [desktop builds](../../SETUP.md#linux-automation), run `./scripts/bash/verify-playtest.sh`. Full setup reuses the installed editor and obtains missing export templates separately.
 
 ## Arena regressions
 
-Run `bash scripts/linux/run-tests.sh arena` to check team rules, launch cover, five rematches, spectator and pilot feedback, guest command timing, bots, local voice playback controls and sustained fire at six frame rates. This suite runs without network listeners or a physical microphone. Use `bash scripts/linux/run-tests.sh arena movement controls gamepad offline` for the combined local checks. Each invocation writes to `build/logs`.
+Run `bash scripts/bash/run-tests.sh arena` to check team rules, launch cover, five rematches, spectator and pilot feedback, guest command timing, bots, local voice playback controls and sustained fire at six frame rates. This suite runs without network listeners or a physical microphone. Use `bash scripts/bash/run-tests.sh arena movement controls gamepad offline` for the combined local checks. Each invocation writes to `build/logs`.
 
-For paired bot simulations, see the [campaign guide](../../scripts/tests/campaign.md). Results stay under `build/overnight/`. Distinguish a game-clock draw from a simulation that hit its tick ceiling.
+For paired bot simulations, see the [campaign guide](../../tooling/tests/campaign.md). Results stay under `build/overnight/`. Distinguish a game-clock draw from a simulation that hit its tick ceiling.
 
 ### Targeted private checks
 
 The arena suite includes shared snapshot equivalence, delayed combat, voice rejoin and HUD layout checks. The following optional probes work without a network listener. Use an imported project and a fresh profile.
 
 ```bash
-source scripts/linux/common.sh
+source scripts/bash/common.sh
 profile=$(mktemp -d "$BUILD/probes.XXXXXXXX")
 export XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache" XDG_CONFIG_HOME="$profile/config"
 timeout 60 "$GODOT" --headless --path game --script res://tests/snapshot_views.gd -- --bench

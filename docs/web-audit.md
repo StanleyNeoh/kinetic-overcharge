@@ -139,12 +139,12 @@ godot --headless --path game --fixed-fps 60 --script res://tests/arena_audit.gd 
 For the browser use installed Chrome, Node and Playwright. On Windows from the repository root run the following commands for each revision with a different output folder. The coordinate-based driver expects the English default layout. The optional draw control produces a blank or stale scene for ten seconds after normal timing and restores drawing before resuming.
 
 ```powershell
-./scripts/windows/build-web.ps1 -Hosted -LocalFile
+./scripts/powershell/build-web.ps1 -Hosted -LocalFile
 npm install --prefix build/audit-driver playwright@1.66.0
 $env:NODE_PATH = "$PWD/build/audit-driver/node_modules"
-node scripts/shared/web-benchmark.cjs build/web build/web-measure --motion
-node scripts/shared/web-benchmark.cjs build/web build/web-control --draw-control
-./scripts/windows/run-tests.ps1 -Suites movement,offline,graphics,acceptance,arena
+node tooling/shared/web-benchmark.cjs build/web build/web-measure --motion
+node tooling/shared/web-benchmark.cjs build/web build/web-control --draw-control
+./scripts/powershell/run-tests.ps1 -Suites movement,offline,graphics,acceptance,arena
 ```
 
-The evidence files include [per-stage CPU timings](../.scratch/web-audit/simulation.csv), [duels by map and pair](../.scratch/web-audit/duels.csv), [team results](../.scratch/web-audit/squads.csv) and [browser measurements](../.scratch/web-audit/browser.json). In the CSV files `base` and `original` refer to the control, `perf` to CPU changes alone and `after` and `ranged` to the revised build. Team winner 0 means Volt, 1 Ember, −1 draw and −2 timeout. Rotation 0 is the matched comparison. The simulation harness is [arena_audit.gd](../game/tests/arena_audit.gd) and the Chrome driver is [web-benchmark.cjs](../scripts/shared/web-benchmark.cjs).
+The evidence files include [per-stage CPU timings](../.scratch/web-audit/simulation.csv), [duels by map and pair](../.scratch/web-audit/duels.csv), [team results](../.scratch/web-audit/squads.csv) and [browser measurements](../.scratch/web-audit/browser.json). In the CSV files `base` and `original` refer to the control, `perf` to CPU changes alone and `after` and `ranged` to the revised build. Team winner 0 means Volt, 1 Ember, −1 draw and −2 timeout. Rotation 0 is the matched comparison. The simulation harness is [arena_audit.gd](../game/tests/arena_audit.gd) and the Chrome driver is [web-benchmark.cjs](../tooling/shared/web-benchmark.cjs).

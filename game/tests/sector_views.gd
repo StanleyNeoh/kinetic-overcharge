@@ -1,4 +1,4 @@
-# Run with a rendering display, e.g. scripts/godot.sh --script res://tests/sector_views.gd
+# Run with a rendering display, e.g. scripts/bash/godot.sh --script res://tests/sector_views.gd
 extends SceneTree
 
 var failed := false

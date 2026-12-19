@@ -4,7 +4,7 @@
 
 ## Build identity
 
-Use the 1.3.0 release with protocol `ko-27` and Godot 4.8. From the clean `v1.3.0` tag, run `.\scripts\windows\release.ps1 all` or `bash scripts/linux/release.sh all`. The scripts write the archives to `build/releases/`.
+Use the 1.3.0 release with protocol `ko-27` and Godot 4.8. From the clean `v1.3.0` tag, follow that tag’s `SETUP.md` to release all three desktop targets. The scripts write the archives to `build/releases/`.
 
 | Platform | Archive |
 | --- | --- |

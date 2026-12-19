@@ -2,9 +2,9 @@
 
 For the local editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
 
-Run the [matching desktop scripts](../SETUP.md#desktop-commands) from the repository root. For example, use `.\scripts\windows\test-offline.ps1` or `bash scripts/linux/test-offline.sh` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd). Both run in fresh profiles. Use `test-webrtc` for two local peers and `test-team-network` for eight pilots with ENet and WebRTC.
+Run the [matching desktop scripts](../SETUP.md#desktop-commands) from the repository root. For example, use `.\scripts\powershell\test-offline.ps1` or `bash scripts/bash/test-offline.sh` for [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd). Both run in fresh profiles. Use `test-webrtc` for two local peers and `test-team-network` for eight pilots with ENet and WebRTC.
 
-The [shared runner](../scripts/shared/tests.gd) checks process exit codes, engine errors and expected test output. Add new cross-platform suites there. Keep in-game checks in `game/tests/` and external drivers in `scripts/shared/` so test drivers stay out of release archives.
+The [shared runner](../tooling/shared/tests.gd) checks process exit codes, engine errors and expected test output. Add new cross-platform suites there. Keep in-game checks in `game/tests/` and external drivers in `tooling/shared/` so test drivers stay out of release archives.
 
 ## Manual commands
 
@@ -26,9 +26,9 @@ Both processes must exit with code 0, log no errors and print `NETWORK frames=10
 
 Run these commands from the repository root after [Linux setup](../SETUP.md#linux-automation).
 
-Launch with `scripts/linux/godot.sh -- --tuning=baseline` (default) or `scripts/linux/godot.sh -- --tuning=quick`. Quick raises the boost impulse from 12 to 13.5 m/s before modifiers. A room uses its host’s preset until you return to solo training.
+Launch with `scripts/bash/godot.sh -- --tuning=baseline` (default) or `scripts/bash/godot.sh -- --tuning=quick`. Quick raises the boost impulse from 12 to 13.5 m/s before modifiers. A room uses its host’s preset until you return to solo training.
 
-Run `scripts/linux/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and hold wings from tick 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
+Run `scripts/bash/test.sh --movement-only` to replay both presets twice. Hold forward from spawn, jump at tick 20, boost at 21 and hold wings from tick 32 (ticks start at zero). The finish is the first gate’s Z plane. Each `build/logs/route-*.log` records the Git build, settings, time in seconds, final speed in m/s and endpoint in metres. Repeat runs must agree within one tick (1/60 s), 0.01 m/s and 0.01 m.
 
 ## Desktop exports
 

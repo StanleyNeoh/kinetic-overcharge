@@ -11,7 +11,7 @@ Choose a collection, click an image to enlarge it and use the arrow keys to brow
 
 ## Refresh the snapshots
 
-After [setting up Godot](../../SETUP.md), run `./scripts/windows/refresh-field-kit.ps1` from the project root in PowerShell on a Windows machine with a graphics device. This renders offscreen and writes the previews directly into this directory. Regular tests leave them alone. If you add a new collection or change a map name, update [gallery.js](gallery.js).
+After [setting up Godot](../../SETUP.md), run `./scripts/powershell/refresh-field-kit.ps1` on Windows or `bash scripts/bash/refresh-field-kit.sh` on Linux or macOS from the project root. This renders offscreen and writes the previews directly into this directory. Regular tests leave them alone. If you add a new collection or change a map name, update [gallery.js](gallery.js).
 
 ## Surface sources
 
