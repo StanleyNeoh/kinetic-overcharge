@@ -4,6 +4,7 @@
 
 | Task | Guide |
 | --- | --- |
+| Develop V2 worlds and characters | [V2 field kit](v2/field-kit/index.html) · [Art direction and world briefs](v2/README.md) and [art roster](v2/roster.md) |
 | Take a first flight or choose a School drill | [School and attack demonstrations](../PLAY.md#school) |
 | Practice a coin rebound or time a grapple release | [Coin wall bounce, Reel in and Swing City](field-kit/README.md#practice-the-mechanics) |
 | Set up Free World, aim drills or combat time trials | [Training and all five courses](../PLAY.md#training) |
