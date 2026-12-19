@@ -28,9 +28,7 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 		p.body.velocity = Vector3.ZERO
 	victim.body.position.z -= 3
 	guest.yaw = 0
-	var arrow := role == "Rogue" and slot == 1
-	# Lead a falling opponent during the tap arrow’s flight.
-	guest.pitch = -.43 if arrow and flying and not (guest.modifier_id & guest.Pilot.Modifier.PERMANENT_WINGS) else -.15
+	guest.pitch = -.15
 	guest.team_action("slot_2" if slot else "slot_1")
 	for i in 20: await physics_frame
 	var label := "%s %d air=%s continuous=%s"%[role,slot,flying,continuous]
@@ -39,8 +37,13 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 	var start: int = shooter.hit_seq
 	var incoming: int = victim.incoming_seq
 	var self_hits: int = shooter.incoming_seq
+	# Sustain the minigun through spin-up, measuring latency from the firing tick.
+	if role == "Operator" and slot == 1:
+		for i in teams.combat.SPIN_START-1:
+			guest.team_action("fire")
+			await physics_frame
 	var press := Engine.get_physics_frames()
-	if role in ["Hacker","Rogue"] and slot == 1:
+	if role == "Hacker" and slot == 1:
 		guest.team_action("charge")
 		await physics_frame
 		guest.team_action("release_charge")
@@ -55,15 +58,16 @@ func sample(role: String, slot: int, flying: bool, continuous: bool):
 			last_hit = victim.incoming_seq
 			if not first: first = Engine.get_physics_frames()-press
 			hp = victim.body.hp
-	check(first >= 3 and first <= (15 if arrow else 12),label+" delayed hit")
+	check(first >= 3 and first <= 12,label+" delayed hit")
 	var splash := int(role == "Operator" and slot == 0)
-	var burning := role == "Operator" and slot == 1
 	check(shooter.incoming_seq == self_hits+splash,label+" self splash")
-	var hits: int = victim.incoming_seq-incoming
+	# A lethal volley emits a separate elimination event on both peers.
+	var elimination := int(hp <= 0.)
+	var hits: int = victim.incoming_seq-incoming-elimination
 	var limit := 10 if role == "Hacker" and slot == 1 else 1
-	check(hits >= 1 and hits <= limit and shooter.hit_seq == start+hits+splash,label+" single volley")
+	check(hits >= 1 and hits <= limit and shooter.hit_seq == start+hits+splash+elimination,label+" single volley")
 	check(guest.team_state.me.hit_seq == shooter.hit_seq and host.team_state.me.incoming_seq == victim.incoming_seq,label+" shared hit")
-	check((victim.body.hp > hp) == (continuous and not burning),label+" regeneration")
+	check((victim.body.hp > hp) == (continuous and hp > 0.),label+" regeneration")
 	print("KIT ",label," delay=",first," hp=",hp," end=",victim.body.hp," hits=",shooter.hit_seq-start)
 
 func connect_delayed_pair():

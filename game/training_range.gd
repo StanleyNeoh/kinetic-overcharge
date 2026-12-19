@@ -182,7 +182,7 @@ func choose(i: int):
 
 func defense_kit(key: String) -> Array:
 	var role: String = game.inventory.role
-	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","bomb"])
+	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","disc"])
 	return [role,2 if secondary else 1]
 
 func defense_hint(row: Array) -> String:
@@ -300,8 +300,6 @@ func launch(side: bool):
 	var slot: int = row[3]
 	if row[0] == "disarm":
 		players[2].practice_spawn.x -= 4
-		players[3].practice_spawn = start+Vector3(4,0,-distance)
-		players[3].next = "Rogue"
 	if side:
 		players[2].next = group[1]
 		var kit := defense_kit(row[0])
@@ -315,7 +313,6 @@ func launch(side: bool):
 		p.commands.clear()
 		p.body.tool_equipped = false
 	game.teams.action(1,"sandbox",{})
-	if row[0] == "disarm": players[3].slot = 1
 	players[1].slot = mini(slot-1,1)
 	players[2].slot = mini(row[3]-1,1) if side else 0
 	game.apply_team_state(game.view_for(1))

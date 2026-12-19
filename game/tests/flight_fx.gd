@@ -37,16 +37,16 @@ func capture(label: String):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://fx_"+label+".png")
 
-func check_bomb_marker(game):
+func check_disc_marker(game):
 	var point: Vector3 = game.camera.to_global(Vector3.FORWARD*5.)
 	var midpoint: Vector3 = game.camera.global_position.lerp(point,.5)
 	var smoke := {"own":false,"position":midpoint,"radius":1.}
-	assert(game.hud.bomb_visible(point,[]))
-	assert(not game.hud.bomb_visible(game.camera.to_global(Vector3.BACK*5.),[]))
-	assert(not game.hud.bomb_visible(point,[smoke]))
-	assert(game.hud.bomb_visible(point,[smoke],true))
+	assert(game.hud.disc_visible(point,[]))
+	assert(not game.hud.disc_visible(game.camera.to_global(Vector3.BACK*5.),[]))
+	assert(not game.hud.disc_visible(point,[smoke]))
+	assert(game.hud.disc_visible(point,[smoke],true))
 	smoke.own = true
-	assert(game.hud.bomb_visible(point,[smoke]))
+	assert(game.hud.disc_visible(point,[smoke]))
 	var wall := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
@@ -54,8 +54,8 @@ func check_bomb_marker(game):
 	wall.position = midpoint
 	root.add_child(wall)
 	await physics_frame
-	assert(not game.hud.bomb_visible(point,[]))
-	assert(game.hud.bomb_visible(point,[],true))
+	assert(not game.hud.disc_visible(point,[]))
+	assert(game.hud.disc_visible(point,[],true))
 	wall.free()
 
 func check_beacon_markers(game):
@@ -138,6 +138,9 @@ func _initialize():
 	game.team_view.scoped = false
 	assert(game.team_view.look_scale() == 1.)
 	game.set_physics_process(false)
+	var coin = game.team_view.disc_model()
+	assert(coin.get_child_count() == 3 and is_equal_approx(coin.get_child(0).mesh.top_radius,.10))
+	coin.free()
 	var rocket = game.team_view.missile_model()
 	assert(rocket.get_child_count() == 4)
 	rocket.free()
@@ -179,7 +182,7 @@ func _initialize():
 	for i in 15: await process_frame
 	game.yaw = 0.
 	game.pitch = -.05
-	await check_bomb_marker(game)
+	await check_disc_marker(game)
 	var trigger := InputEventMouseButton.new()
 	trigger.button_index = MOUSE_BUTTON_MIDDLE
 	trigger.pressed = true
@@ -293,12 +296,20 @@ func _initialize():
 		for i in 18: game._physics_process(1./60.)
 		game.pitch = -.1
 		game.team_action("ability")
-		game.team_action("charge")
-		game.team_action("release_charge")
-		for i in 14:
+		for i in 30:
 			game._physics_process(1./60.)
 			await process_frame
-		await capture("bomb")
+		await capture("disc")
+		game.team_action("charge")
+		for i in 42:
+			game._physics_process(1./60.)
+			await process_frame
+		await capture("fan_ready")
+		game.team_action("release_charge")
+		for i in 30:
+			game._physics_process(1./60.)
+			await process_frame
+			if i == 7: await capture("fan_strike")
 		game.team_action("class",{"role":"Operator"})
 		game.team_view.select_slot(1)
 		game.pitch = .013

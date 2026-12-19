@@ -65,7 +65,7 @@ func _initialize():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.create_lobby()
-	game.add_bot(1,"Rogue")
+	game.add_bot(1,"Hacker")
 	game.teams.settings.respawns = 0
 	game.publish_lobby()
 	game.panel.launch.pressed.emit()
@@ -75,17 +75,18 @@ func _initialize():
 	for side in [-1,1]:
 		game.pilot.position = Vector3(0,35,0)
 		foe.body.position = Vector3(0,35,20*side)
+		foe.body.ground = true
 		foe.look = (foe.body.position+foe.body.eye_offset).direction_to(game.pilot.position+Vector3.UP*.75)
 		teams.action(bot,"fire",{})
 		tick()
 		check(game.pilot.hp == -155 and teams.phase == "result","lethal sniper critical retains raw HP")
 		await capture("rear" if side > 0 else "front")
 		var death: Dictionary = game.view_for(1).me.get("death",{})
-		check(death.get("cause") == "Sniper" and death.get("source") == bot and death.get("overkill") == 155,"private lethal hit attribution")
+		check(death.get("cause") == "Sniper" and death.get("source") == bot and death.get("overkill") == 155 and death.get("multiplier") == 3.,"private lethal hit attribution")
 		check(not teams.state_for(bot).me.has("death"),"survivor has no victim recap")
 		if game.hud.has_method("recap_lines"):
 			var text := recap()
-			check("Ember wins" in text and "Bot 1" in text and "Sniper" in text and "155 overkill" in text,"outcome and overkill share recap")
+			check("Ember wins" in text and "Bot 1" in text and "Sniper" in text and "Super Crit" in text and "155 overkill" in text,"outcome and overkill share recap")
 			check("RETURN" not in text and "−" not in text,"no live warnings after loss")
 		teams.action(1,"start",{})
 		check(not game.view_for(1).me.has("death"),"new match clears recap")

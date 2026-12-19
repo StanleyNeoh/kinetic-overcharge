@@ -13,7 +13,7 @@ static var padding: ArrayMesh
 static var hard_shell: ArrayMesh
 var role: String
 var team: int
-const BOMB_LIGHT := Color("ff56de")
+const DISC_LIGHT := Color("ffbf29")
 var sword: Node3D
 var steel: Node3D
 var spine := Node3D.new()

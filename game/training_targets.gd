@@ -173,17 +173,14 @@ func prepare(fire_level: int,wave: int):
 			continue
 		var interval := maxi(36,155-40*fire_level-wave*8)
 		if p.role == "Rogue":
-			# Compensate for arrow drop at full draw.
 			delta -= p.body.eye_offset
-			delta.y += .5*Combat.ARROW_GRAVITY*pow(delta.length()/Combat.ARROW_SPEED,2)
 		var aim := delta.normalized()
 		var yaw := atan2(-aim.x,-aim.z)
 		game.headings[id] = yaw
 		game.teams.aim(id,yaw,asin(aim.y))
 		if p.role == "Rogue":
 			if p.slot == 0: game.teams.action(id,"slot_2",{})
-			elif p.charging >= Combat.CHARGE_TICKS: game.teams.action(id,"release_charge",{})
-			elif not p.charging and (age+id*29)%interval == 0: game.teams.action(id,"charge",{})
+			elif (age+id*29)%interval == 0: game.teams.action(id,"fire",{})
 			continue
 		if (age+id*29)%interval: continue
 		if p.role=="Hacker":

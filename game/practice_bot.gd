@@ -129,13 +129,16 @@ func engage(teams, p: Dictionary, distance: float):
 				next_dash = tick+90
 				return
 			if abilities and p.slot:
-				var bomb: Dictionary = teams.combat._owned(p,"Bomb")
-				if bomb:
-					if bomb.position.distance_to(goal) < 4. or not p.bomb_cd:
-						request(teams,p,"ability2","detonate")
-						return
-				elif distance > 20 and not p.bomb_cd and not p.bomb_loaded:
-					request(teams,p,"ability2","bomb")
+				var disc: Dictionary = teams.combat._owned(p,"Disc")
+				if disc:
+					if disc.time <= teams.combat.DISC_LIFE-25 and not p.cooldown and p.ammo[1]:
+						var aim: Vector3 = disc.position-p.body.position-p.body.eye_offset
+						teams.aim(p.id,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
+						request(teams,p,"fire","fire")
+					return
+				elif distance > 12 and distance <= teams.combat.DISC_RANGE and not p.disc_cd and p.ammo[1]:
+					request(teams,p,"ability2","disc")
+					return
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
@@ -165,7 +168,7 @@ func engage(teams, p: Dictionary, distance: float):
 		count("blocked_windup" if p.windup else "blocked_reload")
 	elif not p.ammo[p.slot]:
 		request(teams,p,"reload","reload")
-	elif p.role in ["Hacker","Rogue"] and p.slot:
+	elif p.role == "Hacker" and p.slot:
 		if not p.charging: request(teams,p,"charge","charge")
 		elif p.charging >= (12 if distance < 10 else 48) and p.cooldown <= 1:
 			request(teams,p,"release_charge","release")
@@ -184,7 +187,7 @@ func consider_equipment(teams, p: Dictionary, holder: int):
 		next = teams.combat.select_core(p,eye,75.,true,core)
 		if next and target:
 			var kind: String = next.get("kind","Beacon")
-			var urgent: bool = (kind == "Sentry" and next.ammo > 0) or kind == "Bomb"
+			var urgent: bool = (kind == "Sentry" and next.ammo > 0) or kind == "Disc"
 			if (kind == "Sentry" and not next.ammo) or (not urgent and pilot_range < 23.):
 				next = {}
 	if not is_same(core,next):
@@ -213,15 +216,11 @@ func shoot_equipment(teams, p: Dictionary, distance: float):
 		return
 	if p.guard_held: teams.action(p.id,"unguard",{})
 	if p.scoped: teams.action(p.id,"unscope",{})
-	if p.beacon_loaded or p.bomb_loaded:
-		teams.action(p.id,"ability2" if p.bomb_loaded else "ability1",{})
+	if p.beacon_loaded:
+		teams.action(p.id,"ability1",{})
 		return
 	if not p.ammo[slot]:
 		request(teams,p,"reload","reload")
-	elif p.role == "Rogue":
-		if not p.charging: request(teams,p,"charge","charge")
-		elif p.charging >= teams.combat.CHARGE_TICKS and p.cooldown <= 1:
-			request(teams,p,"release_charge","core_shot")
 	elif p.cooldown <= 1 or slot:
 		request(teams,p,"fire","core_shot")
 
@@ -229,16 +228,15 @@ func track_equipment(teams, p: Dictionary) -> Array:
 	core_ticks += 1
 	seen = 0
 	grapple_until = 0
-	var aim: Vector3 = core_point - p.body.position - p.body.eye_offset
+	var disc: bool = core.get("kind") == "Disc"
+	var aim: Vector3 = (core.position if disc else core_point) - p.body.position - p.body.eye_offset
 	var distance := aim.length()
-	if p.role == "Rogue":
-		var flight: float = distance/teams.combat.ARROW_SPEED
-		aim.y += .5*teams.combat.ARROW_GRAVITY*flight*flight
 	# Continuous aim error, larger at range and while moving. Different pilots
 	# settle at different rates and fire without waiting for a perfect sight.
 	var phase: float = tick*.071 + seed_value*2.37 + p.slot_id
 	var settling := .72 + .9*maxf(0.,1.-core_ticks/float(REACTION[difficulty]+65))
 	var spread: float = (.46 + distance*.036 + minf(p.body.velocity.length(),20.)*.025)*EQUIPMENT_DRIFT[difficulty]*settling
+	if disc: spread *= teams.combat.DISC_RADIUS/2.5
 	aim += aim.cross(Vector3.UP).normalized()*sin(phase)*spread
 	aim.y += cos(phase*.73)*spread*.72
 	yaw = rotate_toward(yaw,atan2(-aim.x,-aim.z),TURN[difficulty])

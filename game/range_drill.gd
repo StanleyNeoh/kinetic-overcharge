@@ -5,7 +5,7 @@ const Combat = preload("res://team_combat.gd")
 const START := 120
 const PERIOD := {
 	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"minigun":60,"sentry":60,
-	"beacon":300,"arrow":84,"bomb":420,"smoke":360,"missile":255,"combo":270,"dash":90,
+	"beacon":300,"revolver":84,"disc":420,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pull":120,"pulse":105
 }
@@ -69,7 +69,7 @@ func status() -> String:
 		var me: Dictionary = game.team_state.me
 		if me.sentry: return "PICK UP SENTRY" if me.pickup else "RETURN TO SENTRY"
 		return "DEPLOY SENTRY"
-	if key == "disarm": return "MARKERS   %d / 2"%destroyed.size()
+	if key == "disarm": return "BEACON   %d / 1"%destroyed.size()
 	if key == "hop": return "JUMPS   %d / 2"%mini(jumps,2)
 	if key == "swap": return "SLOTS   %d / 3"%switches
 	return "PRACTICE   /   "+game.active_role.to_upper()
@@ -84,15 +84,13 @@ func bot(id: int) -> Array:
 		next_attack = ticks+61
 	if not p.alive: return idle
 	if key == "disarm":
-		# Keep the two mounts separated and outside melee reach.
-		var kind := "Beacon" if id == 2 else "Bomb"
+		if id != 2: return idle
+		var kind := "Beacon"
 		if not destroyed.has(kind) and ticks%120 == 10 and not game.teams.combat._owned(p,kind):
 			game.teams.aim(id,PI,-.14)
 			p.beacon_cd = 0
-			p.bomb_cd = 0
 			game.teams.action(id,"ability",{})
-			if id == 3: game.teams.action(id,"charge",{})
-			game.teams.action(id,"fire" if id == 2 else "release_charge",{})
+			game.teams.action(id,"fire",{})
 		return idle
 	if id == 3:
 		# A second moving target stays outside the main firing lane.
@@ -141,7 +139,9 @@ func bot(id: int) -> Array:
 			if t == 0:
 				act("charge")
 				act("release_charge")
-		"charge","heavy","wave","salvo","arrow":
+		"revolver":
+			if t == 0: act("fire")
+		"charge","heavy","wave","salvo":
 			if t == 0: act("charge")
 			if t == 52: act("release_charge")
 		"minigun": act("fire")
@@ -163,14 +163,19 @@ func bot(id: int) -> Array:
 				game.teams.aim(id,yaw,-.15)
 				act("ability1")
 				act("fire")
-		"bomb":
+		"disc":
 			if t == 0:
-				p.bomb_cd = 0
-				if not game.teams.combat._owned(p,"Bomb"):
-					act("ability2")
-					act("charge")
-			if t == 110 and game.teams.combat._owned(p,"Bomb"): act("ability2")
-			if t == 15: act("release_charge")
+				p.coins = Combat.DISC_CAPACITY
+				p.disc_cd = 0
+				act("ability2")
+			if t == 48:
+				var disc: Dictionary = game.teams.combat._owned(p,"Disc")
+				if disc:
+					aim = disc.position-b.position-b.eye_offset
+					yaw = atan2(-aim.x,-aim.z)
+					pitch = asin(aim.normalized().y)
+					game.teams.aim(id,yaw,pitch)
+					act("fire")
 		"dash":
 			if t == 0: act("ability1")
 
@@ -214,7 +219,7 @@ func observe(cmd: Array) -> bool:
 	var b = game.pilot
 	if receiving:
 		# A successful dodge or interruption counts too. Never require a death.
-		var duration: int = {"bomb":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
+		var duration: int = {"disc":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
 		if ticks > START:
 			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.blocking or q.casting \
 				or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
@@ -268,9 +273,9 @@ func observe(cmd: Array) -> bool:
 			if p.reload and p.slot == 0: loaded = true
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
 		"beacon": complete = q.id in game.team_state.contacts
-		"arrow": complete = source == "Bow"
-		"disarm": complete = destroyed.has("Beacon") and destroyed.has("Bomb")
-		"bomb": complete = p.get("bomb_used",false)
+		"revolver": complete = source == "Revolver"
+		"disarm": complete = destroyed.has("Beacon")
+		"disc": complete = p.get("disc_used",false)
 		"core":
 			if combat._owned(q,"Beacon"): had_beacon = true
 			complete = had_beacon and q.beacon_cd == Combat.BEACON_REBUILD

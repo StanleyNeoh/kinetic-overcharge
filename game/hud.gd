@@ -28,7 +28,7 @@ func bar(at: Vector2, w: float, pct: float, color: Color):
 
 const SUIT = preload("res://flight_suit.gd")
 const HOT = Color("ffa579")
-const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Deploy sentry"],"Rogue":["Dash slash","Arrow Bomb"]}
+const ABILITIES = {"Hacker":["Beacon round","Smoke decoy"],"Operator":["Lock-on","Deploy sentry"],"Rogue":["Dash slash","Ricochet Coin"]}
 
 func caption(at: Vector2, text: String, color := W, px := 15):
 	var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
@@ -122,10 +122,26 @@ func _draw():
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
 	if p.outside > 0 and not p.boundary_expired(): caption(Vector2(x/2,149),"RETURN   /   %.1f"%tenths(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
+	if active and game.equipped_slot != 3 and not view.follow_slot:
+		var weapon: String = game.team_state.me.get("weapon","")
+		if weapon in Combat.MOVEMENT_CONES:
+			var draw: float = game.team_state.me.get("charge",0.)
+			var cone := Combat.weapon_spread(p,weapon,draw)
+			draw_accuracy(center,cone,view.scoped,cone > Combat.base_spread(weapon,draw))
 	if view.scoped: return
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
+
+func draw_accuracy(center: Vector2, cone: float, scoped: bool, penalized: bool):
+	var radius := spread_radius(size.y,game.camera.fov,cone)
+	# At high magnification the cone can extend beyond the scope.
+	radius = clampf(radius,7.,size.y*(.39 if scoped else .46))
+	var half_arc := minf(.46,6./radius)
+	for i in 4:
+		var angle := (i+.5)*PI*.5
+		draw_arc(center,radius,angle-half_arc,angle+half_arc,12,A.INK,4.,true)
+		draw_arc(center,radius,angle-half_arc,angle+half_arc,12,Color("ffca63") if penalized else W,1.8,true)
 
 func draw_scope(center: Vector2, zoom: int):
 	var radius := minf(size.x,size.y)*.43
@@ -289,7 +305,7 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
-func bomb_visible(point: Vector3, clouds: Array, own := false) -> bool:
+func disc_visible(point: Vector3, clouds: Array, own := false) -> bool:
 	if not game.camera.is_position_in_frustum(point): return false
 	if own: return true
 	var eye: Vector3 = game.camera.global_position
@@ -300,18 +316,17 @@ func bomb_visible(point: Vector3, clouds: Array, own := false) -> bool:
 		if closest.distance_to(cloud.position) < cloud.radius: return false
 	return true
 
-func scan_arrows(state: Dictionary, mine: Dictionary):
+func scan_markers(state: Dictionary, mine: Dictionary):
 	for orb in state.get("orbs",[]):
-		if orb.kind != "Bomb" or not bomb_visible(orb.position,state.clouds,orb.own): continue
+		if orb.kind != "Disc" or not disc_visible(orb.position,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(orb.position)
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
-		var label := "MINE" if orb.planted else "BOMB"
-		if orb.own: label += "   %d m"%roundi(game.camera.global_position.distance_to(orb.position))
-		caption(at-Vector2(0,27),label+"   %d HP"%orb.hp,tint,13)
+		if not orb.own: caption(at-Vector2(0,27),"COIN   %d HP"%orb.hp,tint,13)
+
 	if mine.role != "Hacker": return
 	var center := size*.5
 	for id in state.contacts:
@@ -377,7 +392,8 @@ func recap_lines(state: Dictionary, view) -> Array[String]:
 			var source: String = "Self" if death.source == id else game.pilot_name(death.source,death.slot)
 			detail += "    /    " + source
 		if death.has("cause"): detail += "    /    " + death.cause
-		if death.get("critical",false): detail += "  •  Critical"
+		if death.get("critical",false):
+			detail += "  •  "+Combat.crit_label(death.get("multiplier",Combat.CRITICAL_MULTIPLIER)).capitalize()
 		if death.get("overkill",0) > 0: detail += "  •  %d overkill" % death.overkill
 	if state.phase == "result" and state.get("end_reason",""):
 		action = state.end_reason + "   /   " + action
@@ -459,7 +475,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 			marker(home+Vector3.UP*5,SUIT.COLORS[mine.team],"HOME   %d m"%distance)
 		else:
 			caption(Vector2(x,174),"Enter the home ring to score",L,17)
-	scan_arrows(state,mine)
+	scan_markers(state,mine)
 	var labels: Array[Rect2] = []
 	var pilots: Array[Rect2] = []
 	var incoming: bool = info.warning in ["Lock","Missile"]
@@ -573,8 +589,8 @@ func symbol(at: Vector2, team: int):
 	if team==0: draw_colored_polygon([at+Vector2.UP*8,at+Vector2(7,6),at+Vector2(-7,6)],SUIT.COLORS[team])
 	else: draw_rect(Rect2(at-Vector2.ONE*6,Vector2.ONE*12),SUIT.COLORS[team])
 
-static func spread_radius(height: float, vertical_fov: float, draw := 1.) -> float:
-	return height*.5*tan(preload("res://team_combat.gd").shotgun_spread(draw))/tan(deg_to_rad(vertical_fov*.5))
+static func spread_radius(height: float, vertical_fov: float, cone: float) -> float:
+	return height*.5*tan(cone)/tan(deg_to_rad(vertical_fov*.5))
 
 func draw_salvo(info: Dictionary):
 	var gold := Color("ffca49")
@@ -602,8 +618,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var at := size*.5-Vector2(0,clampf(size.y*.12,60.,112.))
 		if info.weapon == "Sniper" and info.beacon_loaded:
 			caption(at,"BEACON LOADED",Emitter.BEACON_LIGHT,14)
-		elif info.weapon == "Bow" and info.bomb_loaded:
-			caption(at,"BOMB LOADED",Emitter.BOMB_LIGHT,14)
+		elif info.weapon == "Revolver" and info.disc_active:
+			caption(at,"COIN ACTIVE",Emitter.DISC_LIGHT,14)
 	if p.armor > 0:
 		var remaining: float = p.armor
 		var gold := Color("ffba32") if remaining > 3 else Color("ff6937")
@@ -624,7 +640,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(size-Vector2(200,56),"%s  SWING     %s  %s"%[key("fire"),key("aim"),alt],W,14)
 		return
 	if minimal and game.equipped_slot != 3:
-		var ammo := "" if info.weapon in ["Katana","Bow"] else "   %d / %d"%[info.ammo,info.capacity]
+		var ammo := "" if info.weapon == "Katana" else "   %d / %d"%[info.ammo,info.capacity]
 		caption(size-Vector2(156,64),info.weapon+ammo,W,15)
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
@@ -634,7 +650,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var at := size-Vector2(293+extra_width,116)
 		draw_rect(Rect2(at,Vector2(267+extra_width,90)),BG)
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
-		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "∞" if info.weapon == "Bow" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
+		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
 		if game.pilot.controlling_rocket():
 			status = "REMOTE   /   RELEASE "+key("aim")
@@ -647,16 +663,18 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Minigun" and info.charge > 0: status = "SPIN   %d%%"%roundi(info.charge*100)
 		elif info.get("sentry",false): status = "SENTRY   /   %d ROUNDS"%info.sentry_ammo
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
+		elif info.weapon == "Revolver" and info.get("fan",0): status = "RELEASE   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard: status = "REFLECT" if info.reflect else "GUARD  50%"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
+		if info.weapon == "Revolver" and status == "READY":
+			status = "HOLD "+key("aim")+"   /   BURST"
 		if info.weapon == "Katana" and status == "READY" and info.parry_cd:
 			status = "PARRY   %.1fs"%tenths(info.parry_cd)
-		if info.weapon == "Bow" and info.bomb_hp:
-			status = ("MINE" if info.bomb_planted else "AIRBURST")+"   %d HP"%info.bomb_hp
+
 		word(at+Vector2(14,47),status,14,DIM)
 		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
 		var cd: float = info.cd2 if info.slot else info.cd1
@@ -672,9 +690,9 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Katana":
 			ability += "  %d/3"%info.charges
 			if not info.charges: label = "%.1fs"%tenths(info.recharge)
-		elif info.weapon == "Bow":
-			if info.bomb_loaded: label = "LOADED"
-			elif info.bomb_hp: label = "DETONATE"
+		elif info.weapon == "Revolver":
+			ability = "Coins   %d/%d"%[info.coins,Combat.DISC_CAPACITY]
+			if enabled and cd > 0: label = "+1  %.1fs"%tenths(cd)
 		elif info.weapon == "Sniper":
 			if info.beacon_loaded: label = "LOADED"
 			elif info.placed and cd <= 0: label = "RECALL"
@@ -694,12 +712,6 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		draw_salvo(info)
 	elif info.charge > 0 and info.weapon != "Sniper" and game.equipped_slot != 3:
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
-		if info.weapon == "Shotgun":
-			var radius := spread_radius(size.y,game.camera.fov,info.charge)
-			for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-				var point: Vector2 = size*.5+axis*radius
-				draw_circle(point,2.,BG)
-				draw_circle(point,1.2,L if info.charge == 1 else A.ICE)
 		if info.charge == 1: caption(size*.5+Vector2(0,-51),"FULL SPEED" if info.weapon == "Minigun" else "RELEASE",L,13)
 	var alerts := []
 	if p.has("burning"):
@@ -719,6 +731,12 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			alerts.append("%s   %.1fs"%[label,ceilf(duration*10.)/10.])
 	for i in alerts.size(): caption(Vector2(size.x-158,121+32*i),alerts[i],HOT if i==0 else W,15)
 
+static func damage_color(multiplier: float) -> Color:
+	if multiplier == Combat.SUPER_CRIT_MULTIPLIER: return Color("c375ff")
+	if multiplier == Combat.CRITICAL_MULTIPLIER: return Color("ff4949")
+	if multiplier == Combat.MINI_CRIT_MULTIPLIER: return Color("ffde39")
+	return W
+
 func feedback(info: Dictionary, view):
 	var center := size/2
 	if view.options.numbers:
@@ -726,30 +744,28 @@ func feedback(info: Dictionary, view):
 			var pos: Vector2 = pop.at + Vector2((1 if pop.lane%2 == 0 else -1)*(51+19*floori(pop.lane/2.)), -14)
 			if not view.options.reduced: pos.y -= 67*pop.age
 			pos = pos.clamp(Vector2(52,42),size-Vector2(52,42))
-			var px := 31 if pop.critical else 23
+			var px := 31 if pop.multiplier > 1. else 23
 			if not view.options.reduced: px += roundi(9*(1-smoothstep(0,.14,pop.age)))
-			var text := str(pop.amount)
-			if pop.multiplier > 1.:
-				caption(Vector2(clampf(pos.x,80,size.x-80),pos.y+17),"BEACON ×%s"%pop.multiplier,A.ICE,12)
+			var text := String.num(pop.amount,2)
 			var alpha := 1-smoothstep(.43,.72,pop.age)
-			var ink := Color("ffbd32") if pop.critical else (A.ICE if pop.multiplier > 1. else Color.WHITE)
+			var ink := damage_color(pop.multiplier)
 			pos.x -= bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
 			draw_string_outline(bold,pos,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,6,Color(A.INK,alpha))
 			word(pos,text,px,Color(ink,alpha),true)
 	if view.marker>0:
-		var tint := A.ICE if info.hit=="PROTECTED" else (W if info.hit=="HIT" else HOT)
-		if view.critical_marker > 0:
-			tint = Color("ffbd32")
+		var factor: float = info.get("hit_multiplier",1.)
+		var tint := A.ICE if info.hit == "PROTECTED" else damage_color(factor)
+		if factor > 1.:
 			draw_arc(center,21,0,TAU,40,tint,2,true)
 		for i in 4:
 			var ray := Vector2.RIGHT.rotated(PI/4+i*PI/2)
 			draw_line(center+ray*7,center+ray*18,A.INK,5,true)
 			draw_line(center+ray*7,center+ray*18,tint,3,true)
 		var label: String = info.hit
-		if info.get("airshot_hit",false):
-			label = "AIRSHOT   /   ELIMINATION" if info.hit == "ELIMINATION" else "AIRSHOT"
-		elif view.critical_marker > 0:
-			label = "HEADSHOT   /   ELIMINATION" if info.hit == "ELIMINATION" else "HEADSHOT"
+		if factor > 1.:
+			label = Combat.crit_label(factor)
+			if info.get("airshot_hit",false): label = "AIRSHOT   /   "+label
+			if info.hit == "ELIMINATION": label += "   /   ELIMINATION"
 		caption(center+Vector2(0,59),label,tint)
 	if view.injury>0 and info.received == "BURN":
 		if view.options.numbers: caption(center+Vector2(0,112),"BURN   −%s"%str(snappedf(info.loss,.1)),HOT,14)

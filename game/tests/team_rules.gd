@@ -13,12 +13,12 @@ func fire_weapon(held := {}):
 		for i in 16:
 			teams.action(1,"fire",{})
 			tick(held)
-	elif teams.state_for(1).me.weapon in ["Shotgun","Bow"]:
+	elif teams.state_for(1).me.weapon == "Shotgun":
 		teams.action(1,"charge",{})
 		tick(held,48)
 		if held:
 			var to: Vector3 = bodies[2].position-bodies[1].position-bodies[1].eye_offset
-			var speed := 130. if teams.players[1].role == "Hacker" else 150.
+			var speed := 130.
 			to += bodies[2].velocity*to.length()/speed
 			teams.aim(1,atan2(-to.x,-to.z),asin(to.normalized().y))
 		teams.action(1,"release_charge",{})
@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, bomb_arrows, bomb_damage, bomb_wave, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, damage_tiers, projectile_headshots, movement_accuracy, projectile_accuracy, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -363,137 +363,305 @@ func shoot_core(core: Dictionary):
 	teams.action(2,"fire",{})
 	combat_ticks(1)
 
-func bomb_arrows() -> bool:
+func damage_tiers() -> bool:
+	duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(0,80,-30)
+	p.body.ground = true
+	combat_ticks(1)
+	var eye: Vector3 = p.start+p.body.eye_offset
+	var aim := eye.direction_to(q.start+Vector3.UP*.76)
+	for row in [[combat.KITS.Hacker[0],false,255],[combat.KITS.Hacker[0],true,300],
+			[combat.KITS.Rogue[1],false,100],[combat.KITS.Rogue[1],true,60]]:
+		q.body.hp = 100
+		combat._hitscan(p,eye,aim,row[0],row[1])
+		check(p.amount == row[2] and p.hit_multiplier == (3. if row[0].name == "Sniper" else 2.),"direct headshot "+row[0].name+" "+str(row[2]))
+	for ground in [true,false]:
+		for head in [true,false]:
+			q.body.hp = 100
+			q.body.ground = ground
+			combat._tool_blast(p,{"target":q.body,"critical":head,"direction":Vector3.FORWARD,"at":q.start,"tail":eye,"push":1.})
+			var factor := 2. if head or not ground else 1.
+			check(p.amount == 45*factor and p.hit_multiplier == factor,"rocket head and air bonuses never stack")
+	return true
+
+func projectile_headshots() -> bool:
+	duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(0,80,-8)
+	combat_ticks(1)
+	for row in [["Minigun",7.,10.5],["Sentry",7.,7.],["Wave",45.,90.],["Pellet",9.,13.5]]:
+		for head in [false,true]:
+			for reflected in [false,true]:
+				q.body.hp = 100
+				var at: Vector3 = q.start+Vector3.UP*(.76 if head else .25)
+				combat._launch(p,row[0],at+Vector3.BACK,Vector3.FORWARD*120.,5)
+				var orb: Dictionary = combat.orbs.back()
+				orb.merge({"remaining":20.,"axis":Vector3.RIGHT,"struck":{},"volley":{"hit":false}})
+				if reflected:
+					p.look = Vector3.FORWARD
+					combat._reflect(orb,p)
+					orb.position = at+Vector3.BACK
+				combat._projectiles()
+				var amount: float = row[2] if head else row[1]
+				check(q.body.hp == 100.-amount and p.receipts.back().event[2] == amount,"projectile damage "+str([row[0],head,reflected]))
+				check(p.hit_multiplier == amount/row[1],"projectile tier "+row[0])
+				combat.orbs.clear()
+	q.body.hp = 150
+	var volley := {"hit":false}
+	for i in 10:
+		var at: Vector3 = q.start+Vector3.UP*(.76 if i < 3 else .25)
+		combat._launch(p,"Pellet",at+Vector3.BACK,Vector3.FORWARD*120.,5)
+		combat.orbs.back().merge({"remaining":20.,"volley":volley})
+	combat._projectiles()
+	check(q.body.hp == 46.5,"three head and seven body pellets deal 103.5")
+	return true
+
+func movement_accuracy() -> bool:
+	duel()
+	var p: Dictionary = teams.players[1]
+	var body: Pilot = p.body
+	var combat = teams.combat
+	body.position = Vector3(0,80,0)
+	body.ground = true
+	body.velocity = Vector3.ZERO
+	check(combat.movement_spread(body,"Revolver") == 0.,"stationary aim is exact")
+	body.velocity = Vector3.RIGHT*Pilot.WALK_SPEED
+	var walk: float = combat.movement_spread(body,"Revolver")
+	body.velocity = Vector3.RIGHT*Pilot.SPRINT_SPEED
+	check(is_equal_approx(walk,deg_to_rad(6.)),"walking spread")
+	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(11.)),"sprint spread")
+	body.velocity = Vector3.RIGHT*Pilot.SPRINT_SPEED*2.
+	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(11.)),"ground spread capped above sprint speed")
+	body.ground = false
+	var jumping: float = combat.movement_spread(body,"Revolver")
+	check(is_equal_approx(jumping,deg_to_rad(15.)),"jump spread")
+	for kit in [combat.KITS.Rogue[1],combat.KITS.Hacker[0]]:
+		body.deployed = false
+		var widest := 0.
+		for i in 12:
+			combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
+			var ray: Vector3 = p.shot[combat.Shot.END]-body.position
+			var angle := ray.angle_to(Vector3.FORWARD)
+			check(angle > 0 and angle <= jumping,"jump cone "+kit.name)
+			widest = maxf(widest,angle)
+		check(widest > deg_to_rad(11.),"jump shots exceed sprint spread "+kit.name)
+		body.deployed = true
+		combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
+		check(p.shot[combat.Shot.END].x == 0 and p.shot[combat.Shot.END].y == 80,"glide exact "+kit.name)
+	body.deployed = false
+	body.team_mode = true
+	# Inspect fixed-step braking before the collision pass in this empty scene.
+	body.defer_motion = true
+	for input in [Vector2.ZERO,Vector2.LEFT]:
+		body.velocity = Vector3.RIGHT*Pilot.WALK_SPEED
+		for i in 3:
+			body.ground = true
+			body.step([0.,0.,input,0])
+		check((combat.movement_spread(body,"Revolver") == 0.) == (input == Vector2.LEFT),"opposite tap stops faster than release")
+	return true
+
+func projectile_accuracy() -> bool:
+	duel()
+	var p: Dictionary = teams.players[1]
+	var combat = teams.combat
+	var body: Pilot = p.body
+	for row in [[true,false,0.,0.,0.],[true,false,8.,2.,1.],[true,false,22.,4.,2.],
+			[false,false,8.,6.,3.],[false,true,50.,0.,0.]]:
+		body.ground = row[0]
+		body.deployed = row[1]
+		body.velocity = Vector3.RIGHT*row[2]
+		var gun: float = deg_to_rad(1.8+row[3])
+		check(is_equal_approx(combat.weapon_spread(body,"Minigun"),gun),"handheld spread "+str(row))
+		for weapon in ["Rocket launcher","Missile","Katana","Wave","Sentry"]:
+			check(combat.movement_spread(body,weapon) == 0.,"unchanged "+weapon)
+		for mounted in [true,false]:
+			combat._minigun(p,body.position,Vector3.FORWARD,mounted)
+			var bullet: Dictionary = combat.orbs.pop_back()
+			check(bullet.velocity.angle_to(Vector3.FORWARD) <= (deg_to_rad(.65) if mounted else gun),"minigun cone")
+		for draw in [0.,1.]:
+			var cone: float = deg_to_rad((.32 if draw else 6.)+row[4])
+			check(is_equal_approx(combat.weapon_spread(body,"Shotgun",draw),cone),"shotgun spread "+str(row))
+			combat._shotgun(p,body.position,Vector3.FORWARD,draw)
+			var widest := 0.
+			for pellet in combat.orbs:
+				widest = maxf(widest,pellet.velocity.angle_to(Vector3.FORWARD))
+			check(widest >= cone*.859 and widest <= cone+.00001,"outer pellets match reticle")
+			combat.orbs.clear()
+	return true
+
+func coin_stack() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
-	var wall := test_wall()
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
-	var orbs: Array = teams.combat.orbs
-	for armed in [true,false]:
+	var wall := test_wall()
+	p.body.ground = true
+	var combat = teams.combat
+	bodies[2].hp = 500
+	for i in 4:
 		teams.action(1,"ability",{})
 		combat_ticks(1)
-		check(teams.state_for(1).me.bomb_loaded == armed and orbs.is_empty() and not p.bomb_cd,"load or cancel without launching")
-	for trial in 4:
-		var ticks: int = [3,16,16,180][trial]
-		p.bomb_cd = 0
-		p.cooldown = 0
-		teams.action(1,"ability",{})
-		teams.action(1,"charge",{})
-		if trial == 3: teams.aim(1,PI,.5)
-		var draw: int = [1,1,24,48][trial]
-		combat_ticks(draw)
-		check(p.bomb_loaded and not p.bomb_cd and orbs.is_empty(),"drawing keeps bomb loaded")
-		teams.action(1,"release_charge",{})
+	check(combat.orbs.size() == 3 and p.coins == 0 and p.disc_cd == 117,"three throws cap without restarting timer")
+	combat_ticks(25)
+	for i in 3:
+		var selected: Dictionary = combat.orbs[2-i]
+		var aim: Vector3 = selected.position-p.start-p.body.eye_offset
+		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
+		teams.action(1,"fire",{})
 		combat_ticks(1)
-		check(not p.bomb_loaded and p.bomb_cd == 720 and orbs.size() == 1 and orbs[0].time == 180,"launch starts 12 second cooldown")
-		check(is_equal_approx(orbs[0].velocity.length(),[55.,55.,117.5,180.][trial]),"draw sets bomb speed")
-		combat_ticks(ticks)
-		if ticks == 180:
-			check(orbs.is_empty(),"unplanted arrow expires in three seconds")
-			break
-		check(orbs.size() == 1 and orbs[0].hp == 30 and orbs[0].has("normal") == (ticks == 16),"moving and planted bombs")
-		check(teams.state_for(1).orbs[0].own and not teams.state_for(2).orbs[0].own,"only owner gets through-wall tracking")
-		if trial in [1,2]:
-			var at: Vector3 = orbs[0].position
-			combat_ticks(600 if trial == 1 else 1500)
-			var me: Dictionary = teams.state_for(1).me
-			check(me.bomb_planted and not me.bomb and me.bomb_hp == 30 and orbs[0].position == at,"planted mine has no expiry")
-		if trial == 1:
-			shoot_core(orbs[0])
-			check(orbs.is_empty() and p.bomb_cd > 0,"enemy disarms mine without a burst")
-			continue
-		if trial == 2:
-			teams.action(1,"charge",{})
-			teams.action(1,"release_charge",{})
-			combat_ticks(1)
-			check(orbs.size() == 2 and orbs[1].kind == "Arrow","normal fire while a mine is planted")
-			combat_ticks(120)
-		var origin: Vector3 = orbs[0].position
-		var previous_cd: int = p.bomb_cd
-		teams.action(1,"ability",{})
-		combat_ticks(1)
-		check(p.bomb_used and not teams.state_for(1).me.bomb_hp and p.bomb_cd == maxi(0,previous_cd-1),"detonation clears bomb without restarting cooldown")
-		var front := false
-		var back := false
-		check(orbs.size() == 48 and orbs.all(func(o): return o.kind == "Fragment" and o.position.distance_to(origin) < 2.),"48 projectiles start near burst")
-		for orb in orbs:
-			front = front or orb.velocity.z > 0.
-			back = back or orb.velocity.z < 0.
-		check(front and back == (trial == 0),"sphere in air and outward hemisphere on wall")
-		combat_ticks(9)
-		check(orbs.is_empty(),"fragments expire")
-		teams.action(1,"ability",{})
-		combat_ticks(1)
-		check(p.bomb_loaded == (trial == 2),"old mine frees the slot immediately, early burst respects cooldown")
-		if p.bomb_loaded:
-			teams.action(1,"ability",{})
-			combat_ticks(1)
-		p.bomb_used = false
+		check(combat.orbs.size() == 3 and selected.time == combat.DISC_LIFE,"hit only selected coin")
+		check(selected.velocity.is_equal_approx(Vector3(3.75,5,0)),"each coin starts right in the original throw frame")
+		combat_ticks(23)
+	check(p.ammo[1] == 3 and combat.orbs.size() == 3 and p.coins == 0,"three independent reusable coins")
+	combat_ticks(20)
+	check(p.coins == 1 and p.disc_cd == 120,"one coin after two seconds")
+	combat_ticks(240)
+	check(p.coins == 3 and not p.disc_cd,"sequential refill stops at three")
 	wall.free()
 	return true
 
-func bomb_damage() -> bool:
+func coin_shots() -> bool:
 	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var p: Dictionary = teams.players[1]
+	p.slot = 1
+	var wall := test_wall()
+	var combat = teams.combat
+	var q: Dictionary = teams.players[2]
+	q.body.ground = true
+	q.body.velocity = Vector3.ZERO
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	var disc: Dictionary = combat._owned(p,"Disc")
+	check(not disc.is_empty() and p.disc_cd == 120 and p.coins == 2,"toss starts recharge")
+	if not disc: return false
+	var start: Vector3 = disc.position
+	p.body.ground = true
+	combat_ticks(34)
+	check(combat.orbs.size() == 1 and disc.position.y > start.y+1.,"coin rises")
+	var aim: Vector3 = disc.position-p.start-p.body.eye_offset
+	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 5,"shot keeps coin in play")
+	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history.is_empty(),"jump starts a fresh arc")
+	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 75),"coin headshot applies 1.5x once")
+	check(p.hit == "MINI CRIT" and p.hit_multiplier == 1.5,"coin has its own feedback tier")
+	var first: Vector3 = disc.velocity
+	combat_ticks(23)
+	aim = disc.position-p.start-p.body.eye_offset
+	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(p.ammo[1] == 4 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
+	check(disc.velocity.is_equal_approx(Vector3(-3.75,5,0)) and disc.hp == combat.DISC_HP,"second kick goes left without damaging the coin")
+	check(q.body.hp <= 0 and p.amount == 75,"second ricochet deals another 75")
+	teams.aim(1,PI/2,0)
+	combat_ticks(1)
+	combat._ricochet(p,disc,disc.position)
+	check(disc.velocity == Vector3.UP*6,"third kick rises vertically without a target")
+	combat._ricochet(p,disc,disc.position)
+	check(disc.velocity.is_equal_approx(first),"fourth kick repeats the first after turning")
+	combat_ticks(combat.DISC_LIFE)
+	check(combat.orbs.is_empty(),"unattended coin expires")
+	wall.free()
+	return true
+
+func coin_targeting() -> bool:
+	duel()
+	enter(3)
+	enter(4)
 	teams.action(1,"class",{"role":"Rogue"})
 	var wall := test_wall()
 	var combat = teams.combat
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
-	var origin := Vector3(0,80,-11.5)
-	bodies[2].position = origin+Vector3.FORWARD
+	var near: Dictionary = teams.players[2]
+	var far: Dictionary = teams.players[3]
+	var ally: Dictionary = teams.players[4]
+	far.team = near.team
+	ally.team = p.team
+	p.body.ground = true
+	ally.body.position = Vector3(1,80,-3)
+	far.body.position = Vector3(14,80,-6)
+	near.body.position = Vector3(0,80,-13)
+	teams.action(1,"ability",{})
+	combat_ticks(30)
+	var disc: Dictionary = combat._owned(p,"Disc")
+	var aim: Vector3 = disc.position-p.start-p.body.eye_offset
+	teams.action(1,"charge",{})
 	combat_ticks(1)
-	combat._detonate(p,{"position":origin})
-	combat_ticks(10)
-	check(bodies[2].hp == 100,"wall shields pilot from nearby burst")
-	bodies[2].position = origin
-	bodies[2].hp = 200
-	bodies[1].position = origin
-	combat._detonate(p,{"position":origin})
+	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
+	teams.action(1,"release_charge",{})
 	combat_ticks(1)
-	check(bodies[2].hp == 100 and bodies[1].hp == 100,"one burst caps at 100 and spares owner")
-	for normal in [Vector3.UP,Vector3.DOWN,Vector3.RIGHT]:
-		combat.orbs.clear()
-		combat._detonate(p,{"position":origin,"normal":normal})
-		check(combat.orbs.all(func(o): return o.velocity.dot(normal) > 0.),"mine fragments leave surface "+str(normal))
+	check(far.body.hp == 55 and near.body.hp == 100 and ally.body.hp == 100,"fan ricochet applies 1.5x and skips cover and allies")
 	wall.free()
+	near.body.position = Vector3(4,80,-6)
+	near.body.velocity = Vector3.LEFT*15.
+	combat_ticks(15)
+	var hit: Dictionary = combat._ricochet(p,disc,disc.position)
+	check(hit.get("player") == near,"nearest visible enemy wins even while moving")
+	near.body.position = Vector3(70,80,0)
+	far.body.position = Vector3(-70,80,0)
+	combat_ticks(15)
+	check(not combat._ricochet(p,disc,disc.position),"no target beyond 25 metres")
+	check(disc.velocity.y > 0 and disc.time == combat.DISC_LIFE,"coin jumps even without a target")
 	return true
 
-func bomb_wave() -> bool:
+func coin_range() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
-	teams.action(2,"class",{"role":"Rogue"})
-	var owner: Dictionary = teams.players[1]
-	var attacker: Dictionary = teams.players[2]
-	owner.slot = 1
-	var surface := test_wall()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	p.slot = 1
+	p.body.ground = true
+	p.body.position = Vector3(0,80,0)
+	teams.aim(1,0,0)
 	var combat = teams.combat
-	for normal in [Vector3.BACK,Vector3.UP,Vector3.ZERO]:
-		var direction: Vector3 = Vector3.BACK if normal == Vector3.ZERO else normal
-		surface.rotation.x = -PI/2 if normal == Vector3.UP else 0.
-		surface.force_update_transform()
-		var start: Vector3 = surface.position+direction*(4. if normal == Vector3.ZERO else 1.)
-		combat._launch(owner,"Bomb",start,-direction*90.,180)
-		var arrow: Dictionary = combat.orbs.back()
-		arrow.hp = 30
-		owner.bomb_cd = 1200
-		combat_ticks(1)
-		check(arrow.get("normal",Vector3.ZERO).is_equal_approx(normal),"Arrow Bomb surface normal "+str(normal))
-		var at: Vector3 = arrow.position
-		var sweep := {"axis":Vector3.RIGHT,"position":at+direction*2,"struck":{},"time":20}
-		combat._wave(owner,sweep,at,false)
-		check(arrow.hp == 30,"friendly wave leaves Arrow Bomb intact")
-		if normal != Vector3.ZERO:
-			sweep.position = at-direction*2
-			combat._wave(attacker,sweep,at-direction*.28,true)
-			check(arrow.hp == 30,"opposite face protects planted Arrow Bomb")
-		combat._launch(attacker,"Wave",at+direction*1.2,-direction*90.,60)
-		combat.orbs.back().merge({"axis":Vector3.RIGHT,"struck":{}})
-		combat_ticks(1)
-		check(not arrow.hp and not teams.state_for(1).me.bomb_hp,"wave destroys Arrow Bomb "+str(normal))
-		check(not owner.bomb_used and owner.bomb_cd > 0,"wave disarms without detonating or resetting cooldown")
-		combat.orbs.clear()
-	surface.free()
+	for distance in [24.99,25.01]:
+		teams.action(1,"ability",{})
+		combat_ticks(30)
+		var disc: Dictionary = combat._owned(p,"Disc")
+		# The in-range head is further than 25 m from the shooter. The
+		# out-of-range head is closer to the shooter than to the coin.
+		var direction := Vector3.FORWARD if distance < 25. else Vector3.BACK
+		q.start = disc.position + direction*distance - Vector3.UP*.76
+		var hit: Dictionary = combat._ricochet(p,disc,disc.position)
+		check(hit.has("player") == (distance < 25.),"coin radius at %.2f m"%distance)
+		combat.clear_coins(p)
+	q.body.position = Vector3(0,80,-80)
+	teams.aim(1,0,-.007)
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(q.body.hp == 50,"direct revolver still hits at 80 m")
+	return true
+
+func fan_fire() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var p: Dictionary = teams.players[1]
+	p.slot = 1
+	var wall := test_wall()
+	teams.action(1,"charge",{})
+	combat_ticks(40)
+	check(teams.state_for(1).me.fan == 6 and p.ammo[1] == 6,"hold queues the cylinder without firing")
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	check(p.ammo[1] == 5 and p.salvo == 5,"first fan round on release")
+	combat_ticks(24)
+	check(p.ammo[1] == 1 and p.shot_seq == 5,"five ticks per fan round")
+	combat_ticks(1)
+	check(p.shot_seq == 6 and not p.ammo[1] and p.reload == 90,"empty cylinder auto reloads")
+	combat_ticks(90)
+	check(p.ammo[1] == 6 and not p.reload,"reload restores six rounds")
+	wall.free()
 	return true
 
 func respawn_deployables() -> bool:
@@ -510,18 +678,16 @@ func respawn_deployables() -> bool:
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})
 	teams.action(3,"ability",{})
-	teams.action(3,"charge",{})
-	teams.action(3,"release_charge",{})
 	combat_ticks(20)
-	check(teams.state_for(2).scanned and teams.state_for(3).me.bomb_planted,"teammates have active deployables")
+	check(teams.state_for(2).scanned and teams.state_for(3).me.disc_active,"teammates have active deployables")
 	var beacon_cd: int = hacker.beacon_cd
 	teams._spawn(hacker)
 	check(teams.combat.beacons.is_empty() and not teams.state_for(2).scanned,"Hacker respawn clears beacon and scan")
-	check(hacker.beacon_cd == beacon_cd and teams.state_for(3).me.bomb_planted,"respawn preserves cooldown and teammate arrow")
-	var bomb_cd: int = rogue.bomb_cd
+	check(hacker.beacon_cd == beacon_cd and teams.state_for(3).me.disc_active,"respawn preserves cooldown and teammate disc")
+	var disc_cd: int = rogue.disc_cd
 	teams._spawn(rogue)
-	check(teams.combat.orbs.is_empty() and not teams.state_for(3).me.bomb_hp,"Rogue respawn clears mine and marker")
-	check(rogue.bomb_cd == bomb_cd,"Rogue respawn preserves cooldown")
+	check(teams.combat.orbs.is_empty() and not teams.state_for(3).me.disc_active,"Rogue respawn clears disc and marker")
+	check(rogue.disc_cd == disc_cd,"Rogue respawn preserves cooldown")
 	wall.free()
 	return true
 
@@ -530,6 +696,7 @@ func shot_counts() -> bool:
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
 	bodies[1].position = Vector3(0,80,0)
+	bodies[1].ground = true
 	bodies[2].position = Vector3(0,80,-8)
 	teams.aim(1,0,-.07)
 	for row in [[1,82,25,6],[24,111,42.5,3.16],[48,140,60,.32]]:
@@ -555,15 +722,13 @@ func projectile_parry() -> bool:
 	var q: Dictionary = teams.players[2]
 	var combat = teams.combat
 	p.body.position = Vector3(0,80,0)
+	p.body.deployed = true # Accurate shot while airborne for the returned rocket.
 	q.body.position = Vector3(0,80,-6)
 	teams.aim(2,PI,-.1)
 	teams.action(2,"guard",{})
 	combat_ticks(1)
-	combat._fire_bow(p,p.start.direction_to(q.start),1.)
-	combat_ticks(3)
-	check(combat.orbs.size() == 1 and combat.orbs[0].owner == 2 and combat.orbs[0].velocity.z > 0,"reflected arrow changes owner and direction")
-	combat_ticks(3)
-	check(q.body.hp == 100 and p.body.hp == 10 and q.amount == 90,"reflected arrow damage credited to defender")
+	combat._hitscan(p,p.start+p.body.eye_offset,Vector3.FORWARD,combat.KITS.Rogue[1],false)
+	check(q.body.hp == 100 and p.body.hp == 50 and q.amount == 50,"reflected precision shot credited to defender")
 	p.body.hp = 100
 	combat._tool_blast(p,{"target":q.body,"direction":Vector3.FORWARD,"push":1.})
 	check(combat.orbs.size() == 1 and combat.orbs[0].kind == "Rocket" and combat.orbs[0].owner == 2,"parry redirects rocket")
@@ -638,6 +803,7 @@ func sniper_charge() -> bool:
 	teams.action(1,"scope",{})
 	tick({},180)
 	check(teams.state_for(1).me.charge == 1,"scope full after 3 seconds")
+	bodies[1].deployed = true
 	teams.action(1,"fire",{})
 	tick()
 	check(not teams.players[2].alive and teams.players[1].receipts.back().event[2] == 100 and not teams.players[1].receipts.back().event[3],"charged sniper body hit deals 100")
@@ -649,6 +815,7 @@ func sword() -> bool:
 	teams.action(2,"class",{"role":"Rogue"})
 	teams.players[2].slot = 0
 	bodies[1].position = Vector3(0,90,0)
+	bodies[1].ground = true
 	bodies[2].position = Vector3(0,90,-5)
 	teams.aim(2,PI,-.08)
 	teams.aim(1,0,-.08)
@@ -695,6 +862,7 @@ func minigun() -> bool:
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
 	bodies[1].position = Vector3(0,60,0)
+	bodies[1].ground = true
 	bodies[2].position = Vector3(0,60,-6)
 	teams.aim(1,0,-.1)
 	for i in 14:
@@ -720,6 +888,7 @@ func enemy_health() -> bool:
 	duel()
 	enter(3)
 	bodies[1].position = Vector3(0,80,0)
+	bodies[1].ground = true
 	bodies[2].position = Vector3(0,80,-8)
 	teams.aim(1,0,-.06)
 	check(teams.state_for(1).me.health.is_empty(),"no health before damage")
@@ -875,10 +1044,10 @@ func sentry_equipment() -> bool:
 	combat_ticks(90)
 	check(not beacon.hp and combat.beacons.is_empty(),"sentry destroys exposed beacon")
 	teams.action(2,"class",{"role":"Rogue"})
-	var arrow := {"kind":"Bomb","owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"normal":Vector3.UP}
-	combat.orbs.append(arrow)
+	var coin := {"kind":"Disc","history":[],"owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"time":120,"velocity":Vector3.UP*4.,"trail":PackedVector3Array([Vector3(0,80,-20)]),"yaw":0.}
+	combat.orbs.append(coin)
 	combat_ticks(75)
-	check(not arrow.hp and arrow not in combat.orbs,"sentry shoots down planted Bomb")
+	check(not coin.hp and coin not in combat.orbs,"sentry shoots down flying Disc")
 	return true
 
 func sentry() -> bool:
@@ -1217,6 +1386,7 @@ func action_view() -> bool:
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(6,30,0)
 	tick()
+	bodies[1].deployed = true
 	teams.aim(1,-PI/2,0)
 	fire_weapon()
 	bodies[2].hp = 85
@@ -1315,7 +1485,7 @@ func loadouts() -> bool:
 			if slot == 1:
 				teams.action(1,"swap",{})
 				tick(glide,15)
-			teams.aim(1,-.10 if slot==1 or role=="Operator" else 0.,-.07)
+			teams.aim(1,-.10 if (slot==1 and role=="Hacker") or role=="Operator" else 0.,-.07)
 			fire_weapon(glide)
 			tick(glide,20)
 			check(bodies[2].hp < 100 and bodies[2].deployed,"gliding hit %s %d" % [role,slot])
@@ -1325,7 +1495,7 @@ func loadouts() -> bool:
 				tick(glide)
 				check(s.me.ammo == 5 and teams.state_for(1).me.reload > 0,"Operator rocket reload")
 				continue
-			if s.me.weapon in ["Katana","Bow"]:
+			if s.me.weapon == "Katana":
 				check(s.me.ammo == 1 and not s.me.reload,"unlimited "+s.me.weapon)
 				continue
 			check(s.me.slot == slot and s.me.ammo < s.me.capacity,"host ammo")

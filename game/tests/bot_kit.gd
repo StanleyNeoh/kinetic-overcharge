@@ -56,7 +56,7 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 		if cmd[2].y > .7: observed.retreat = true
 		teams.before_tick()
 		teams.after_tick()
-		if p.bomb_cd: observed.bomb = true
+		if p.disc_cd: observed.disc = true
 		if p.slot: observed.secondary = true
 		if p.blocking: observed.guard = true
 		if p.swing: observed.slash = true
@@ -72,10 +72,11 @@ func encounter(role: String, team: int, distance: float, needs: Array, enabled :
 	for need in needs:
 		check(observed.has(need),key+" missing "+need)
 	if not enabled:
-		for ability in ["sentry","dash","smoke","beacon","bomb"]:
+		for ability in ["sentry","dash","smoke","beacon","disc"]:
 			check(not observed.has(ability),key+" illegal "+ability)
 	if hp <= Pilot.BOOST_COST:
 		check(not observed.has("boost") and not observed.has("dash"),key+" unsafe escape")
+	if role == "Rogue" and distance > 40.: check(not observed.has("disc"),key+" coin out of range")
 	if distance > 40.: check(observed.has("secondary") == (role == "Rogue"),key+" wrong range")
 	print("KIT ",key," ",observed," ",bot.get("stats"))
 	floor_body.free()
@@ -98,6 +99,7 @@ func equipment_trial(role: String, kind: String, level: int, seed_id: int, first
 	teams.action(1,"class",{"role":role})
 	var combat = teams.combat
 	a.position = Vector3(0,1,60)
+	a.ground = true
 	b.position = Vector3(0,100,150)
 	var p: Dictionary = teams.players[1]
 	var core := {"owner":2,"team":1,"position":a.position+Vector3.FORWARD*40,"normal":Vector3.UP}
@@ -106,9 +108,10 @@ func equipment_trial(role: String, kind: String, level: int, seed_id: int, first
 			teams.action(2,"class",{"role":"Operator"})
 			core.merge({"kind":kind,"hp":combat.SENTRY_HP,"ammo":120,"aim":Vector3.BACK,"spotted":{},"next":combat.combat_tick+combat.SPIN_START})
 			combat.sentries.append(core)
-		"Bomb":
+		"Disc":
 			teams.action(2,"class",{"role":"Rogue"})
-			core.merge({"kind":kind,"hp":combat.BOMB_HP,"time":600,"velocity":Vector3.ZERO})
+			core.erase("normal")
+			core.merge({"kind":kind,"history":[],"hp":combat.DISC_HP,"time":120,"velocity":Vector3.UP*6.,"yaw":0.,"trail":PackedVector3Array([core.position])})
 			combat.orbs.append(core)
 		_:
 			core.merge({"hp":combat.BEACON_HP,"created":0,"discovery":{}})
@@ -134,7 +137,7 @@ func equipment_trial(role: String, kind: String, level: int, seed_id: int, first
 func _initialize():
 	await physics_frame
 	for role in Teams.ROLES:
-		for kind in ["Sentry","Beacon","Bomb"]:
+		for kind in ["Sentry","Beacon","Disc"]:
 			equipment_trial(role,kind,1,2)
 	var hits := [0,0,0]
 	for level in 3:
@@ -150,6 +153,7 @@ func _initialize():
 		encounter("Hacker",team,10.,["smoke","retreat","sprint"],true,12.)
 		for role in Teams.ROLES:
 			encounter(role,team,3.,["damage"] if role == "Rogue" else ["secondary","damage"],false)
-			encounter(role,team,50.,["bomb"] if role == "Rogue" else [])
+			encounter(role,team,50.,[])
+		encounter("Rogue",team,20.,["disc"])
 	print("BOT KIT COMPLETE failures=",failures)
 	quit(1 if failures else 0)

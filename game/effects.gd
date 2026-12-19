@@ -1,6 +1,6 @@
 extends Node
 
-const ABILITY_CUES := ["Bomb","Mine","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
+const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
 var ambience: AudioStreamPlayer
 var ambient_id := -1
@@ -33,7 +33,7 @@ func prepare_audio():
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
 	random.seed = 13
-	for key in ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Bow"]:
+	for key in ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver"]:
 		var player := AudioStreamPlayer.new()
 		player.stream = synth(key)
 		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor"] else 2
@@ -117,7 +117,7 @@ func gunshot(kind: String, at: Vector3, own: bool):
 		ability(kind,at,own)
 		return
 	if not clips.has("fire") or cue_gain <= 0: return
-	var key := kind if kind in ["Shotgun","Sniper","Bow"] else "fire"
+	var key := kind if kind in ["Shotgun","Sniper","Revolver"] else "fire"
 	var pitch := random.randf_range(.975,1.025)
 	if own:
 		clips[key].pitch_scale = pitch
@@ -138,10 +138,7 @@ func spatial(key: String, at: Vector3, pitch := 1.0):
 	player.unit_size = 82 if sniper else (24 if key == "pulse" else 18)
 	player.pitch_scale = random.randf_range(0.91,1.03) if key == "pulse" else pitch
 	var gain := cue_gain*(.86 if sniper else .54)
-	if key == "Mine":
-		gain *= .25
-		player.unit_size = 6
-		player.max_distance = 22
+
 	player.max_db = linear_to_db(gain)
 	player.volume_linear = gain
 	add_child(player)
@@ -239,8 +236,8 @@ func synth(key: String) -> AudioStreamWAV:
 				value = .88*arc+.39*snap*exp(-13*t)+.145*metal*exp(-10*t)
 				for delay in [973,1877]:
 					if i >= delay: value += data.decode_s16((i-delay)*2)/41000.
-			"Bow":
-				value = (.18*sin(TAU*422*t)+.08*sin(TAU*844*t)+low*.55)*exp(-16*t)
+			"Revolver":
+				value = (.83*noise*exp(-68*t)+.74*low*exp(-21*t)+.31*sin(TAU*112*t)*exp(-24*t)+.11*sin(TAU*1730*t)*exp(-42*t))
 			"Beacon":
 				var ping := maxf(0.,t-.12)
 				value = .27*(sin(TAU*620*t)*exp(-15*t)+sin(TAU*930*ping)*exp(-14*ping))
@@ -255,8 +252,8 @@ func synth(key: String) -> AudioStreamWAV:
 			"impact": value = (noise*.09+low*.81+sin(TAU*192*t)*.22)*exp(-18*t)
 			"landing": value = (sin(TAU*168*t)*.13+low*.68)*exp(-23*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
-			"Mine": value = sin(TAU*780*t)*exp(-24*t)
-			"Bomb": value = (low*.9+noise*.45+sin(TAU*442*t)*.16)*exp(-12*t)
+			"Ricochet": value = (sin(TAU*1360*t)+.4*sin(TAU*3170*t))*exp(-14*t)*.55
+
 			"Redirect": value = (low*.89+sin(TAU*442*t)*.14+sin(TAU*663*t)*.08)*exp(-9*t)
 			"Smoke": value = (low*.72+noise*.08)*smoothstep(0.,.04,t)*exp(-4*t)
 			"Launch": value = (low*.75+sin(TAU*208*t)*.19)*exp(-7*t)

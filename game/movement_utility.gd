@@ -156,8 +156,8 @@ static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, cr
 	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
 		"critical":critical,"direction":direction,"push":push}
 
-static func beacon_contact(start: Vector3, end: Vector3, center: Vector3, projectile_radius := 0.) -> Vector3:
-	var radius := 1.5 + projectile_radius
+static func beacon_contact(start: Vector3, end: Vector3, center: Vector3, projectile_radius := 0., core_radius := 1.5) -> Vector3:
+	var radius := core_radius + projectile_radius
 	if start.distance_squared_to(center) <= radius*radius: return start
 	if start.is_equal_approx(end): return Vector3.INF
 	var hit := Geometry3D.segment_intersects_sphere(start,end,center,radius)

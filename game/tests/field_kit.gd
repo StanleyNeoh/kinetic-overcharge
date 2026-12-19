@@ -15,7 +15,7 @@ func capture(tag: String):
 func audition(effects):
 	var waves := {}
 	effects.random.seed = 13
-	for key in ["accept","back","Sniper","Shotgun","Grapple","Minigun","wind","glide","Slash","Bow","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
+	for key in ["accept","back","Sniper","Shotgun","Grapple","Minigun","wind","glide","Slash","Revolver","pulse","Launch","Rocket","Parry","HIT","ELIMINATION"]:
 		var clip: AudioStreamWAV = effects.synth(key)
 		var pcm := clip.data
 		var peak := 0.
@@ -117,28 +117,46 @@ func _initialize():
 	game.hud.hide()
 	var model = view.emitter
 	model.show()
-	for kind in ["Sniper","Shotgun","Rocket launcher","Minigun","Grapple","Bow","Katana"]:
+	for kind in ["Sniper","Shotgun","Rocket launcher","Minigun","Grapple","Revolver","Katana"]:
 		var info := {"weapon":kind,"slot":0,"ammo":1,"capacity":1,"reload":0,"charge":0.,
 			"blade":{"guard":false,"parry":0.,"swing":0.,"dash":0.,"cut":0,"follow":0.}}
 		model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 		assert(model.weapon == kind and model.transform.is_finite())
-		if kind not in ["Bow","Katana"]: assert(model.attachment.get_child_count() > 0)
+		if kind not in ["Katana"]: assert(model.attachment.get_child_count() > 0)
 		await capture(kind)
-		if kind in ["Sniper","Bow"]:
+		if kind in ["Sniper","Revolver"]:
 			var beacon: bool = kind == "Sniper"
-			var indicator: Node3D = model.beacon_lights if beacon else model.bomb_fins
-			var flag := "beacon_loaded" if beacon else "bomb_loaded"
+			var indicator: Node3D = model.beacon_lights if beacon else model.disc_lights
+			var flag := "beacon_loaded" if beacon else "disc_active"
 			assert(not indicator.visible)
 			info[flag] = true
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
-			await capture("Beacon loaded" if beacon else "Bomb loaded")
+			await capture("Beacon loaded" if beacon else "Disc active")
 			info.charge = 1.
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(indicator.visible)
 			info[flag] = false
 			model.present(.4,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
 			assert(not indicator.visible)
+		if kind == "Revolver":
+			info = info.duplicate()
+			info.fan = 4
+			info.ammo = 6
+			model.present(.2,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(model.fan_hand.visible and model.spur.rotation.x > .5)
+			info = info.duplicate()
+			info.fan = 0
+			info.fanning = true
+			info.ammo = 5
+			model.present(.04,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(model.spur.rotation.x < .1)
+			var lift: float = model.fan_hand.position.y
+			model.present(.06,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			if not view.options.reduced: assert(model.fan_hand.position.y < lift-10.)
+			info.fanning = false
+			model.present(.3,info,view.options,78.,Color.CYAN,100.,Vector3.ZERO,1,false)
+			assert(not model.fan_hand.visible)
 	model.hide()
 	game.camera.position = Vector3(0,17.4,87)
 	game.camera.rotation = Vector3(-.44,0,0)

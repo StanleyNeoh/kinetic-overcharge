@@ -43,7 +43,7 @@ func compare_views(label: String):
 func attack(kind: String, shield: int, damage: float, impulse: float, blocked: bool):
 	var role := "Operator"
 	if kind in ["sniper","scoped","pellet","spread","splash"]: role = "Hacker"
-	if kind in ["arrow","blade","heavy","wave","dash"]: role = "Rogue"
+	if kind in ["revolver","blade","heavy","wave","dash"]: role = "Rogue"
 	setup(role,2.)
 	var combat = teams.combat
 	q.shield = 0 if shield == 21 else shield+1
@@ -58,9 +58,12 @@ func attack(kind: String, shield: int, damage: float, impulse: float, blocked: b
 			p.slot = int(kind != "sniper")
 			if kind == "minigun": p.charging = combat.SPIN_START-1
 			teams.action(1,"fire",{})
-		"pellet","spread","arrow":
+		"revolver":
+			p.slot = 1
+			teams.action(1,"fire",{})
+		"pellet","spread":
 			for i in (10 if kind == "spread" else 1):
-				combat._launch(p,"Arrow" if kind == "arrow" else "Pellet",q.body.position-axis,axis*95.,2)
+				combat._launch(p,"Pellet",q.body.position-axis,axis*95.,2)
 				combat.orbs.back().merge({"power":60.,"remaining":10.,"volley":{"splash":{},"hit":false}})
 		"strike":
 			p.look = axis
@@ -162,7 +165,7 @@ func _initialize():
 		teams.join(id,body,str(id))
 	p = teams.players[1]
 	q = teams.players[2]
-	var damage := {"arrow":60,"scoped":100,"missile splash":15,"sniper":85,"minigun":7,"pellet":9,"spread":90,"splash":0,
+	var damage := {"revolver":50,"scoped":100,"missile splash":15,"sniper":85,"minigun":7,"pellet":9,"spread":90,"splash":0,
 		"blade":55,"heavy":105,"dash":70,"wave":45,"burn":1,"missile":45}
 	for shield in [21,20,1,0]:
 		for spec in [["grounded",45.,32.],["rocket",90.,32.],["blast",37.,32.],["pulse",45.,13.],["strike",100.,0.]]:

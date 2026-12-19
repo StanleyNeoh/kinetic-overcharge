@@ -359,7 +359,13 @@ func step(cmd: Array):
 			var target := tangent*pace(flags)
 			if sprinting and velocity.dot(tangent)>SPRINT_SPEED:
 				target = tangent*maxf(SPRINT_SPEED,velocity.dot(tangent)-3*motion_dt)
-			velocity = velocity.move_toward(target,(108 if sprinting else 76)*motion_dt)
+			# Brake to zero before accelerating the other way. Preserve the
+			# normal coast and turn rates for releases and shallow turns.
+			var along_floor := velocity.slide(floor_axis)
+			if team_mode and tangent.dot(along_floor.normalized()) < -.65:
+				velocity = along_floor.move_toward(Vector3.ZERO,180.*motion_dt)
+			else:
+				velocity = velocity.move_toward(target,(108 if sprinting else 76)*motion_dt)
 		velocity.y -= gravity*motion_dt
 		if takeoff:
 			velocity.y = JUMP_SPEED

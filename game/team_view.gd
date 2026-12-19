@@ -23,7 +23,6 @@ var haze := MeshInstance3D.new()
 const Damage = preload("res://team_combat.gd").Damage
 var popups := []
 var last_damage := 0
-var critical_marker := 0.0
 var charging := false
 var guarding := false
 var decoys := {}
@@ -43,7 +42,7 @@ var emitter := preload("res://flight_emitter.gd").new()
 var legs := preload("res://flight_legs.gd").new()
 var follow_slot := 0
 var cycle := false
-var mine_pulse := 0.
+
 var timed := Node3D.new()
 const Billow = preload("res://billow.gd")
 var banks := Node3D.new()
@@ -133,7 +132,6 @@ func clear():
 	flag_returns.fill(0.)
 	popups.clear()
 	last_damage = 0
-	critical_marker = 0
 	charging = false
 	guarding = false
 	for model in decoys.values(): model.queue_free()
@@ -208,6 +206,9 @@ func strike():
 		return
 	melee_delay = MELEE_RECOVERY
 
+func revolver() -> bool:
+	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon","") == "Revolver"
+
 func overcharged() -> bool:
 	return active and game.pilot.armored
 
@@ -222,7 +223,7 @@ func _input(event: InputEvent):
 		guarding = false
 		game.team_action("unguard")
 		return
-	if charging and event.is_action_released("fire"):
+	if charging and event.is_action_released("aim" if revolver() else "fire"):
 		charging = false
 		game.team_action("cancel_charge" if game.menu or open else "release_charge")
 		return
@@ -284,11 +285,16 @@ func _input(event: InputEvent):
 			game.team_action("guard")
 			return
 		if event.is_action_pressed("reload"): return
+	if revolver() and event.is_action_pressed("aim"):
+		get_viewport().set_input_as_handled()
+		charging = true
+		game.team_action("charge")
+		return
 	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
 	if not active: return
 	var action := ""
-	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Shotgun","Bow","Rocket launcher"]:
+	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Shotgun","Rocket launcher"]:
 		if guarding: return
 		action = "charge"
 		charging = true
@@ -508,8 +514,8 @@ func refresh(dt: float):
 		cancel_charge()
 		aim_latched = false
 		fire_held = false
-	if overcharged() or katana() or launcher(): aim_latched = false
-	var aiming: bool = not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	if overcharged() or katana() or launcher() or revolver(): aim_latched = false
+	var aiming: bool = not revolver() and not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	var was_scoped := scoped
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
 	if scoped != was_scoped and active:
@@ -530,7 +536,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Bow","Katana","Rocket launcher"]: charging = false
+	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -539,7 +545,7 @@ func refresh(dt: float):
 	injury = maxf(0,injury-dt)
 	if not last.is_empty():
 		if info.hit_seq > last.hit_seq:
-			game.sounds.play({"MINI CRIT":"CRITICAL","BURN":"HIT"}.get(info.hit,info.hit))
+			game.sounds.play({"MINI CRIT":"CRITICAL","CRIT":"CRITICAL","SUPER CRIT":"CRITICAL","BURN":"HIT"}.get(info.hit,info.hit))
 			marker = 0.46
 		if info.incoming_seq > last.incoming_seq:
 			game.sounds.play("PROTECTED" if info.received=="PROTECTED" else "impact")
@@ -590,17 +596,7 @@ func refresh(dt: float):
 	present_decoys(state.clouds,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
-	if fx.active and state.has("fragments"):
-		var fragments: PackedVector3Array = state.fragments
-		for i in range(0,fragments.size(),2):
-			fx.tracer(fragments[i]-fragments[i+1]*.014,fragments[i],Suit.BOMB_LIGHT,1.,.035)
-	mine_pulse = maxf(0.,mine_pulse-dt)
-	if not paused and not mine_pulse:
-		for orb in state.orbs:
-			if orb.kind == "Bomb" and orb.planted and game.camera.position.distance_to(orb.position) < 22.:
-				game.sounds.spatial("Mine",orb.position)
-				mine_pulse = 1.5
-				break
+
 	haze.visible = vision.blind>0
 	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
 
@@ -615,17 +611,12 @@ func present_beacons(sources: Array, team: int):
 		beacons[i].present(data,data.team == team,options.reduced or options.dim)
 
 func damage_feedback(info: Dictionary, dt: float):
-	critical_marker = maxf(0,critical_marker-dt)
 	for i in range(popups.size()-1,-1,-1):
 		popups[i].age += dt
 		if popups[i].age >= .72: popups.remove_at(i)
-	var fresh := false
 	for hit in info.damage:
 		if hit[Damage.SEQ] <= last_damage: continue
-		if not fresh: critical_marker = 0.
-		fresh = true
 		last_damage = hit[Damage.SEQ]
-		if hit[Damage.CRITICAL]: critical_marker = .36
 		if not options.numbers: continue
 		var pos: Vector3 = hit[Damage.POSITION]
 		var screen := get_viewport().get_visible_rect().size*.5
@@ -635,7 +626,7 @@ func damage_feedback(info: Dictionary, dt: float):
 		for entry in popups:
 			if entry.target == hit[Damage.TARGET]: lane = (entry.lane+1)%4
 		popups.append({"at":screen,"target":hit[Damage.TARGET],"lane":lane,
-			"amount":hit[Damage.AMOUNT],"critical":hit[Damage.CRITICAL],"multiplier":hit[Damage.BEACON_MULTIPLIER],"age":0.0})
+			"amount":hit[Damage.AMOUNT],"multiplier":hit[Damage.MULTIPLIER],"age":0.0})
 
 func sphere(radius: float, tint: Color) -> MeshInstance3D:
 	var ball := MeshInstance3D.new()
@@ -695,31 +686,23 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
 			var missile: bool = item.kind == "Missile"
-			var arrow: bool = item.kind in ["Bomb","Arrow","Lodged"]
-			if missile != model.has_meta("missile") or arrow != model.has_meta("arrow"):
+			var disc: bool = item.kind == "Disc"
+			if missile != model.has_meta("missile") or disc != model.has_meta("disc"):
 				model.queue_free()
-				model = missile_model() if missile else (arrow_model() if arrow else sphere(1,Color.WHITE))
+				if disc: model = disc_model()
+				elif missile: model = missile_model()
+				else: model = sphere(1,Color.WHITE)
 				add_child(model)
 				models[i] = model
 			model.position = item.position
+			if disc:
+				model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
+				model.visible = game.camera.global_position.distance_squared_to(item.position) > .25
+				continue
 			if missile:
 				var axis: Vector3 = item.velocity.normalized()
 				if axis.length_squared() > 0.9:
 					model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
-			elif arrow:
-				var axis: Vector3 = item.velocity.normalized()
-				# The shaft trails the point. Hide it while it crosses the camera on release.
-				var eye: Vector3 = game.camera.global_position
-				var nearest := Geometry3D.get_closest_point_to_segment(eye,item.position,item.position-axis*2.2)
-				model.visible = eye.distance_squared_to(nearest) > .09
-				model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
-				model.get_meta("arrow").albedo_color = Suit.BOMB_LIGHT if item.kind == "Bomb" else Color("ffcf74")
-				var core: MeshInstance3D = model.get_meta("core")
-				core.visible = item.kind == "Bomb"
-				if core.visible:
-					var pulse := 0. if options.reduced else .15*sin(Time.get_ticks_msec()*TAU/1500.)
-					core.scale = Vector3.ONE*(1.+pulse)
-				if item.kind == "Lodged": continue
 			else:
 				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
 				model.material_override.albedo_color = color
@@ -736,36 +719,24 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			fx.path_tracer(item.trail,item.position,tint,1.)
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
 
-func arrow_model() -> Node3D:
-	# Keep the point at the impact position so the shaft remains visible in a wall.
-	var arrow := Node3D.new()
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	arrow.set_meta("arrow",paint)
-	for tip in [true,false]:
+func disc_model() -> Node3D:
+	var coin := Node3D.new()
+	coin.set_meta("disc",true)
+	var radius := preload("res://team_combat.gd").DISC_RADIUS
+	# Double-sided concentric faces with a bright raised rim.
+	for layer in 3:
 		var part := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
-		mesh.radial_segments = 8
-		mesh.top_radius = 0. if tip else .085
-		mesh.bottom_radius = PROJECTILE_RADIUS.Arrow if tip else .085
-		mesh.height = .48 if tip else 1.65
+		mesh.top_radius = radius*[1.,.85,.68][layer]
+		mesh.bottom_radius = mesh.top_radius
+		mesh.height = .034+layer*.003
 		part.mesh = mesh
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = [Color("fff3ac"),Color("ae590d"),Suit.DISC_LIGHT][layer]
 		part.material_override = paint
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		part.rotation.x = -PI/2
-		part.position.z = .24 if tip else 1.305
-		arrow.add_child(part)
-	for i in 2:
-		var fin := sphere(.21,Color.WHITE)
-		fin.scale = Vector3(1,.14,1.25)
-		fin.rotation.z = i*PI/2
-		fin.position.z = 1.91
-		arrow.add_child(fin)
-	var core := sphere(.36,Suit.BOMB_LIGHT)
-	core.position.z = .38
-	arrow.add_child(core)
-	arrow.set_meta("core",core)
-	return arrow
+		coin.add_child(part)
+	return coin
 
 func missile_model(radius: float = PROJECTILE_RADIUS.Missile) -> Node3D:
 	var rocket := Node3D.new()

@@ -14,18 +14,18 @@ func equipment_sight(teams, bot, p: Dictionary, q: Dictionary):
 	var eye: Vector3 = p.body.position + p.body.eye_offset
 	var gun := {"kind":"Sentry","position":eye+Vector3.FORWARD*30,"team":q.team,"owner":q.id,"hp":75,"ammo":80}
 	var beacon := {"position":eye+Vector3.FORWARD*16,"team":q.team,"owner":q.id,"hp":45}
-	var bomb := {"kind":"Bomb","position":eye+Vector3.FORWARD*27,"team":q.team,"owner":q.id,"hp":30,"normal":Vector3.UP}
+	var disc := {"kind":"Disc","position":eye+Vector3.FORWARD*27,"team":q.team,"owner":q.id,"hp":30,"normal":Vector3.UP}
 	combat.sentries.append(gun)
 	combat.beacons.append(beacon)
-	combat.orbs.append(bomb)
+	combat.orbs.append(disc)
 	p.look = Vector3.FORWARD
 	bot.target = q.id
 	bot.goal = eye + Vector3.FORWARD*35
 	bot.consider_equipment(teams,p,0)
 	check(is_same(bot.core,gun),"loaded gun outranks ordinary pilot and closer beacon")
-	bomb.position = eye+Vector3.FORWARD*10
+	disc.position = eye+Vector3.FORWARD*10
 	bot.consider_equipment(teams,p,0)
-	check(is_same(bot.core,bomb),"disarm nearby mine")
+	check(is_same(bot.core,disc),"disarm nearby disc")
 	bot.consider_equipment(teams,p,q.id)
 	check(not bot.core,"visible hammer thief takes priority")
 	bot.goal = eye + Vector3.FORWARD*6

@@ -392,8 +392,7 @@ func _round():
 		_spawn(p)
 
 func _death(p: Dictionary):
-	var bomb := combat._owned(p,"Bomb")
-	if bomb: combat.orbs.erase(bomb)
+	combat.clear_coins(p)
 	p.body.hammer = false
 	p.alive = false
 	p.deaths += 1
@@ -666,17 +665,15 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 			var owner: Dictionary = players.get(cloud.get("owner",0),{})
 			if owner and owner.team == viewer.team: state.clouds.back().owner_slot = owner.slot_id
 		if cloud.has("decoy"): state.clouds.back().decoy = cloud.decoy.duplicate()
-	var fragments := PackedVector3Array()
+
 	for orb in combat.orbs:
-		if orb.kind == "Fragment":
-			fragments.append(orb.position)
-			fragments.append(orb.velocity)
-			continue
+
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
 		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
-		if orb.kind == "Bomb":
+		if orb.kind == "Disc":
 			state.orbs.back().hp = orb.hp
 			state.orbs.back().own = orb.owner == id
-			state.orbs.back().planted = orb.has("normal")
-	if fragments: state.fragments = fragments
+			state.orbs.back().yaw = orb.yaw
+			state.orbs.back().age = orb.get("age",0)/60.
+
 	return state

@@ -92,22 +92,21 @@ func practice(key: String):
 			game.pitch = -1.55
 			move(1,Pilot.JUMP)
 			act("fire",6)
-		"charge","heavy","wave","salvo","arrow":
+		"revolver": act("fire",5)
+		"charge","heavy","wave","salvo":
 			act("charge",55)
 			act("release_charge",45)
 		"disarm":
 			tick(38)
-			for kind in ["Beacon","Bomb"]:
-				var core: Dictionary = game.teams.combat._owned(game.teams.players[2 if kind == "Beacon" else 3],kind)
-				check(not core.is_empty(),"instructor placed "+kind)
-				if core.is_empty(): return
-				var aim: Vector3 = core.position-game.pilot.position-game.pilot.eye_offset
-				game.yaw = atan2(-aim.x,-aim.z)
-				game.pitch = asin(aim.normalized().y)
-				act("charge",32)
-				act("release_charge",30)
-				check(guide.drill.destroyed.has(kind),"wave destroyed "+kind)
-				if kind == "Beacon": check(not guide.drill.complete,"both targets required")
+			var core: Dictionary = game.teams.combat._owned(game.teams.players[2],"Beacon")
+			check(not core.is_empty(),"instructor placed beacon")
+			if core.is_empty(): return
+			var aim: Vector3 = core.position-game.pilot.position-game.pilot.eye_offset
+			game.yaw = atan2(-aim.x,-aim.z)
+			game.pitch = asin(aim.normalized().y)
+			act("charge",32)
+			act("release_charge",30)
+			check(guide.drill.destroyed.has("Beacon"),"wave destroyed beacon")
 		"core":
 			tick(12)
 			if not game.teams.combat.beacons.is_empty():
@@ -118,11 +117,14 @@ func practice(key: String):
 		"reload":
 			act("fire",50)
 			act("reload",115)
-		"bomb":
-			act("ability")
-			act("charge")
-			act("release_charge",8)
-			act("ability")
+		"disc":
+			act("ability",34)
+			var disc: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
+			if disc:
+				var aim: Vector3 = disc.position-game.pilot.position-game.pilot.eye_offset
+				game.yaw = atan2(-aim.x,-aim.z)
+				game.pitch = asin(aim.normalized().y)
+			act("fire",10)
 		"beacon":
 			game.pitch = -.2
 			act("ability")
@@ -253,16 +255,16 @@ func _initialize():
 					act("fire")
 					check(game.team_state.me.placed,"defender deploys beacon before the lock")
 				tick(135)
-				if row[0] == "bomb":
-					tick(55)
-					check(game.teams.combat._owned(game.teams.players[2],"Bomb").size() > 0,"instructor fires bomb")
-					var arrow: Dictionary = game.teams.combat._owned(game.teams.players[2],"Bomb")
-					if arrow:
-						var aim: Vector3 = arrow.position-game.pilot.position-game.pilot.eye_offset
+				if row[0] == "disc":
+					tick(1)
+					check(game.teams.combat._owned(game.teams.players[2],"Disc").size() > 0,"instructor fires disc")
+					var coin: Dictionary = game.teams.combat._owned(game.teams.players[2],"Disc")
+					if coin:
+						var aim: Vector3 = coin.position-game.pilot.position-game.pilot.eye_offset
 						game.yaw = atan2(-aim.x,-aim.z)
 						game.pitch = asin(aim.normalized().y)
 						act("fire",2)
-						check(not game.teams.combat._owned(game.teams.players[2],"Bomb"),"shooting disarms bomb")
+						check(not game.teams.combat._owned(game.teams.players[2],"Disc"),"shooting disarms disc")
 				if row[0] in ["missile","minigun","beacon","sentry"]: await capture("incoming_"+row[0])
 				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
 				if row[0] == "minigun": check(game.teams.players[2].shot_seq > 0,"incoming minigun fire")
@@ -280,9 +282,6 @@ func _initialize():
 				check(guide.drill.complete,"receiver "+row[0])
 				if guide.drill.volleys < 2: tick(300)
 				check(guide.drill.volleys >= 2,"repeat "+row[0])
-				if row[0] == "bomb":
-					tick(60)
-					check(game.teams.combat._owned(game.teams.players[2],"Bomb").size() > 0,"instructor re-arms after interruption")
 			await process_frame
 	var saved := ConfigFile.new()
 	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 48 and saved.get_section_keys("receive").size() == 24,"all progress saved")

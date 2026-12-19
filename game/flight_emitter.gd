@@ -5,15 +5,12 @@ const TEAL = Color("16bdb5")
 const VIOLET = Color("9566dd")
 var pump: Node3D
 const Suit = preload("res://flight_suit.gd")
-var bow: Node3D
-var strings: Array[MeshInstance3D] = []
-var shaft: MeshInstance3D
 var beacon_lights: Node3D
-var bomb_fins: Node3D
+var disc_lights: Node3D
 var beacon_paint := StandardMaterial3D.new()
-var bomb_paint := StandardMaterial3D.new()
+var disc_paint := StandardMaterial3D.new()
 const BEACON_LIGHT := Color("ffbd32")
-const BOMB_LIGHT := Suit.BOMB_LIGHT
+const DISC_LIGHT := Suit.DISC_LIGHT
 var sword := Node3D.new()
 var steel := Node3D.new()
 var sleeves: Array[Node3D] = []
@@ -61,7 +58,7 @@ func _init():
 	Finish.coat(ceramic,.026)
 	build_hazard_paint()
 	beacon_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bomb_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	conduit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	add_child(coils)
@@ -194,43 +191,117 @@ func plate(parent, at: Vector3, size: Vector3, paint) -> MeshInstance3D:
 	part.position = at
 	return part
 
-func segment(part: MeshInstance3D, a: Vector3, b: Vector3):
-	part.position = (a+b)*.5
-	part.scale.y = a.distance_to(b)
-	part.rotation.x = atan2(b.z-a.z,b.y-a.y)
+var spur: Node3D
+var fan_hand: Node3D
+var fan_weight := 0.
+var strike_age := 1.
+var blued: StandardMaterial3D
+var brass: StandardMaterial3D
 
-func build_bow():
-	bow = Node3D.new()
-	add_child(bow)
-	plate(bow,Vector3.ZERO,Vector3(10,48,12),RUBBER)
+func gunmetal(tint: Color, sheen: float) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	Finish.coat(paint,.017)
+	paint.albedo_color = tint
+	paint.metallic = sheen
+	paint.roughness = .54
+	# Fine directional grain on the steel, including the cylindrical parts.
+	paint.uv1_triplanar = true
+	paint.uv1_scale = Vector3(.032,.032,.006)
+	paint.albedo_texture = Finish.METAL_ROUGH
+	paint.normal_scale = .45
+	return paint
+
+func build_fanning_hand():
+	fan_hand = Node3D.new()
+	attachment.add_child(fan_hand)
+	fan_hand.hide()
+	# Palm faces down, with the fingers reaching across the hammer spur.
+	plate(fan_hand,Vector3(-23,0,0),Vector3(39,14,34),RUBBER)
+	plate(fan_hand,Vector3(-24,6,1),Vector3(29,6,29),Suit.STEEL)
+	plate(fan_hand,Vector3(-24,9,1),Vector3(22,2,21),Suit.INK)
+	plate(fan_hand,Vector3(-24,10,1),Vector3(5,2,15),core).rotation.y = .42
+	for i in 4:
+		var finger := Node3D.new()
+		fan_hand.add_child(finger)
+		finger.position = Vector3(-7,1,(i-1.5)*8.)
+		finger.rotation.y = (.1-i*.07)
+		var length: float = [28,32,30,24][i]
+		plate(finger,Vector3(7,0,0),Vector3(17,11,7.8),RUBBER)
+		plate(finger,Vector3(6,5,0),Vector3(13,4,7),Suit.STEEL)
+		plate(finger,Vector3(16,-1,0),Vector3(8,9,7.6),Suit.INK).rotation.z = -.22
+		plate(finger,Vector3((length+17)*.5,-3,0),Vector3(length-15,8,7),RUBBER).rotation.z = -.3
+		plate(finger,Vector3(20,1,0),Vector3(6,3,7),ceramic).rotation.z = -.32
+	plate(fan_hand,Vector3(-19,-6,-19),Vector3(24,11,10),Suit.INK).rotation.y = .5
+	var wrist := Node3D.new()
+	fan_hand.add_child(wrist)
+	wrist.position = Vector3(-39,0,2)
+	wrist.basis = Basis.looking_at(Vector3(1,.66,-.15),Vector3.UP)
+	sleeve(wrist,65,132,15,Suit.INK)
+	sleeve(wrist,20,22,17,Suit.STEEL)
+	sleeve(wrist,11,4,18,core)
+	sleeve(wrist,31,6,18,RUBBER)
+
+func build_revolver():
+	if not blued:
+		blued = gunmetal(Color("8797b1"),.58)
+		brass = gunmetal(Color("ffca6b"),.52)
+	strike_age = 1.
+	fan_weight = 0.
+	# The cylinder swings out on reload, with six brass case heads facing the player.
+	drum = Node3D.new()
+	attachment.add_child(drum)
+	sleeve(drum,-18,52,24,blued)
+	for z in [-43,7]:
+		sleeve(drum,z,4,25,Suit.INK)
+		sleeve(drum,z,1.3,25.3,brass)
+	for i in 6:
+		var chamber := Node3D.new()
+		drum.add_child(chamber)
+		chamber.position = Vector3.UP.rotated(Vector3.BACK,TAU*i/6)*15.
+		sleeve(chamber,10,3,6,brass)
+		sleeve(chamber,12,2,2.7,blued)
+		sleeve(chamber,13,1,1,Suit.INK)
+		plate(chamber,Vector3(0,9,-18),Vector3(9,3,33),Suit.INK)
+		plate(chamber,Vector3(0,10.5,-18),Vector3(2,1,27),blued)
+	var barrel := Node3D.new()
+	attachment.add_child(barrel)
+	barrel.position.y = 14
+	sleeve(barrel,-99,110,12,blued)
+	for z in [-53,-140,-152]: sleeve(barrel,z,5,13,Suit.INK)
+	for z in [-148,-135,-60]: sleeve(barrel,z,2,13,brass)
+	plate(attachment,Vector3(0,26,-67),Vector3(16,6,160),blued)
+	plate(attachment,Vector3(0,29,-68),Vector3(4,1,146),Suit.INK)
 	for side in [-1,1]:
-		var start := Vector3(0,side*20,0)
-		for end in [Vector3(0,side*43,-15),Vector3(0,side*90,8),Vector3(0,side*110,32)]:
-			segment(plate(bow,Vector3.ZERO,Vector3(8,1,7),ceramic),start,end)
-			segment(plate(bow,Vector3.ZERO,Vector3(3,1,2),core),start+Vector3.BACK*4,end+Vector3.BACK*4)
-			start = end
-		var cam := Node3D.new()
-		bow.add_child(cam)
-		cam.position = start
-		cam.rotation.y = PI/2
-		sleeve(cam,0,10,10,RUBBER)
-		sleeve(cam,0,11,7,VIOLET)
-		sleeve(cam,0,12,4,core)
-		plate(bow,Vector3(0,side*43,-15),Vector3(13,15,13),VIOLET)
-		for j in 3:
-			plate(bow,Vector3(0,side*(56+5*j),-8+2.5*j),Vector3(10,2,10),Suit.INK)
-		strings.append(plate(bow,Vector3.ZERO,Vector3(.75,1,.75),core))
-	shaft = plate(bow,Vector3.ZERO,Vector3(3.5,3.5,145),Suit.STEEL)
-	shaft.mesh.surface_set_material(0,shaft.material_override)
-	plate(shaft,Vector3(0,0,-69),Vector3(8,8,17),core)
-	# Paired vanes move with the arrow through the full draw.
-	bomb_fins = Node3D.new()
-	shaft.add_child(bomb_fins)
-	bomb_fins.hide()
-	for z in [-6,31]:
-		for side in [-1,1]:
-			var vane := plate(bomb_fins,Vector3(0,side*5,z),Vector3(4,5,17),bomb_paint)
-			vane.rotation.x = -side*.48
+		plate(attachment,Vector3(side*7,29,-65),Vector3(1,1,149),brass)
+		for i in 6:
+			plate(attachment,Vector3(side*8,25,-82-i*7),Vector3(2,5,3),RUBBER).rotation.x = .34
+	plate(attachment,Vector3(0,32,-140),Vector3(3,7,10),core)
+	plate(attachment,Vector3(0,-4,-89),Vector3(17,12,88),Suit.INK)
+	plate(attachment,Vector3(0,-8,22),Vector3(25,54,21),blued)
+	plate(attachment,Vector3(0,-47,36),Vector3(24,70,30),RUBBER).rotation.x = -.32
+	plate(attachment,Vector3(0,4,33),Vector3(20,24,3),brass)
+	plate(attachment,Vector3(0,4,35),Vector3(17,21,2),Suit.INK)
+	for side in [-1,1]:
+		plate(attachment,Vector3(side*3,4,37),Vector3(2,11,2),brass).rotation.z = side*.48
+	spur = Node3D.new()
+	attachment.add_child(spur)
+	spur.position = Vector3(0,14,32)
+	plate(spur,Vector3(0,9,0),Vector3(8,21,8),blued)
+	plate(spur,Vector3(0,19,5),Vector3(11,6,16),brass).rotation.x = -.25
+	for i in 4:
+		plate(spur,Vector3(0,21+i*.72,1+i*3),Vector3(11,2,1.3),Suit.INK)
+	var grip := Node3D.new()
+	attachment.add_child(grip)
+	grip.position = Vector3(0,-40,32)
+	grip.rotation.x = -.32
+	grip.scale = Vector3.ONE*1.5
+	build_glove(1,grip)
+	build_fanning_hand()
+	disc_lights = Node3D.new()
+	attachment.add_child(disc_lights)
+	for side in [-1,1]:
+		plate(attachment,Vector3(side*6,31,10),Vector3(6,7,9),Suit.INK)
+		plate(disc_lights,Vector3(side*6,31,15),Vector3(3,4,1),disc_paint)
 
 func build_receiver(kind: String):
 	var accent := GOLD if kind == "Minigun" else TEAL
@@ -259,9 +330,8 @@ func fit_weapon(kind: String):
 	weapon = kind
 	for panel in casing:
 		panel.material_override = hazard if kind == "Rocket launcher" else ceramic
-	if kind == "Bow" and not bow: build_bow()
 	for part in get_children():
-		part.visible = (part == sword) == (kind == "Katana") and (part == bow) == (kind == "Bow")
+		part.visible = (part == sword) == (kind == "Katana")
 	var compact := kind in ["Grapple","Shotgun","Sniper","Minigun"]
 	if compact:
 		for part in get_children():
@@ -270,6 +340,10 @@ func fit_weapon(kind: String):
 	for part in attachment.get_children():
 		part.hide()
 		part.queue_free()
+	if kind == "Revolver":
+		for part in get_children(): part.visible = part == attachment
+		build_revolver()
+		return
 	if kind == "Power hammer":
 		for part in get_children(): part.visible = part == attachment
 		plate(attachment,Vector3(0,16,0),Vector3(7,102,7),Suit.STEEL)
@@ -387,7 +461,9 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			kick = 0
 			fold = 0
 		elif next_weapon == "Power hammer" and previous.cooldown < info.cooldown: hammer_motion = 1.
-		elif not solo and previous.ammo > info.ammo: kick = 1
+		elif not solo and previous.ammo > info.ammo:
+			kick = 1
+			if next_weapon == "Revolver": strike_age = 0.
 	previous = info
 	var loading: bool = info.reload > 0
 	var progress: float = 1.-info.reload/info.reload_duration if loading else 0.
@@ -395,7 +471,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var seat := sin(PI*clampf((progress-.74)/.16,0,1))
 	var accent: Color = [Color("6dfbff"),Color("ffb459"),Color("baff59"),Color("da9eff")][info.slot]
 	if next_weapon in ["Shotgun","Sniper","Grapple"]: accent = Color("48fff2")
-	if next_weapon == "Bow": accent = Color("d78bff")
+	if next_weapon == "Revolver": accent = Color("d78bff")
 	if next_weapon == "Rocket launcher": accent = Color("ffcb48")
 	if next_weapon == "Katana": accent = Color("d78bff")
 	if next_weapon in ["Grapple","Sniper","Shotgun","Rocket launcher"]: conduit.albedo_color = accent
@@ -448,16 +524,28 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		position.x += .016*extent
 		rotation.y += .09
 		if weapon == "Grapple": rotation.z -= .3
-	if weapon == "Bow":
-		position.z -= .058
-		rotation.z = -.29
-		var nock := Vector3(-6,12,38+48*float(info.get("charge",0.)))
-		bomb_fins.visible = next_weapon == weapon and info.get("bomb_loaded",false)
-		bomb_paint.albedo_color = BOMB_LIGHT.darkened(.3 if options.dim else 0.)
-		shaft.material_override = bomb_paint if bomb_fins.visible else null
-		if bomb_fins.visible: core.albedo_color = bomb_paint.albedo_color
-		shaft.position = nock+Vector3.FORWARD*72
-		for i in 2: segment(strings[i],nock,Vector3(0,(2*i-1)*110,32))
+	if weapon == "Revolver":
+		position += Vector3(.012*extent,-.017*extent,-.065)
+		var fanning: bool = info.get("fanning",false)
+		var ready: bool = next_weapon == weapon and not loading and (fanning or info.get("fan",0) > 0)
+		fan_weight = move_toward(fan_weight,float(ready),dt*8.)
+		var weight := smoothstep(0.,1.,fan_weight)
+		var cycle := strike_age/(.08333 if fanning else .24)
+		# The sear releases on the ammo change. The palm drags the spur
+		# back and lifts clear while the cylinder indexes the next chamber.
+		var cock := smoothstep(.19,.74,cycle)
+		var sweep := sin(PI*clampf((cycle-.08)/.89,0.,1.))
+		spur.rotation.x = .04+.62*cock
+		drum.position.x = -46.*open_cell
+		drum.rotation.z = TAU*((info.ammo+1.-cock)/6.+progress) if not options.reduced else 0.
+		rotation.z -= .24*weight
+		fan_hand.visible = weight > .01
+		var slap := sweep if fanning and not options.reduced else 0.
+		fan_hand.position = Vector3(-103,-65,37).lerp(Vector3(-7,47,43),weight)+Vector3(8,-15,12)*slap
+		fan_hand.rotation = Vector3(.1+.27*slap,.15-.25*slap,.27-.46*slap)
+		strike_age += dt
+		disc_lights.visible = next_weapon == weapon and info.get("disc_active",false)
+		disc_paint.albedo_color = DISC_LIGHT.darkened(.3 if options.dim else 0.)
 	if weapon == "Katana" and next_weapon == weapon:
 		pose_blade(info.blade,info.charge,extent,options.reduced,dt)
 	# Drive the cuff toward the reticle, then ease back into the current tool pose.

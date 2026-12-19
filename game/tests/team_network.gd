@@ -85,7 +85,7 @@ func _initialize():
 				await physics_frame
 				if games.all(func(g): return g.team_state.me.slot == slot and g.team_state.me.cooldown <= 0): break
 		for game in games:
-			if game.team_state.me.weapon in ["Shotgun","Bow"]:
+			if game.team_state.me.weapon == "Shotgun":
 				game.team_action("charge")
 				game.team_action("release_charge")
 			else: game.team_action("fire")
@@ -95,10 +95,10 @@ func _initialize():
 			if i < host.teams.combat.SPIN_START-1:
 				for game in games:
 					if game.team_state.me.weapon == "Minigun": game.team_action("fire")
-			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana","Bow"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
+			if i >= 23 and games.all(func(g): return g.team_state.me.slot == slot and (g.team_state.me.weapon in ["Katana"] or g.team_state.me.ammo < g.team_state.me.capacity)): break
 		for game in games:
 			var me: Dictionary = game.team_state.me
-			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon not in ["Katana","Bow"]):
+			if me.slot!=slot or me.ammo!=me.capacity-int(me.weapon not in ["Katana"]):
 				var actor: int = game.multiplayer.get_unique_id()
 				var actual: Dictionary = host.view_for(actor).me
 				print("Loadout replication failed ", me.weapon," ",me.ammo," slot=",me.slot," expected=",slot,
@@ -162,38 +162,12 @@ func _initialize():
 	rogue.team_action("ability")
 	for i in 60:
 		await physics_frame
-		if rogue.team_state.me.bomb_loaded: break
-	if not rogue.team_state.me.bomb_loaded or rogue.team_state.me.bomb:
-		printerr("Bomb round failed to load")
+		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Disc" and o.hp == 30 and o.age > 0 and o.has("yaw"))): break
+	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Disc" and o.hp == 30 and o.age > 0 and o.has("yaw"))):
+		printerr("Ricochet Disc missing from client snapshots")
 		quit(1)
 		return
-	rogue.team_action("charge")
-	rogue.team_action("release_charge")
-	for i in 60:
-		await physics_frame
-		if games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Bomb" and o.hp == 30)): break
-	if not games.all(func(g): return g.team_state.orbs.any(func(o): return o.kind == "Bomb" and o.hp == 30)):
-		printerr("Arrow Bomb missing from client snapshots")
-		quit(1)
-		return
-	rogue.team_action("ability")
-	var bursts_seen := {}
-	var fragments_seen := {}
-	var rogue_id: int = rogue.multiplayer.get_unique_id()
-	for i in 60:
-		await physics_frame
-		for g in games:
-			if g.team_state.has("fragments"): fragments_seen[g] = true
-			# The repeated burst event survives the loss of short-lived projectile snapshots.
-			var events: Array = g.team_state.players[rogue_id].get("bursts",[])
-			if events.any(func(e): return e[2] == "Bomb") and not g.team_state.orbs.any(func(o): return o.kind == "Bomb"):
-				bursts_seen[g] = true
-		if bursts_seen.size() == games.size() and fragments_seen.size() == games.size(): break
-	print("TEAM_BOMB bursts=",bursts_seen.size()," fragment views=",fragments_seen.size())
-	if bursts_seen.size() != games.size() or fragments_seen.size() <= 1:
-		printerr("Missing remote Arrow Bomb burst")
-		quit(1)
-		return
+	print("TEAM_DISC synchronized on eight clients")
 	rogue.team_view.select_slot(1)
 	for i in 60:
 		await physics_frame

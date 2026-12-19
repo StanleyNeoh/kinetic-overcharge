@@ -75,7 +75,7 @@ func setup(main):
 	for key in ["master","cues","wind","voice"]:
 		option(sound,key,{"master":"Master","cues":"Effects","wind":"Wind and ambience","voice":"Incoming voice"}[key],levels)
 	panel.button(sound,"Preview effects",preview_effect)
-	panel.text(sound,"Cycle through boost, shotgun, sniper and bow.",15)
+	panel.text(sound,"Cycle through boost, shotgun, sniper and revolver.",15)
 	for key in ["steady","dim","numbers","minimal","weapon"]:
 		option(access,key,{"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","weapon":"Show weapon"}[key],["Off","On"])
 	back = panel.button(page,"Done",close.bind(true),true)
@@ -170,7 +170,7 @@ func select_page(title: String):
 	else: callsign.grab_focus()
 
 func preview_effect():
-	var cues := ["pulse","Shotgun","Sniper","Bow"]
+	var cues := ["pulse","Shotgun","Sniper","Revolver"]
 	game.sounds.play(cues[preview_index])
 	preview_index = (preview_index+1)%cues.size()
 

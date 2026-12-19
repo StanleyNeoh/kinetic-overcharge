@@ -12,7 +12,7 @@ const CAP := 1024
 const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
-const TINT = {"Bomb":VIOLET,"Arrow":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
+const TINT = {"Ricochet":AMBER,"Revolver":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
 	"Sniper":VIOLET,"Missile":AMBER,
 	"Hammer":Color("ffba39"),"Strike":Color.WHITE}
 const MARK_LIMIT := 128
@@ -82,8 +82,8 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		prev.shot = p.shot[Shot.SEQ]
 		var kind: String = p.shot[Shot.KIND]
 		gunshot.emit(kind,p.shot[Shot.ORIGIN],own and kind != "Sentry")
-		if not obscured and kind not in ["Shotgun","Bow"]:
-			if is_inside_tree() and kind == "Sniper" and p.shot[Shot.HIT]:
+		if not obscured and kind != "Shotgun":
+			if is_inside_tree() and kind in ["Sniper","Revolver"] and p.shot[Shot.HIT]:
 				_bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
 			add_event(p.shot[Shot.END],TINT.get(kind,ICE),2.1 if kind == "Sniper" else 1.3,p.shot,own and kind != "Sentry")
 	for burst in p.get("bursts",[]):

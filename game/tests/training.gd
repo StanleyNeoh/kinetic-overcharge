@@ -27,11 +27,11 @@ func check_return_fire(ui, index: int):
 	await physics_frame
 	var run = game.training
 	check(run.options.return_fire and run.record.key != passive.key,"armed course has separate best")
-	var archer: Dictionary = game.teams.players[4]
+	var gunslinger: Dictionary = game.teams.players[4]
 	run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
 	run.targets.age = 113
 	step(50)
-	check(archer.shot_ticks and archer.shot[game.teams.combat.Shot.KIND] == "Bow" and archer.shot[game.teams.combat.Shot.CHARGED],"armed course archer releases full draw "+str(index))
+	check(gunslinger.shot_seq and gunslinger.shot[game.teams.combat.Shot.KIND] == "Revolver","armed course revolver shot "+str(index))
 	game.training_menu()
 	ui.options[ui.fields().find("return_fire")].pressed.emit()
 	check(not ui.config.return_fire,"switch back to passive")
@@ -81,15 +81,27 @@ func check_marker_accuracy():
 	game.team_view.select_slot(2)
 	step(50)
 	game.team_action("ability")
-	game.team_action("charge")
-	game.team_action("release_charge")
 	step(18)
-	check(game.team_state.me.bomb_planted and not stats.shots,"Arrow Bomb excluded from accuracy")
+	check(game.team_state.me.disc_active and not stats.shots,"Disc toss excluded from accuracy")
 	step(5)
-	game.team_action("charge")
-	game.team_action("release_charge")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	game.team_view._input(click)
 	step()
-	check(stats.shots == 1,"ordinary arrow counts once")
+	click.pressed = false
+	game.team_view._input(click)
+	check(stats.shots == 1 and game.team_state.me.ammo == 5,"left click fires one precision shot")
+	step(24)
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	game.team_view._input(click)
+	step(17)
+	check(game.team_state.me.fan == 3 and stats.shots == 1,"right click queues rounds")
+	click.pressed = false
+	game.team_view._input(click)
+	step(11)
+	check(stats.shots == 4 and game.team_state.me.ammo == 2,"release fires three rounds")
 
 func _initialize():
 	await physics_frame
@@ -203,12 +215,12 @@ func _initialize():
 			step()
 		else:
 			check(run.course.legs.size()==(16 if index==8 else 10),"route length")
-			check(game.teams.players[2].role == "Hacker" and game.teams.players[3].role == "Operator" and game.teams.players[4].role == "Rogue" and game.teams.players[4].slot == 1,"course has sniper, rocket and bow defenders")
-			var archer: Dictionary = game.teams.players[4]
+			check(game.teams.players[2].role == "Hacker" and game.teams.players[3].role == "Operator" and game.teams.players[4].role == "Rogue" and game.teams.players[4].slot == 1,"course has sniper, rocket and revolver defenders")
+			var gunslinger: Dictionary = game.teams.players[4]
 			run.targets.place(4,0,game.pilot.position+Vector3.FORWARD*10)
 			run.targets.age = 113
 			step(50)
-			check(not archer.charging and not archer.shot_ticks,"passive archer holds fire "+str(index))
+			check(not gunslinger.charging and not gunslinger.shot_ticks,"passive gunslinger holds fire "+str(index))
 			if index==5: check_swing(run)
 			for leg in run.course.legs:
 				for pos in leg.path:

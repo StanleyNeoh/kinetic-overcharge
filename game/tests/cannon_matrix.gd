@@ -7,9 +7,9 @@ class Meter extends "res://team_combat.gd":
 	var direct := 0.
 	var splash := 0.
 	var criticals := 0
-	func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := ""):
+	func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := "", mini_crit := false):
 		var hp: float = q.body.hp
-		super(p,q,amount,critical,blocked,burning,cause)
+		super(p,q,amount,critical,blocked,burning,cause,mini_crit)
 		if hp == q.body.hp: return
 		if critical: criticals += 1
 		if amount == KITS.Hacker[1].power: direct += hp-q.body.hp
@@ -36,10 +36,11 @@ func _initialize():
 	wall.position = Vector3(0,80,-11)
 	root.add_child(wall)
 	await physics_frame
+	p.body.ground = true
 	q.body.ground = true
 	# A swept edge may overlap the pilot even when the projectile center misses.
-	for kind in ["Pellet","Arrow"]:
-		var reach := .56 if kind == "Pellet" else .66
+	for kind in ["Pellet"]:
+		var reach := .56
 		for offset in [0.,reach-.01,reach+.01]:
 			q.body.hp = 100
 			meter._launch(p,kind,q.start+Vector3(offset,0,1),Vector3.FORWARD*140.,10)
@@ -68,7 +69,7 @@ func _initialize():
 		check(not meter._trace(p,wing+Vector3.BACK-Vector3.UP,wing+Vector3.FORWARD-Vector3.UP),"below wing misses")
 	var edge: Vector3 = q.start+Vector3(2.64,.88,0)
 	check(not meter._trace(p,edge+Vector3.BACK,edge+Vector3.FORWARD),"hitscan misses outside wingtip")
-	for kind in ["Arrow","Pellet","Rocket","Missile"]:
+	for kind in ["Pellet","Rocket","Missile"]:
 		check(meter._trace(p,edge+Vector3.BACK,edge+Vector3.FORWARD,meter.PROJECTILE_RADIUS[kind]).has("player"),"projectile clips wingtip "+kind)
 	q.body.wing_right = Vector3.BACK
 	check(not meter._trace(p,high+Vector3.BACK,high+Vector3.FORWARD),"side-on wings turn with pilot")
@@ -103,12 +104,12 @@ func _initialize():
 							ends.append(eye+ray*pellet.remaining)
 							for fov in [60.,78.,110.]:
 								var actual := 360.*tan(ray.angle_to(aim))/tan(deg_to_rad(fov*.5))
-								check(actual <= Hud.spread_radius(720,fov,draw)+.02,"reticle boundary")
+								check(actual <= Hud.spread_radius(720,fov,meter.weapon_spread(p.body,"Shotgun",draw))+.02,"reticle boundary")
 						for step in 60:
 							if meter.orbs.is_empty(): break
 							meter._projectiles()
 						check(meter.orbs.is_empty() and ends.size()==10 and is_equal_approx(meter.direct+meter.splash,100.-q.body.hp),"damage ledger")
-						check(meter.splash == 0 and meter.direct <= 90,"volley limits")
+						check(meter.splash == 0 and meter.direct <= 90.+4.5*meter.criticals,"volley limits")
 						if not crouch and height == 0 and d <= 10:
 							check(meter.direct >= 54,"centered close shot lands at least six pellets")
 						if meter.splash: splash_rows += 1
@@ -116,7 +117,7 @@ func _initialize():
 						log.store_csv_line([str(d),str(crouch),str(height),str(backdrop),str(draw),str(meter.direct),str(meter.splash),str(meter.criticals),str(ends)])
 						rows += 1
 	log.close()
-	check(splash_rows == 0 and edge_crits == 0,"sweep coverage")
+	check(splash_rows == 0 and edge_crits > 0,"sweep coverage")
 	for body in bodies.values(): body.free()
 	wall.free()
 	print("CANNON rows=",rows," splash=",splash_rows," critical=",edge_crits," failures=",failed)
