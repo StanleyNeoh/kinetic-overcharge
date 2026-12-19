@@ -168,7 +168,6 @@ func _ready():
 	camera.current = true
 	camera.fov = 78
 	camera.near = 0.05
-	camera.far = 3300
 	camera.position = pilot.position+pilot.eye_offset
 	camera.rotation.x = pitch
 	add_child(opponent)

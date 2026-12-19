@@ -76,7 +76,7 @@ static func build(a, id: int):
 			elif tint != SNOW:
 				mat.albedo_texture = preload("res://surfaces/Rock030_1K-JPG_Color.jpg")
 				mat.albedo_color = tint.lightened(.16)
-			mat.normal_enabled = true
+			preload("res://graphics.gd").terrain(mat)
 			mat.normal_texture = preload("res://surfaces/Ground037_1K-JPG_NormalGL.jpg") if tint == MOSS else preload("res://surfaces/Rock030_1K-JPG_NormalGL.jpg")
 			mat.normal_scale = .17 if tint == SNOW else .76
 			mat.roughness = .9
@@ -182,7 +182,12 @@ static func _fall(a, lip: Vector3, width: float):
 	var water := _rock(a,lip-Vector3.UP*length*0.5,width*0.7,width,length,Color("44cdd6"),12,false)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("water.gdshader")
-	water.material_override = mat
+	var plain := StandardMaterial3D.new()
+	plain.albedo_color = Color("44cdd6")
+	var profile = preload("res://graphics.gd").profile
+	profile.refract.connect(water.set.bind("material_override",mat))
+	profile.opaque.connect(water.set.bind("material_override",plain))
+	water.material_override = mat if profile.values.water else plain
 	for i in 4:
 		_rock(a,lip+Vector3(i*width*0.45-width*0.7,0,0),width*0.4,width*0.28,width*0.4,Color("9ae6ea"),6,false)
 

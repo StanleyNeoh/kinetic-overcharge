@@ -84,6 +84,11 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materials[color] = mat
 	model.material_override = slabs.get(color, materials[color]) if solid else materials[color]
+	# Only cull small decorative boxes. Keep gates, cover and large landmarks.
+	if not solid and size.length() < 24.:
+		model.visibility_range_end = Graphics.profile.detail_distance()
+		model.visibility_range_end_margin = 6.
+		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
 	model.position = at
 	model.rotation = angle
 	add_child(model)
@@ -199,12 +204,44 @@ func fixture(at: Vector3, tint: Color, reach: float, energy: float):
 	lamp.light_energy = energy
 	lamp.omni_range = reach
 	lamp.omni_attenuation = 1.4
-	lamp.distance_fade_enabled = true
-	lamp.distance_fade_begin = reach*5.
-	lamp.distance_fade_length = reach*2.
 	add_child(lamp)
 
+const Graphics = preload("res://graphics.gd")
+var environment: Environment
+var sunlight: DirectionalLight3D
+var local_lights: Array[OmniLight3D] = []
+var particles := {}
+var reflection: ReflectionProbe
+
 func _ready():
+	build_arena()
+	for child in get_children():
+		if child is OmniLight3D: local_lights.append(child)
+		if child is CPUParticles3D: particles[child] = child.amount
+	Graphics.profile.changed.connect(apply_quality)
+	apply_quality()
+
+func apply_quality():
+	var quality := Graphics.profile.values
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if quality.reflections else Environment.REFLECTION_SOURCE_DISABLED
+	if reflection: reflection.visible = quality.reflections == 2
+	environment.fog_enabled = environment.fog_density > 0 and quality.fog
+	environment.glow_enabled = bool(quality.glow)
+	sunlight.shadow_enabled = bool(quality.shadows)
+	sunlight.directional_shadow_max_distance = 235 if quality.shadows == 2 else 85
+	sunlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality.shadows == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	for lamp in local_lights:
+		lamp.visible = bool(quality.lights)
+		lamp.distance_fade_enabled = quality.lights == 1
+		lamp.distance_fade_begin = lamp.omni_range*2.
+		lamp.distance_fade_length = lamp.omni_range
+	for emitter: CPUParticles3D in particles:
+		var count: int = particles[emitter] if quality.weather == 2 else maxi(1,particles[emitter]/4)
+		if emitter.amount != count: emitter.amount = count
+		emitter.visible = bool(quality.weather)
+		emitter.emitting = bool(quality.weather)
+
+func build_arena():
 	var palette: Array = Catalog.SKY[Catalog.climate(arena_id)]
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
@@ -221,7 +258,7 @@ func _ready():
 	sky.ground_bottom_color = Color(palette[2]).darkened(.75)
 	sky.ground_curve = .25
 	sky.sun_angle_max = 8.
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment = env
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = .18 if night else .38
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -229,7 +266,6 @@ func _ready():
 	env.tonemap_exposure = .9
 	env.ambient_light_color = Color(palette[2])
 	env.ambient_light_energy = .3 if night else .22
-	env.fog_enabled = palette[4] > 0
 	env.fog_density = palette[4]
 	env.fog_light_color = Color("c0eaff") if arena_id == Catalog.OVERCHARGE else sky.sky_horizon_color
 	world.environment = env
@@ -241,8 +277,7 @@ func _ready():
 	sun.rotation_degrees = Vector3(elevation,-32+climate*29,0)
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_normal_bias = 1.2
-	sun.shadow_enabled = not OS.has_feature("web")
-	sun.directional_shadow_max_distance = 235
+	sunlight = sun
 	sun.light_color = Color(palette[3])
 	sun.light_energy = .31 if night else (.34 if climate == Catalog.AVALANCHE else .46)
 	add_child(sun)
@@ -261,6 +296,7 @@ func _ready():
 	# A static capture gives the central district local reflections on metal.
 	if not OS.has_feature("web"):
 		var probe := ReflectionProbe.new()
+		reflection = probe
 		probe.position = Vector3(0,18,0)
 		probe.size = Vector3(210,68,240)
 		probe.intensity = .48

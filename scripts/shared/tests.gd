@@ -56,6 +56,8 @@ func _initialize():
                 for key in ["delayed_kits","glide_kits"]:
                     profile(key)
                     test(key,key.to_upper().replace("_"," ") + " checks=[1-9][0-9]* failures=0")
+            "graphics":
+                test("graphics","GRAPHICS COMPLETE")
             "arena":
                 test("team_rules", "TEAM RULES [1-9][0-9]* checks, 0 failures")
                 var cases := {

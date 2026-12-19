@@ -26,6 +26,7 @@ const PROFILE := {
 }
 const Catalog = preload("res://arena_catalog.gd")
 var game
+var preview_viewport: SubViewport
 var kit
 var stage := Control.new()
 var choices := Control.new()
@@ -101,6 +102,11 @@ func highlight(node: Button, on: bool, tint := LIME):
 		node.add_theme_color_override(key,INK if on else WHITE)
 
 const PORTRAIT_Y := 360
+
+func update_preview_quality():
+	preview_viewport.anisotropic_filtering_level = get_viewport().anisotropic_filtering_level
+	preview_viewport.msaa_3d = get_viewport().msaa_3d
+	preview_viewport.scaling_3d_scale = minf(1.,get_viewport().scaling_3d_scale)
 
 func setup(main):
 	game = main
@@ -211,7 +217,9 @@ func portrait():
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_4X
+	preview_viewport = viewport
+	preload("res://graphics.gd").profile.changed.connect(update_preview_quality)
+	update_preview_quality()
 	frame.add_child(viewport)
 	var camera := Camera3D.new()
 	viewport.add_child(camera)

@@ -484,9 +484,9 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		if not other in state.players or other in info.obscured: continue
 		var suit = view.suits[other]
 		if not suit.visible: continue
+		if not game.camera.is_position_in_frustum(suit.position+Vector3.UP): continue
 		var p = state.players[other]
 		if (p.team != mine.team or view.options.reduced) and game.pilot.ray(game.camera.position,suit.position): continue
-		if game.camera.is_position_behind(suit.position): continue
 		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
 		if pos.y<114 or pos.y>y-120 or absf(pos.x-x)>x-84: continue
 		if incoming:

@@ -9,15 +9,12 @@ const WEAVE_ROUGH = preload("res://surfaces/Fabric036_1K-JPG_Roughness.jpg")
 static func coat(mat: StandardMaterial3D, repeats: float, fabric := false):
 	mat.roughness = 1. if fabric else .83
 	mat.metallic = 0. if fabric else .34
-	# Avoid six triplanar texture samples per pixel on WebGL.
-	if OS.has_feature("web"): return
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3.ONE*repeats
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.normal_enabled = true
 	mat.normal_texture = WEAVE if fabric else METAL
 	mat.normal_scale = .55 if fabric else .24
-	mat.roughness_texture = WEAVE_ROUGH if fabric else METAL_ROUGH
+	preload("res://graphics.gd").finish(mat,WEAVE_ROUGH if fabric else METAL_ROUGH)
 
 # Rounded faces with a narrow chamfer, preserving the original extents.
 static func shell(size: Vector3, radius: float) -> ArrayMesh:

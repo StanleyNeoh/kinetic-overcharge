@@ -99,6 +99,19 @@ Press **LB** to open the roster during team play. Press **A** in the callsign or
 
 In a lobby, switching to Pursuit or Time trial temporarily removes bots. Return to a team mode to restore their classes, difficulty and teams in available seats. Launching Pursuit alone starts a warm-up. Return to the lobby to invite a second pilot.
 
+### Graphics quality
+
+Open **Settings > Graphics** and scroll below Anti-aliasing for lighting, surfaces and atmosphere. Changes apply immediately and save on this device. Presets leave display mode, VSync and frame limit alone.
+
+**Render distance** limits how far the gameplay camera draws the world. Low uses 500 m, Balanced 1,000 m, High 2,000 m and Ultra 3,300 m. You can also select 250 m. Short distances can hide distant pilots and gates. Movement, collision and weapon range stay the same.
+
+- **Low** uses 70% 3D resolution, simple smoke and basic materials. The separate **Small details** setting hides small decorations beyond 80 m without affecting solid geometry. Try 50% resolution or a 30 FPS limit on slower hardware.
+- **Balanced** starts new profiles at 85% resolution with nearby lights, reduced weather and low smoke detail. Shadows, reflections, anti-aliasing, glow, water refraction and ambient clouds start off.
+- **High** uses native resolution, 2× MSAA, full materials, near shadows and sky reflections. **Ultra** adds far shadows, glow, 8× MSAA, finer smoke and local reflections in Overcharge on desktop.
+- **Custom** appears when you adjust individual quality options. Increase anisotropic filtering for sharper surfaces at shallow angles. Simple smoke still blocks sight in combat. The browser manages VSync and supports sky reflections only.
+
+### Other settings
+
 Press **Esc > Settings > Controls** to remap inputs. Settings also includes graphics, frame limit, field of view and reduced effects. Use **F11** or **Settings > Graphics > Display** to toggle fullscreen. Change your callsign under **Settings > Pilot** from home or the lobby. Both settings persist between sessions. Outside Time trial, you can also change class. Under **Pilot class**, choose **Hacker**, **Operator** or **Rogue**. In Training and Pursuit the selection applies immediately. See **Team matches** below for respawn timing.
 
 **Online** play continues while the menu is open. Press **Tab** for team rosters, kills, deaths and respawn status. Select **Switch characters** to pick your next class. Hosts can open **Esc > Match rules**. **Quit to Home** leaves the session and ends it for everyone if you host.

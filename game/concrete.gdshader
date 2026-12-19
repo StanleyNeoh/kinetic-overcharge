@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform vec4 tint : source_color;
+global uniform int surface_detail;
 uniform bool painted = false;
 uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -30,11 +31,11 @@ void fragment() {
 	float lip = (1.0 - smoothstep(0.0, 0.004 + pixel, abs(distance_to_joint - 0.011)))
 		* 0.004 / (0.004 + pixel);
 	vec2 projected = slab * 1.37;
-	float stone = texture(aggregate, projected).r;
+	float stone = surface_detail > 0 ? texture(aggregate, projected).r : .5;
 	ALBEDO = tint.rgb * (0.74 + 0.24 * stone + 0.072 * shade - 0.29 * joint - 0.37 * tie + 0.13 * lip);
-	NORMAL_MAP = texture(bumps, projected).rgb;
+	NORMAL_MAP = surface_detail == 2 ? texture(bumps, projected).rgb : vec3(.5,.5,1.);
 	NORMAL_MAP_DEPTH = painted ? .16 : .54;
 	SPECULAR = painted ? .48 : .18;
 	METALLIC = painted ? .31 : 0.;
-	ROUGHNESS = (painted ? .24 : .58) + .34 * texture(grain, projected).r;
+	ROUGHNESS = (painted ? .24 : .58) + .34 * (surface_detail == 2 ? texture(grain, projected).r : .5);
 }

@@ -44,6 +44,7 @@ var follow_slot := 0
 var cycle := false
 
 var timed := Node3D.new()
+const Graphics = preload("res://graphics.gd")
 const Billow = preload("res://billow.gd")
 var banks := Node3D.new()
 var climate := -1
@@ -313,6 +314,7 @@ func _input(event: InputEvent):
 func _process(dt: float):
 	if game == null or game.dedicated: return
 	if fx.active:
+		banks.visible = bool(Graphics.profile.values.clouds)
 		var key: int = game.arena_id*2 + int(options.dim or options.reduced)
 		if climate != key:
 			climate = key
@@ -790,7 +792,7 @@ func pulse(at: Vector3, color: Color, own := false, radius := 9.0):
 	timed.add_child(blast)
 	blast.global_position = at
 	blast.scale = Vector3.ONE * (radius / 3.0)
-	if not options.reduced and timed.get_child_count() <= 5 and game.camera.position.distance_squared_to(at)<6400:
+	if Graphics.profile.values.smoke and not options.reduced and timed.get_child_count() <= 5 and game.camera.position.distance_squared_to(at)<6400:
 		var vapour := Billow.new()
 		blast.add_child(vapour)
 		vapour.configure(color.lerp(Color("b2c3d5"),.75),.65,.31)

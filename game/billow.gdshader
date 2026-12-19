@@ -5,6 +5,7 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, fog_dis
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler3D field : filter_linear, repeat_enable;
 uniform vec3 tint : source_color;
+global uniform int smoke_steps;
 uniform float density;
 uniform float drift = 0.035;
 uniform bool hostile = false;
@@ -36,15 +37,20 @@ void fragment() {
 
 	// Integrate in normalized ellipsoid space. Stagger samples across pixels
 	// to avoid slicing artifacts at grazing angles and along wall contacts.
-	float stride = (exit_t-enter) * 0.1;
+	float stride = (exit_t-enter) / float(max(1,smoke_steps));
 	float jitter = .23 + .54*fract(52.982 * fract(dot(FRAGCOORD.xy,vec2(.06711,.00584))));
 	vec3 p = local_eye + (enter+stride*jitter)*ray;
 	vec3 wind = vec3(-.44,-1.,.17)*TIME*drift;
 	float opacity = 0.0;
 	float light = 0.0;
-	for(int i=0; i<10; i++) {
+	// Simple uses an analytic veil without sampling the 3D noise field.
+	if (smoke_steps == 0) {
+		opacity = 1.-exp(-density*stride*.46*chord);
+		light = opacity*.94;
+	}
+	for(int i=0; i<smoke_steps; i++) {
 		float noise = textureLod(field, p*.51+offset+wind, 0.).r;
-		float fine = textureLod(field, p*1.29+offset-wind*.39, 0.).r;
+		float fine = smoke_steps > 5 ? textureLod(field, p*1.29+offset-wind*.39, 0.).r : .5;
 		float falloff = 1.-dot(p,p);
 		float cloud = smoothstep(.02, .35, falloff*.64 + noise*1.55 + fine*.67 - 1.32);
 		float absorb = cloud*sqrt(max(falloff,0.));
