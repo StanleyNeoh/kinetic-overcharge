@@ -229,7 +229,10 @@ func run(job: String, args: Array, marker: String):
 
 func test(job: String, marker: String, script := "", args := []):
     var path := job if script.is_empty() else script
-    run(job, ["--script","res://tests/" + path + ".gd","--"] + args, marker)
+    # The delayed minigun volley needs one network poll per simulated tick.
+    # Keep the separate peer cadence matrix at all six frame rates.
+    var clock := ["--fixed-fps","60"] if job == "delayed_kits" else []
+    run(job, clock + ["--script","res://tests/" + path + ".gd","--"] + args, marker)
 
 func movement():
     test("crouch", "CROUCH failures=0")

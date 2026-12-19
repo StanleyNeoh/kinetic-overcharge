@@ -1,0 +1,62 @@
+file,lines,callbacks,ray_references,draw_callsites,new_expressions,review_area
+game/arena.gd,602,,0,0,25,arena and surfaces
+game/arena_catalog.gd,53,,0,0,0,arena and surfaces
+game/armor_mesh.gd,94,,0,0,5,visuals and sound
+game/beacon_marker.gdshader,24,,0,0,0,graphics and preferences
+game/beacon_outline.gdshader,15,,0,0,0,graphics and preferences
+game/beacon_view.gd,148,,0,0,18,visuals and sound
+game/billow.gd,76,,0,0,4,graphics and preferences
+game/billow.gdshader,100,,0,0,0,graphics and preferences
+game/combat_courses.gd,194,,0,0,0,training and records
+game/communications.gd,319,_process,0,0,8,session and communications
+game/concrete.gdshader,41,,0,0,0,arena and surfaces
+game/controls.gd,526,_input,0,0,27,controls and menus
+game/effects.gd,332,,0,0,11,visuals and sound
+game/flight_emitter.gd,596,,0,0,39,visuals and sound
+game/flight_fx.gd,344,,1,0,6,visuals and sound
+game/flight_legs.gd,70,,0,0,3,visuals and sound
+game/flight_panel.gd,296,,0,2,22,visuals and sound
+game/flight_suit.gd,347,,0,0,12,visuals and sound
+game/graphics.gd,95,,0,0,1,graphics and preferences
+game/hangar.gd,439,_draw _process,0,16,12,controls and menus
+game/haze.gdshader,19,,0,0,0,graphics and preferences
+game/hero_pose.gd,32,,0,0,1,controls and menus
+game/hud.gd,785,_draw,3,70,1,visuals and sound
+game/internet_invite.gd,35,,0,0,1,session and communications
+game/inventory.gd,31,,0,0,2,visuals and sound
+game/main.gd,1987,_input _unhandled_input _process _physics_process,2,1,32,simulation
+game/maps/cladding.gdshader,66,,0,0,0,arena and surfaces
+game/maps/steam.gdshader,11,,0,0,0,arena and surfaces
+game/maps/tracks.gd,32,,0,0,0,arena and surfaces
+game/maps/urban.gd,483,,0,0,20,arena and surfaces
+game/maps/water.gdshader,16,,0,0,0,arena and surfaces
+game/maps/wild.gd,530,,0,0,18,arena and surfaces
+game/minimap.gd,120,_draw,0,29,0,visuals and sound
+game/modifier_picker.gd,49,,0,0,0,controls and menus
+game/movement_stream.gd,86,,0,0,0,session and communications
+game/movement_utility.gd,286,,6,0,0,simulation
+game/pad_keyboard.gd,74,,0,0,6,controls and menus
+game/peer_signaling.gd,174,,0,0,5,session and communications
+game/pilot.gd,606,,9,0,4,simulation
+game/practice_bot.gd,494,,4,0,0,simulation
+game/practice_menu.gd,160,,0,0,1,controls and menus
+game/practice_record.gd,45,,0,0,1,training and records
+game/public_ice.gd,49,,0,0,2,session and communications
+game/pulse_burst.gd,115,_process,0,0,5,visuals and sound
+game/range_drill.gd,311,,0,0,0,training and records
+game/range_lessons.gd,66,,0,0,0,training and records
+game/range_map.gd,64,,0,0,0,arena and surfaces
+game/rim.gdshader,25,,0,0,0,graphics and preferences
+game/rtc_room.gd,342,,0,0,5,session and communications
+game/rtc_signaling.gd,171,_process,0,0,4,session and communications
+game/sector.gdshader,20,,0,0,0,arena and surfaces
+game/session_menu.gd,558,_process,0,0,22,controls and menus
+game/settings.gd,276,,0,0,8,graphics and preferences
+game/surfaces/finish.gd,45,,0,0,2,arena and surfaces
+game/team_combat.gd,1715,,41,0,4,simulation
+game/team_match.gd,682,,6,0,0,simulation
+game/team_view.gd,841,_input _process,1,0,36,visuals and sound
+game/tool_view.gd,104,,0,1,3,visuals and sound
+game/training_range.gd,367,,0,8,4,training and records
+game/training_run.gd,380,,0,1,5,training and records
+game/training_targets.gd,189,,1,0,1,training and records

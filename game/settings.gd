@@ -83,7 +83,7 @@ func setup(main):
 	callsign.text = str(cfg.get_value("pilot","name",""))
 	saved_name = callsign.text
 	for key in graphics_keys:
-		var fallback: int = Graphics.QUALITY[key][1] if key in Graphics.QUALITY else int(key == "vsync")
+		var fallback: int = preset_value(key,1) if key in Graphics.QUALITY else int(key == "vsync")
 		var value = cfg.get_value("graphics",key,fallback)
 		choices[key].select(value if value is int and value >= 0 and value < choices[key].item_count else fallback)
 	# Preserve existing presets when upgrading a profile without render distance.
@@ -195,8 +195,7 @@ func apply_display():
 			window.position = window_rect.position
 
 func preset_value(key: String, index: int) -> int:
-	var value: int = Graphics.QUALITY[key][index]
-	return mini(value,1) if OS.has_feature("web") and key == "reflections" else value
+	return Graphics.preset_value(key,index,OS.has_feature("web"))
 
 func apply_graphics():
 	if OS.has_feature("web"):

@@ -96,7 +96,7 @@ Movement along a surface that carries speed through a glancing impact.
 A sniper who reveals enemies with Beacon Rounds and carries a pump shotgun and smoke decoy.
 
 **Beacon Round**:
-A non-damaging sniper shot that plants a 45 HP sensor on terrain. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.
+A sniper shot that plants a 45 HP sensor on terrain or eliminates a pilot on direct hit and leaves the sensor at the impact position. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.
 
 **Operator**:
 A class with a rocket launcher and a minigun. Holding Aim takes control of the latest airborne rocket in third person and freezes the Operator in place until release, impact or expiry.
@@ -114,8 +114,8 @@ A **Rogue** ability that spends a charge to turn towards the crosshair, gain spe
 A temporary loss of the enemy-visible outline while the player remains visible in direct view.
 _Avoid_: Invisibility
 
-**Arrow Bomb**:
-A **Rogue** bow projectile. Press the ability again to scatter arrows in every direction during flight or away from the surface after it plants as a remote mine.
+**Ricochet Coin**:
+A coin tossed by a **Rogue**. Shooting it with the revolver redirects the round to a visible enemy within 25 m and kicks the coin into another arc.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

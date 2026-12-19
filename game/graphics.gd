@@ -15,12 +15,22 @@ const QUALITY := {
 	"shadows":[0,0,1,2],
 	"reflections":[0,0,1,2],
 	"glow":[0,0,0,1],
-	"fog":[0,1,1,1],
-	"weather":[0,1,2,2],
+	"fog":[0,0,1,1],
+	"weather":[0,0,2,2],
 	"clouds":[0,0,1,1],
 	"smoke":[0,1,2,3],
 	"water":[0,0,1,1],
 }
+
+# Keep the 1 km sightline on the web. Spend fewer pixels on the world,
+# leaving text and the crosshair at the viewport resolution.
+const WEB_BALANCED := {"scale":2,"detail":0,"decor":0,"lights":0,"smoke":0}
+
+static func preset_value(key: String, index: int, web: bool) -> int:
+	var value: int = QUALITY[key][index]
+	if not web: return value
+	if index == 1: return WEB_BALANCED.get(key,value)
+	return mini(value,1) if key == "reflections" else value
 
 class Profile:
 	signal changed

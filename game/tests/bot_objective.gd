@@ -98,13 +98,15 @@ func pressure(size: int):
 			check(scout.goal == teams.BASES[team],"support ally when home flag is safe")
 			teams.carriers[team] = thief.id
 			defender.body.position = Vector3(0,130,0)
-			thief.body.position = Vector3(0,130,32)
-			decoy.body.position = Vector3(12,130,0)
+			# Both opponents must be inside the defender's initial view.
+			var forward := 1 if team else -1
+			thief.body.position = Vector3(0,130,32*forward)
+			decoy.body.position = Vector3(8,130,9*forward)
 			var bot := Bot.new(true)
 			for step in 12: bot.think(teams,defender.id)
 			check(bot.target == thief.id,"visible flag thief takes priority")
 			defender.smoked = [thief.id]
-			thief.body.position = Vector3(0,130,-30)
+			thief.body.position = Vector3(0,130,30*forward)
 			for step in 6: bot.think(teams,defender.id)
 			check(bot.target != thief.id and bot.goal != thief.body.position,"no hidden pursuit")
 			teams._flags()

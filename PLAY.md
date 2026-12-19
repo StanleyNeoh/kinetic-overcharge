@@ -31,9 +31,9 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Tools and impact | Switch slots, hook, reel, swing, pull another pilot, strike, blast and rocket jump |
 | Hacker | Scope, reload, place and destroy a beacon, fire and charge the shotgun, deploy smoke |
 | Operator | Fire rockets and salvos, steer a rocket in third person, land an airshot, lock a missile, hit a target and reach full minigun speed, deploy and retrieve a sentry and chain a launch into a lock |
-| Rogue | Draw the bow, detonate an Arrow Bomb, slash, launch a wave, parry, destroy both deployables and dash |
+| Rogue | Fire and fan the revolver, ricochet a shot, slash, launch a wave, parry, break a beacon and dash |
 
-In **Rogue → Break deployables**, aim at each floor marker from the firing line. Hold fire for half a second and release to send a wave. Destroy both the beacon and the Arrow Bomb. A close-range slash does not count.
+In **Rogue → Break a beacon**, hold fire for half a second and release to send a katana wave through the beacon.
 
 Select **Receive attack** or **Replay defense** to face the bot using the class you selected in Practice. Return to Practice to change defenders. After a two-second countdown the bot attacks repeatedly. Try staying still once to see the warning, then practice the counter. As Hacker, press **E** with the shotgun equipped to hide from a beacon or break missile guidance. The range tracks these demonstrations separately.
 
@@ -47,7 +47,7 @@ Choose **Practice → Free World → Start training**. Two passive targets stand
 
 Impact damage is on by default. In Free World, select **Modifiers → No impact damage** to disable it. **Backspace** or **Esc → Restart training** keeps your chosen modifiers.
 
-The five combat courses pair Hacker snipers, Operator rockets and Rogue bows. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds and Arrow Bombs.
+The five combat courses pair Hacker snipers, Operator rockets and Rogue revolvers. Targets hold fire by default on every difficulty. Turn on **Enemy return fire** before starting to practice under fire. The HUD and results show which setting you used. Accuracy counts a shotgun volley once and excludes Beacon Rounds.
 
 Choose **Quit to Practice** in the pause menu to change course. **Backspace** restarts the entire run. Practice runs leave local records unchanged.
 
@@ -106,7 +106,7 @@ Open **Settings > Graphics** and scroll below Anti-aliasing for lighting, surfac
 **Render distance** limits how far the gameplay camera draws the world. Low uses 500 m, Balanced 1,000 m, High 2,000 m and Ultra 3,300 m. You can also select 250 m. Short distances can hide distant pilots and gates. Movement, collision and weapon range stay the same.
 
 - **Low** uses 70% 3D resolution, simple smoke and basic materials. The separate **Small details** setting hides small decorations beyond 80 m without affecting solid geometry. Try 50% resolution or a 30 FPS limit on slower hardware.
-- **Balanced** starts new profiles at 85% resolution with nearby lights, reduced weather and low smoke detail. Shadows, reflections, anti-aliasing, glow, water refraction and ambient clouds start off.
+- **Balanced** starts with distance fog, weather, ambient clouds, shadows, reflections, anti-aliasing, glow and water refraction off. Desktop uses 85% 3D resolution, nearby lights and low smoke detail. Web uses 70% 3D resolution, basic surfaces, 80 m small details, no local lights and simple smoke. Enemy smoke still blocks sight. Existing profiles keep saved choices. Select Balanced to apply the new defaults.
 - **High** uses native resolution, 2× MSAA, full materials, near shadows and sky reflections. **Ultra** adds far shadows, glow, 8× MSAA, finer smoke and local reflections in Overcharge on desktop.
 - **Custom** appears when you adjust individual quality options. Increase anisotropic filtering for sharper surfaces at shallow angles. Simple smoke still blocks sight in combat. The browser manages VSync and supports sky reflections only.
 
@@ -207,7 +207,7 @@ Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X**
 
 **Hammer controls** — Left-click for an explosive swing, right-click on the ground to super jump, or press **E** to throw the hammer for a lethal direct hit. A thrown hammer drops on impact. Retrieve it before a defender returns it or it resets after 15 seconds. While carrying, you can air strafe, wall run and wall kick. Flight, boosts, grappling and class abilities are disabled.
 
-**Equipment targeting** — Sentries track visible pilots first. With no pilot in range, they can fire at enemy sentries, beacons and Arrow Bombs within 65 m. Bots also attack exposed equipment. Cover and smoke can break their sightlines.
+**Equipment targeting** — Sentries track visible pilots first. With no pilot in range, they can fire at enemy sentries, beacons and Ricochet Coins within 65 m. Bots also attack exposed equipment. Cover and smoke can break their sightlines.
 
 In **Team sandbox**, you switch class in place immediately. Health stays the same and each class keeps its remaining ammunition. During a match, select a class at any time and check **Current** and **Next** in the menu. The change applies at your next spawn in Last team standing, next round in Elimination or on rematch after a result. If disconnected, reopen **Join lobby** in the same game and enter the current code immediately. The match holds the slot for 30 seconds. Closing the host ends the session.
 
@@ -215,17 +215,17 @@ In **Team sandbox**, you switch class in place immediately. Health stays the sam
 
 Jumping starts the sniper, revolver, shotgun and handheld minigun at their full airborne spread penalty. The penalty fades over 1.5 seconds of continuous falling or gliding. Opening or folding the wings preserves progress. Boosts, Redirects, launch pads and wall kicks restart recovery. Ground movement adds spread with speed.
 
-Airborne pilots are easier to hit. Gliding opens the wings into a wider target. Aim across the wings for body damage or lead the head for a critical hit. Fold your wings or turn sideways to expose less of your suit. Pellets, arrows, rockets and missiles can clip a wing even when the center of the projectile passes just outside it.
+Airborne pilots are easier to hit. Gliding opens the wings into a wider target. Aim across the wings for body damage or lead the head for a critical hit. Fold your wings or turn sideways to expose less of your suit. Pellets, rockets and missiles can clip a wing even when the center of the projectile passes just outside it.
 
-These counts assume a fresh 100 HP target, no protection or healing, and close range. Sniper headshots deal triple damage and bow headshots deal double damage and show a gold marker and damage number. An enemy you hit shows their remaining HP for two seconds, then the bar fades over half a second.
+These counts assume a fresh 100 HP target, no protection or healing, and close range. Sniper headshots deal triple damage and direct revolver headshots deal double damage and show a gold marker and damage number. An enemy you hit shows their remaining HP for two seconds, then the bar fades over half a second.
 
 | Weapon | Body hits | Headshots |
 | --- | ---: | ---: |
-| Shotgun, all ten direct hits | 2 | No bonus |
-| Bow, tap | 3 | 2 |
-| Bow, full draw | 2 | 1 |
-| Rocket launcher, direct against grounded pilots | 3 | 1 |
-| Rocket launcher, direct against airborne pilots | 2 | 1 |
+| Shotgun, all ten direct hits | 2 | 1 |
+| Revolver, single shot | 2 | 1 |
+| Revolver, fan fire | 4 | 2 |
+| Rocket launcher, direct against grounded pilots | 3 | 2 |
+| Rocket launcher, direct against airborne pilots | 2 | 2 |
 | Homing missile, direct at any altitude | 3 | No bonus |
 | Handheld minigun | 15 hits | 10 hits |
 | Sentry | 15 hits | No bonus |
@@ -233,7 +233,7 @@ These counts assume a fresh 100 HP target, no protection or healing, and close r
 | Sniper, fully charged | 1 | 1 |
 | Katana | 2 | No bonus |
 | Katana, fully charged | 1 | No bonus |
-| Katana energy wave | 3 | No bonus |
+| Katana energy wave | 3 | 2 |
 | Dash slash | 2 | No bonus |
 
 When Pulse Shield is enabled, boosting blocks enemy pulses, rockets and grapple strikes for 0.35 seconds. Homing missiles, firearms and blades still hit.
@@ -246,7 +246,7 @@ Hold fire in slot 2 to spin up the **minigun**. The first shot takes 0.25 second
 
 Press **E** near the floor to deploy the minigun as a **sentry** and switch to rockets. Its rounds travel at 210 m/s with a 12 cm radius. It fires about 7 rounds per second from the remaining magazine with a tighter 0.65° spread. It tracks visible enemies within 65 m, turns at 180° per second and fires once lined up. When an opponent spots it, their whole team sees the marker. The sentry has 75 HP. Select **2** within 3 m to pick it up. It has only the rounds left in your magazine. When it runs dry, it stays deployed, clicks and alerts you. Picking it up preserves the remaining ammo, even at zero. Press **R** to reload. If an enemy destroys the sentry, slot 2 is unavailable for 30 seconds. The countdown continues through respawns. The replacement arrives with a full magazine.
 
-**Rogue** — Use the katana up close. With the bow, hold left-click for up to 0.8 seconds. Tap, half draw and full draw deal 35, 60 and 90 body damage. Aim above distant targets to compensate for drop.
+**Rogue** — Use the katana up close. The revolver deals 50 damage per body hit, with 0.5 seconds between single shots. Hold Aim to queue up to six shots and release to fan the cylinder. Each fan shot deals 30 base damage. Reloading takes 1.5 seconds.
 
 Empty magazines reload automatically. Press **R** for an early reload. Switch slots to cancel, or fire during a partial reload to spend a remaining round.
 
@@ -258,15 +258,15 @@ In Training or team matches, choose **1** or **2**, then press **E** to use that
 | --- | --- | --- |
 | Hacker | Load or recall a Beacon Round | Deploy smoke and a moving decoy |
 | Operator | Press **E** and track for 0.2 seconds. A homing missile spends one launcher round on launch. Ready again after 4 seconds. | Deploy the minigun with **E**. Select **2** within 3 m to pick it up. |
-| Rogue | Dash through enemies | Load or detonate an Arrow Bomb |
+| Rogue | Dash through enemies | Toss a Ricochet Coin |
 
-**Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Headshots keep their usual 3× multiplier. Splash damage stays the same.
+**Operator airshot** — Fire a single rocket at a grounded enemy's feet or just in front of them to launch them upward. Lead their rise with a second manually aimed rocket. A direct body hit on any airborne pilot deals **90 damage**, enough to finish a 100 HP pilot after a 10-damage opener. Direct headshots also deal 90 damage. The bonuses do not stack. Splash damage stays the same.
 
 For a guided follow-up, press **E** during rocket recovery and track the target for 0.2 seconds. A direct missile hit deals **45 damage** even in midair. Splash falls from 30 to zero at 8 m. Missiles lead moving targets at 78 m/s and turn up to 210° per second. Hostile beacons break guidance and cut speed to 19.5 m/s inside the field. Cover and enemy smoke also break tracking. Unguided missiles fly straight and explode on impact, so step out of their path. A lock interrupted before launch costs no ammo and lets you retry after 0.25 seconds. Reloading or changing weapons cancels the lock.
 
 **Hacker**
 
-- **Sniper + E** toggles a non-damaging Beacon Round. An amber ring lights up around the eyepiece while loaded. When scoped, look for **BEACON LOADED** above the reticle. Shoot a surface or pilot within 245 m to place one 45 HP sensor. A direct hit kills the pilot, even through armor, and leaves the sensor at their position. An airborne sensor floats in place. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. A direct hit from the Rogue's energy wave destroys a full-health beacon. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
+- **Sniper + E** toggles a Beacon Round. A terrain placement lets you fire again after 0.4 seconds. Direct kills and misses take 0.8 seconds. An amber ring lights up around the eyepiece while loaded. When scoped, look for **BEACON LOADED** above the reticle. Shoot a surface or pilot within 245 m to place one 45 HP sensor. A direct hit kills the pilot, even through armor, and leaves the sensor at their position. An airborne sensor floats in place. It outlines enemies within 60 m for your team through walls. Enemies see **REVEALED**. After 15 seconds, press **E** to recall the sensor, then press **E** again to load another. A direct hit from the Rogue's energy wave destroys a full-health beacon. Destruction starts a 30-second rebuild. Respawning removes your beacon and keeps the remaining cooldown.
 - **Shotgun + E** creates a 15 m smoke cloud for six seconds and a moving decoy for four. Smoke hides pilots from scans and breaks missile guidance. Only the owner sees through the cloud. The cooldown is 20 seconds.
 
 The minimap rotates with your aim. Green marks you, cyan marks teammates and orange marks enemies seen by your team. After contact breaks, the last known position fades for two seconds. Hackers get direction arrows to scanned enemies.
@@ -276,8 +276,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Katana + E** spends one of three charges to dash toward your crosshair. One charge returns every three seconds. Deal 70 damage once per enemy during the first quarter-second. Gain 24 m/s with a minimum launch speed of 48 m/s and a maximum of 400 m/s.
 - **Katana left-click** cuts for 55 damage within 4.2 m. Hold for 0.5 seconds and release to deal 105 within 6.5 m and launch a 2.9 m wide wave. It travels up to 90 m and deals 45 damage to each additional enemy it hits.
 - **Right-click** just before impact. The first 0.2 seconds reflect frontal shots toward your crosshair. Holding guard afterward halves incoming direct damage in the 120° frontal arc. Wait 0.65 seconds between parries. Rear attacks and splash bypass guard.
-- **Bow + E** loads an Arrow Bomb with magenta fins. Press **E** before firing to unload it. Tap left-click to launch or draw for up to 180 m/s. Press **E** again with the bow to detonate. In flight (up to three seconds), 48 fragments scatter in all directions. On terrain the bomb becomes a remote mine and fires fragments away from the surface. Each travels 15 m and deals 25 damage, capped at 100 per pilot per burst. Cover, guard and parry work against fragments.
-- You can keep shooting normal arrows. Your marker shows distance and HP through walls. The mine pulses and never triggers on proximity. Enemies can destroy the bomb with 30 damage in flight or after landing. One mine persists until detonation, destruction or death. The 12-second cooldown starts at launch. Detonate an old mine to free the slot.
+- **Revolver + E** tosses a Ricochet Coin. Shoot it to redirect the round toward the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage. The coin kicks right, left and then up on successive hits. Carry up to three coins and recover one every two seconds.
 
 ## Exploring the arena
 

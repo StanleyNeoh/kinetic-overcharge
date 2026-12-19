@@ -12,11 +12,12 @@ func check(ok: bool, label: String):
 		printerr("FAIL ",game.arena_id," ",label)
 		failed += 1
 
-func start():
+func start(defenders := -1):
 	check(teams.action(1,"sandbox",{}) == "", "sandbox")
 	check(teams.action(1,"settings",{"mode":"ctf"}) == "", "set CTF")
 	for p in teams.players.values():
-		check(teams.action(p.id,"class",{"role":"Rogue"}) == "", "class")
+		var role := "Hacker" if defenders >= 0 and p.team != defenders else "Rogue"
+		check(teams.action(p.id,"class",{"role":role}) == "", "class")
 	check(teams.action(1,"start",{}) == "", "start")
 
 func route(grapple: bool):
@@ -71,7 +72,7 @@ func route(grapple: bool):
 # Force a simultaneous reserve wave with rifle pairs covering both ends.
 # Attackers retain perfect aim through cover and fire at legal cadence.
 func crossfire(side: int, behind: bool):
-	start()
+	start(side)
 	var victims := []
 	var snipers := []
 	var sign_z := 1 if side == 0 else -1

@@ -1,0 +1,218 @@
+[movement]
+COMPLETE 81 checks, 0 failures
+
+[practice]
+OFFLINE COMPLETE 39 checks, 0 failures
+
+[training_range]
+TRAINING RANGE failures=0
+
+[training]
+TRAINING failures=0
+
+[trials]
+TRIALS failures=0
+
+[graphics]
+GRAPHICS COMPLETE
+
+[match_acceptance]
+MATCH ACCEPTANCE 180 checks, 0 failures
+
+[class_clearance]
+CLASS CLEARANCE 323 checks, 0 failures
+
+[peer_limits]
+PEER LIMITS 71 checks, 0 failures
+
+[paired_cover]
+PAIRED COVER 42 checks, 0 failures
+
+[peer_stakes]
+PEER STAKES 116 checks, 0 failures
+
+[delayed_kits]
+DELAYED KITS checks=168 failures=0
+
+[glide_kits]
+GLIDE KITS checks=138 failures=0
+
+[team_rules]
+TEAM RULES 1043 checks, 0 failures
+
+[team_spawn]
+TEAM SPAWN shots=20 lanes=160 exits=300 failures=0
+
+[spawn_routes]
+SPAWN ROUTES COMPLETE routes=40 waves=40 failures=0
+
+[menu_navigation]
+MENU NAVIGATION COMPLETE failures=0
+
+[rematch]
+REMATCH COMPLETE 60 checks, 0 failures
+
+[death_recap]
+DEATH RECAP 20 checks, 0 failures
+
+[bot_identity]
+BOT IDENTITY COMPLETE failures=0
+
+[bot_sight]
+TURN target=2 seen=14 commands={  } goal=(0.0, 100.0, 52.0) yaw=3.10424984077522
+SIGHT COMPLETE failures=0
+
+[bot_kit]
+ACCURACY 40m first hits / 24 [3, 8, 13]
+BOT KIT COMPLETE failures=0
+
+[bot_motion]
+BOT MOTION COMPLETE failures=0
+
+[bot_route]
+BOT ROUTE COMPLETE failures=0
+
+[lobby_stakes]
+LOBBY COMPLETE failures=0
+
+[guest_fire]
+GUEST FIRE COMPLETE failures=0
+
+[roles]
+ROLES COMPLETE failures=0
+
+[series]
+SERIES COMPLETE failures=0
+
+[voice_controls]
+VOICE COMPLETE failures=0
+
+[voice_rejoin]
+VOICE REJOIN checks=17 failures=0
+
+[pilot_feedback]
+FEEDBACK COMPLETE failures=0
+
+[practice_records]
+PRACTICE RECORDS COMPLETE failures=0
+
+[round_results]
+ROUND RESULTS COMPLETE 54 checks, 0 failures
+
+[host_exit]
+HOST EXIT COMPLETE 19 checks, 0 failures
+
+[peer_rematch]
+PEER REMATCH COMPLETE 79 checks, 0 failures
+
+[first_flight]
+FIRST FLIGHT COMPLETE failures=0
+
+[practice_route]
+PRACTICE ROUTE COMPLETE failures=0
+
+[bot_objective]
+MIRROR 0 Rogue ticks=1199 mutual=0 outcome=Volt wins
+FLAG map=0 side=0 pickup=911 ticks=1745 score=[1, 0]
+FLAG map=0 side=1 pickup=928 ticks=1765 score=[0, 1]
+MIRROR 3 Hacker ticks=296 mutual=0 outcome=Draw
+MIRROR 3 Rogue ticks=346 mutual=0 outcome=Draw
+FLAG map=3 side=0 pickup=738 ticks=1431 score=[1, 0]
+FLAG map=3 side=1 pickup=737 ticks=1431 score=[0, 1]
+BOT OBJECTIVE COMPLETE failures=0
+
+[combat_coverage]
+COMBAT COVERAGE COMPLETE failures=0
+
+[comfort]
+COMFORT COMPLETE
+
+[field_kit]
+FIELD KIT COMPLETE
+
+[audio_mix]
+AUDIO MIX COMPLETE
+
+[smoke_cost]
+SMOKE COST failures=0
+
+[cannon_matrix]
+CANNON rows=8640 splash=0 critical=464 failures=0
+
+[audit-follow_vision]
+FOLLOW VISION COMPLETE
+
+[audit-snapshot_views]
+SNAPSHOT VIEWS checks=1562 failures=0
+
+[audit-hud_accessibility]
+HUD ACCESSIBILITY COMPLETE failures=0
+
+[audit-flight_readout]
+FLIGHT READOUT failures=0
+
+[audit-hit_cues]
+HIT CUES COMPLETE
+
+[audit-bot_underpass]
+BOT UNDERPASS COMPLETE failures=0
+
+[audit-delayed_duels]
+DELAYED DUELS checks=421 failures=0
+
+[audit-laser_cadence-30]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-30]
+CADENCE impaired=false shots=76 first=19 ticks=[19, 28, 37, 45, 52, 58, 64] drops=0 delays=0
+CADENCE impaired=true shots=76 first=19 ticks=[19, 28, 37, 45, 52, 58, 64] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0
+
+[audit-laser_cadence-60]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-60]
+CADENCE impaired=false shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=0 delays=0
+CADENCE impaired=true shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0
+
+[audit-camera_cadence-60]
+PAN repeats=0 stale=0 pos=(17.11909, 13.501, 94.34406)
+
+[audit-laser_cadence-90]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-90]
+CADENCE impaired=false shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=0 delays=0
+CADENCE impaired=true shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0
+
+[audit-laser_cadence-120]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-120]
+CADENCE impaired=false shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=0 delays=0
+CADENCE impaired=true shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0
+
+[audit-camera_cadence-120]
+PAN repeats=0 stale=0 pos=(10.12623, 13.501, 95.17157)
+
+[audit-laser_cadence-144]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-144]
+CADENCE impaired=false shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=0 delays=0
+CADENCE impaired=true shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0
+
+[audit-camera_cadence-144]
+PAN repeats=0 stale=0 pos=(8.400054, 13.501, 95.30852)
+
+[audit-laser_cadence-240]
+MINIGUN COMPLETE shots=77 failures=0
+
+[audit-peer_cadence-240]
+CADENCE impaired=false shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=0 delays=0
+CADENCE impaired=true shots=76 first=18 ticks=[18, 27, 36, 44, 51, 57, 63] drops=14 delays=13
+PEER CADENCE COMPLETE failures=0

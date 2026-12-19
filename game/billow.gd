@@ -8,7 +8,7 @@ static var bounds: BoxMesh
 const TINT = ["bdd8fa","ffdbc6","e5ffff","e2cab6","ffab70",
 	"80dcff","baecff","eaf7ff","84daff","e984ef"]
 
-func _init():
+static func noise_field() -> NoiseTexture3D:
 	if not field:
 		var noise := FastNoiseLite.new()
 		noise.frequency = 0.066
@@ -19,13 +19,22 @@ func _init():
 		field.depth = 64
 		field.seamless = true
 		field.noise = noise
+	return field
+
+func _init():
+	if not bounds:
 		bounds = BoxMesh.new()
 		bounds.size = Vector3.ONE*2
 	mesh = bounds
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = ShaderMaterial.new()
 	material_override.shader = preload("res://billow.gdshader")
-	material_override.set_shader_parameter("field",field)
+	preload("res://graphics.gd").profile.changed.connect(update_noise)
+	update_noise()
+
+func update_noise():
+	if preload("res://graphics.gd").profile.values.smoke:
+		material_override.set_shader_parameter("field",noise_field())
 
 func configure(tint: Color, density: float, drift: float, hostile := false, own_smoke := false):
 	material_override.set_shader_parameter("tint",tint)

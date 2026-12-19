@@ -227,8 +227,12 @@ static func impact(speed: float) -> float:
 func alignment() -> float:
 	return absf(axis.dot(velocity.normalized())) if deployed and velocity.length()>0.1 else 1.0
 
+var terrain_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO,Vector3.ZERO,1)
+
 func ray(start: Vector3, end: Vector3) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end,1))
+	terrain_ray.from = start
+	terrain_ray.to = end
+	return get_world_3d().direct_space_state.intersect_ray(terrain_ray)
 
 func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, brake: bool, opening: bool):
 	var speed := velocity.length()

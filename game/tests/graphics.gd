@@ -18,6 +18,12 @@ func _initialize():
 	await process_frame
 	assert(menu.choices.preset.has_focus())
 	assert(menu.choices.preset.selected == 1 and game.camera.far == 1000.)
+	assert(not game.arena.environment.fog_enabled and not menu.choices.weather.selected)
+	var graphics = preload("res://graphics.gd")
+	for key in ["fog","weather","clouds","shadows","reflections","glow","water","lights","smoke"]:
+		assert(graphics.preset_value(key,1,true) == 0)
+	assert(graphics.preset_value("distance",1,true) == 2)
+	assert(graphics.preset_value("scale",1,true) == 2)
 	var distant := Vector3(0,0,-600)
 	assert(game.camera.is_position_in_frustum(game.camera.to_global(distant)))
 	choose("distance",0)
@@ -56,21 +62,34 @@ func _initialize():
 		game.load_arena(id)
 		var arena = game.arena
 		choose("preset",0)
+		if id == 0:
+			assert(arena.basic_blocks.visible and arena.basic_blocks.get_child_count() < arena.static_blocks.size())
+			assert(arena.static_blocks.all(func(block): return not block.visible))
+			var count := 0
+			for group in arena.basic_blocks.get_children(): count += group.multimesh.instance_count
+			assert(count == arena.static_blocks.size())
 		assert(game.camera.far == 500.)
 		assert(not metal.normal_enabled and not metal.roughness_texture)
 		assert(not arena.environment.fog_enabled)
 		for lamp in arena.local_lights: assert(not lamp.visible)
 		for emitter in arena.particles: assert(not emitter.emitting)
 		choose("preset",1)
+		if id == 0:
+			assert(not arena.basic_blocks.visible and arena.static_blocks.all(func(block): return block.visible))
+		assert(not arena.environment.fog_enabled)
+		for emitter in arena.particles: assert(not emitter.emitting)
+		choose("weather",1)
 		for emitter in arena.particles:
 			assert(emitter.emitting and emitter.amount < arena.particles[emitter])
 			weather += 1
 		choose("preset",2)
+		assert(arena.environment.fog_enabled == (arena.environment.fog_density > 0))
 		assert(arena.sunlight.shadow_enabled and game.camera.far == 2000.)
 		for emitter in arena.particles: assert(emitter.amount == arena.particles[emitter])
 		for i in 3: await process_frame
 	assert(weather > 0)
 	choose("smoke",0)
+	choose("fog",1)
 	choose("distance",0)
 	var cfg := ConfigFile.new()
 	assert(cfg.load(menu.PATH) == OK and cfg.get_value("graphics","smoke") == 0)
@@ -79,6 +98,7 @@ func _initialize():
 	game = preload("res://main.tscn").instantiate()
 	root.add_child(game)
 	assert(game.camera.far == 250.)
+	assert(game.arena.environment.fog_enabled)
 	assert(game.settings.choices.preset.selected == 4 and game.settings.choices.smoke.selected == 0)
 	for i in 10: await process_frame
 	game.queue_free()

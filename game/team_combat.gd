@@ -34,7 +34,7 @@ const KITS := {
 		{"name":"Minigun","reach":110,"power":7,"delay":3,"capacity":120,"reload":120}],
 	"Rogue":[
 		{"name":"Katana","reach":4.2,"power":55,"delay":18,"capacity":1,"reload":0},
-		{"name":"Revolver","reach":300,"power":50,"delay":24,"capacity":6,"reload":90}],
+		{"name":"Revolver","reach":300,"power":50,"delay":30,"capacity":6,"reload":90}],
 }
 const ARMOR_TICKS := 30*60
 const BURN_INTERVAL := 20 # Three ticks per second at 60 Hz.
@@ -106,6 +106,7 @@ var settings: Dictionary
 var clouds := []
 const BEACON_RADIUS := 60.
 const BEACON_HP := 45
+const BEACON_PLANT_RECOVERY := 24
 const BEACON_HIT := "Beacon round"
 const BEACON_REVEAL := 5*60
 const BEACON_RETRIEVE := 15*60
@@ -467,8 +468,9 @@ func before():
 			p.receipts.pop_front()
 		while p.bursts and p.bursts.front().expires <= combat_tick:
 			p.bursts.pop_front()
-		for key in ["missile","recharge","shot_ticks"]:
-			p[key] = maxi(0,p[key]-1)
+		if p.missile > 0: p.missile -= 1
+		if p.recharge > 0: p.recharge -= 1
+		if p.shot_ticks > 0: p.shot_ticks -= 1
 		if p.charges < 3 and not p.recharge:
 			p.charges += 1
 			if p.charges < 3:
@@ -477,7 +479,7 @@ func before():
 			_vent(p)
 			p.cooldown = 0
 		for key in TIMERS:
-			p[key] = maxi(0,p[key]-1)
+			if p[key] > 0: p[key] -= 1
 		if p.coins < DISC_CAPACITY and not p.disc_cd:
 			p.coins += 1
 			if p.coins < DISC_CAPACITY: p.disc_cd = DISC_DELAY
@@ -914,7 +916,8 @@ func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
 	var hit := _trace(p,eye,end,0.,false) if ready else {}
 	_shot(p,eye,hit.get("point",end),"Sniper",not hit.is_empty() or not wall.is_empty(),false)
 	p.beacon_loaded = false
-	if p.has("range_stats"): p.range_stats.shots += 1
+	# Beacon placements and direct eliminations are ability uses. Exclude
+	# both numerator and denominator from training weapon accuracy.
 	if not ready or (not hit and not wall): return
 	var at: Vector3
 	var normal := Vector3.UP
@@ -923,10 +926,12 @@ func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
 		var target: Dictionary = hit.player
 		at = target.start
 		_damage(p,target,target.body.hp,false,false,false,BEACON_HIT)
-		if p.has("range_stats"): p.range_stats.hits += 1
 	else:
 		normal = wall.normal
 		at = wall.position+normal*.18
+		# A utility placement lets the Hacker transition to the shotgun sooner.
+		# Misses and lethal direct hits keep normal sniper recovery.
+		p.cooldown = BEACON_PLANT_RECOVERY
 	beacons.append({"owner":p.id,"team":p.team,"position":at,"hp":BEACON_HP,
 		"created":combat_tick,"normal":normal,"discovery":{}})
 	p.beacon_cd = BEACON_RETRIEVE
@@ -1564,7 +1569,7 @@ func _visibility(p: Dictionary):
 			p.blind = 60
 	for q in live:
 		if p.id == q.id: continue
-		var blocked := _smoke(p,p.start,q.start)
+		var blocked := not clouds.is_empty() and _smoke(p,p.start,q.start)
 		if blocked: p.smoked.append(q.id)
 		if blocked or (p.team != q.team and q.hidden):
 			p.obscured.append(q.id)
@@ -1589,6 +1594,10 @@ func _contact(a: Dictionary, b: Dictionary):
 		return
 	var from: Vector3 = b.start-a.start
 	var to: Vector3 = b.body.position-a.body.position
+	# Reject disjoint swept bounds before allocating the closest-point pair.
+	# Both ends must be outside on the same side, even at high speed.
+	if (minf(from.x,to.x) > .76 or maxf(from.x,to.x) < -.76
+			or minf(from.z,to.z) > .76 or maxf(from.z,to.z) < -.76): return
 	var low: float = -1.04 + b.body.stance_drop
 	var high: float = 1.04 - a.body.stance_drop
 	var pair := Geometry3D.get_closest_points_between_segments(from,to,Vector3.UP*low,Vector3.UP*high)

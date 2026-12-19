@@ -55,16 +55,12 @@ var materials := {}
 var slabs := {}
 var footprints: Array[AABB] = []
 var gates := []
+var static_blocks: Array[MeshInstance3D] = []
+var block_groups := {}
+var basic_blocks: Node3D
+var collecting := false
 
-func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
-	var model := MeshInstance3D.new()
-	if solid and minf(size.x,minf(size.y,size.z)) >= .35:
-		if not shells.has(size): shells[size] = Finish.shell(size,.105)
-		model.mesh = shells[size]
-	else:
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		model.mesh = mesh
+func box_material(color: Color, solid: bool) -> Material:
 	if solid and color in [WHITE,SHADE,DARK,INK,ORANGE,BLUE] and not slabs.has(color):
 		var slab := ShaderMaterial.new()
 		slab.shader = preload("res://concrete.gdshader")
@@ -83,7 +79,50 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		if color in [ICE, LIME]:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materials[color] = mat
-	model.material_override = slabs.get(color, materials[color]) if solid else materials[color]
+	return slabs.get(color, materials[color]) if solid else materials[color]
+
+# Group only repeated, non-colliding detail with the same lifetime and cull range.
+func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Transform3D], cull := true):
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = box_material(tint,false)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = transforms.size()
+	for i in transforms.size(): batch.set_instance_transform(i,transforms[i])
+	var model := MultiMeshInstance3D.new()
+	model.multimesh = batch
+	if cull and size.length() < 24.:
+		model.visibility_range_end = Graphics.profile.detail_distance()
+		model.visibility_range_end_margin = 6.
+		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
+	parent.add_child(model)
+
+# Basic detail replaces the bevels and concrete shader with flat boxes. Keep
+# physics on the originals, and split the visuals into cells for frustum culling.
+func build_basic_blocks():
+	basic_blocks = Node3D.new()
+	add_child(basic_blocks)
+	for key in block_groups:
+		trim_batch(basic_blocks,Vector3.ONE,key[1],block_groups[key],false)
+	block_groups.clear()
+
+func show_basic(enabled: bool):
+	if enabled and not basic_blocks: build_basic_blocks()
+	if basic_blocks: basic_blocks.visible = enabled
+	for block in static_blocks: block.visible = not enabled
+
+func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
+	var model := MeshInstance3D.new()
+	if solid and minf(size.x,minf(size.y,size.z)) >= .35:
+		if not shells.has(size): shells[size] = Finish.shell(size,.105)
+		model.mesh = shells[size]
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		model.mesh = mesh
+	model.material_override = box_material(color,solid)
 	# Only cull small decorative boxes. Keep gates, cover and large landmarks.
 	if not solid and size.length() < 24.:
 		model.visibility_range_end = Graphics.profile.detail_distance()
@@ -91,6 +130,13 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
 	model.position = at
 	model.rotation = angle
+	if collecting and (solid or size.length() >= 24.):
+		static_blocks.append(model)
+		var key := [(at/180.).round(),color]
+		if not block_groups.has(key):
+			var poses: Array[Transform3D] = []
+			block_groups[key] = poses
+		block_groups[key].append(Transform3D(model.basis*Basis.from_scale(size),at))
 	add_child(model)
 	if solid:
 		var bounds := model.transform*AABB(-size*.5,size)
@@ -188,13 +234,15 @@ func set_spawn_cover(enabled: bool):
 		spawn_cover.append(wall)
 		var stripe := box(at+Vector3.UP*1.04,Vector3(23.02,.2,1.02),BLUE if side==1 else ORANGE,false)
 		stripe.reparent(wall)
+		var plates: Array[Transform3D] = []
+		var vents: Array[Transform3D] = []
 		for face in [-1,1]:
 			for x in [-9,-4.5,0,4.5,9]:
-				var plate := box(at+Vector3(x,-.12,.51*face),Vector3(4.26,1.67,.055),SHADE,false)
-				plate.reparent(wall)
+				plates.append(Transform3D(Basis.IDENTITY,Vector3(x,-.12,.51*face)))
 				for j in 3:
-					var vent := box(at+Vector3(x+.24*(j-1),-.16,.55*face),Vector3(.105,.47,.03),INK,false,Vector3(0,0,-.42))
-					vent.reparent(wall)
+					vents.append(Transform3D(Basis(Vector3.BACK,-.42),Vector3(x+.24*(j-1),-.16,.55*face)))
+		trim_batch(wall,Vector3(4.26,1.67,.055),SHADE,plates)
+		trim_batch(wall,Vector3(.105,.47,.03),INK,vents)
 
 # Keep interior pools small and unshadowed. The sun handles occlusion.
 func fixture(at: Vector3, tint: Color, reach: float, energy: float):
@@ -292,6 +340,7 @@ func build_arena():
 		builder.build(self,arena_id)
 		course(0)
 		return
+	collecting = true
 	underpass()
 	# A static capture gives the central district local reflections on metal.
 	if not OS.has_feature("web"):
@@ -302,11 +351,15 @@ func build_arena():
 		probe.intensity = .48
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		add_child(probe)
+	var lines: Array[Transform3D] = []
+	var cross_lines: Array[Transform3D] = []
 	for i in range(-120,121,12):
 		for side in [-1,1]:
-			box(Vector3(i,0.008,70*side),Vector3(0.09,0.01,128),WHITE,false)
+			lines.append(Transform3D(Basis.IDENTITY,Vector3(i,0.008,70*side)))
 		if i != 0:
-			box(Vector3(0,0.008,i),Vector3(268,0.01,0.09),WHITE,false)
+			cross_lines.append(Transform3D(Basis.IDENTITY,Vector3(0,0.008,i)))
+	trim_batch(self,Vector3(.09,.01,128),WHITE,lines)
+	trim_batch(self,Vector3(268,.01,.09),WHITE,cross_lines)
 	ring(Vector3(0,24,0),23,4,13,WHITE)
 	ring(Vector3(0,24,0),20.5,1.3,8,ORANGE)
 	# Walkable bridge through the hub
@@ -320,6 +373,10 @@ func build_arena():
 		sky_portal(Vector3(0,650+350*i,600-600*i), 118, ICE)
 		if i != 1:
 			sky_portal(Vector3(0,650+350*i,600*i-600), 118, ICE)
+	collecting = false
+	Graphics.profile.basic.connect(show_basic.bind(true))
+	Graphics.profile.textured.connect(show_basic.bind(false))
+	if not Graphics.profile.values.detail: show_basic(true)
 	course()
 
 func sector(s: int):
@@ -391,18 +448,32 @@ func sector(s: int):
 		if j:
 			box(q-Vector3(s*10,0,0),Vector3(4,2,6),DARK)
 			box(q+Vector3(-s*10,9,0),Vector3(2,1,6),DARK)
+	# Keep each cluster small enough to cull independently at Low detail.
+	var stripes: Array[Transform3D] = []
+	var windows: Array[Transform3D] = []
+	var lights: Array[Transform3D] = []
+	var caps: Array[Transform3D] = []
 	for i in 22:
 		var x := s * (91 + (i%3)*12) if i < 14 else s * (14+(i-14)*8)
 		var z := s * (-104+i*16) if i < 14 else s * (-78 if i%2 else -54)
 		var h := 25 + (i*17)%49
 		var w := 3 + i%5
 		box(Vector3(x,h*0.5,z),Vector3(w,h,w),WHITE if i%3 else DARK)
-		box(Vector3(x,h-4,z),Vector3(w+0.12,5,w+0.12),accent,false)
+		caps.append(Transform3D(Basis.from_scale(Vector3(w+.12,5,w+.12)),Vector3(x,h-4,z)))
 		for y in [h-6.6,h-1.4]:
-			box(Vector3(x,y,z),Vector3(w+.16,.24,w+.16),INK,false)
+			stripes.append(Transform3D(Basis.from_scale(Vector3(w+.16,.24,w+.16)),Vector3(x,y,z)))
 		var edge := Vector3(x,0,z)-Vector3.RIGHT*s*(w*.5+.08)
-		box(edge+Vector3.UP*(h-4),Vector3(.04,3.1,w*.48),DARK,false)
-		box(edge+Vector3.UP*(h-4)-Vector3.RIGHT*s*.03,Vector3(.04,2.4,.24),ICE,false)
+		windows.append(Transform3D(Basis.from_scale(Vector3(.04,3.1,w*.48)),edge+Vector3.UP*(h-4)))
+		lights.append(Transform3D(Basis.IDENTITY,edge+Vector3.UP*(h-4)-Vector3.RIGHT*s*.03))
+		if i in [3,7,10,13,17,21]:
+			trim_batch(self,Vector3.ONE,accent,caps)
+			trim_batch(self,Vector3.ONE,INK,stripes)
+			trim_batch(self,Vector3.ONE,DARK,windows)
+			trim_batch(self,Vector3(.04,2.4,.24),ICE,lights)
+			caps.clear()
+			stripes.clear()
+			windows.clear()
+			lights.clear()
 	for k in [Vector3(19,0,34),Vector3(-16,0,21),Vector3(59,0,34),Vector3(20,0,93)]:
 		var b: Vector3 = k * s
 		box(b+Vector3.UP*19,Vector3(5,38,5),WHITE)

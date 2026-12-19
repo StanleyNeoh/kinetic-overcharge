@@ -316,10 +316,9 @@ func _process(dt: float):
 	if fx.active:
 		banks.visible = bool(Graphics.profile.values.clouds)
 		var key: int = game.arena_id*2 + int(options.dim or options.reduced)
-		if climate != key:
+		if banks.visible and climate != key:
 			climate = key
 			Billow.atmosphere(banks,game.Catalog.climate(game.arena_id),options.dim or options.reduced)
-			haze.material_override.set_shader_parameter("field",Billow.field)
 	refresh(dt)
 	var silent: bool = game.in_lobby or ((game.menu or open) and (game.local_room or game.solo))
 	game.sounds.sustained_mix({} if silent else game.team_state,multiplayer.get_unique_id(),dt)
@@ -600,7 +599,10 @@ func refresh(dt: float):
 	volumes(orbs,state.orbs,mine.team,false)
 
 	haze.visible = vision.blind>0
-	if haze.visible: haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
+	if haze.visible:
+		if not haze.material_override.get_shader_parameter("field"):
+			haze.material_override.set_shader_parameter("field",Billow.noise_field())
+		haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
 
 func present_beacons(sources: Array, team: int):
 	while beacons.size() > sources.size(): beacons.pop_back().queue_free()

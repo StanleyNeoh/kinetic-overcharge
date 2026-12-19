@@ -71,10 +71,18 @@ func _initialize():
 				hits.append(tick)
 				seq = p.shot_seq
 		trigger(false)
+		# The movement stream queues three ticks. Count rounds already in
+		# flight until release reaches the host, then check the silent tail.
+		for tick in 8:
+			await physics_frame
+			if seq != p.shot_seq:
+				check(tick < 5,"guest release reached host")
+				hits.append(276+tick)
+				seq = p.shot_seq
 		var first := int(hits.front()) if hits else 0
-		check(first >= 14 and first <= 18,"wind-up and press delivery delay")
+		var spin: int = host.teams.combat.SPIN_START-1
+		check(first >= spin and first <= spin+5,"wind-up and press delivery delay")
 		check(absi(hits.size()-77) <= 2,"guest minigun count")
-		for tick in 8: await physics_frame
 		check(p.ammo[1] == 120-hits.size(),"ammo tracks guest shots")
 		guest.team_action("reload")
 		for tick in 135: await physics_frame

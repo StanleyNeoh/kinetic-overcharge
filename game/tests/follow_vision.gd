@@ -7,7 +7,7 @@ func _initialize():
 	game.set_physics_process(false)
 	game.create_lobby()
 	game.add_bot(1,"Hacker")
-	game.add_bot(0,"Rogue")
+	game.add_bot(0,"Hacker")
 	game.add_bot(0,"Operator")
 	game.teams.action(1,"sandbox",{})
 	game.in_lobby = false
@@ -22,7 +22,10 @@ func _initialize():
 	game.teams._death(players[1])
 	for id in ids:
 		players[id].body.position = Vector3(ids.find(id)*3,90,0)
-	game.teams.action(owner,"ability1",{})
+	game.teams.action(owner,"slot_2",{})
+	game.teams.before_tick()
+	game.teams.after_tick()
+	game.teams.action(owner,"ability2",{})
 	game.teams.before_tick()
 	game.teams.after_tick()
 	var state: Dictionary = game.view_for(1)
@@ -38,6 +41,7 @@ func _initialize():
 	view.cycle = true
 	view.refresh(.016)
 	assert(view.follow_slot == players[ally].slot_id and view.haze.visible and not view.suits[enemy].visible)
+	assert(view.haze.material_override.get_shader_parameter("field") != null)
 	assert(not view.scoped and not view.emitter.visible)
 	game.teams._spawn(players[1])
 	game.apply_team_state(game.view_for(1))

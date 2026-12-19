@@ -568,14 +568,15 @@ func before_tick():
 func update_sightings():
 	sight_tick += 1
 	if sight_tick % 3: return
-	for viewer in players.values():
+	var roster := players.values()
+	for viewer in roster:
 		if not viewer.body or not viewer.alive:
 			sightings.erase(viewer.id)
 			continue
 		var seen: Dictionary = sightings.get(viewer.id,{})
 		sightings[viewer.id] = seen
 		var eye: Vector3 = viewer.body.position + viewer.body.eye_offset
-		for target in players.values():
+		for target in roster:
 			if target.team == viewer.team or not target.body or not target.alive:
 				seen.erase(target.id)
 				continue
@@ -604,11 +605,13 @@ func after_tick():
 		return
 	combat.after()
 	# Allocate the last return by stable slot, independent of reconnect order.
-	var order := players.values()
-	order.sort_custom(func(a,b): return a.slot_id < b.slot_id)
-	for p in order:
+	var fallen := []
+	for id in players:
+		var p: Dictionary = players[id]
 		if p.alive and p.body and (p.body.hp <= 0 or p.body.boundary_expired()):
-			_death(p)
+			fallen.append(p)
+	if fallen.size() > 1: fallen.sort_custom(func(a,b): return a.slot_id < b.slot_id)
+	for p in fallen: _death(p)
 	update_sightings()
 	if phase != "sandbox":
 		timer = maxi(0,timer-1)

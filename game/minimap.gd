@@ -55,14 +55,17 @@ func _draw():
 	# Project solid arena footprints near the pilot's altitude.
 	var center := size*.5
 	var bounds := Rect2(Vector2.ZERO,size)
+	# All footprints share one rotation. Submit rectangles directly so the
+	# canvas renderer can batch them without triangulating each polygon.
+	draw_set_transform(center,heading,Vector2.ONE*ratio)
+	var player_xz := Vector2(origin.x,origin.z)
+	var radius := RANGE*sqrt(2.)
 	for box in game.arena.footprints:
 		if box.end.y < origin.y-45 or box.position.y > origin.y+55: continue
-		var at := project(box.get_center())
-		var span := Vector2(box.size.x,box.size.z)*ratio
-		if not bounds.grow(span.length()*.5).has_point(at): continue
-		var across := Vector2.RIGHT.rotated(heading)*span.x*.5
-		var down := Vector2.DOWN.rotated(heading)*span.y*.5
-		draw_colored_polygon([at-across-down,at+across-down,at+across+down,at-across+down],Color("3b4b61") if box.end.y >= origin.y else Color("26364a"))
+		var rect := Rect2(Vector2(box.position.x,box.position.z)-player_xz,Vector2(box.size.x,box.size.z))
+		if rect.position.x > radius or rect.position.y > radius or rect.end.x < -radius or rect.end.y < -radius: continue
+		draw_rect(rect,Color("3b4b61") if box.end.y >= origin.y else Color("26364a"))
+	draw_set_transform(Vector2.ZERO)
 	draw_arc(center,size.x*.25,0,TAU,64,Color("9dbcd156"),1.,true)
 	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
 	if active:

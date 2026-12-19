@@ -339,6 +339,7 @@ func beacons() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	var beacon: Dictionary = cores[0]
+	check(p.cooldown == 24,"terrain plant recovers in 0.4 seconds")
 	check(teams.state_for(2).beacons[0].normal.is_equal_approx(Vector3.BACK),"beacon mount normal replicated")
 	var center: Vector3 = beacon.position
 	var sweep := {"axis":Vector3.RIGHT,"position":center+Vector3.FORWARD*2,"struck":{},"time":20}
@@ -376,11 +377,15 @@ func beacon_hits() -> bool:
 	victim.body.deployed = true
 	victim.body.velocity = Vector3.UP*30.
 	behind.body.position = Vector3(0,80,-9)
+	shooter.range_stats = {"shots":0,"hits":0,"damage":0.}
 	teams.aim(1,0.,-.1)
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(not victim.alive and shooter.kills == 1 and victim.death.cause == combat.BEACON_HIT,"direct beacon kill credited")
+	check(shooter.cooldown == 48,"lethal beacon keeps sniper recovery")
+	check(not shooter.range_stats.shots and not shooter.range_stats.hits,"direct beacon leaves training accuracy intact")
+	shooter.erase("range_stats")
 	check(ally.body.hp == 100 and behind.body.hp == 100,"beacon skips friendly and stops at first enemy")
 	check(shooter.shot[4] and shooter.shot[2].z > -7. and not shooter.beacon_loaded,"tracer stops at pilot")
 	check(combat.beacons.size() == 1 and shooter.beacon_cd == combat.BEACON_RETRIEVE,"one beacon and normal cooldown")
@@ -624,9 +629,9 @@ func coin_stack() -> bool:
 		combat_ticks(1)
 		check(combat.orbs.size() == 3 and selected.time == combat.DISC_LIFE,"hit only selected coin")
 		check(selected.velocity.is_equal_approx(Vector3(3.75,5,0)),"each coin starts right in the original throw frame")
-		combat_ticks(23)
+		combat_ticks(29)
 	check(p.ammo[1] == 3 and combat.orbs.size() == 3 and p.coins == 0,"three independent reusable coins")
-	combat_ticks(20)
+	combat_ticks(2)
 	check(p.coins == 1 and p.disc_cd == 120,"one coin after two seconds")
 	combat_ticks(240)
 	check(p.coins == 3 and not p.disc_cd,"sequential refill stops at three")
@@ -662,6 +667,10 @@ func coin_shots() -> bool:
 	check(p.hit == "MINI CRIT" and p.hit_multiplier == 1.5,"coin has its own feedback tier")
 	var first: Vector3 = disc.velocity
 	combat_ticks(23)
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(p.ammo[1] == 5 and p.cooldown == 6,"revolver cannot repeat at the old 24 tick boundary")
+	combat_ticks(5)
 	aim = disc.position-p.start-p.body.eye_offset
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"fire",{})

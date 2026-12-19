@@ -57,6 +57,44 @@ func equipment_sight(teams, bot, p: Dictionary, q: Dictionary):
 	check(not bot.core,"ignore allied equipment")
 	combat.beacons.clear()
 
+func tracking(teams, p: Dictionary, q: Dictionary):
+	var bot := Bot.new(true)
+	bot.reset_life(p)
+	var here: Vector3 = p.body.position
+	q.body.position = here+Vector3.BACK*22
+	bot.perceive(p,teams.players)
+	check(not bot.target,"cannot see a pilot behind the camera")
+	p.incoming = Vector3.BACK
+	p.incoming_seq += 1
+	var turn: Array = bot.think(teams,p.id)
+	check(not bot.target and absf(turn[0]) <= bot.TURN[1]+.0001 and bot.goal == here+Vector3.BACK*18,"turn toward hit cue without reading range")
+	for i in 36: bot.think(teams,p.id)
+	print("TURN target=",bot.target," seen=",bot.seen," commands=",p.commands," goal=",bot.goal," yaw=",bot.yaw)
+	check(bot.target == q.id and bot.seen < bot.REACTION[1] and not p.commands,"turn first, then react")
+	bot.reset_life(p)
+	q.body.position = here+Vector3.FORWARD*20
+	for i in 6: bot.think(teams,p.id)
+	q.body.position.x += 1
+	for i in 6: bot.think(teams,p.id)
+	check(bot.observed_velocity.is_equal_approx(Vector3.RIGHT*10),"velocity from two samples")
+	var lead: Vector3 = bot.lead(p,20.)
+	check(lead.x > 0 and lead.length() < 2.,"bounded rocket lead")
+	q.body.position.x -= 9.
+	bot.think(teams,p.id)
+	check(bot.goal.x == here.x+1. and bot.observed_velocity.x > 0,"no live tracking between samples")
+	var last_pitch: float = bot.pitch
+	q.body.position = here+Vector3(0,30,-20)
+	for i in 8:
+		var cmd: Array = bot.think(teams,p.id)
+		check(absf(cmd[1]-last_pitch) <= bot.TURN[1]+.0001,"bounded vertical turn")
+		last_pitch = cmd[1]
+	p.smoked = [q.id]
+	p.ammo[0] = 1
+	for i in 30: bot.think(teams,p.id)
+	check(p.commands.has("reload") and not p.commands.has("fire"),"reload after losing contact")
+	p.smoked.clear()
+	p.commands.clear()
+
 func _initialize():
 	await physics_frame
 	var teams := Teams.new()
@@ -66,6 +104,10 @@ func _initialize():
 		root.add_child(body)
 		teams.join(id,body,str(id))
 	teams.action(1,"sandbox",{})
+	teams.action(1,"class",{"role":"Operator"})
+	var pilot: Dictionary = teams.players[1]
+	pilot.body.position = Vector3(0,100,30)
+	tracking(teams,pilot,teams.players[2])
 	teams.action(1,"settings",{"mode":"ctf"})
 	teams.action(1,"start",{})
 	var p: Dictionary = teams.players[1]
@@ -112,5 +154,12 @@ func _initialize():
 		foe.position = p.body.position + Vector3(5 if id == 4 else -5,0,-15)
 	bot.perceive(p,teams.players)
 	check(bot.target == 3,"equal range ties use slot")
+	teams.players[4].body.position.z += .5
+	bot.seen = 32
+	bot.perceive(p,teams.players)
+	check(bot.target == 3 and bot.seen == 32,"small distance change preserves focus")
+	teams.players[4].body.position.z += 7.
+	bot.perceive(p,teams.players)
+	check(bot.target == 4 and not bot.seen,"nearer threat restarts reaction delay")
 	print("SIGHT COMPLETE failures=",failures)
 	quit(1 if failures else 0)
