@@ -6,6 +6,10 @@
 
 The [first pass](../../../docs/round-2/field-kit/gallery.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../../v1/game/arena_catalog.gd), the [urban](../../../../v1/game/maps/urban.gd) and [wild](../../../../v1/game/maps/wild.gd) routes and [Early Start](../storyboard/early-start-01.png). No revision selected.
 
+## District planning
+
+Review the [ten compact proposals](../../../docs/round-2/studies/arena-plans/index.html) alongside the [dimensions and transfer distances](../../../docs/round-2/studies/arena-plans/README.md). The [separate V2 preview](../../../docs/round-2/studies/arenas/README.md) still contains the earlier large experiment. The proposed plans await feedback.
+
 ## Individual studies
 
 | Arena and brief | Concept art |

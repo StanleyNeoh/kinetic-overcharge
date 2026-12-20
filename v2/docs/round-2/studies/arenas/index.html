@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight lines · V2.2 arena review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:2.4vw;max-width:1850px;color:#f3f3ed;background:#11141b;font:16px/1.55 system-ui}
+header,nav,.bar,footer{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header,figcaption,nav,button,footer{font:bold .88rem/1.6 monospace;letter-spacing:.04em;text-transform:uppercase}
+header,footer{padding-block:1em;border-block:1px solid #434751;color:#c6cdd9}
+a{color:#ffda55;text-underline-offset:.3em}
+nav{margin-top:1.6rem;gap:.5rem 1.25rem}
+nav a{color:#aeb5c5;text-decoration:none;padding:.25em 0;border-bottom:3px solid transparent}
+nav a[aria-current]{color:#ffda55;border-color:currentColor}
+h1{font:italic 950 clamp(2.25rem,5vw,5rem)/1 system-ui;margin:.4em 0;letter-spacing:-.055em;text-transform:uppercase}
+button{border:1px solid #676f80;background:transparent;padding:.55em 1em;color:#f6f6ff;cursor:pointer}
+button[aria-pressed=true]{background:#ffda55;border-color:#ffda55;color:#11141b}
+button:hover,nav a:hover{border-color:white}
+section{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+figure{margin:0}
+figcaption{margin:.5rem 0;color:#c6cdd9}
+img{width:100%;display:block;background:#080a11}
+section.solo{grid-template-columns:1fr}
+.solo figure:first-child{display:none}
+.solo img{max-height:74vh;object-fit:contain}
+p{max-width:68ch;color:#c6cdd9}
+@media(max-width:900px){section{grid-template-columns:1fr}button{font-size:.72rem}.bar{margin-bottom:1rem}nav{font-size:.76rem}}
+</style>
+</head>
+<body>
+<header><a href="../../field-kit/gallery.html#arenas">← Concept gallery</a><span>Kinetic Overcharge &nbsp; / &nbsp; V2.2 &nbsp; / &nbsp; Arena review 01</span></header>
+<nav aria-label="Arena">
+<a href="#overcharge">01 Overcharge</a>
+<a href="#vertigo">02 Vertigo</a>
+<a href="#freefall">03 Freefall</a>
+<a href="#velocity">04 Velocity</a>
+<a href="#rift">05 Rift</a>
+<a href="#reactor">06 Reactor</a>
+<a href="#undertow">07 Undertow</a>
+<a href="#avalanche">08 Avalanche</a>
+<a href="#orbit">09 Orbit</a>
+<a href="#neon-district">10 Neon District</a>
+</nav>
+<div class="bar"><h1>Overcharge</h1><div role="group" aria-label="Camera">
+<button data-view="-pilot" aria-pressed="true">Flight</button>
+<button data-view="" aria-pressed="false">Wide</button>
+<button data-view="-start" aria-pressed="false">First person</button>
+<button id="solo" aria-pressed="false">Godot only</button>
+</div></div>
+<section>
+<figure><figcaption>Study-01 &nbsp; / &nbsp; Reference painting</figcaption><a id="reference"><img alt=""></a></figure>
+<figure><figcaption id="view"></figcaption><a id="capture"><img alt=""></a></figure>
+</section>
+<p>These captures show the initial art pass. <a href="../arena-plans/index.html">Review the compact district plans</a>. Use the arrow keys to change arenas. Open either image at full resolution. Flight shows Rogue at the same distance from the camera in each arena. First person starts on the original course deck.</p>
+<footer><a id="source">Blender assembly</a><a id="geometry">GLB geometry</a><a href="README.md">Controls and checks</a></footer>
+<script>
+const maps = [...document.querySelectorAll('nav a')]
+const cameras = [...document.querySelectorAll('[data-view]')]
+const get = id => document.getElementById(id)
+let index = 0, view = cameras[0]
+function showImage(id, file, label) {
+  const anchor = get(id)
+  anchor.href = file
+  anchor.firstChild.src = file
+  anchor.firstChild.alt = label
+}
+function refresh() {
+  index = Math.max(0, maps.findIndex(a=>a.hash===location.hash))
+  maps.forEach((a,i)=>i===index ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'))
+  cameras.forEach(b=>b.setAttribute('aria-pressed',String(b===view)))
+  const slug = maps[index].hash.slice(1)
+  const name = maps[index].textContent.slice(3)
+  const dir = '../../../../concepts/round-2/maps/'+slug+'/'
+  document.querySelector('h1').textContent = name
+  get('view').textContent = 'Godot 4.8  /  '+view.textContent
+  get('source').href = dir+'arena.blend'
+  get('geometry').href = dir+'arena.glb'
+  showImage('reference',dir+'study-01.png',name+' concept')
+  showImage('capture','captures/'+slug+view.dataset.view+'.webp',name+' · '+view.textContent)
+}
+cameras.forEach(b=>b.onclick=()=>{view=b; refresh()})
+get('solo').onclick=()=>get('solo').setAttribute('aria-pressed',String(document.querySelector('section').classList.toggle('solo')))
+window.addEventListener('hashchange',refresh)
+window.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey) return
+  if(event.key==='ArrowRight') location.hash=maps[(index+1)%maps.length].hash
+  if(event.key==='ArrowLeft') location.hash=maps[(index+maps.length-1)%maps.length].hash
+})
+refresh()
+</script>
+</body>
+</html>

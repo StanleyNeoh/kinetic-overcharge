@@ -12,7 +12,7 @@ V2 is in visual development. Each round keeps its source artwork and generators 
 
 ## Review a model
 
-The [Godot 4.8 preview project](../tooling/preview/project.godot) hosts review scripts. It has no playable scene. Scripts load GLBs directly from the concept folders. Keeping the preview separate prevents the editor from importing the Blender sources and archived artwork.
+The [Godot 4.8 preview project](../tooling/preview/project.godot) hosts review scripts and the [arena prototype](../docs/round-2/studies/arenas/README.md). Scripts load GLBs directly from the concept folders. Keeping the preview separate prevents the editor from importing the Blender sources and archived artwork.
 
 Run the following from the repository root after [Windows editor setup](../../docs/agents/godot-windows.md). It checks the Studio hand mesh, materials, coin release and thumb motion without modifying any art.
 
