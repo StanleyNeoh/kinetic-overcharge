@@ -11,4 +11,4 @@ Keep the [benchmark summary](benchmark.md) in the study README. Document repeate
 
 Use UTF-8. Preserve original field names and case. In the V1 benchmarks, CSV labels are text, counts are integers and empty cells indicate missing or inapplicable values. Keep zero distinct from missing data. Save new runs separately. Preserve tool logs verbatim alongside their run after checking for private data.
 
-See the [bot data](../../v1.0/research/bot-play/schema.md) and [web audit data](../../v1.0/research/web-audit/schema.md) for examples.
+See the [bot data](../../../v1/docs/v1.0/research/bot-play/schema.md) and [web audit data](../../../v1/docs/v1.0/research/web-audit/schema.md) for examples.

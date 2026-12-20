@@ -1,0 +1,16 @@
+# Ink studies · Round 2
+
+[Active art direction](../art-direction/README.md) · [Research workflow](../../../../docs/agents/research.md) · [Schemas](../../../../docs/agents/schemas/README.md)
+
+Use this index for character studies, rendering comparisons, movement readability and map explorations. Keep selected designs in [characters](../../../concepts/round-2/characters/README.md) or [maps](../../../concepts/round-2/maps/README.md) and link the evidence here.
+
+| Topic | Question | Main evidence |
+| --- | --- | --- |
+| [Build process](build-process/README.md) | Which inputs, scripts and comparisons survive a clean checkout? | [Comparison gallery](build-process/index.html) · [Review script](build-process/compare.ps1) |
+| [Ink 02 bodies](ink-02/README.md#body-proportions) | Can we distinguish the trio by build, height and stance? | [Field kit](../field-kit/index.html) · [Earlier builds](ink-02/body-before.png) · [Poses](ink-02/body-poses.png) · [Blender rigs](../../../concepts/round-2/characters/README.md) |
+| [Ink 02 faces](ink-02/README.md#eyelids-and-the-base-of-the-skull) | Do the eyelids match the drawings and does Operator’s neck follow the head turn? | [Eyes](ink-02/eye-comparison.png) · [Bare neck](ink-02/operator-nape.png) · [Reference comparisons](../field-kit/gallery.html#models) |
+| [Earlier Rogue Ink 01](rogue-ink-01/README.md) | Can painted detail bring the head and jacket closer to the concept? | [Matched Godot views](rogue-ink-01/compare.png) · [Turntable](../../../concepts/round-2/characters/rogue/ink-01/turn.webp) |
+| [Archived Flight 01](../../round-1/studies/flight-01/README.md) | Do the three pilots retain their identities and joint motion after export? | [Blender lineup](../../../concepts/round-1/characters/trio/flight-01.png) · [Godot deployment](../../round-1/studies/flight-01/captures/deployed.png) |
+| [First-person timing proposal](first-person/README.md) | Can held hand poses preserve responsive aiming? | [Current recovery pose](../../../../v1/docs/v1.0/field-kit/captures/coin-reload.png) · [Proposed timing](first-person/README.md#timing-proposal) |
+| [Ink concepts and first-person tests](../art-direction/README.md) | How should the trio, weapons and arenas read in a 3D anime style? | [Godot toss preview](../../../concepts/round-1/characters/rogue/studio-02-toss.webp) · [Concept gallery](../field-kit/gallery.html) |
+| [Early Start](../storyboard/README.md) | Can we follow Rogue from the trio into first person? | [Four keyframes](../../../concepts/round-2/storyboard/early-start-01.png) |

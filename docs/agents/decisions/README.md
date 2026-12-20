@@ -10,4 +10,5 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0002](0002-private-team-trial.md) | Testing | Evaluate team combat separately |
 | [DR 0003](0003-documentation.md) | Repository | Keep findings with versions and shared guidance under agents |
 | [DR 0004](0004-studio.md) | V2.1 art | Studio deprecated by DR 0005 |
-| [DR 0005](0005-ink.md) | V2.1 art | Use Ink for pilots, hands and weapons |
+| [DR 0005](0005-ink.md) | V2.2 art | Use Ink for pilots, hands and weapons |
+| [DR 0006](0006-field-kits.md) | Documentation | Separate game versions and concept rounds and connect their field kits |

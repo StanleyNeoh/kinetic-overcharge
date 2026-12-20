@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field kits · Kinetic Overcharge</title>
+<link rel="icon" href="../v1/game/kinetic.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5vw 2rem;max-width:1500px;background:#10141b;color:#f9f6ed;font:16px/1.5 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.24em}
+header,footer,nav,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.4rem}
+header,footer{justify-content:space-between;padding:1.3rem 0;font-size:.94rem}
+header{border-bottom:1px solid #39404c}
+.brand,h1,h3{font-weight:950;font-style:italic;letter-spacing:-.04em;line-height:1}
+.brand{gap:.55rem;font-size:1.15rem;text-transform:uppercase}
+h1{margin:2rem 0 1.6rem;font-size:clamp(3rem,5.2vw,5rem)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:2rem}
+section{display:grid;gap:1rem}
+h2,small{margin:0;font:bold .87rem/1.4 monospace;text-transform:uppercase;letter-spacing:.095em}
+h2{color:#c3cbd9}small,a:hover{color:#ffda55}
+.kit{display:grid;grid-template-columns:40% 1fr;align-items:stretch;text-decoration:none;background:#1b222d;border:1px solid #354050;border-radius:6px;overflow:hidden}
+.kit:hover,.kit:focus-visible{outline:2px solid #ffda55;outline-offset:3px}
+.frame{position:relative;min-height:8.6rem;overflow:hidden;background:#cdd5dc}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.copy{padding:1.1rem 1.25rem;align-self:center}
+h3{margin:.4rem 0 .5rem;font-size:clamp(1.45rem,2vw,2rem)}
+h3:after{content:" ↗";font-size:.7em;color:#ffda55}
+p{margin:0;color:#cad1db}
+.play{grid-template-columns:1fr;grid-template-rows:minmax(14rem,1fr) auto}
+.active{border-color:#ffda55}
+.active img,.studio img{object-fit:contain}
+.studio .frame{background:#aeb8c4}
+footer{margin-top:1.7rem;border-top:1px solid #39404c;color:#c3cbd9}
+@media(max-width:850px){main{grid-template-columns:1fr}.play{grid-template-columns:40% 1fr;grid-template-rows:auto}}
+@media(max-width:560px){.kit{grid-template-columns:1fr}.frame{aspect-ratio:1.9}.copy{padding:1rem}header,footer{font-size:.87rem}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../v1/game/kinetic.svg" width="34" height="34" alt="">Kinetic Overcharge</div>
+  <nav aria-label="Documentation"><a href="README.md">Documentation</a><a href="../v2/docs/round-2/studies/build-process/index.html">Build comparisons</a></nav>
+</header>
+<h1>Field kits</h1>
+<main>
+<section aria-labelledby="game">
+  <h2 id="game">Game documentation · V1</h2>
+  <a class="kit play" id="v1.0" href="../v1/docs/v1.0/field-kit/index.html">
+    <div class="frame"><img src="../v1/docs/v1.0/field-kit/captures/sniper.png" alt=""></div>
+    <div class="copy"><small>V1.0 · Playable</small><h3>Game reference</h3><p>Inspect the live game’s pilots, weapons, arenas and menus. Listen to the sound library.</p></div>
+  </a>
+</section>
+<section aria-labelledby="concepts">
+  <h2 id="concepts">Concept documentation · V2</h2>
+  <a class="kit" id="v2.0" href="../v2/docs/round-0/field-kit/index.html">
+    <div class="frame"><img src="../v2/concepts/round-0/worlds/overcharge/study-01.png" alt=""></div>
+    <div class="copy"><small>V2.0 · Round 0 · Archive</small><h3>Original worlds</h3><p>Explore the fifteen worlds, their storyboards and the first pilot designs.</p></div>
+  </a>
+  <a class="kit studio" id="v2.1" href="../v2/docs/round-1/field-kit/index.html">
+    <div class="frame"><img src="../v2/concepts/round-1/characters/trio/flight-01.png" alt=""></div>
+    <div class="copy"><small>V2.1 · Round 1 · Archive</small><h3>Studio</h3><p>Inspect the Flight 01 rigs, unfolding wings and Rogue’s first-person coin toss.</p></div>
+  </a>
+  <a class="kit active" id="v2.2" href="../v2/docs/round-2/field-kit/index.html">
+    <div class="frame"><img src="../v2/concepts/round-2/characters/trio/ink-02.png" alt=""></div>
+    <div class="copy"><small>V2.2 · Round 2 · Current</small><h3>Ink</h3><p>Compare the three sculpts, turnarounds and poses. Open the models and ten arena studies.</p></div>
+  </a>
+</section>
+</main>
+<footer><span>Developer references</span><nav aria-label="Developer references"><a href="../v1/docs/v1.0/SETUP.md">Game setup</a><a href="../v2/docs/round-2/studies/ink-02/README.md">Art checks</a><a href="agents/decisions/README.md">Decisions</a></nav></footer>
+<script>
+// A version bookmark opens its kit directly. Only the four links above can redirect.
+function openKit() {
+  const kit = document.getElementById(location.hash.slice(1).toLowerCase());
+  if (kit && kit.matches("a.kit")) location.replace(kit.href);
+}
+window.addEventListener("hashchange", openKit);
+openKit();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 ## Context
 
-The [two studies](../../v2.1/research/visual-target/index.html) explored how to preserve the pilots’ anime designs in 3D. The owner preferred Studio for its more realistic look.
+The [two studies](../../../v2/docs/round-1/field-kit/index.html) explored how to preserve the pilots’ anime designs in 3D. The owner preferred Studio for its more realistic look.
 
 ## Decision
 
@@ -12,4 +12,4 @@ Use Studio 01 for the trio, hands and weapons. Let light and material contrast d
 
 ## Consequences and evidence
 
-Preserve the stepped animation direction. Test [Rogue’s grip and coin recovery](../../v2.1/research/visual-target/README.md) in sunlight and shadow. Model approval and arena studies remain separate.
+Preserve the stepped animation direction. Test [Rogue’s grip and coin recovery](../../../v2/docs/round-1/studies/first-person/README.md) in sunlight and shadow. Model approval and arena studies remain separate.

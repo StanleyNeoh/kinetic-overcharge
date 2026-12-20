@@ -1,6 +1,6 @@
 # Game development skill index
 
-Kinetic Overcharge uses [Godot 4.8 Standard](../../game/project.godot), GDScript and a 3D arena. [DR 0001](decisions/0001-unarmed-online-pursuit.md) defines Pursuit with identical movement kits.
+Kinetic Overcharge uses [Godot 4.8 Standard](../../v1/game/project.godot), GDScript and a 3D arena. [DR 0001](decisions/0001-unarmed-online-pursuit.md) defines Pursuit with identical movement kits.
 
 Choose the row that matches the problem and read the linked `SKILL.md`. Add another skill only when it covers a separate part of the task. If the request spans several disciplines and the starting point is unclear, use [router](../../.agents/skills/router/SKILL.md).
 
@@ -16,29 +16,29 @@ For a focused weapon or shot timing question, use [fps-shooter](../../.agents/sk
 
 | When to use | Skill | Start in |
 | --- | --- | --- |
-| A Wall run misses a surface, a gate fails to trigger or a collision mask is wrong | [godot-physics](../../.agents/skills/godot-physics/SKILL.md) | [pilot.gd](../../game/pilot.gd), [arena.gd](../../game/arena.gd) |
-| High speed causes tunnelling or jitter, or a change depends on timestep, damping or interpolation | [physics-tuning](../../.agents/skills/physics-tuning/SKILL.md) | [pilot.gd](../../game/pilot.gd) |
-| Adjust first-person look, camera offsets or field of view during a Glide | [camera-systems](../../.agents/skills/camera-systems/SKILL.md) | [main.gd](../../game/main.gd) |
-| Configure Camera3D, 3D transforms, lighting, materials or the environment | [godot-3d-essentials](../../.agents/skills/godot-3d-essentials/SKILL.md) | [main.gd](../../game/main.gd), [arena.gd](../../game/arena.gd) |
-| Test whether a gate is reachable or a Launch channel creates a useful escape route | [level-design](../../.agents/skills/level-design/SKILL.md) | [arena.gd](../../game/arena.gd), [arena_routes.gd](../../game/tests/arena_routes.gd) |
-| Debug ENet connections, RPC authority or state divergence between host and guest | [godot-multiplayer](../../.agents/skills/godot-multiplayer/SKILL.md) | [main.gd](../../game/main.gd), [movement_stream.gd](../../game/movement_stream.gd) |
-| Tune feedback so a Boost or hard landing feels distinct | [game-feel](../../.agents/skills/game-feel/SKILL.md) | [effects.gd](../../game/effects.gd), [main.gd](../../game/main.gd) |
+| A Wall run misses a surface, a gate fails to trigger or a collision mask is wrong | [godot-physics](../../.agents/skills/godot-physics/SKILL.md) | [pilot.gd](../../v1/game/pilot.gd), [arena.gd](../../v1/game/arena.gd) |
+| High speed causes tunnelling or jitter, or a change depends on timestep, damping or interpolation | [physics-tuning](../../.agents/skills/physics-tuning/SKILL.md) | [pilot.gd](../../v1/game/pilot.gd) |
+| Adjust first-person look, camera offsets or field of view during a Glide | [camera-systems](../../.agents/skills/camera-systems/SKILL.md) | [main.gd](../../v1/game/main.gd) |
+| Configure Camera3D, 3D transforms, lighting, materials or the environment | [godot-3d-essentials](../../.agents/skills/godot-3d-essentials/SKILL.md) | [main.gd](../../v1/game/main.gd), [arena.gd](../../v1/game/arena.gd) |
+| Test whether a gate is reachable or a Launch channel creates a useful escape route | [level-design](../../.agents/skills/level-design/SKILL.md) | [arena.gd](../../v1/game/arena.gd), [arena_routes.gd](../../v1/game/tests/arena_routes.gd) |
+| Debug ENet connections, RPC authority or state divergence between host and guest | [godot-multiplayer](../../.agents/skills/godot-multiplayer/SKILL.md) | [main.gd](../../v1/game/main.gd), [movement_stream.gd](../../v1/game/movement_stream.gd) |
+| Tune feedback so a Boost or hard landing feels distinct | [game-feel](../../.agents/skills/game-feel/SKILL.md) | [effects.gd](../../v1/game/effects.gd), [main.gd](../../v1/game/main.gd) |
 
-For example, if a Reversal stutters only for the guest, start with multiplayer and compare [network.gd](../../game/tests/network.gd) and [loss.gd](../../game/tests/loss.gd). If solo play reproduces it too, check simulation timing and camera updates before changing movement constants.
+For example, if a Reversal stutters only for the guest, start with multiplayer and compare [network.gd](../../v1/game/tests/network.gd) and [loss.gd](../../v1/game/tests/loss.gd). If solo play reproduces it too, check simulation timing and camera updates before changing movement constants.
 
 ### Controls, interface and presentation
 
 | When to use | Skill |
 | --- | --- |
-| Change action bindings, stick deadzones, input buffering or conflict handling in [controls.gd](../../game/controls.gd) | [input-systems](../../.agents/skills/input-systems/SKILL.md) |
-| Fix anchors, containers, themes or focus neighbours in [hud.gd](../../game/hud.gd) or [pad_keyboard.gd](../../game/pad_keyboard.gd) | [godot-ui-control](../../.agents/skills/godot-ui-control/SKILL.md) |
+| Change action bindings, stick deadzones, input buffering or conflict handling in [controls.gd](../../v1/game/controls.gd) | [input-systems](../../.agents/skills/input-systems/SKILL.md) |
+| Fix anchors, containers, themes or focus neighbours in [hud.gd](../../v1/game/hud.gd) or [pad_keyboard.gd](../../v1/game/pad_keyboard.gd) | [godot-ui-control](../../.agents/skills/godot-ui-control/SKILL.md) |
 | Improve HUD readability at speed, menu flow or controller accessibility | [game-ui-ux](../../.agents/skills/game-ui-ux/SKILL.md) |
 | Choose lighting, particles or material treatments to make Sectors easier to distinguish | [game-visuals](../../.agents/skills/game-visuals/SKILL.md) |
-| Create, source and validate art files such as icons or textures using the [field kit](../v1.0/field-kit/index.html) as reference | [create-game-assets](../../.agents/skills/create-game-assets/SKILL.md) |
-| Fix Godot shader syntax, built-ins or material bindings for [concrete](../../game/concrete.gdshader) or [Sector markings](../../game/sector.gdshader) | [godot-shaders](../../.agents/skills/godot-shaders/SKILL.md) |
+| Create, source and validate art files such as icons or textures using the [field kits](../index.html) as reference | [create-game-assets](../../.agents/skills/create-game-assets/SKILL.md) |
+| Fix Godot shader syntax, built-ins or material bindings for [concrete](../../v1/game/concrete.gdshader) or [Sector markings](../../v1/game/sector.gdshader) | [godot-shaders](../../.agents/skills/godot-shaders/SKILL.md) |
 | Work out the maths behind an outline, rim light or post-processing effect | [shader-programming](../../.agents/skills/shader-programming/SKILL.md) |
 | Animate a HUD transition or configure tweens, AnimationPlayer or AnimationTree | [godot-animation](../../.agents/skills/godot-animation/SKILL.md) |
-| Debug playback, audio buses, mute or overlapping sounds in [effects.gd](../../game/effects.gd) | [godot-audio](../../.agents/skills/godot-audio/SKILL.md) |
+| Debug playback, audio buses, mute or overlapping sounds in [effects.gd](../../v1/game/effects.gd) | [godot-audio](../../.agents/skills/godot-audio/SKILL.md) |
 | Balance loudness, vary repeated cues or keep important sounds audible in a busy mix | [audio-design](../../.agents/skills/audio-design/SKILL.md) |
 
 ### Implementation, testing and delivery
@@ -46,14 +46,14 @@ For example, if a Reversal stutters only for the guest, start with multiplayer a
 | When to use | Skill |
 | --- | --- |
 | Fix GDScript parsing, type inference, annotations or asynchronous code | [godot-gdscript](../../.agents/skills/godot-gdscript/SKILL.md) |
-| Change how [main.tscn](../../game/main.tscn) and [main.gd](../../game/main.gd) instantiate nodes, split out scenes or repair resource paths | [godot-nodes-scenes](../../.agents/skills/godot-nodes-scenes/SKILL.md) |
+| Change how [main.tscn](../../v1/game/main.tscn) and [main.gd](../../v1/game/main.gd) instantiate nodes, split out scenes or repair resource paths | [godot-nodes-scenes](../../.agents/skills/godot-nodes-scenes/SKILL.md) |
 | Connect signals, handle node groups or debug duplicate event callbacks | [godot-signals-groups](../../.agents/skills/godot-signals-groups/SKILL.md) |
 | Move tuning data into custom Resources or diagnose shared mutable data | [godot-resources](../../.agents/skills/godot-resources/SKILL.md) |
-| Add a regression to [game/tests](../../game/tests/) or debug [the headless runner](../../game/tests/run.gd) and its exit status | [godot-gdscript-headless-testing](../../.agents/skills/godot-gdscript-headless-testing/SKILL.md) |
+| Add a regression to [v1/game/tests](../../v1/game/tests/) or debug [the headless runner](../../v1/game/tests/run.gd) and its exit status | [godot-gdscript-headless-testing](../../.agents/skills/godot-gdscript-headless-testing/SKILL.md) |
 | Measure frame drops and isolate CPU or GPU costs before optimizing | [performance-optimization](../../.agents/skills/performance-optimization/SKILL.md) |
-| Fix export templates, [presets](../../game/export_presets.cfg) or command-line desktop builds | [godot-export](../../.agents/skills/godot-export/SKILL.md) |
+| Fix export templates, [presets](../../v1/game/export_presets.cfg) or command-line desktop builds | [godot-export](../../.agents/skills/godot-export/SKILL.md) |
 
-Use [game/README.md](../../game/README.md) for test commands and [SETUP.md](../SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../v1.0/research/private-playtest/README.md) unverified.
+Use [v1/game/README.md](../../v1/game/README.md) for test commands and [SETUP.md](../../v1/docs/v1.0/SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../../v1/docs/v1.0/research/private-playtest/README.md) unverified.
 
 ### Planning and iteration
 

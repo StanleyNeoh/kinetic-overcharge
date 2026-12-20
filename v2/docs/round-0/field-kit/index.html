@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinetic Overcharge · V2.0 Field Kit (deprecated)</title>
+<style>
+*{box-sizing:border-box}body{background:#101314;color:#f6f1e4;margin:0;font:16px/1.55 system-ui}header,main{margin:auto;max-width:1640px;padding:20px 4vw}header,.bar,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #383c3b}header b{margin-right:auto;font-style:italic;letter-spacing:-.04em}em,small{font:700 12px monospace;text-transform:uppercase;letter-spacing:.13em;color:#d1fb64}select,button,a{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer}select,button{padding:7px 12px;background:#252a29;border-radius:5px}button:hover,button[aria-pressed=true]{background:#d1fb64;color:#16190c}h1{font-size:clamp(36px,5vw,78px);letter-spacing:-.06em;line-height:1;margin:12px 0}h2{line-height:1.15;margin:16px 0 8px;letter-spacing:-.03em}p{white-space:pre-line;color:#c7cbc7;margin:6px 0 18px}section{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:3vw;margin:20px 0}img{display:block;width:100%;border-radius:6px;cursor:zoom-in}figure{margin:0}figcaption{font-size:13px;margin:10px 0;color:#adb6af}nav{gap:6px}article{border-top:1px solid #424641;margin-top:20px;padding-top:10px}a:hover{color:#d1fb64}aside{min-width:0}small{display:block;margin-top:16px}#brief{margin-left:auto} @media(max-width:930px){section{grid-template-columns:1fr}#brief{margin-left:0}nav button{padding:6px 8px}header{gap:7px}}
+</style></head>
+<body><header><b>KINETIC OVERCHARGE &nbsp; <em>V2.0 / DEPRECATED ARCHIVE</em></b>
+<a href="../../../../docs/index.html">All field kits</a>
+<button id="prev" aria-label="Previous world">←</button><select aria-label="World" id="picker"></select><button id="next" aria-label="Next world">→</button></header>
+<main><div class="bar"><small id="meta"></small><a id="brief">World brief ↗</a></div><h1></h1><div id="era"></div>
+<section><figure><a id="full" target="_blank" rel="noopener"><img id="board" alt=""></a><figcaption>Study 01 &nbsp; / &nbsp; Open the original board to inspect details. Concept art · pending review.</figcaption></figure>
+<aside><nav aria-label="Study topic"><button>Place</button><button>Trio</button><button>Gear</button><button>Fate</button></nav><article aria-live="polite"></article></aside></section>
+<div class="bar"><a href="../README.md">World index</a><a href="../studies/README.md">Art roster</a><a href="../art-direction/equipment.md">Equipment key</a><a href="../storyboard/README.md">Campaign</a></div></main>
+<script src="worlds.js"></script><script>
+const find=s=>document.querySelector(s), picker=find('#picker'), tabs=[...document.querySelectorAll('nav button')];
+let index=0,topic=0;
+worlds.forEach((w,i)=>picker.add(new Option(String(i+1).padStart(2,'0')+'   '+w.name,i)));
+function render(){
+ const w=worlds[index], dir='../../../concepts/round-0/worlds/'+w.slug+'/';
+ picker.selectedIndex=index;
+ find('#meta').textContent='World '+String(index+1).padStart(2,'0')+' / '+worlds.length+'   ·   '+w.name;
+ find('h1').textContent=w.title;
+ find('#era').textContent=w.era;
+ find('#brief').href=dir+'README.md';
+ find('#board').alt=w.name+' landscape, local trio and equipment studies';
+ find('#full').href=dir+'study-01.png';
+ if(find('#board').src!==find('#full').href)find('#board').src=find('#full').href;
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===topic));
+ const panel=find('article');panel.replaceChildren();
+ function add(tag,value){
+  const el=document.createElement(tag);
+  let start=0;
+  for(const match of value.matchAll(/\[([^\]]+)\]\(([\w./-]+\.md)\)/g)){
+   const link=document.createElement('a');
+   link.href=dir+match[2];
+   link.textContent=match[1];
+   el.append(value.slice(start,match.index),link);
+   start=match.index+match[0].length;
+  }
+  el.append(value.slice(start));
+  panel.append(el);
+ }
+ const gear=['Scoped rifle · Beacon Round · Shotgun · Smoke & decoy','Launcher · Homing missile · Minigun · Sentry','Blade · Dash · Wave · Parry · Revolver · Coin','Hook · Reel · Strike · Wings · Boost'];
+ if(topic===2){
+ w['Equipment direction'].split('\n').filter(line=>line.startsWith('- **')).forEach((line,i)=>{add('small',line.split('**')[1]);add('strong',gear[i]);add('p',line.split(' — ')[1])});
+ add('p','Proposed finishes. V1 skills and handling stay the same. Some utility states still need studies.');
+ }else{
+ const fields=[['Theme','Environment'],['Hacker','Operator','Rogue'],[],['The Convergence','Cooperation and possible fate','Open question']][topic];
+ for(const key of fields){const parts=w[key].split(/\r?\n\r?\n/);add('h2',key==='Theme'?parts.shift():key);add('p',parts.join('\n\n'))}
+ }
+}
+function go(i){location.hash=worlds[(i+worlds.length)%worlds.length].slug}
+function route(){index=Math.max(0,worlds.findIndex(w=>w.slug===location.hash.slice(1)));render()}
+picker.onchange=()=>go(picker.selectedIndex);find('#prev').onclick=()=>go(index-1);find('#next').onclick=()=>go(index+1);
+tabs.forEach((b,i)=>b.onclick=()=>{topic=i;render()});window.onhashchange=route;route();
+</script></body></html>

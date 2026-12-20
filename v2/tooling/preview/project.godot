@@ -1,0 +1,13 @@
+; Standalone host for the V2 Godot review scripts.
+; The scripts read GLBs directly from v2/concepts.
+config_version=5
+
+[application]
+
+config/name="Kinetic Overcharge V2 Art Review"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

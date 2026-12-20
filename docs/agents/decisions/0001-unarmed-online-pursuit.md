@@ -12,4 +12,4 @@ Both pilots use the same movement kit. Exclude class abilities so they cannot ma
 
 ## Consequences and evidence
 
-A Catch or a scripted role swap does not count as a Reversal. See the [glossary](../../GLOSSARY.md) and [trial sheet](../../v1.0/research/private-playtest/trial.md).
+A Catch or a scripted role swap does not count as a Reversal. See the [glossary](../../GLOSSARY.md) and [trial sheet](../../../v1/docs/v1.0/research/private-playtest/trial.md).

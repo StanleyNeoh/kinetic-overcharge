@@ -1,5 +1,6 @@
-/game/.godot/
-/game/addons/webrtc_native/lib/~*.dll
-/game/addons/webrtc_native/lib/~*.dll~*.TMP
+/v1/game/.godot/
+/v2/tooling/preview/.godot/
+/v1/game/addons/webrtc_native/lib/~*.dll
+/v1/game/addons/webrtc_native/lib/~*.dll~*.TMP
 /build/
 /.tools/
