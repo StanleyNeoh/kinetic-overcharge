@@ -135,6 +135,11 @@ scene.cycles.samples=5 if 'draft' in sys.argv else 16
 scene.render.resolution_percentage=100
 scale=g['size']
 def shot(name,angle,h,w,z,size):
+    if size>1.8:
+        z+=.5*portraits.lift/scale
+        size+=portraits.lift/scale
+    else:
+        z+=portraits.lift/scale
     a=radians(angle)
     scene.camera.location=(4*sin(a),-4*cos(a)-.04,z*scale+.015)
     scene.camera.rotation_euler=(V((0,-.04,z*scale))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
@@ -160,12 +165,11 @@ for area in bpy.context.screen.areas:
         area.spaces.active.overlay.show_overlays=False
         area.spaces.active.shading.color_type='TEXTURE'
 if 'draft' in sys.argv:
-    shot('draft',-23,1100,795,.965,2.04)
-    shot('face',-34,610,610,1.657,.51)
-    shot('side',83,610,610,1.657,.51)
-    shot('rear',153,1040,770,.965,2.04)
+    shot('draft',0,1100,795,.965,2.04)
+    shot('side',90,1030,670,.965,2.04)
+    shot('rear',167,1040,770,.965,2.04)
     pose('Portrait')
-    shot('pose',14,1070,932,.965,2.04)
+    shot('pose',-17,1070,932,.965,2.04)
 else:
     bpy.ops.object.select_all(action='DESELECT')
     for ob in [rig,*rig.children]:ob.select_set(True)

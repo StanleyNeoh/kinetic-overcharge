@@ -1,6 +1,6 @@
 # V2 field kit
 
-> **Deprecated · V2.0 archive.** Preserved for reference. Use [V2.1](../../v2.1/README.md) for active work.
+> **Deprecated · V2.0 archive.** Preserved for reference. Use the [V2.1 field kit](../../v2.1/field-kit/index.html) for the current pilots and [V2.1 guide](../../v2.1/README.md) for active work.
 
 Open [index.html](index.html) locally. Pick a world, then use Place, Trio, Gear or Fate. The topic stays selected while switching worlds. Open the image for the full resolution study. The URL fragment selects a world, for example `#rift`.
 

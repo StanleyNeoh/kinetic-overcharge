@@ -1,8 +1,8 @@
 # Kinetic Overcharge V2.1
 
-[Research and findings](research/README.md)
+[V2.1 field kit](field-kit/index.html) · [Review guide](field-kit/README.md) · [Research and findings](research/README.md)
 
-[Current pilots and portrait references](characters/README.md) · [Ink lineup](characters/trio/ink.png) · [Hands and weapons](characters/trio/ink-hands.png)
+[Current pilots and portrait references](characters/README.md) · [Ink concept](characters/trio/ink.png) · [Hands and weapons](characters/trio/ink-hands.png)
 
 [First flight storyboard · Early Start](research/early-start/README.md) follows the trio off the runway and into Rogue’s first-person view. Draft for review.
 
@@ -12,10 +12,14 @@ Use [Ink](../agents/decisions/0005-ink.md) for the trio and first-person equipme
 
 **Active art direction.** Develop three recognizable pilots for a fast first-person shooter. Keep the same people and equipment across environments. Preserve the [existing movement and combat mechanics](../PLAY.md).
 
+## Ink 02 · Current model study
+
+[Compare the three rigs](field-kit/index.html#trio/front) on the same floor, then inspect the [revised eyes](field-kit/index.html#trio/eyes) and [Operator’s neck](field-kit/index.html#operator/nape). Hacker has a compact frame, Rogue a tapered jacket and staggered stance, and Operator a deep chest and broad stance. The [measurements](research/flight-ink/README.md#body-proportions) describe the art study. Gameplay camera height, collision and reach remain open.
+
 ## Order of work
 
-1. [Define the trio](characters/README.md). Compare silhouettes, clothes, armour, hands, weapons and wings in the same light.
-2. [Review the full-body rigs](characters/README.md). Rogue is the proposed first pilot for a gameplay test. Check readability in flight and first person, animation and browser performance.
+1. [Check the trio against the Ink drawings](characters/README.md). Compare silhouettes, clothes, armour, hands, weapons and wings in the same light.
+2. [Review the poses and full-body rigs](field-kit/index.html#trio/pose). Rogue is the proposed first pilot for a gameplay test. Check readability in flight and first person, animation and browser performance.
 3. [Develop map concepts](maps/README.md) using the established pilots for scale. A map can stand on its own without a campaign episode or local versions of the cast.
 4. Return to story development when the visual direction is established.
 

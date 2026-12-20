@@ -19,6 +19,7 @@ def check(rig,scene,scale,name,here,clay=False):
     def shot(filename,deg,centre=(0,-.054,1.693)):
         a=radians(deg)
         target=Vector(centre)*scale
+        target.z+=rig.data.bones['head'].head_local.z-1.61*scale
         cam.location=target+Vector((4*sin(a),-4*cos(a),0))
         cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
         scene.render.filepath=str(folder/(filename+'.png'))
@@ -40,6 +41,15 @@ def check(rig,scene,scale,name,here,clay=False):
             bpy.context.view_layer.objects.active=head
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
         for a in [0,43,90]:shot('clay'+str(a),a)
+        if name=='operator':
+            # Check the true posterior silhouette without the swept hair or collar.
+            shot('nape',180,(0,.006,1.677))
+            bone=rig.pose.bones['head']
+            basis=bone.bone.matrix_local.to_3x3()
+            turn=Matrix.Rotation(radians(24),3,'Z') @ Matrix.Rotation(radians(7),3,'X')
+            bone.rotation_quaternion=(basis.inverted()@turn@basis).to_quaternion()
+            shot('nape_turn',148,(0,.006,1.677))
+            bone.matrix_basis.identity()
         return
 
     if name=='hacker':bpy.data.objects['Visor'].hide_render=True
@@ -78,19 +88,18 @@ def check(rig,scene,scale,name,here,clay=False):
     for bone in rig.pose.bones:bone.matrix_basis.identity()
     rig.pose.bones['jaw'].matrix_basis=trial['jaw']
     shot('jaw',78)
-    if name=='rogue':
-        # Check the lid edge and highlights over both glances. The negative
-        # rotation is the inverse of the measured 9 degree eye pose above.
-        scene.render.resolution_x=620
-        scene.render.resolution_y=208
-        scene.cycles.samples=5
-        cam.data.ortho_scale=.203
-        for bone in rig.pose.bones:bone.matrix_basis.identity()
-        for row in (0,1):
-            for key in ('eye.L','eye.R'):
-                rig.pose.bones[key].matrix_basis=trial[key] if row else trial[key].inverted()
-            for col,angle in enumerate((-48,0,48)):
-                shot(f'gaze{row}{col}',angle,(0,-.100,1.695))
+    # Check the lid edge and highlights over both glances. The negative
+    # rotation is the inverse of the measured 9 degree eye pose above.
+    scene.render.resolution_x=620
+    scene.render.resolution_y=208
+    scene.cycles.samples=5
+    cam.data.ortho_scale=.203*scale
+    for bone in rig.pose.bones:bone.matrix_basis.identity()
+    for row in (0,1):
+        for key in ('eye.L','eye.R'):
+            rig.pose.bones[key].matrix_basis=trial[key] if row else trial[key].inverted()
+        for col,angle in enumerate((-48,0,48)):
+            shot(f'gaze{row}{col}',angle,(0,-.100,1.708 if name=='operator' else 1.684 if name=='hacker' else 1.695))
     print('Deformation PASS',name)
 
 

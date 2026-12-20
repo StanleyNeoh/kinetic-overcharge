@@ -346,7 +346,7 @@ def operator(g):
     for y,w,d in [(31,32,1014),(39,93,979),(51,149,941),(66,181,913),(82,234,896),(105,274,869),(139,303,844),(176,314,828),
                   (240,328,784),(291,298,774),(331,252,777),(349,232,795),(368,183,805),
                   (402,157,818),(438,144,837),(474,147,851),(503,142,867),
-                  (532,106,873),(562,61,873),(588,27,879),(608,2,890)]:
+                  (532,106,883),(557,61,893),(577,27,901),(590,2,907)]:
         row=[]
         for i in range(-36,37):
             t=i/36
@@ -367,7 +367,10 @@ def operator(g):
         closure=[]
         for section in back_rows[-6:]:
             x,d,y,u,v=section[side]
-            closure.append([(x*(1-.58*t),d+78*t,y-19*t,u, min(v,488)+18*t)
+            # Taper the return into the neck and sample down the lock.
+            # A constant UV across this strip drew bars in profile.
+            length=interp([(470,78),(535,54),(579,28),(590,12)],y)[0]
+            closure.append([(x*(1-.58*t),d+length*t,y-19*t,1816+(u-1816)*(1-.58*t),v-19*t)
                             for t in (0,.25,.5,.75,1)])
         strip('nape underside',closure,p.face,side==0)
     # Finish the V with fine points, each lying on the back of the neck.

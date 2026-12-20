@@ -45,7 +45,7 @@ cam=scene.camera
 cam.data.ortho_scale=.422*scale
 for deg in (0,31,-48,75,-90,143):
     a=radians(deg)
-    cam.location=(4*sin(a),-4*cos(a)-.048,1.691*scale)
-    cam.rotation_euler=(Vector((0,-.048,1.685*scale))-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.location=(4*sin(a),-4*cos(a)-.048,1.691*scale+portraits.lift)
+    cam.rotation_euler=(Vector((0,-.048,1.685*scale+portraits.lift))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=str(here.parents[3]/'build'/(name+'head'+str(deg)+'.png'))
     bpy.ops.render.render(write_still=True)

@@ -4,11 +4,13 @@
 
 [V2.1 direction](../README.md) · [Existing abilities](../../PLAY.md#class-abilities) · [Original lineup](../../v2.0/worlds/overcharge/study-01.png)
 
-[Ink direction](../../agents/decisions/0005-ink.md) · [Full figures](trio/ink.png) · [Hands and weapons](trio/ink-hands.png) · [Gallery](../research/visual-target/index.html)
+[V2.1 field kit](../field-kit/index.html) · [Ink direction](../../agents/decisions/0005-ink.md) · [Full figures](trio/ink.png) · [Hands and weapons](trio/ink-hands.png) · [Gallery](../research/visual-target/index.html)
 
-Each pilot’s `references` folder holds the original drawings. The `ink-02` folder holds the current model work and its transparent hair texture. Earlier tests live in [research](../research/README.md).
+Use the [field kit guide](../field-kit/README.md) to compare the same view across pilots. Each pilot’s `references` folder holds the original drawings. The `ink-02` folder holds the current model work and its transparent hair texture. Earlier tests live in [research](../research/README.md).
 
 ## Ink 02 · Current model studies
+
+Compare the three rigs on the same floor in the [front lineup](trio/ink-02.png), [side views](../research/flight-ink/body-side.png) and [signature poses](../research/flight-ink/body-poses.png). The [gallery](../research/visual-target/index.html#models) switches between the previous and current builds. The individual turns below frame each pilot separately.
 
 | Pilot | Rig | Face | Full figure |
 | --- | --- | --- | --- |
@@ -16,7 +18,7 @@ Each pilot’s `references` folder holds the original drawings. The `ink-02` fol
 | Hacker | [Blender](hacker/ink-02/hacker.blend) · [GLB](hacker/ink-02/hacker.glb) | [Matched views](hacker/ink-02/profiles.png) · [Rotation](hacker/ink-02/bust.webp) · [Sculpt](../research/flight-ink/hacker-sculpt.png) | [Pose](hacker/ink-02/pose.png) · [Rotation](hacker/ink-02/turn.webp) · [Wings](hacker/ink-02/flight.png) |
 | Operator | [Blender](operator/ink-02/operator.blend) · [GLB](operator/ink-02/operator.glb) | [Matched views](operator/ink-02/profiles.png) · [Rotation](operator/ink-02/bust.webp) · [Sculpt](../research/flight-ink/operator-sculpt.png) | [Pose](operator/ink-02/pose.png) · [Rotation](operator/ink-02/turn.webp) · [Wings](operator/ink-02/flight.png) |
 
-Compare the [front views](../research/flight-ink/face-comparison.png) and [side profiles](../research/flight-ink/side-comparison.png) with the drawings and previous models. In Blender, hide **Hair** to inspect the underlying head. Open the **Expression** bone collection for the eyes, brows, cheeks, mouth corners and jaw. The [study notes](../research/flight-ink/README.md) cover controls, tests and remaining work.
+Review the [revised eyes](../research/flight-ink/eye-comparison.png), [Hacker without the visor](../research/flight-ink/hacker-gaze.png) and [Operator’s bare neck](../research/flight-ink/operator-nape.png). Compare the earlier [front views](../research/flight-ink/face-comparison.png) and [side profiles](../research/flight-ink/side-comparison.png) with the drawings and previous models. In Blender, hide **Hair** to inspect the underlying head. Open the **Expression** bone collection for the eyes, brows, cheeks, mouth corners and jaw. The [study notes](../research/flight-ink/README.md) cover controls, tests and remaining work.
 
 ## Portrait references
 

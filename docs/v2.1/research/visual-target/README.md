@@ -1,19 +1,21 @@
 # From concept art to first person
 
-20 December 2026 · [Gallery](index.html) · [Study schema](../../../agents/schemas/art-study.md) · [Arena notes](../../maps/README.md)
+20 December 2026 · [Field kit](../../field-kit/index.html) · [Gallery](index.html) · [Study schema](../../../agents/schemas/art-study.md) · [Arena notes](../../maps/README.md)
 
 [Ink](../../../agents/decisions/0005-ink.md) guides the pilots and first-person equipment. [Studio studies](archive.html) are deprecated. Can players recognize each pilot’s hands by the shape and material of the gloves and cuffs before looking at the weapon?
 
 ## Character studies
 
-The [Flight 01 models](../pilots/README.md) bring the Studio designs into Blender and Godot. Compare the [posed lineup](archive/trio/flight-01.png) with the concept sheets below.
+The [Ink 02 rigs](../flight-ink/README.md) are the current Blender and Godot studies. Compare their [builds and poses](../../field-kit/index.html#trio/pose), [eyelids](../../field-kit/index.html#trio/eyes) and [matched portrait views](index.html#models). Check Operator’s [bare neck](../../field-kit/index.html#operator/nape) with the hair and armour hidden.
+
+The archived [Flight 01 models](../pilots/README.md) bring the Studio designs into Blender and Godot. Compare the [posed lineup](archive/trio/flight-01.png) with the concept sheets below.
 
 | Revision | Views | What to carry into a test |
 | --- | --- | --- |
 | 01 · Studio (archived) | [Full figures](archive/trio/studio.png) · [First person](archive/trio/studio-hands.png) | Use the volume of the cuffs, buckles and plates to place real geometry. Keep wear concentrated on contact edges. |
 | 02 · Ink (selected) | [Group portrait](../../characters/trio/ink.png) · [First person](../../characters/trio/ink-hands.png) | Character refinement reference. Compare how each style separates overlapping fingers. |
 
-Both are AI-generated concept images based on the [lineup](../../../v2.0/worlds/overcharge/study-01.png) and [Early Start](../early-start/early-start-01.png). Poses differ between studies. Neither is a controlled renderer comparison. Model approval remains open.
+Both are AI-generated concept images based on the [lineup](../../../v2.0/worlds/overcharge/study-01.png) and [Early Start](../early-start/early-start-01.png). Poses differ between studies. Neither is a controlled renderer comparison. The drawings guide the current models. First-person rigs and gameplay readability remain open.
 
 | Pilot | Gesture to preserve | First-person test |
 | --- | --- | --- |
@@ -61,7 +63,7 @@ The first pose used procedural materials. The 1600 × 900 render leaves the cent
 
 Godot 4.8 loaded six meshes with combined bounds of approximately 0.75 × 0.34 × 0.49 m. The first check read transforms before the scene entered the tree. Deferring the check fixed the measurement. The [headless check](check_rogue.gd) accepts the absolute GLB path after `--`. This verifies loading and scale only. No rig, animation or gameplay integration yet.
 
-## Next test
+## Proposed first-person test
 
 Rig the remaining fingers for single-shot coin recovery. Match the [existing camera pose](../../../v1.0/field-kit/captures/coin-reload.png). Give the recovered cartridge its own pivot and check the grip through the full motion.
 

@@ -61,7 +61,7 @@ def patch(name,sections,m,bone='head',flip=False):
 
 # Positions use drawing pixels and a shared scale. Positive depth is towards the nose.
 def pos(x,d,y):
-    return (x/2050*scale,(-.044-(d-1100)/2050)*scale,(1.577+(611-y)/2050)*scale)
+    return (x/2050*scale,(-.044-(d-1100)/2050)*scale,(1.577+(611-y)/2050)*scale+lift)
 def interp(knots,y):
     for lo,hi in zip(knots,knots[1:]):
         if y<=hi[0]:
@@ -71,8 +71,10 @@ def interp(knots,y):
 
 
 def install(g,dest):
-    global rig,scene,scale,out,width,height,face,locks,neck
+    global rig,scene,scale,out,width,height,face,locks,neck,lift
     rig,scene,scale=g['rig'],g['scene'],g['size']
+    # Position the original head as a unit at the tailored neck joint.
+    lift=rig.data.bones['head'].head_local.z-1.61*scale
     bpy.data.objects.remove(bpy.data.objects['Face'],do_unlink=True)
     out=dest
     face=paint('Ink | expression','hair.png')
@@ -250,6 +252,7 @@ def sculpt(g):
     for y in sorted(set([r[0] for r in skull]+[110,120,134,154,169,181,195,210,230,244,260,280,315,326,335,345,354,361,367,370,373,375,377,381,388,397,407,418,428,436,444,457,463,469,474,479,485,492,499,505,513,517,521,529,534,546,556,567,578,587,596,602,611])):
         w,m,f,n,r,_,_=anatomy.value(skull,y)
         rear.append([(-w*cos(pi*j/48),m-(m-r)*sin(pi*j/48),y) for j in range(49)])
+    if O:contours.throat(rear)
     underside=patch('Portrait | under jaw',[[(face_pos(*q),(0,0)) for q in row] for row in rear],jaw,flip=True)
     # Skin the underside in the same landmark coordinates as the outline.
     facial_rig.deform(underside,'jaw',rear)
@@ -260,7 +263,7 @@ def sculpt(g):
         if rear[index][0][2] >= (538 if O else 534):
             poly.material_index=1
     contours.mandible(skull,face_pos,anatomy.value,O)
-    contours.neck(R,H,O,jaw)
+    contours.neck(R,H,O,jaw,underside,rear)
 
     if H or O:
         import styles

@@ -72,7 +72,6 @@ def make(g,patch,pos,paint,profile):
         return ob
     # Mesh grid shares orbital rims with the curved eye opening.
     eye_y=375
-    inner,outer=(39,125) if R else (36,117)
     # Column, upper rim, lower rim and line weights in the front drawing.
     # The inner bevel, straight brow-side edge and rising outside corner are
     # shared between the skin aperture, eye white and both ribbons of ink.
@@ -81,22 +80,28 @@ def make(g,patch,pos,paint,profile):
         (64,369,387,3.47,.61), (90,365,389.2,3.62,.85),
         (101,363.7,388,3.48,1.06), (109,363,384,3.36,1.47),
         (116,363.3,377,3.15,2.12), (125,365,365,2.07,2.1)]
+    # Operator has a low, nearly level upper lid and a clipped outer bevel.
+    # Hacker has a longer diagonal from the tear duct to the upper lash line.
+    operator_rim=[
+        (36,382,382,.29,.08),(46,374,386,2.95,.53),
+        (60,369,387.6,3.46,.74),(83,366,388.2,3.54,.91),
+        (99,365.7,388.8,3.33,1.15),(106,366,384,3.24,1.71),
+        (113,366.7,375,3.09,2.4),(118,367.5,367.5,2.67,2.51)]
+    hacker_rim=[
+        (34,385,385,.29,.03),(45,375,387,2.87,.21),
+        (64,367,389.4,4.71,.57),(86,361,390.4,5.65,1.07),
+        (100,359.8,388.8,5.93,1.98),(110,360.2,381.4,5.96,2.41),
+        (117,360.9,371.3,5.53,2.87),(122,361.6,361.6,4.43,3.4)]
+    outline=rogue_rim if R else hacker_rim if H else operator_rim
+    inner,outer=outline[0][0],outline[-1][0]
     def rim(x):
         x=max(inner,min(outer,abs(x)))
-        for a,b in zip(rogue_rim,rogue_rim[1:]):
+        for a,b in zip(outline,outline[1:]):
             if x<=b[0]:
                 t=(x-a[0])/(b[0]-a[0])
                 return tuple(u+(v-u)*t for u,v in zip(a[1:],b[1:]))
     def lids(x):
-        if R:return rim(x)[:2]
-        t=max(0,min(1,(abs(x)-inner)/(outer-inner)))
-        shape=sin(pi*t)**.75
-        if abs(x)>=outer:return (371,371) if O else (366,366)
-        y=eye_y+8-17*t
-        if H:return y-10.6*shape-2*t,y+14*shape+1.7*t
-        if O:
-            y=eye_y+6-10*t
-            return y-7.92*shape,y+9.13*shape
+        return rim(x)[:2]
 
     def ball(x,y):
         return pivot+sqrt(max(1,radius**2-(abs(x)-axis_x)**2-(y-eye_y)**2))
@@ -211,11 +216,15 @@ def make(g,patch,pos,paint,profile):
                 cy-=.91
                 rx*=1.015
                 ry*=.94
-            if O:cy+=1.4
+            if O:
+                rx*=.92
+                ry*=.93
+                cy+=.69
             if H:
-                rx*=1.19
-                ry*=1.19
-                cy+=1.2
+                # Keep a sliver of sclera beneath the iris in a neutral gaze.
+                rx*=1.14
+                ry*=1.08
+                cy-=2.8
             cols=[]
             for j in range(41):
                 a=(j/40-.5)*pi*.999
@@ -244,21 +253,14 @@ def make(g,patch,pos,paint,profile):
         eye_patch('iris crescent',ix,382,7.46,2.22,glint,1.3)
         eye_patch('spark',ix-s*7.5,373.1 if R else 370,3.13,3.01,white,1.58)
         eye_patch('fleck',ix+s*9,378,1.26,1.26,white,1.58)
+        contour=[(s*x,*rim(x)) for x in mid]
+        stroke('upper eyelid',[(x,a-(1.3 if H else .55),u) for x,a,b,u,l in contour],liner,2.24)
+        stroke('lower eyelid',[(x,b+.32,l) for x,a,b,u,l in contour],liner,2.25)
         if R:
-            contour=[(s*x,*rim(x)) for x in mid]
-            stroke('upper eyelid',[(x,a-.55,u) for x,a,b,u,l in contour],liner,2.24)
-            stroke('lower eyelid',[(x,b+.32,l) for x,a,b,u,l in contour],liner,2.25)
             line('inner orbit',[(23,377,.06),(31,371,1.1),(33,367,.24)],fold,s,2.3)
             line('nasal fold',[(19,383,.01),(24,389,1.2),(25,393,.16)],shade,s,1.9)
-        else:
-            top=[(s*x,lids(x)[0]-.96,1.48+3.49*sin(.95*pi*(x-inner)/(outer-inner))) for x in mid]
-            lower=[(s*x,lids(x)[1]+.62,.63+.89*sin(i*pi/32)) for i,x in enumerate(mid)]
-            if H:
-                top=[(x,y-1.2,1.27*r) for x,y,r in top]
-                lower=[(x,y+.35,1.26*r) for x,y,r in lower]
-            stroke('upper eyelid',top,liner,2.24)
-            stroke('lower eyelid',lower,brow,2.25)
-        if O:line('outer lash',[(98,365,2.87),(117,367,2.8),(130,361,.01)],liner,s,2.91)
+        if O:
+            line('outer lash',[(101,365.1,2.04),(116,366,3.42),(123,366,2.27),(132,363,.03)],liner,s,3.17)
         elif R:
             # Span the last column of the eye and first of the temple.
             # Sampling the sphere beyond the eye would sink the ink into skin.
@@ -269,18 +271,17 @@ def make(g,patch,pos,paint,profile):
                   (125,364,3.06),(127,364,2.4),(129,363.6,1.85),(136,362,.04)]
             stroke('outer lash',[(s*x,y,r) for x,y,r in tail],liner,3.3,outer_edge)
             line('upper flick',[(97,361,.05),(111,360,1.4),(123,358,.03)],liner,s,2.55)
-        else:line('outer lash',[(107,363,3.4),(115,362,2.42),(120,359,.06)],liner,s,2.62)
+        else:line('outer lash',[(107,359,3.4),(122,360,3.75),(131,357,.06)],liner,s,3.5)
         line('brow ridge',[(20,367,.09),(38,354,3),(73,341,4),(92,337,3),(120,340,0)],shade,s,1.78)
         if H:
             line('eyebrow',[(22,364,.3),(35,356,4.8),(57,348,7.2),(91,333,5.4),(108,332,3.7),(127,335,.01)],brow,s,3.8)
             for i in range(3):
                 line('eyelashes',[(95+7*i,360,2.9),(115+8*i,357-i*3,.1)],liner,s,3.3)
-            line('liner',[(76,362,.01),(108,361,4.8),(122,356,3.4),(137,350,.02)],liner,s,3.45)
-            line('lower lash',[(80,392,.08),(98,388,1.26),(108,381,1.37),(114,374,1.72),(118,365,2.52),(122,360,.04)],liner,s,3.65)
+            line('liner',[(80,359,.01),(110,358,4.56),(122,357,4.42),(138,351,.02)],liner,s,3.45)
             for i in range(5):
-                x=88+5*i
+                x=90+5*i
                 y=lids(x)[1]
-                line('lash tip',[(x,y+.86,1.38),(x+3.1+i*.29,y+6.3-i*.32,.05)],liner,s,3.97)
+                line('lash tip',[(x,y+.86,1.38),(x+3.3+i*.63,y+7.7-i*.32,.05)],liner,s,3.97)
         elif O:
             line('eyebrow',[(9,373,.5),(23,369,11.31),(42,356,12.12),(95,328,10.87),(123,324,7.81),(139,329,.1)],liner,s,6.4)
             line('taper',[(74,333,5),(97,307,.5)],liner,s,6.2)
@@ -304,7 +305,7 @@ def make(g,patch,pos,paint,profile):
 
         if R:
             line('waterline',[(46,389,.04),(60,390.5,.7),(73,391,.04)],fold,s,1.7)
-        else:line('waterline',[(42,391,.02),(62,393,.82),(87,390,.46),(98,386,.01)],shade,s,1.59)
+        elif O:line('waterline',[(44,390,.02),(63,392,.68),(94,393,.31),(102,392,.01)],shade,s,1.59)
         line('crease',[(44,367,0),(71,356,.96),(96,352,1.09),(119,351,.03)],fold,s,2.26)
         for i in range(3):
             if R:

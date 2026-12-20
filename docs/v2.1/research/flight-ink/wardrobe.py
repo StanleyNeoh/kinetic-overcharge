@@ -630,6 +630,8 @@ def dress(g):
     tailor(g)
     details(g)
     project(g)
+    import physique
+    physique.fit(g)
 
 def portrait(g,rotate,point):
     from mathutils import Matrix
@@ -661,7 +663,8 @@ def portrait(g,rotate,point):
         rotate('foot.R',rot((0,0,-18)))
         rotate('foot.L',rot((0,0,12)))
         for s,side in g['sidepairs']:
-            a=point('upperarm'+side,((-2.5 if s<0 else 9)*s,-18,-16))
+            # Bring both elbows in until the right knuckles meet the left cuff.
+            a=point('upperarm'+side,(4.88 if s<0 else 6.62,-18,-16))
             b=point('forearm'+side,(25,-7,9) if s<0 else (-11,-10,23))
             rotate('upperarm'+side,a)
             rotate('forearm'+side,a.inverted()@b)

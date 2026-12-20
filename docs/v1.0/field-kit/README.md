@@ -1,6 +1,6 @@
 # Field kit
 
-[Catalogue and file schema](schema.md)
+[Catalogue and file schema](schema.md) · [V2.1 field kit for the Ink pilots](../../v2.1/field-kit/index.html)
 
 Open [index.html](index.html) locally in a browser. The dashboard works offline from the project checkout. Keep the folder in place so the links to the game assets resolve.
 

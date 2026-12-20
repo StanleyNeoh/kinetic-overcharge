@@ -1,6 +1,6 @@
 # Ink 02 · Full-body rigs and facial structure
 
-20 December 2026 · [Study schema](../../../agents/schemas/art-study.md) · [Active direction](../../../agents/decisions/0005-ink.md) · [Gallery](../visual-target/index.html#models) · [Pilot files](../../characters/README.md)
+20 December 2026 · [Study schema](../../../agents/schemas/art-study.md) · [Active direction](../../../agents/decisions/0005-ink.md) · [Field kit](../../field-kit/index.html) · [Gallery](../visual-target/index.html#models) · [Pilot files](../../characters/README.md)
 
 ## What to inspect
 
@@ -12,7 +12,33 @@ The [Ink lineup](../../characters/trio/ink.png) guides the costumes and poses. U
 | Hacker · Sharp teal gaze, iridescent optic and split lab coat | [Reference](../../characters/hacker/references/turnaround.png) · [Godot](../../characters/hacker/ink-02/profiles.png) | [Sculpt](hacker-sculpt.png) · [Movement](hacker-rig.png) · [Equipment](../../characters/hacker/ink-02/views.png) · [Wings](../../characters/hacker/ink-02/flight.png) |
 | Operator · Crossed scar, broad jaw, armoured forearms and warning paint | [Reference](../../characters/operator/references/turnaround.png) · [Godot](../../characters/operator/ink-02/profiles.png) | [Sculpt](operator-sculpt.png) · [Movement](operator-rig.png) · [Equipment](../../characters/operator/ink-02/views.png) · [Wings](../../characters/operator/ink-02/flight.png) |
 
-## What changed
+## Eyelids and the base of the skull
+
+The [eye comparison](eye-comparison.png) shows the drawing, the previous rig and the revised rig, from left to right. Operator is on the first row and Hacker is on the second. Each row uses equal-size crops. [Anatomy](anatomy.py) defines the inner corner, the upper and lower edges and the outer bevel for each pilot. The surrounding skin, eye white, and strokes follow these same landmarks. Operator’s opening is taller with a flatter upper edge. Hacker’s upper lid rises from the tear duct to a sharper outer corner. Check [Hacker without the optic](hacker-gaze.png) and [Operator](operator-gaze.png) looking each way.
+
+In the [neck comparison](operator-nape.png), the top row shows the former join and the bottom row shows the revised sculpt. The columns show the side, rear and a rear three-quarter view with 24° of head rotation and 7° of tilt. The hair, armour and custom shading normals are hidden. Originally a separate neck surface ended against the back of the skull. [Contours](contours.py) now opens the mesh between the ears and the underside of the jaw, then continues all 132 boundary edges into the neck. Blender checks that each edge joins two faces with consistent orientation. The weights blend from the skull and jaw into the neck, including the muscle lines. The last lock of the [undercut](styles.py) tapers into the nape above the collar. The revised GLBs contain 183,708 triangles for Operator and 198,892 for Hacker.
+
+## Body proportions
+
+Compare [the earlier bodies](body-before.png) with the [current lineup](../../characters/trio/ink-02.png), [side views](body-side.png) and [signature poses](body-poses.png). The [gallery](../visual-target/index.html#models) switches between the two front views. Both use one orthographic Godot camera, identical lighting and the GLBs at their exported size. The boots share a floor. The individual turns frame each pilot separately.
+
+The owner approved the faces and asked for different heights and builds. The dimensions below are proposed for visual review. All measurements are in centimetres in the rest pose. Height runs from the boot sole to the top of the skull, excluding hair. Spans measure the horizontal separation of joint centres, so shoulder armour and boot width are excluded.
+
+| Pilot | Earlier height | Height | Shoulders | Ankles | Hip to base of neck |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hacker | 170.3 | 166.0 | 31.4 | 23.9 | 45.1 |
+| Rogue | 182.4 | 182.4 | 44.1 | 37.1 | 49.5 |
+| Operator | 194.5 | 202.0 | 60.7 | 48.5 | 65.0 |
+
+- Hacker has a compact rib cage, narrow shoulders, slim calves and a close stance. The long split coat flares behind the legs. Each vial rack moves as a unit at the waist.
+- Rogue keeps his earlier height. Longer legs and a staggered stance support a wider upper back and a jacket that tapers to the belt.
+- Operator has a deeper chest, longer torso, thicker forearms and broad thighs. His boots turn out under a wide stance. The thigh plates share a flat front surface with their warning bands. The arm pose brings his right fist against his left gauntlet.
+
+[Physique](physique.py) reshapes the dressed body and moves the rest joints with it before skinning. It fits the boots, knees, hips, rib cage, shoulders and arms separately. A single translation moves each wing assembly. Each approved head follows its new neck height. The [body check](body_check.py) compares the geometry to the earlier Blender files when given their folder. In the initial body pass, all face, hair and visor vertices stayed within 0.001 mm of their original positions relative to the head joint. After the eye and nape revisions, the comparison covers Rogue’s full head, Hacker’s and Operator’s mouths and jaw outlines, the hair above Operator’s undercut, Hacker’s hair and the visor. The rest rigs and poses are visual studies. Gameplay eye height, collision shapes and reach remain open.
+
+The first fit left a 59 mm gap between Operator’s fist and his opposite sleeve. Moving the elbows inward reduced the nearest distance to 0.05 mm in the reloaded Blender pose. The first review also caught a break in the thigh stripe and tilted vials. The revised fit gives the thigh markings the same slope as the armour and keeps Hacker’s glass upright. Before the eyelid and neck revisions the rigs contained 199,500 triangles for Hacker, 176,264 for Rogue and 179,588 for Operator.
+
+## Face and rig development
 
 The [earlier test](../ink/README.md) mapped a drawing onto a curved face. This revision builds the cranium, cheeks, nose, jaw, eye sockets and lids in Blender. The irises and highlights follow the curvature of the eyes, moving behind openings in the face. The ink along the mouth and brows sits on the sculpted surface. The keyed reference supplies the hair and local ear detail. All views use one mesh per head. There is no camera-dependent texture switch.
 
@@ -20,15 +46,15 @@ The [front comparison](face-comparison.png) shows the drawing, the previous mode
 
 For the [earlier cheek test](rogue-cheeks.png), the outer columns show Godot and the centre shows Blender without hair or custom shading. Rogue’s far cheek curves gradually from the lower lid towards the mouth. Comparing the 22,434 vertices of those two **Portrait** meshes showed up to 3.2 mm less projection at the ridge and up to 6.3 mm more fullness below it. This test preceded the changes to jaw width and eyelids.
 
-The [profile comparison](side-comparison.png) shows how the jaw separates from the neck. The [contours](contours.py) follow the mandible from below the ear towards the chin. Their weights follow the jaw. The tapered lines over the muscles of the neck move with the neck bone. Operator has a broader nape, a straighter plane below the lip, a shaded chin bevel and shallow depressions at the temples. Hacker’s heavier upper lid and outer lashes preserve the eye opening and pupil spacing.
+The [profile comparison](side-comparison.png) shows how the jaw separates from the neck. The [contours](contours.py) follow the mandible from below the ear towards the chin. Their weights follow the jaw. The tapered lines over the muscles of the neck move with the neck bone. Operator has a broader nape, a straighter plane below the lip, a shaded chin bevel and shallow depressions at the temples. This earlier pass darkened Hacker’s upper lid and outer lashes.
 
 In Blender, hide **Hair** and, on Hacker, **Visor** to inspect **Portrait**. The **Expression** bone collection has nine controls. Rotate the two eye bones together for a gaze shift. Translate the brow, cheek and smile controls in small increments. Rotate the jaw at the ear. The rig supports restrained expressions. The mouth is closed, with no teeth or tongue, and the lids have no blink controls. The expression strip shows the rest pose and two views of the same test pose.
 
 The two actions are **Deploy wings** on frames 0–24 and **Portrait** for the character pose. The outline is an orthographic Godot depth pass supplied by the [review script](review.gd). It is separate from the GLB. [Blender checks](proof.py) reopen the packed project, isolate the head and measure deformed vertices for each control, then verify the return to rest. The sculpt test removes the hair, custom shading normals and skin maps. It retains the eye and expression geometry.
 
-## Independent review
+## Independent review before the body sculpt
 
-Five equally weighted scores cover identity and silhouette, anatomy and clothing volume, face and hair, costume and materials, and finish through the turn. Scores are visual judgements by the independent reviewer. The owner selected Ink. Individual model approval remains open.
+Five equally weighted scores cover identity and silhouette, anatomy and clothing volume, face and hair, costume and materials, and finish through the turn. Scores are visual judgements by the independent reviewer. These scores describe the earlier bodies with the approved faces. They do not rate the new proportions.
 
 The reviewer compared the green front, side and back drawings and the Ink lineup to Blender stills, Godot captures and both 48-frame turns. The overall score is the arithmetic mean. The review target is 9.00 out of 10 before rounding.
 
@@ -46,7 +72,7 @@ Operator’s early scores went from 6.9 through 8.0, 8.2, 8.5 and 8.7 to 8.8. Th
 
 ## Verification results
 
-All three packed Blender files reopened with their images and both actions. All nine expression controls moved the expected mesh and returned to rest within 0.01 mm. In the [Rogue gaze test](rogue-gaze.png) both eyes rotated 9° each way. The lids covered the tops of the irises in the frontal view and at 48° on either side. The [jaw movement test](jaw-motion.png) shows each mandible rotated 2.5° from rest at a 78° camera angle. The [Godot review](review.gd) loaded each GLB, checked its skeleton, animations, vertex coordinates, skin weights, baked colour and hair cutouts, then rendered the views above. Each head and figure turn contains 48 frames. The [pilot index](../../characters/README.md) links all six turns and the source files.
+All three packed Blender files reopened with their images and both actions. All nine expression controls moved the expected mesh and returned to rest within 0.01 mm. In the [Rogue](rogue-gaze.png), [Hacker](hacker-gaze.png) and [Operator](operator-gaze.png) gaze tests both eyes rotated 9° each way. The lids covered the tops of the irises in the frontal view and at 48° on either side. The [jaw movement test](jaw-motion.png) shows each mandible rotated 2.5° from rest at a 78° camera angle. The [Godot review](review.gd) loaded each GLB, checked its skeleton, animations, vertex coordinates, skin weights, baked colour and hair cutouts, then rendered the views above. Each head and figure turn contains 48 frames. The [pilot index](../../characters/README.md) links all six turns and the source files.
 
 ## Sources and limitations
 
@@ -57,7 +83,7 @@ All three packed Blender files reopened with their images and both actions. All 
 
 ## Rebuild and verify
 
-Run from the repository root with Blender 5.3.1, [Godot 4.8](../../../agents/godot-windows.md) and ImageMagick. The commands regenerate the current models and stills. Save hand edits separately before running them.
+Run from the repository root with Blender 5.3.1, [Godot 4.8](../../../agents/godot-windows.md) and ImageMagick. The commands regenerate the current models and stills. The before-and-after sheets preserve earlier renders. The three current neck views are `clay90.png`, `nape.png` and `nape_turn.png` in `build/ink-operator`. Save hand edits separately before running them.
 
 ```powershell
 $study = "$PWD/docs/v2.1/research/flight-ink"
@@ -72,9 +98,7 @@ foreach ($pilot in 'rogue','hacker','operator') {
     if ($LASTEXITCODE) { throw "Rig check failed for $pilot" }
     magick "build/ink-$pilot/clay0.png" "build/ink-$pilot/clay43.png" "build/ink-$pilot/clay90.png" +append "$study/$pilot-sculpt.png"
     magick "build/ink-$pilot/neutral.png" "build/ink-$pilot/expression.png" "build/ink-$pilot/expression34.png" +append "$study/$pilot-rig.png"
-    if ($pilot -eq 'rogue') {
-        magick montage "build/ink-rogue/gaze*.png" -geometry 465x156+2+2 -tile 3x2 "$study/rogue-gaze.png"
-    }
+    magick montage "build/ink-$pilot/gaze*.png" -geometry 465x156+2+2 -tile 3x2 "$study/$pilot-gaze.png"
     $log = "$PWD/build/$pilot-ink-check.log"
     & $godot --rendering-method gl_compatibility --windowed --resolution 1920x1080 --audio-driver Dummy --quit-after 480 --path game --log-file $log --script "$study/review.gd" -- $study $pilot $orbit
     if (!(Select-String -Path $log -Pattern 'Ink review PASS' -Quiet) -or (Select-String -Path $log -Pattern 'ERROR' -Quiet)) { throw "Review failed for $pilot" }
@@ -82,5 +106,12 @@ foreach ($pilot in 'rogue','hacker','operator') {
         magick -delay 8 -loop 0 "$orbit/$kind*.png" -quality 85 "$out/$kind.webp"
     }
 }
+& $blender --background --factory-startup --python-exit-code 1 --python "$study/body_check.py"
+if ($LASTEXITCODE) { throw "Body check failed" }
+$log = "$PWD/build/trio-ink-check.log"
+& $godot --rendering-method gl_compatibility --windowed --resolution 1920x1080 --audio-driver Dummy --quit-after 480 --path game --log-file $log --script "$study/review.gd" -- $study lineup
+if (!(Select-String -Path $log -Pattern 'Lineup PASS' -Quiet) -or (Select-String -Path $log -Pattern 'ERROR' -Quiet)) { throw "Lineup failed" }
 magick montage build/ink-rogue/jaw.png build/ink-hacker/jaw.png build/ink-operator/jaw.png -geometry 520x520+2+2 -tile 3x1 "$study/jaw-motion.png"
 ```
+
+For the optional comparison, place the previous files from `4ab8abf` under `build/bodies-before/<pilot>/<pilot>.blend` and `<pilot>.glb`. Append `-- "$PWD/build/bodies-before"` to the Blender body check and append `"$PWD/build/bodies-before"` after `lineup` for Godot. The latter writes `ink-02.png` in the previous files folder. Keep that image as the baseline in `body-before.png`.

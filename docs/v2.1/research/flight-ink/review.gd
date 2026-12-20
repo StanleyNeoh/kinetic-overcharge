@@ -4,6 +4,7 @@ var study := ""
 var dest := ""
 var which := ""
 var ratio := 1.0
+var lift := 0.0
 var shots : Node3D
 
 var camera := Camera3D.new()
@@ -16,8 +17,8 @@ func _initialize():
 	study = args[0]
 	which = args[1]
 	dest = study.path_join("../../characters/"+which+"/ink-02")
-	ratio = {"rogue":1.0,"operator":193.0/181,"hacker":169.0/181}[which]
-	if args.size() > 2 and args[2] != 'face':
+	ratio = {"rogue":1.0,"operator":193.0/181,"hacker":169.0/181}.get(which,1.0)
+	if which != "lineup" and args.size() > 2 and args[2] != 'face':
 		frames = args[2]
 		DirAccess.make_dir_recursive_absolute(frames)
 	run.call_deferred()
@@ -49,6 +50,11 @@ func pilot(path: String) -> Node3D:
 	root.add_child(model)
 	models.append(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	if OS.get_cmdline_user_args()[1] != "lineup":
+		var head := skeleton.find_bone("head")
+		assert(head >= 0)
+		lift = skeleton.get_bone_global_rest(head).origin.y - 1.61*ratio
+		assert(absf(lift)<0.12, "Unexpected head rest height")
 	if OS.get_cmdline_user_args().has("face"):
 		return model
 	var animator: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
@@ -93,8 +99,9 @@ func light(pos: Vector3, tint: Color, strength: float):
 	sun.look_at(Vector3.ZERO)
 
 func capture(name: String, size: float, height: float, ink: bool):
-	camera.size = size*ratio
-	camera.position = Vector3(0,height*ratio,4)
+	var full := name in ["views","flight"]
+	camera.size = size*ratio + (lift if full else 0.0)
+	camera.position = Vector3(0,height*ratio + lift*(0.5 if full else 1.0),4)
 	line.visible = ink
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -131,6 +138,10 @@ func run():
 	line.material_override = mat
 	line.extra_cull_margin = 10
 	camera.add_child(line)
+	if which == "lineup":
+		await lineup()
+		quit()
+		return
 	if OS.get_cmdline_user_args().has("face"):
 		await portraits(study.path_join("../../../../build/"+which+"face.glb"))
 		quit()
@@ -175,8 +186,8 @@ func run():
 	await capture("gesture",1.07,1.404,true)
 	if not frames.is_empty():
 		for kind in ["turn","bust"]:
-			camera.size = (2.09 if kind=="turn" else .605)*ratio
-			camera.position.y = (0.957 if kind=="turn" else 1.639)*ratio
+			camera.size = (2.09 if kind=="turn" else .605)*ratio + (lift if kind=="turn" else 0.0)
+			camera.position.y = (0.957 if kind=="turn" else 1.639)*ratio + lift*(0.5 if kind=="turn" else 1.0)
 			if kind=="bust":
 				actor.find_children("*","Skeleton3D",true,false)[0].reset_bone_poses()
 				animation.play("Deploy wings")
@@ -219,7 +230,7 @@ func portraits(file: String):
 	mid.rotation.y = PI/2
 	right.rotation.y = PI
 	camera.size = (.408 if which=='hacker' else .354)*ratio
-	camera.position.y = 1.699*ratio
+	camera.position.y = 1.699*ratio + lift
 	style.set_shader_parameter("radius_px",2.9)
 	var sheet := Image.create_empty(2172,724,false,Image.FORMAT_RGB8)
 	var subjects := [left,mid,right]
@@ -236,3 +247,33 @@ func portraits(file: String):
 		sheet.blit_rect(tile,Rect2i(0,0,724,724),Vector2i(i*724,0))
 	assert(sheet.save_png(dest.path_join("profiles.png")) == OK)
 	print(which," portrait views saved")
+
+func lineup():
+	# One orthographic camera and ground plane, in metres. An optional
+	# directory holds a previous set of <pilot>/<pilot>.glb for comparison.
+	var args := OS.get_cmdline_user_args()
+	var previous := args.size() > 2
+	var base := study.path_join("../../characters")
+	dest = args[2] if previous else base.path_join("trio")
+	for i in 3:
+		which = ["hacker","operator","rogue"][i]
+		var folder := args[2].path_join(which) if previous else base.path_join(which+"/ink-02")
+		var body := pilot(folder.path_join(which+".glb"))
+		body.position.x = (i-1)*1.26
+	var style := line.material_override as ShaderMaterial
+	style.set_shader_parameter("radius_px",1.4)
+	style.set_shader_parameter("gap_m",.014)
+	await capture("ink-02",2.265,1.065,true)
+	if not previous:
+		dest = study
+		for actor in models:
+			actor.rotation.y = PI/2
+		await capture("body-side",2.265,1.065,true)
+		for actor in models:
+			actor.rotation.y = deg_to_rad(-17)
+			var anim: AnimationPlayer = actor.find_children("*","AnimationPlayer",true,false)[0]
+			anim.play("Portrait")
+			anim.seek(0,true)
+			anim.pause()
+		await capture("body-poses",2.265,1.065,true)
+	print("Lineup PASS")

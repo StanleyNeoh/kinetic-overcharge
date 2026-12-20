@@ -2,7 +2,7 @@
 
 A first-person movement game for up to eight players. Dive to build speed, skim a wall, then flare your wings to make a pursuer overshoot. Race the clock, chase a friend in Pursuit or fight in teams of up to four.
 
-[Play guide](docs/PLAY.md) · [Setup](docs/SETUP.md) · [Field kit](docs/v1.0/field-kit/index.html) · [Documentation](docs/README.md)
+[Play guide](docs/PLAY.md) · [Setup](docs/SETUP.md) · [V1.0 game field kit](docs/v1.0/field-kit/index.html) · [V2.1 Ink field kit](docs/v2.1/field-kit/index.html) · [Documentation](docs/README.md)
 
 ![Sniper view across the arena](docs/v1.0/field-kit/captures/sniper.png)
 
