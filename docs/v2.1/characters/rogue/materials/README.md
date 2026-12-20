@@ -1,4 +1,4 @@
-# Rogue · Studio 02 surface maps
+# Shared surface maps
 
 3D assets from [Poly Haven](https://polyhaven.com), free and [CC0](https://polyhaven.com/license) thanks to [donations](https://polyhaven.com/support-us).
 

@@ -6,6 +6,8 @@ Use this index for character studies, rendering comparisons, movement readabilit
 
 | Topic | Question | Main evidence |
 | --- | --- | --- |
-| [Trio models](pilots/README.md) | Do the three pilots retain their identities and joint motion after export? | [Blender lineup](../characters/trio/flight-01.png) · [Godot deployment](pilots/captures/deployed.png) |
-| [Visual target](visual-target/README.md) | How should the trio, weapons and arenas read in a 3D anime style? | [Godot toss preview](../characters/rogue/studio-02-toss.webp) · [Concept gallery](visual-target/index.html) |
-| [Early Start](early-start/README.md) | Can we follow Rogue from the trio into first person? | [Four keyframes](../characters/rogue/early-start-01.png) |
+| [Ink 02 models](flight-ink/README.md) | Do the sculpted faces hold their likeness as they turn? | [Reference comparisons](visual-target/index.html#models) · [Blender rigs](../characters/README.md) |
+| [Earlier Rogue Ink 01](ink/README.md) | Can painted detail bring the head and jacket closer to the concept? | [Matched Godot views](ink/compare.png) · [Turntable](ink/rogue/turn.webp) |
+| [Archived Flight 01](pilots/README.md) | Do the three pilots retain their identities and joint motion after export? | [Blender lineup](visual-target/archive/trio/flight-01.png) · [Godot deployment](pilots/captures/deployed.png) |
+| [Concepts and archived Studio tests](visual-target/README.md) | How should the trio, weapons and arenas read in a 3D anime style? | [Godot toss preview](visual-target/archive/rogue/studio-02-toss.webp) · [Concept gallery](visual-target/index.html) |
+| [Early Start](early-start/README.md) | Can we follow Rogue from the trio into first person? | [Four keyframes](early-start/early-start-01.png) |

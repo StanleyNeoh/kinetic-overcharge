@@ -1,6 +1,6 @@
 # DR 0004 · Studio for pilots and first-person gear
 
-**Accepted** for V2.1 by the owner on 20 December 2026.
+**Superseded in full** by [DR 0005](0005-ink.md) on 20 December 2026. The original decision below is retained for historical context.
 
 ## Context
 

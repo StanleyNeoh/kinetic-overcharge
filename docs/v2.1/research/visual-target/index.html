@@ -14,39 +14,70 @@ h2{border-top:1px solid #555;padding-top:1em;margin-top:2em}
 figure{margin:1.5em 0}
 img{display:block;width:100%;margin-top:.5em}
 p{max-width:68ch;color:#c6cdd9}
+.rotation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+.rotation figure{margin:0}
+.edges img:last-child,#outline:checked~a img:first-child{display:none}
+#outline:checked~a img:last-child{display:block}
+#outline{accent-color:#ffda55;width:1.1rem;height:1.1rem}
+.edges label{cursor:pointer}
+@media(max-width:640px){.rotation{grid-template-columns:1fr}}
+.compare input:not(:checked)~a:last-child,.compare input:checked~a:first-of-type{display:none}
+.compare input{accent-color:#ffda55;width:1.1rem;height:1.1rem;vertical-align:middle}
+article{border-top:1px solid #3f434d;padding:1em 0 2em}
+article h3{font:italic 900 2rem system-ui;text-transform:uppercase;margin:.35em 0}
+summary,.compare label{cursor:pointer;color:#ffda55}
+details{margin-top:1rem}
 </style>
-<nav><a href="#flight">3D models</a><a href="#studio">01 / Studio</a><a href="#ink">02 / Ink</a><a href="#arenas">Ten arenas</a><a href="README.md">Study notes</a></nav>
+<nav><a href="#models">3D pilots</a><a href="#ink">Ink</a><a href="#portraits">Portrait references</a><a href="#arenas">Ten arenas</a><a href="archive.html">Archive</a></nav>
 <h1>KINETIC OVERCHARGE</h1>
 <p>V2.1 &nbsp; / &nbsp; Concept review &nbsp; / &nbsp; 20 December 2026</p>
-<p>Compare the Blender models and Godot captures with the <a href="#studio">Studio concept sheets</a>. The full team shares one scale and lighting setup.</p>
-<h2 id="flight">Flight 01 · Full-body rigs</h2>
-<figure><figcaption>Blender · Hacker, Operator and Rogue</figcaption>
-<a href="../../characters/trio/flight-01.png"><img width="2048" style="height:auto" height="1344" src="../../characters/trio/flight-01.png" alt="Hacker raises a calibration glove to her visor, Operator stands with fists clenched and Rogue spreads his arms."></a></figure>
-<p><a href="../../characters/trio/flight-01.blend">Open the posed lineup in Blender</a> · <a href="../../characters/README.md">All views</a></p>
-<p>Play frames 0–24 in an individual file to unfold the wings. Switch to the Portrait action to inspect the hand poses.</p>
-<ul>
-<li>Hacker · <a href="../../characters/hacker/portrait-01.png">Portrait</a> · <a href="../../characters/hacker/flight-01.blend">Blender</a> · <a href="../../characters/hacker/flight-01.glb" download="hacker-flight-01.glb">GLB</a></li>
-<li>Operator · <a href="../../characters/operator/portrait-01.png">Portrait</a> · <a href="../../characters/operator/flight-01.blend">Blender</a> · <a href="../../characters/operator/flight-01.glb" download="operator-flight-01.glb">GLB</a></li>
-<li>Rogue · <a href="../../characters/rogue/portrait-01.png">Portrait</a> · <a href="../../characters/rogue/flight-01.blend">Blender</a> · <a href="../../characters/rogue/flight-01.glb" download="rogue-flight-01.glb">GLB</a></li>
-</ul>
-<figure><figcaption>Godot 4.8 · Wing deployment</figcaption><a href="../pilots/captures/deployed.png"><img loading="lazy" src="../pilots/captures/deployed.png" alt="Three wing profiles from behind. Hacker has narrow fins, Operator has wide panels and Rogue has swept red blades."></a></figure>
-<p><a href="../pilots/captures/front.png">Front</a> · <a href="../pilots/captures/profile.png">Profile</a> · <a href="../pilots/captures/rear.png">Folded</a> · <a href="../pilots/captures/silhouette.png">Silhouettes</a> · <a href="../pilots/captures/flex.png">Pose test</a> · <a href="../pilots/README.md">Rig checks</a></p>
-<h2>Rogue · Studio 02</h2>
-<figure><figcaption>Godot 4.8 · Coin toss over the Overcharge concept painting</figcaption>
-<a href="../../characters/rogue/studio-02-toss.webp"><picture>
-<source media="(prefers-reduced-motion: no-preference)" srcset="../../characters/rogue/studio-02-toss.webp">
-<img src="../../characters/rogue/studio-02-godot.png" alt="Rogue flicks the coin toward the runway with his left thumb while holding the revolver steady.">
-</picture></a></figure>
-<p><a href="../../characters/rogue/studio-02-godot.png">Still frame</a> · <a href="../../characters/rogue/studio-02.blend">Blender project</a> · <a href="../../characters/rogue/studio-02.glb">Animated GLB</a></p>
-<figure><figcaption>Blender 5.3.1 · Studio lighting</figcaption><a href="../../characters/rogue/studio-02.png"><img loading="lazy" src="../../characters/rogue/studio-02.png" alt="Leather fingerless gloves, red twill cuffs and the enamel revolver under studio lighting."></a></figure>
-<h2>Rogue · First 3D prototype</h2>
-<figure><figcaption>Blender 5.3.1 · Static coin pose</figcaption><a href="../../characters/rogue/studio-01.png"><img src="../../characters/rogue/studio-01.png" alt="Rogue balances the brass coin on his thumb and grips the revolver."></a></figure>
-<h2 id="studio">01 &nbsp; Studio · Selected direction</h2>
-<figure><figcaption>Full figures · Folded wings</figcaption><a href="../../characters/trio/studio.png"><img loading="lazy" src="../../characters/trio/studio.png" alt="Hacker in a split coat, Operator in striped armour and Rogue in a cropped jacket"></a></figure>
-<figure><figcaption>First person · Same runway</figcaption><a href="../../characters/trio/studio-hands.png"><img loading="lazy" src="../../characters/trio/studio-hands.png" alt="Three pilots holding their weapons in sunlight"></a></figure>
-<h2 id="ink">02 &nbsp; Ink · Comparison</h2>
+<h2 id="ink">Ink · Pilots and equipment</h2>
 <figure><figcaption>Hacker / Operator / Rogue</figcaption><a href="../../characters/trio/ink.png"><img loading="lazy" src="../../characters/trio/ink.png" alt="Inked group portrait of the flight team"></a></figure>
 <figure><figcaption>First person · Top to bottom</figcaption><a href="../../characters/trio/ink-hands.png"><img loading="lazy" src="../../characters/trio/ink-hands.png" alt="Scoped rifle, rocket launcher and revolver with Ricochet Coin"></a></figure>
+<h2 id="models">Ink 02 · 3D pilots</h2>
+<p>Switch between the original and the Godot render to compare each face. Open the sections below a model for its Blender sculpt and poses.</p>
+<p><a href="../flight-ink/face-comparison.png">Front comparison</a> · <a href="../flight-ink/side-comparison.png">Profile comparison</a> · <a href="../flight-ink/jaw-motion.png">Jaw movement</a> · <a href="../flight-ink/rogue-gaze.png">Rogue’s gaze</a></p>
+<article id="rogue"><h3>Rogue</h3>
+<div class="compare">
+<input type="checkbox" id="show-rogue"><label for="show-rogue"> Show the original drawing</label>
+<a href="../../characters/rogue/ink-02/profiles.png"><img loading="lazy" src="../../characters/rogue/ink-02/profiles.png" alt="Rogue model from front, side and back"></a>
+<a href="../../characters/rogue/references/turnaround.png"><img loading="lazy" src="../../characters/rogue/references/turnaround.png" alt="Rogue reference in the same three directions"></a></div>
+<p><a href="../../characters/rogue/ink-02/rogue.blend">Blender</a> · <a href="../../characters/rogue/ink-02/rogue.glb">GLB</a> · <a href="../../characters/rogue/ink-02/bust.webp">Head rotation</a> · <a href="../../characters/rogue/ink-02/turn.webp">Full rotation</a> · <a href="../../characters/rogue/ink-02/face-ink.png">Ink contours</a> · <a href="../../characters/rogue/ink-02/face-plain.png">Without contours</a> · <a href="../../characters/rogue/ink-02/flight.png">Wings</a></p>
+<details><summary>Facial structure and movement</summary>
+<figure><figcaption>Blender · Sculpt with hair hidden</figcaption><img loading="lazy" src="../flight-ink/rogue-sculpt.png" alt="Untextured skull and facial planes"></figure>
+<figure><figcaption>Expression controls · Rest and test pose</figcaption><img loading="lazy" src="../flight-ink/rogue-rig.png" alt="Eye, brow, cheek and mouth corner deformation test"></figure>
+</details>
+<details><summary>Pose and equipment</summary><div class="rotation"><figure><img loading="lazy" src="../../characters/rogue/ink-02/pose.png" alt="Rogue posed"></figure><figure><img loading="lazy" src="../../characters/rogue/ink-02/figure.png" alt="Rig at rest"></figure></div></details></article>
+<article id="hacker"><h3>Hacker</h3>
+<div class="compare">
+<input type="checkbox" id="show-hacker"><label for="show-hacker"> Show the original drawing</label>
+<a href="../../characters/hacker/ink-02/profiles.png"><img loading="lazy" src="../../characters/hacker/ink-02/profiles.png" alt="Hacker model from front, side and back"></a>
+<a href="../../characters/hacker/references/turnaround.png"><img loading="lazy" src="../../characters/hacker/references/turnaround.png" alt="Hacker reference in the same three directions"></a></div>
+<p><a href="../../characters/hacker/ink-02/hacker.blend">Blender</a> · <a href="../../characters/hacker/ink-02/hacker.glb">GLB</a> · <a href="../../characters/hacker/ink-02/bust.webp">Head rotation</a> · <a href="../../characters/hacker/ink-02/turn.webp">Full rotation</a> · <a href="../../characters/hacker/ink-02/face-ink.png">Ink contours</a> · <a href="../../characters/hacker/ink-02/face-plain.png">Without contours</a> · <a href="../../characters/hacker/ink-02/flight.png">Wings</a></p>
+<details><summary>Facial structure and movement</summary>
+<figure><figcaption>Blender · Sculpt with hair hidden</figcaption><img loading="lazy" src="../flight-ink/hacker-sculpt.png" alt="Untextured skull and facial planes"></figure>
+<figure><figcaption>Expression controls · Rest and test pose</figcaption><img loading="lazy" src="../flight-ink/hacker-rig.png" alt="Eye, brow, cheek and mouth corner deformation test"></figure>
+</details>
+<details><summary>Pose and equipment</summary><div class="rotation"><figure><img loading="lazy" src="../../characters/hacker/ink-02/pose.png" alt="Hacker posed"></figure><figure><img loading="lazy" src="../../characters/hacker/ink-02/figure.png" alt="Rig at rest"></figure></div></details></article>
+<article id="operator"><h3>Operator</h3>
+<div class="compare">
+<input type="checkbox" id="show-operator"><label for="show-operator"> Show the original drawing</label>
+<a href="../../characters/operator/ink-02/profiles.png"><img loading="lazy" src="../../characters/operator/ink-02/profiles.png" alt="Operator model from front, side and back"></a>
+<a href="../../characters/operator/references/turnaround.png"><img loading="lazy" src="../../characters/operator/references/turnaround.png" alt="Operator reference in the same three directions"></a></div>
+<p><a href="../../characters/operator/ink-02/operator.blend">Blender</a> · <a href="../../characters/operator/ink-02/operator.glb">GLB</a> · <a href="../../characters/operator/ink-02/bust.webp">Head rotation</a> · <a href="../../characters/operator/ink-02/turn.webp">Full rotation</a> · <a href="../../characters/operator/ink-02/face-ink.png">Ink contours</a> · <a href="../../characters/operator/ink-02/face-plain.png">Without contours</a> · <a href="../../characters/operator/ink-02/flight.png">Wings</a></p>
+<details><summary>Facial structure and movement</summary>
+<figure><figcaption>Blender · Sculpt with hair hidden</figcaption><img loading="lazy" src="../flight-ink/operator-sculpt.png" alt="Untextured skull and facial planes"></figure>
+<figure><figcaption>Expression controls · Rest and test pose</figcaption><img loading="lazy" src="../flight-ink/operator-rig.png" alt="Eye, brow, cheek and mouth corner deformation test"></figure>
+</details>
+<details><summary>Pose and equipment</summary><div class="rotation"><figure><img loading="lazy" src="../../characters/operator/ink-02/pose.png" alt="Operator posed"></figure><figure><img loading="lazy" src="../../characters/operator/ink-02/figure.png" alt="Rig at rest"></figure></div></details></article>
+<h2 id="portraits">Portrait references</h2>
+<p>Original Ink drawings on green. Use the individual views to check eye spacing, expression, jaw shape and hair volume at the same angle as the 3D model.</p>
+<figure><figcaption>Rogue · Face reference</figcaption><a href="../../characters/rogue/references/turnaround.png"><img loading="lazy" src="../../characters/rogue/references/turnaround.png" alt="Rogue’s original drawn front, profile and rear views on green."></a>
+<p><a href="../../characters/rogue/references/front.png">Front</a> · <a href="../../characters/rogue/references/side.png">Side</a> · <a href="../../characters/rogue/references/back.png">Back</a> · <a href="../../characters/rogue/references/turnaround.png">Full sheet</a></p></figure>
+<figure><figcaption>Hacker · Face reference</figcaption><a href="../../characters/hacker/references/turnaround.png"><img loading="lazy" src="../../characters/hacker/references/turnaround.png" alt="Hacker’s original drawn front, profile and rear views on green."></a>
+<p><a href="../../characters/hacker/references/front.png">Front</a> · <a href="../../characters/hacker/references/side.png">Side</a> · <a href="../../characters/hacker/references/back.png">Back</a> · <a href="../../characters/hacker/references/turnaround.png">Full sheet</a></p></figure>
+<figure><figcaption>Operator · Face reference</figcaption><a href="../../characters/operator/references/turnaround.png"><img loading="lazy" src="../../characters/operator/references/turnaround.png" alt="Operator’s original drawn front, profile and rear views on green."></a>
+<p><a href="../../characters/operator/references/front.png">Front</a> · <a href="../../characters/operator/references/side.png">Side</a> · <a href="../../characters/operator/references/back.png">Back</a> · <a href="../../characters/operator/references/turnaround.png">Full sheet</a></p></figure>
 <h2 id="arenas">Flight lines</h2>
 <p>Follow Rogue’s wings into each route. Open a painting for the full-size study.</p>
 <figure id="overcharge"><figcaption>Overcharge · Central ring and runway</figcaption><a href="../../maps/overcharge/study-01.png"><img loading="lazy" src="../../maps/overcharge/study-01.png" alt="Set the white concrete ring against cobalt sky. Keep the bridge horizontal and leave a pocket of deep shade beneath it. Lime lamps lead into the tunnel."></a></figure>

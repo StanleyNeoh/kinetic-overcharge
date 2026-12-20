@@ -1,14 +1,14 @@
 # Flight 01 · Full-body pilot rigs
 
-20 December 2026 · [Study schema](../../../agents/schemas/art-study.md) · [Character files and views](../../characters/README.md) · [Gallery](../visual-target/index.html#flight)
+20 December 2026 · [Study schema](../../../agents/schemas/art-study.md) · [Character files and views](../../characters/README.md) · [Gallery](../visual-target/archive.html#flight)
 
 Do the three pilots keep their distinctive shapes and joint motion when the Blender models reach Godot?
 
-**Review status** — [Studio 01](../../../agents/decisions/0004-studio.md) sets the direction. The owner requested that Flight 01 be preserved as a baseline for further visual refinement. The three GLBs passed the desktop import and pose checks below. Visual and gameplay approval remain open.
+**Archived baseline.** The original Studio rigs remain available for comparison and rebuilds. [DR 0005](../../../agents/decisions/0005-ink.md) records the active Ink direction.
 
-[Open the posed Blender scene](../../characters/trio/flight-01.blend) · [Compare the concept sheet](../../characters/trio/studio.png)
+[Open the posed Blender scene](../visual-target/archive/trio/flight-01.blend) · [Compare the concept sheet](../visual-target/archive/trio/studio.png)
 
-![The three pilots posed under the same studio lights.](../../characters/trio/flight-01.png)
+![The three pilots posed under the same studio lights.](../visual-target/archive/trio/flight-01.png)
 
 ## Design review
 
@@ -16,9 +16,9 @@ The [front](captures/front.png), [profile](captures/profile.png) and [rear](capt
 
 | Pilot | What distinguishes the model | Pose and equipment |
 | --- | --- | --- |
-| [Hacker](../../characters/hacker/flight-01.glb) | Narrow wing fan, offset ponytail and a split white coat extending below the knees | Raises a calibration glove toward the tinted visor. Two additional bones control the coat tails. |
-| [Operator](../../characters/operator/flight-01.glb) | Tallest frame, raised collar, broad wing panels and a deep chest plate | Braces with closed fists. Hazard stripes repeat at the chest, wrists, thighs and wings. |
-| [Rogue](../../characters/rogue/flight-01.glb) | Cropped red jacket, diagonal harness and sharply swept wing blades | Opens both hands to show the exposed fingertips. Thigh straps and a loose belt end interrupt the straight leg outline. |
+| [Hacker](../visual-target/archive/hacker/flight-01.glb) | Narrow wing fan, offset ponytail and a split white coat extending below the knees | Raises a calibration glove toward the tinted visor. Two additional bones control the coat tails. |
+| [Operator](../visual-target/archive/operator/flight-01.glb) | Tallest frame, raised collar, broad wing panels and a deep chest plate | Braces with closed fists. Hazard stripes repeat at the chest, wrists, thighs and wings. |
+| [Rogue](../visual-target/archive/rogue/flight-01.glb) | Cropped red jacket, diagonal harness and sharply swept wing blades | Opens both hands to show the exposed fingertips. Thigh straps and a loose belt end interrupt the straight leg outline. |
 
 The coat, broad panels and swept blades remain visible in the silhouette view. The folded packs rely more on clothing and body proportions for recognition. A moving chase camera, team colours and the shared grapple still need an in-game test.
 
@@ -55,7 +55,7 @@ foreach ($script in 'lineup.py','verify.py') {
     blender --background --factory-startup --python-exit-code 1 --python "$study/$script"
     if ($LASTEXITCODE) { throw "$script failed" }
 }
-& '.tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe' --rendering-method gl_compatibility --windowed --resolution 1600x900 --audio-driver Dummy --quit-after 180 --path game --script "$study/check.gd" -- "$PWD/docs/v2.1/characters" "$study/captures"
+& '.tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe' --rendering-method gl_compatibility --windowed --resolution 1600x900 --audio-driver Dummy --quit-after 180 --path game --script "$study/check.gd" -- "$PWD/docs/v2.1/research/visual-target/archive" "$study/captures"
 if ($LASTEXITCODE) { throw "Godot verification failed" }
 ```
 

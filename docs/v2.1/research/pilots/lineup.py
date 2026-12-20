@@ -7,7 +7,7 @@ from math import radians
 assert bpy.app.background and not bpy.data.filepath
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-base=Path(__file__).resolve().parents[2]/'characters'
+base=Path(__file__).resolve().parents[1]/'visual-target'/'archive'
 for name,x,y,z in [('hacker',-.987,0,18),('operator',-.056,.084,8),('rogue',1.067,0,12)]:
     with bpy.data.libraries.load(str(base/name/'flight-01.blend'),link=False) as (src,dst):
         dst.objects=src.objects

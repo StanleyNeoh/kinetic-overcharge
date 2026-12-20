@@ -2,18 +2,18 @@
 
 20 December 2026 · [Gallery](index.html) · [Study schema](../../../agents/schemas/art-study.md) · [Arena notes](../../maps/README.md)
 
-[Studio 01](../../../agents/decisions/0004-studio.md) is the selected look. Can players recognize each pilot’s hands by the shape and material of the gloves and cuffs before looking at the weapon?
+[Ink](../../../agents/decisions/0005-ink.md) guides the pilots and first-person equipment. [Studio studies](archive.html) are deprecated. Can players recognize each pilot’s hands by the shape and material of the gloves and cuffs before looking at the weapon?
 
 ## Character studies
 
-The [Flight 01 models](../pilots/README.md) bring the Studio designs into Blender and Godot. Compare the [posed lineup](../../characters/trio/flight-01.png) with the concept sheets below.
+The [Flight 01 models](../pilots/README.md) bring the Studio designs into Blender and Godot. Compare the [posed lineup](archive/trio/flight-01.png) with the concept sheets below.
 
 | Revision | Views | What to carry into a test |
 | --- | --- | --- |
-| 01 · Studio | [Full figures](../../characters/trio/studio.png) · [First person](../../characters/trio/studio-hands.png) | Use the volume of the cuffs, buckles and plates to place real geometry. Keep wear concentrated on contact edges. |
-| 02 · Ink | [Group portrait](../../characters/trio/ink.png) · [First person](../../characters/trio/ink-hands.png) | Comparison only. Check how well Studio separates overlapping fingers without the heavy contour. |
+| 01 · Studio (archived) | [Full figures](archive/trio/studio.png) · [First person](archive/trio/studio-hands.png) | Use the volume of the cuffs, buckles and plates to place real geometry. Keep wear concentrated on contact edges. |
+| 02 · Ink (selected) | [Group portrait](../../characters/trio/ink.png) · [First person](../../characters/trio/ink-hands.png) | Character refinement reference. Compare how each style separates overlapping fingers. |
 
-Both are AI-generated concept images based on the [lineup](../../../v2.0/worlds/overcharge/study-01.png) and [Early Start](../../characters/rogue/early-start-01.png). Poses differ between studies. Neither is a controlled renderer comparison. Model approval remains open.
+Both are AI-generated concept images based on the [lineup](../../../v2.0/worlds/overcharge/study-01.png) and [Early Start](../early-start/early-start-01.png). Poses differ between studies. Neither is a controlled renderer comparison. Model approval remains open.
 
 | Pilot | Gesture to preserve | First-person test |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ The ink study makes the striped wrist easy to spot, but the launcher fills much 
 
 ## Rogue · Studio 02 · Coin toss
 
-20 December 2026 · Draft for review · [Godot animation](../../characters/rogue/studio-02-toss.webp) · [Still](../../characters/rogue/studio-02-godot.png) · [Cycles render](../../characters/rogue/studio-02.png) · [Blender](../../characters/rogue/studio-02.blend) · [GLB](../../characters/rogue/studio-02.glb)
+20 December 2026 · Archived test · [Godot animation](archive/rogue/studio-02-toss.webp) · [Still](archive/rogue/studio-02-godot.png) · [Cycles render](archive/rogue/studio-02.png) · [Blender](archive/rogue/studio-02.blend) · [GLB](archive/rogue/studio-02.glb)
 
 Can the thumb hold a readable pose while the coin moves smoothly? The one-second clip keys the left wrist and thumb separately. Blender holds each major pose for at least two frames at 24 fps. At frame 8 the coin leaves the hand. Its trajectory is illustrative. In play, the game must own the coin’s motion after release.
 
@@ -47,7 +47,7 @@ The generator rewrites the Studio 02 files. Save hand edits under a separate nam
 
 ```powershell
 $study = "$PWD/docs/v2.1/research/visual-target"
-$model = "$PWD/docs/v2.1/characters/rogue"
+$model = "$PWD/docs/v2.1/research/visual-target/archive/rogue"
 & $blender --background --factory-startup --python-exit-code 1 --python "$study/build_rogue.py" -- final
 & $godot --headless --path game --script "$study/check_rogue.gd" -- "$model/studio-02.glb"
 & $godot --rendering-method gl_compatibility --windowed --resolution 1280x720 --path game --script "$study/preview_rogue.gd" -- $model "$PWD/build/rogue-toss"
@@ -55,7 +55,7 @@ $model = "$PWD/docs/v2.1/characters/rogue"
 
 ## Rogue · Studio 01 · Static prototype
 
-20 December 2026 · [Cycles render](../../characters/rogue/studio-01.png) · [Editable Blender file](../../characters/rogue/studio-01.blend) · [GLB](../../characters/rogue/studio-01.glb)
+20 December 2026 · [Cycles render](archive/rogue/studio-01.png) · [Editable Blender file](archive/rogue/studio-01.blend) · [GLB](archive/rogue/studio-01.glb)
 
 The first pose used procedural materials. The 1600 × 900 render leaves the centre clear. Finger shapes and sleeve folds still need refinement. The first GLB preserves base colours without grain. The [generator](build_rogue.py) now builds Studio 02.
 

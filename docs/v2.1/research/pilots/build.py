@@ -22,7 +22,7 @@ R=pilot=='rogue'
 assert bpy.app.background and not bpy.data.filepath and (H or O or R)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-out=dest/pilot
+out=here.parent/'visual-target'/'archive'/pilot
 out.mkdir(exist_ok=True)
 size=dict(hacker=169,operator=193,rogue=181)[pilot]/181
 rng=Random(879)
@@ -947,6 +947,8 @@ def character_pose(rig):
             for seg,angle in enumerate([51,67,39]):
                 f=radians((angle+3*(d-2))*amount)
                 rotate(f'finger{d}-{seg+1}'+side,Matrix.Rotation(f,3,curl))
+    if 'pose_pilot' in globals():
+        pose_pilot(globals(),rotate,point_bone)
 
 
 def rig_model():
@@ -1018,6 +1020,8 @@ def rig_model():
     bpy.ops.object.select_all(action='DESELECT')
     for obj in [rig,*meshes]:obj.select_set(True)
     return rig
+if 'dress_pilot' in globals():
+    dress_pilot(globals())
 rig=rig_model()
 
 
@@ -1065,31 +1069,32 @@ def render(file,w,h):
 
 
 
-camera=studio()
-scene.frame_set(0)
-frame(15)
-for area in bpy.context.screen.areas:
-    if area.type=='VIEW_3D':
-        area.spaces.active.region_3d.view_perspective='CAMERA'
-        area.spaces.active.overlay.show_overlays=False
-        area.spaces.active.shading.color_type='MATERIAL'
-scene.render.resolution_x=1080
-scene.render.resolution_y=1600
-scene.render.resolution_percentage=100
-bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'flight-01.blend'))
-bpy.ops.export_scene.gltf(filepath=str(out/'flight-01.glb'),use_selection=True,export_animations=True,
-    export_animation_mode='ACTIONS',export_force_sampling=False,export_skins=True,export_all_influences=False)
-if 'export' not in args:
-    render(out/'flight-01.png',900,1320)
-    frame(-14,.495 if H else .437,1.698*size)
-    if H:camera.shift_x=-.098
-    render(out/'portrait-01.png',660,660)
-    camera.shift_x=0
-    frame(90)
-    render(out/'profile-01.png',650,1024)
-    frame(180)
-    render(out/'rear-01.png',650,1024)
-    scene.frame_set(18)
-    frame(180,2.3)
-    render(out/'wings-01.png',1152,1000)
+if __name__ == '__main__':
+    camera=studio()
+    scene.frame_set(0)
+    frame(15)
+    for area in bpy.context.screen.areas:
+        if area.type=='VIEW_3D':
+            area.spaces.active.region_3d.view_perspective='CAMERA'
+            area.spaces.active.overlay.show_overlays=False
+            area.spaces.active.shading.color_type='MATERIAL'
+    scene.render.resolution_x=1080
+    scene.render.resolution_y=1600
+    scene.render.resolution_percentage=100
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'flight-01.blend'))
+    bpy.ops.export_scene.gltf(filepath=str(out/'flight-01.glb'),use_selection=True,export_animations=True,
+        export_animation_mode='ACTIONS',export_force_sampling=False,export_skins=True,export_all_influences=False)
+    if 'export' not in args:
+        render(out/'flight-01.png',900,1320)
+        frame(-14,.495 if H else .437,1.698*size)
+        if H:camera.shift_x=-.098
+        render(out/'portrait-01.png',660,660)
+        camera.shift_x=0
+        frame(90)
+        render(out/'profile-01.png',650,1024)
+        frame(180)
+        render(out/'rear-01.png',650,1024)
+        scene.frame_set(18)
+        frame(180,2.3)
+        render(out/'wings-01.png',1152,1000)

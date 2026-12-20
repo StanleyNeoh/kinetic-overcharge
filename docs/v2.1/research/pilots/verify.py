@@ -3,7 +3,7 @@ import bpy
 from pathlib import Path
 
 assert bpy.app.background and not bpy.data.filepath
-root=Path(__file__).resolve().parents[2]/'characters'
+root=Path(__file__).resolve().parents[1]/'visual-target'/'archive'
 for pilot in ('hacker','operator','rogue','trio'):
     bpy.ops.wm.open_mainfile(filepath=str(root/pilot/'flight-01.blend'),load_ui=False)
     scene=bpy.context.scene

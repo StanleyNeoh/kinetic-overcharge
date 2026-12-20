@@ -4,7 +4,7 @@
 
 Can we follow Rogue from the lineup into first person without a nameplate? Give each pilot a different response to the same launch signal. Keep the scene silent except for the equipment, the wind and one shot.
 
-![Hacker checks her optic as Operator signals hold and Rogue falls backwards. The trio glide toward the ring. Rogue folds his wings under a deck, then feeds a round into his revolver as the coin kicks right.](../../characters/rogue/early-start-01.png)
+![Hacker checks her optic as Operator signals hold and Rogue falls backwards. The trio glide toward the ring. Rogue folds his wings under a deck, then feeds a round into his revolver as the coin kicks right.](early-start-01.png)
 
 ## Proposed cut
 

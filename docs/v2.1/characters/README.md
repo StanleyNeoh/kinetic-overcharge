@@ -4,19 +4,31 @@
 
 [V2.1 direction](../README.md) · [Existing abilities](../../PLAY.md#class-abilities) · [Original lineup](../../v2.0/worlds/overcharge/study-01.png)
 
-## Full-body models · Flight 01
+[Ink direction](../../agents/decisions/0005-ink.md) · [Full figures](trio/ink.png) · [Hands and weapons](trio/ink-hands.png) · [Gallery](../research/visual-target/index.html)
 
-[Open the posed Blender lineup](trio/flight-01.blend) · [Godot checks and sources](../research/pilots/README.md) · [Compare silhouettes](../research/pilots/captures/silhouette.png)
+Each pilot’s `references` folder holds the original drawings. The `ink-02` folder holds the current model work and its transparent hair texture. Earlier tests live in [research](../research/README.md).
 
-![Hacker studies her glove, Operator braces both fists and Rogue opens his arms.](trio/flight-01.png)
+## Ink 02 · Current model studies
 
-| Pilot | Editable rig and interchange file | Views |
-| --- | --- | --- |
-| Hacker | [Blender](hacker/flight-01.blend) · [GLB](hacker/flight-01.glb) | [Portrait](hacker/portrait-01.png) · [Three-quarter](hacker/flight-01.png) · [Profile](hacker/profile-01.png) · [Rear](hacker/rear-01.png) · [Wings](hacker/wings-01.png) |
-| Operator | [Blender](operator/flight-01.blend) · [GLB](operator/flight-01.glb) | [Portrait](operator/portrait-01.png) · [Three-quarter](operator/flight-01.png) · [Profile](operator/profile-01.png) · [Rear](operator/rear-01.png) · [Wings](operator/wings-01.png) |
-| Rogue | [Blender](rogue/flight-01.blend) · [GLB](rogue/flight-01.glb) | [Portrait](rogue/portrait-01.png) · [Three-quarter](rogue/flight-01.png) · [Profile](rogue/profile-01.png) · [Rear](rogue/rear-01.png) · [Wings](rogue/wings-01.png) |
+| Pilot | Rig | Face | Full figure |
+| --- | --- | --- | --- |
+| Rogue | [Blender](rogue/ink-02/rogue.blend) · [GLB](rogue/ink-02/rogue.glb) | [Matched views](rogue/ink-02/profiles.png) · [Rotation](rogue/ink-02/bust.webp) · [Sculpt](../research/flight-ink/rogue-sculpt.png) | [Pose](rogue/ink-02/pose.png) · [Rotation](rogue/ink-02/turn.webp) · [Wings](rogue/ink-02/flight.png) |
+| Hacker | [Blender](hacker/ink-02/hacker.blend) · [GLB](hacker/ink-02/hacker.glb) | [Matched views](hacker/ink-02/profiles.png) · [Rotation](hacker/ink-02/bust.webp) · [Sculpt](../research/flight-ink/hacker-sculpt.png) | [Pose](hacker/ink-02/pose.png) · [Rotation](hacker/ink-02/turn.webp) · [Wings](hacker/ink-02/flight.png) |
+| Operator | [Blender](operator/ink-02/operator.blend) · [GLB](operator/ink-02/operator.glb) | [Matched views](operator/ink-02/profiles.png) · [Rotation](operator/ink-02/bust.webp) · [Sculpt](../research/flight-ink/operator-sculpt.png) | [Pose](operator/ink-02/pose.png) · [Rotation](operator/ink-02/turn.webp) · [Wings](operator/ink-02/flight.png) |
 
-Each individual Blender file opens on the folded pose. Play frames 0–24 to deploy the wings. Select the armature and switch to the **Portrait** action in the Action Editor for the character pose. The combined scene starts with all three portraits. The GLBs contain both actions.
+Compare the [front views](../research/flight-ink/face-comparison.png) and [side profiles](../research/flight-ink/side-comparison.png) with the drawings and previous models. In Blender, hide **Hair** to inspect the underlying head. Open the **Expression** bone collection for the eyes, brows, cheeks, mouth corners and jaw. The [study notes](../research/flight-ink/README.md) cover controls, tests and remaining work.
+
+## Portrait references
+
+The owner selected the original green-background drawings as likeness references on 20 December 2026. Open a pilot’s name for the complete turnaround. The individual PNGs preserve the source pixels and the original green background.
+
+| Turnaround | Front | Profile | Rear |
+| --- | --- | --- | --- |
+| [Rogue](rogue/references/turnaround.png) | [Front](rogue/references/front.png) | [Side](rogue/references/side.png) | [Back](rogue/references/back.png) |
+| [Hacker](hacker/references/turnaround.png) | [Front](hacker/references/front.png) | [Side](hacker/references/side.png) | [Back](hacker/references/back.png) |
+| [Operator](operator/references/turnaround.png) | [Front](operator/references/front.png) | [Side](operator/references/side.png) | [Back](operator/references/back.png) |
+
+[View the portrait gallery](../research/visual-target/index.html#portraits). All three sheets were generated from the [Ink concept](trio/ink.png). Use their pupil spacing, eye shape, jaw planes and hair silhouette to guide the 3D heads.
 
 ## Design cues
 
@@ -27,17 +39,3 @@ One base design per pilot across all maps. Each pilot has a separate skeleton. H
 | Operator · Order | Safety engineer who built the containment equipment. Controls space. | Broad paired housings, squared shoulder plates and a high neck guard | Armoured knuckles, striped wrist plate, launcher tube and rotary barrels |
 | Hacker · Justice | Experimental scientist who challenges protocol. Controls information. | Narrow wing fan, split white coat and a raised optic | Calibration gloves, light cuffs, scoped rifle and compact shotgun |
 | Rogue · Freedom | Professional test pilot who pushes past flight limits. Improvises. | Cropped flight jacket, diagonal harness and swept blades | Rolled sleeves, fingerless gloves, sword, revolver and coin |
-
-## First review
-
-**Selected style · Studio 01.** Use the [full figures](trio/studio.png) and [first-person gear](trio/studio-hands.png) as modelling references. The [first-person tests](../research/visual-target/README.md) remain open.
-
-Compare front, side and rear silhouettes at the same scale. Fold and deploy the wings. Hide faces, remove colour and equip the shared grapple. Check whether the three remain distinct at chase distance. Use expressive illustrated faces on the selection screen, with enough of the outfit visible to recognize the model.
-
-## First-person study · Rogue
-
-[Watch the Studio 02 coin toss](rogue/studio-02-toss.webp) · [Blender](rogue/studio-02.blend) · [GLB](rogue/studio-02.glb) · [Tests and prior revision](../research/visual-target/README.md)
-
-The first-person hands and revolver use a separate rig. In a gameplay test, compare their proportions with Flight 01. Check wing clearance through glide, grapple and dash, then compare both views during parry, coin toss and reload. Measure browser and desktop performance in the same encounter.
-
-Keep references, studies and review notes together under each pilot's name as work begins. Mark the selected revision explicitly.

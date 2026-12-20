@@ -10,7 +10,7 @@ rng = Random(21)
 
 assert b.app.background and not b.data.filepath, "Run in a fresh background session"
 b.ops.wm.read_factory_settings(use_empty=True)
-out = Path(__file__).resolve().parents[2] / 'characters' / 'rogue'
+out = Path(__file__).resolve().parent / 'archive' / 'rogue'
 scene = b.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 5 if 'draft' in sys.argv else 24
@@ -37,7 +37,7 @@ def mat(name,hexval,metal=0,rough=.46,cloth=None):
         def sample(kind,y):
             tex=nodes.new('ShaderNodeTexImage')
             tex.location=(-890,y)
-            source=out/'materials'/f'{cloth}_{kind}_1k.jpg'
+            source=out.parents[3]/'characters'/'rogue'/'materials'/f'{cloth}_{kind}_1k.jpg'
             image=b.data.images.load(str(source),check_existing=True)
             image.colorspace_settings.name='Non-Color'
             if not image.packed_file:

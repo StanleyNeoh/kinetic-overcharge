@@ -4,7 +4,7 @@
 
 [V2.1 direction](../README.md) · [Playable arena catalogue](../../../game/arena_catalog.gd) · [Archived visual references](../../v2.0/field-kit/index.html)
 
-The [first pass](../research/visual-target/index.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../game/arena_catalog.gd), the [urban](../../../game/maps/urban.gd) and [wild](../../../game/maps/wild.gd) routes and [Early Start](../characters/rogue/early-start-01.png). No revision selected.
+The [first pass](../research/visual-target/index.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../game/arena_catalog.gd), the [urban](../../../game/maps/urban.gd) and [wild](../../../game/maps/wild.gd) routes and [Early Start](../research/early-start/early-start-01.png). No revision selected.
 
 ## Individual studies
 
