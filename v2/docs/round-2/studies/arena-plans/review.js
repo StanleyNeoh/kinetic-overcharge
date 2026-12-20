@@ -80,7 +80,7 @@ function footprint([name,x,z,w,d,lo,hi,kind],idx,p) {
 }
 
 function chart(p) {
-  const [w,h]=p.size, info=details[p.id];
+  const [w,h]=p.size, info=p.detail;
   const scale=Math.min(606/w,458/h), x=(648-w*scale)/2, y=(496-h*scale)/2;
   const links=p.links.map(([a,b,level,label])=>{
     const [,ax,ay]=p.sites[a-1], [,bx,by]=p.sites[b-1];
@@ -140,7 +140,7 @@ function chart(p) {
 
 // Unfold each site into its own column. Only endpoint dots indicate access.
 function elevation(p) {
-  const x = n => 99+(n-1)*97, y = h => 116-h*.22;
+  const x = n => 90+(n-1)*510/(p.sites.length-1), y = h => 116-h*.22;
   const refs=[400,200,0,-200].map(h=>`<text x="48" y="${y(h)+4}" text-anchor="end" fill="#aebfd3">${signed(h)}</text><path d="M59 ${y(h)}H625" stroke="#334458" stroke-dasharray="3 4"/>`).join("");
   const bars=p.sites.map((s,i)=>`<g data-site="${i+1}">
     <rect x="${x(i+1)-14}" y="${y(s[6])}" width="28" height="${(s[6]-s[5])*.22}" stroke="${altitude(s[6])}" fill="${altitude(s[6])}" fill-opacity=".18"/>
@@ -155,7 +155,7 @@ function elevation(p) {
 }
 
 function board(p,i) {
-  const info=details[p.id], [lo,hi]=range(p), [w,d]=p.size;
+  const info=p.detail, [lo,hi]=range(p), [w,d]=p.size;
   const image=`../../../../concepts/round-2/maps/${p.id}/study-01.png`;
   const sites=p.sites.map(([title,,,,,bottom,top,,use],j)=>`<button class="site" data-site="${j+1}" aria-pressed="false">
     <b style="color:${altitude(top)}">${j+1}</b><span><strong>${title}</strong><em>${signed(bottom)} to ${signed(top)} m</em><span>${use}</span></span></button>`).join("");
@@ -163,7 +163,7 @@ function board(p,i) {
   const stops=info.stops.map(([n,h],k)=>`<div><b>${"ABC"[k]}</b> ${n} <em>${signed(h)} m</em></div>`).join("");
   return `<article id="board-${p.id}" style="--accent:${info.colour}">
     <div class="mast">
-      <div><small>Kinetic Overcharge &nbsp; / &nbsp; V2.2 &nbsp; / &nbsp; Proposal ${number(i+1)} of 10</small>
+      <div><small>Kinetic Overcharge &nbsp; / &nbsp; V2.2 &nbsp; / &nbsp; Site plan ${number(i+1)} of 10</small>
         <h1>${p.name}</h1></div>
       <div class="measures"><div><small>Site plan</small>${w} × ${d} m</div><div><small>Occupied height</small>${hi-lo} m</div></div>
     </div>
@@ -174,7 +174,7 @@ function board(p,i) {
         <h3>Material &amp; light</h3><p>${info.art}</p>
         <h3 class="route">Flight line</h3><p>${p.run}</p>
         <h3>Second approach</h3><p>${info.escape}</p>
-        <div class="review"><h3>Review before building</h3><p>${info.test}</p></div>
+        <div class="review"><h3>Combat layout</h3><p>${info.choice}</p></div>
       </section>
       <section class="drawing">
         <div class="key"><span>Site plan</span><button data-layer="line" aria-pressed="true">┄ Flight</button><button data-layer="hill" aria-pressed="true">● Hill</button><span>═ Link</span></div>
@@ -193,7 +193,7 @@ function board(p,i) {
         ${stops}<p>One active site at a time. Free flight stays open.</p></div>
       </section>
     </div>
-    <div class="folio">Flight lines &nbsp; / &nbsp; Review only &nbsp; / &nbsp; Playtest pending <span>${p.name} &nbsp; · &nbsp; ${number(i+1)}</span></div>
+    <div class="folio">Flight lines &nbsp; / &nbsp; District plan &nbsp; / &nbsp; Playtest pending <span>${p.name} &nbsp; · &nbsp; ${number(i+1)}</span></div>
   </article>`;
 }
 
@@ -219,8 +219,8 @@ function show(){
     a.setAttribute("aria-current",index===i?"page":"false");
     main.children[i].classList.toggle("active",index===i);
   }
-  document.title=plans[index].name+" · Flight lines · V2.2";
-  document.documentElement.style.setProperty("--accent",details[plans[index].id].colour);
+  document.title=plans[index].name+" · Flight lines"+" · V2.2";
+  document.documentElement.style.setProperty("--accent",plans[index].detail.colour);
   nav.children[index].scrollIntoView({block:"nearest",inline:"nearest"});
 }
 window.addEventListener("hashchange",show);

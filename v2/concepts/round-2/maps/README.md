@@ -8,7 +8,7 @@ The [first pass](../../../docs/round-2/field-kit/gallery.html#arenas) uses Rogue
 
 ## District planning
 
-Review the [ten compact proposals](../../../docs/round-2/studies/arena-plans/index.html) alongside the [dimensions and transfer distances](../../../docs/round-2/studies/arena-plans/README.md). The [separate V2 preview](../../../docs/round-2/studies/arenas/README.md) still contains the earlier large experiment. The proposed plans await feedback.
+Open the [current site plans](../../../docs/round-2/studies/arena-plans/index.html) or read the [layout decisions](../../../docs/round-2/studies/arena-plans/README.md).
 
 ## Individual studies
 

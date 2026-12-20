@@ -15,6 +15,10 @@ Open [Ready 1](index.html#trio/ready) and [Ready 2](index.html#trio/ready2) for 
 - Inspect the [revised eyelids](index.html#trio/eyes), [Hacker’s gaze without the visor](index.html#hacker/gaze) and [Operator’s neck without hair or armour](index.html#operator/nape). The [study notes](../studies/ink-02/README.md) explain the poses and tests.
 - Use the [equipment concepts](index.html#trio/hands), [ten arena studies](gallery.html#arenas) and [Early Start storyboard](../storyboard/README.md) for context. The [V1.0 kit](../../../../v1/docs/v1.0/field-kit/index.html) shows the playable game. The [V2.0 kit](../../round-0/field-kit/index.html) preserves retired worlds.
 
+## Review arena plans
+
+Open the [ten arena plans](../studies/arena-plans/index.html) or the [printable set](../studies/arena-plans/districts.pdf). Each painting in [Flight lines](gallery.html#arenas) links to its district. Select a numbered landmark to trace its connections. View the heights of the entrances below the map.
+
 ## Refresh the views
 
 Run the [Blender and Godot checks](../studies/ink-02/README.md#rebuild-and-verify) to regenerate the current assets. Keep the before images for comparison. Update [the view list](kit.js) when adding or renaming a study. Check the original files, browser history and pilot switching after changing a link. The V1.0 capture scripts and V2.0 catalogue builder have separate outputs.
