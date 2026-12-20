@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex
-Resolution: Closed with the [benchmark results and limitations](../../../docs/web-audit.md).
+Resolution: Closed with the [benchmark results and limitations](../../../docs/v1.0/web-audit.md).
 
 Measure the original release, remove optional work, keep graphics controls available, and compare combat timing and bot behavior using matched trials. Record failed experiments as well as improvements.
 

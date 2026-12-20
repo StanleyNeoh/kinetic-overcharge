@@ -17,7 +17,7 @@ nav a:hover,button:hover{background:#253540;color:white}
 nav a[aria-current=page],button.active{background:var(--lime);color:#10171a}
 :focus-visible{outline:2px solid #68dcff;outline-offset:-2px}
 main{padding-bottom:80px}
-#intro{margin-top:24px;background:linear-gradient(95deg,#101a23 6%,#101a23ef 29%,#101a2305 80%),url(../../game/previews/0.jpg) center 47%/cover;border:1px solid var(--line);border-radius:8px}
+#intro{margin-top:24px;background:linear-gradient(95deg,#101a23 6%,#101a23ef 29%,#101a2305 80%),url(../../../game/previews/0.jpg) center 47%/cover;border:1px solid var(--line);border-radius:8px}
 #intro div{padding:clamp(25px,4vw,64px);max-width:565px}
 h1,h2{letter-spacing:-.05em;line-height:1.05}
 h1{font-size:clamp(40px,5vw,72px);margin:36px 0 12px}

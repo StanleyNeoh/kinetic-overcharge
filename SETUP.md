@@ -113,7 +113,7 @@ Run one command at a time from the repository root. For the complete automated c
 | `.\scripts\powershell\build-macos.ps1` | `bash scripts/bash/build-macos.sh` | Export and smoke-test macOS. |
 | `.\scripts\powershell\build-web.ps1` | `bash scripts/bash/build-web.sh` | Build the [browser ZIP](#browser-builds). |
 | `.\scripts\powershell\package-local-web.ps1 build/web build/local.zip` | `bash scripts/bash/package-local-web.sh build/web build/local.zip` | Package an existing hosted export for local play. |
-| `.\scripts\powershell\refresh-field-kit.ps1` | `bash scripts/bash/refresh-field-kit.sh` | Regenerate the captures and audio in `docs/field-kit/`. |
+| `.\scripts\powershell\refresh-field-kit.ps1` | `bash scripts/bash/refresh-field-kit.sh` | Regenerate the captures and audio in `docs/v1.0/field-kit/`. |
 | `.\scripts\powershell\run-tests.ps1 -Suites movement,network` | `bash scripts/bash/run-tests.sh movement network` | Run selected suites in order. |
 | `.\scripts\powershell\release.ps1 both` | `bash scripts/bash/release.sh both` | Produce both versioned ZIPs and SHA-256 files. |
 | `.\scripts\powershell\check-packages.ps1` | `bash scripts/bash/check-packages.sh` | Compare both release ZIPs against their checksums, current exports, revision and WebRTC files. Require identical PCKs. |

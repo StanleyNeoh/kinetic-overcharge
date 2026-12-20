@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$(dirname -- "$0")/common.sh"
 import_game
-destination="$ROOT/docs/field-kit"
+destination="$ROOT/docs/v1.0/field-kit"
 mkdir -p "$destination/audio" "$destination/captures" "$BUILD/field-kit-profile"
 export XDG_DATA_HOME="$BUILD/field-kit-profile"
 if [[ $HOST_PLATFORM == macos ]]; then export HOME="$XDG_DATA_HOME"; fi

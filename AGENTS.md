@@ -1,5 +1,7 @@
 ## Agent skills
 
+Use the [agent guide](docs/agents/README.md) to find project instructions, decisions, versioned references and verification commands.
+
 ### Game development
 
 For game development tasks, consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL.md` that best matches the task. Add other skills only as needed.

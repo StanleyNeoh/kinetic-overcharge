@@ -37,6 +37,6 @@ Phase 1 boards are exploratory. Keep them for comparison. Follow the [story revi
 
 ## Replacing V1 art
 
-Use the [field kit](../field-kit/README.md) to establish comparison views. Keep source art separate from runtime resources. Build game-ready meshes, materials, rigs and effects from the selected references. For new arenas, test a playable layout before finishing scenery.
+Use the [field kit](../v1.0/field-kit/README.md) to establish comparison views. Keep source art separate from runtime resources. Build game-ready meshes, materials, rigs and effects from the selected references. For new arenas, test a playable layout before finishing scenery.
 
 Compare the same route and camera angles before and after replacement. Check grapple edges, collision, sightlines, landing visibility and gate access. Review team colours, ability cues, first-person occlusion, animation timing and frame time in browser and desktop builds. Keep the previous resource recoverable until reviewed. Refresh field kit captures and credits for the integrated version.

@@ -1,5 +1,5 @@
 . "$PSScriptRoot\common.ps1"
-$destination = Join-Path $root 'docs\field-kit'
+$destination = Join-Path $root 'docs\v1.0\field-kit'
 foreach ($folder in 'audio','captures') {
     [void][IO.Directory]::CreateDirectory((Join-Path $destination $folder))
 }

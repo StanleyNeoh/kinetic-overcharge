@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Claimed by: Codex
-Resolution: Closed with [measurements and remaining limits](../../../docs/bot-play.md).
+Resolution: Closed with [measurements and remaining limits](../../../docs/v1.0/bot-play.md).
 
 Check sandbox and all five scored team modes. Test decision-making under pressure, limit mechanical precision, and compare mirrored duels and team fights.
 

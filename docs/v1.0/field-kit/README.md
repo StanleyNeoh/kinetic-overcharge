@@ -12,7 +12,7 @@ Choose a collection, click an image to enlarge it and use the arrow keys to brow
 | Operator | [Rocket launcher](captures/rocket-launcher.png) and homing missile | [Minigun](captures/minigun.png) and sentry |
 | Rogue | [Katana](captures/katana.png) and dash slash | [Revolver](captures/revolver.png), [fan fire](captures/fan-fire.png) and [Ricochet Coin indicator](captures/coin-active.png) |
 
-Every class has the [grapple](captures/grapple.png) in slot 3. See the [School briefing](captures/school.png), [Free World setup](captures/practice.png) and [combat course options](captures/combat-courses.png). The [play guide](../../PLAY.md#training) explains scoring and controls.
+Every class has the [grapple](captures/grapple.png) in slot 3. See the [School briefing](captures/school.png), [Free World setup](captures/practice.png) and [combat course options](captures/combat-courses.png). The [play guide](../../../PLAY.md#training) explains scoring and controls.
 
 ## Practice the mechanics
 
@@ -21,12 +21,12 @@ Every class has the [grapple](captures/grapple.png) in slot 3. See the [School b
 
 ## What stays current
 
-- Arenas and Surfaces read the JPEGs in [game/previews](../../game/previews/) and [game/surfaces](../../game/surfaces/) directly.
-- The [capture script](../../game/tests/field_kit.gd) renders the menus, combat HUD, pilots, gliding wings, weapons and underpass into `captures/`. It exports isolated previews from [effects.gd](../../game/effects.gd) and waveform data into `audio/`. These snapshots reflect the last refresh. In-game volume and distance adjustments apply during gameplay.
+- Arenas and Surfaces read the JPEGs in [game/previews](../../../game/previews/) and [game/surfaces](../../../game/surfaces/) directly.
+- The [capture script](../../../game/tests/field_kit.gd) renders the menus, combat HUD, pilots, gliding wings, weapons and underpass into `captures/`. It exports isolated previews from [effects.gd](../../../game/effects.gd) and waveform data into `audio/`. These snapshots reflect the last refresh. In-game volume and distance adjustments apply during gameplay.
 
 ## Refresh the snapshots
 
-After [setting up Godot](../../SETUP.md), run `./scripts/powershell/refresh-field-kit.ps1` on Windows or `bash scripts/bash/refresh-field-kit.sh` on Linux or macOS from the project root. This renders offscreen and writes the previews directly into this directory. On Linux, run `bash scripts/bash/refresh-field-kit.sh` with a working display. Regular tests leave the snapshots alone. Remove retired PNGs and WAVs after a refresh. If you add a new collection or change a map name, update [gallery.js](gallery.js).
+After [setting up Godot](../../../SETUP.md), run `./scripts/powershell/refresh-field-kit.ps1` on Windows or `bash scripts/bash/refresh-field-kit.sh` on Linux or macOS from the project root. This renders offscreen and writes the previews directly into this directory. On Linux, run `bash scripts/bash/refresh-field-kit.sh` with a working display. Regular tests leave the snapshots alone. Remove retired PNGs and WAVs after a refresh. If you add a new collection or change a map name, update [gallery.js](gallery.js).
 
 ## Surface sources
 

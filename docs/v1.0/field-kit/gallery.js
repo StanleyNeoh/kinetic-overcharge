@@ -54,10 +54,10 @@ for (const name of ['Overview','Sound',...Object.keys(groups)]) {
   $('#collections').append(section)
   groups[name].forEach((label,i)=>{
     let src='captures/'+slug(label)+'.png'
-    if(name==='Arenas' && i<10) src='../../game/previews/'+i+'.jpg'
+    if(name==='Arenas' && i<10) src='../../../game/previews/'+i+'.jpg'
     if(name==='Surfaces'){
       const [material,channel]=label.split(' • ')
-      src='../../game/surfaces/'+material+'_1K-JPG_'+channel+'.jpg'
+      src='../../../game/surfaces/'+material+'_1K-JPG_'+channel+'.jpg'
       label=material+' / '+suffixes[channel]
     }
     const card=document.createElement('button')
