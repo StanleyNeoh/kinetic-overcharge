@@ -56,7 +56,7 @@ Show an off-centre stance, swept wings, worn grips and a flourish at the end of 
 | Operator restrains Rogue | Who pays for your freedom when somebody else gets hurt? | A sentry watches the shortcut while rockets pressure the landing. |
 | Rogue disrupts Hacker | Who gave you the right to choose for me? | A sudden dash spoils the planned distance. A sword wave can destroy a beacon. |
 
-Treat these as possible interactions. Matchup balance needs playtesting. Keep the [existing controls and abilities](../../PLAY.md#class-abilities) intact.
+Treat these as possible interactions. Matchup balance needs playtesting. Keep the [existing controls and abilities](../PLAY.md#class-abilities) intact.
 
 ## One place, three readings
 

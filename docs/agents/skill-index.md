@@ -53,7 +53,7 @@ For example, if a Reversal stutters only for the guest, start with multiplayer a
 | Measure frame drops and isolate CPU or GPU costs before optimizing | [performance-optimization](../../.agents/skills/performance-optimization/SKILL.md) |
 | Fix export templates, [presets](../../game/export_presets.cfg) or command-line desktop builds | [godot-export](../../.agents/skills/godot-export/SKILL.md) |
 
-Use [game/README.md](../../game/README.md) for test commands and [SETUP.md](../../SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../v1.0/research/private-playtest/README.md) unverified.
+Use [game/README.md](../../game/README.md) for test commands and [SETUP.md](../SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../v1.0/research/private-playtest/README.md) unverified.
 
 ### Planning and iteration
 

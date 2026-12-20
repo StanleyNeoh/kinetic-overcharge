@@ -1,6 +1,6 @@
 # V1.0 · Playable game
 
-[Documentation](../README.md) · [Play guide](../../PLAY.md) · [Setup](../../SETUP.md) · [Source and tests](../../game/README.md)
+[Documentation](../README.md) · [Play guide](../PLAY.md) · [Setup](../SETUP.md) · [Source and tests](../../game/README.md)
 
 ## Field kit
 

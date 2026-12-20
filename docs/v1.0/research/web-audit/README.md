@@ -1,5 +1,7 @@
 # Web performance and combat audit
 
+[Data schema](schema.md) · [Benchmark schema](../../../agents/schemas/benchmark.md)
+
 | Field | Record |
 | --- | --- |
 | Question | Did rendering changes reduce draw calls and keep callback intervals within 16.67 ms? |
@@ -24,7 +26,7 @@ The [runtime inventory](inventory.csv) covers 51 GDScript files and 10 shaders, 
 | HUD and input | Replaced per-footprint rotation and polygon triangulation on the minimap with a shared transform and rectangle draws. Live contacts keep their own transforms. Tested pointer lock, movement, unlock and resumption. | The timed browser sample is a reproducible stationary view after movement. It misses sustained camera turns and busy multiplayer combat. |
 | Physics and combat | Reuse each pilot's ray parameters. Skip empty smoke tests and inactive timer writes. Reject disjoint swept contacts along X or Z only when both endpoints are beyond the same side of the 0.76 m limit. | Pairs that could cross still use the full segment test. No change to simulation rate, projectile resolution or match clock. |
 | Match and network | Reuse the sighting roster and sort only simultaneous deaths by stable slot. Kept update rates, message formats and authority intact. | Building one host view understates the cost of several connected peers. Delayed local fixtures cannot establish internet latency or packet loss behavior. |
-| Training, records and docs | Beacon uses previously changed weapon accuracy. Excluded both hits and attempts. Corrected obsolete bow, coin and damage descriptions in [PLAY](../../../../PLAY.md) and the [glossary](../../../../GLOSSARY.md). | Existing records stay intact. Pursuit and race rules were left alone. |
+| Training, records and docs | Beacon uses previously changed weapon accuracy. Excluded both hits and attempts. Corrected obsolete bow, coin and damage descriptions in [PLAY](../../../PLAY.md) and the [glossary](../../../GLOSSARY.md). | Existing records stay intact. Pursuit and race rules were left alone. |
 
 ## Browser evidence
 

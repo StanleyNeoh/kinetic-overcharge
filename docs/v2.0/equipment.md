@@ -2,7 +2,7 @@
 
 > **Deprecated · V2.0 archive.** Preserved for reference. Use [V2.1](../v2.1/README.md) for active work.
 
-Apply each [world brief](README.md)'s materials to the complete kit. Keep [V1 controls and abilities](../../PLAY.md#class-abilities) unchanged. The boards explore silhouettes. Some utilities only appear in the written direction and still need close studies.
+Apply each [world brief](README.md)'s materials to the complete kit. Keep [V1 controls and abilities](../PLAY.md#class-abilities) unchanged. The boards explore silhouettes. Some utilities only appear in the written direction and still need close studies.
 
 | Set | Items and visual states to carry through |
 | --- | --- |

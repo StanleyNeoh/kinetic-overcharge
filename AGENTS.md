@@ -8,8 +8,8 @@ Consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL
 
 ## Research and findings
 
-Keep research, explorations, test evidence and working notes in `docs/<version>/research/<topic>/` for the version studied. Use the [research guide and schemas](docs/agents/research.md). Check existing findings before repeating a study.
+Keep research, explorations, test evidence and working notes in `docs/<version>/research/<topic>/` for the version studied. Use the [research guide and schemas](docs/agents/research.md). Check existing findings before repeating a study. Choose a [documentation format](docs/README.md#choose-a-format). Link recurring data to its local schema and update the schema when fields change.
 
 ## Shared context
 
-Use [GLOSSARY.md](GLOSSARY.md) for project language. Check [decisions](docs/agents/decisions/README.md) and [owner preferences](docs/agents/preferences.md) relevant to the task. Record agreed choices separately from proposals. Follow [domain conventions](docs/agents/domain.md).
+Use [GLOSSARY.md](docs/GLOSSARY.md) for project language. Check [decisions](docs/agents/decisions/README.md) and [owner preferences](docs/agents/preferences.md) relevant to the task. Record agreed choices separately from proposals. Follow [domain conventions](docs/agents/domain.md).

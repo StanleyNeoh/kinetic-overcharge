@@ -28,8 +28,8 @@ package_build() {
     run_checked "$logs/licenses.log" "$GODOT" --headless --path "$project" --script "$ROOT/tooling/shared/licenses.gd" -- "$stage/Godot-Licenses.txt"
     [[ -s $stage/Godot-Licenses.txt ]] || fail "Missing licence notices"
     # Keep the trial sheet usable outside the repository.
-    sed 's|docs/v1.0/research/private-playtest/trial.md|trial.md|g;s|\[WebRTC setup\](SETUP.md#webrtc-rooms)|the WebRTC rooms section of SETUP.md in the source repository|g' \
-        "$ROOT/PLAY.md" > "$stage/PLAY.md"
+    sed -E 's|v1\.0/research/private-playtest/trial\.md|trial.md|g;s|\[([^]]+)\]\(v1\.0/field-kit/captures/[^)]+\)|\1|g' \
+        "$ROOT/docs/PLAY.md" > "$stage/PLAY.md"
     cp "$ROOT/docs/v1.0/research/private-playtest/trial.md" "$stage/trial.md"
     revision=$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo unknown)
     if [[ -n ${version:-} ]]; then

@@ -1,5 +1,7 @@
 # Bot decisions and balance
 
+[Data schema](schema.md) · [Benchmark schema](../../../agents/schemas/benchmark.md)
+
 | Field | Record |
 | --- | --- |
 | Question | Does each class win 45–55% of its decided Normal duel appearances? |

@@ -34,7 +34,7 @@ For each pilot, draw front, side, back and airborne views with wings folded and 
 
 ## Equipment studies
 
-Preserve the [V1 actions](../../PLAY.md#class-abilities), timing and effects players rely on. These are visual translations.
+Preserve the [V1 actions](../PLAY.md#class-abilities), timing and effects players rely on. These are visual translations.
 
 | Equipment | Neon District | Rift | Freefall | Eclipse |
 | --- | --- | --- | --- | --- |

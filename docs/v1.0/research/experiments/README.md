@@ -16,7 +16,7 @@ Which combat changes and offline gallery features had been checked during V1 dev
 
 ## Findings
 
-The local runs exercised ability state changes, replication and offline assets. Blink and Arrow Bomb describe successive designs. Use the [play guide](../../../../PLAY.md) for current abilities and the [field kit guide](../../field-kit/README.md) for capture instructions.
+The local runs exercised ability state changes, replication and offline assets. Blink and Arrow Bomb describe successive designs. Use the [play guide](../../../PLAY.md) for current abilities and the [field kit guide](../../field-kit/README.md) for capture instructions.
 
 ## Limits and next check
 

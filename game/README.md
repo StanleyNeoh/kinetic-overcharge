@@ -2,7 +2,7 @@
 
 For the local editor, follow the [Linux](../docs/agents/godot-linux.md) or [Windows](../docs/agents/godot-windows.md) guide from the repository root.
 
-Run the [matching desktop scripts](../SETUP.md#desktop-commands) from the repository root. For example, use `.\scripts\powershell\test-offline.ps1` or `bash scripts/bash/test-offline.sh` for [School and defense drills](tests/training_range.gd), [Free World, aim drills and combat courses](tests/training.gd), [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd). Both run in fresh profiles. Use `test-webrtc` for two local peers and `test-team-network` for eight pilots with ENet and WebRTC.
+Run the [matching desktop scripts](../docs/SETUP.md#desktop-commands) from the repository root. For example, use `.\scripts\powershell\test-offline.ps1` or `bash scripts/bash/test-offline.sh` for [School and defense drills](tests/training_range.gd), [Free World, aim drills and combat courses](tests/training.gd), [practice and bots](tests/practice.gd) and [time trials](tests/trials.gd). Both run in fresh profiles. Use `test-webrtc` for two local peers and `test-team-network` for eight pilots with ENet and WebRTC.
 
 The [shared runner](../tooling/shared/tests.gd) checks process exit codes, engine errors and expected test output. Add new cross-platform suites there. Keep in-game checks in `game/tests/` and external drivers in `tooling/shared/` so test drivers stay out of release archives.
 
@@ -10,7 +10,7 @@ The [shared runner](../tooling/shared/tests.gd) checks process exit codes, engin
 
 For grapple and coin changes, run [utility.gd](tests/utility.gd) for reel speed and braking, [team_rules.gd](tests/team_rules.gd) for bounces and round refunds, and [training_range.gd](tests/training_range.gd) for the full reel and wall bounce drills. [field_kit.gd](tests/field_kit.gd) checks single-shot reload timing and verifies that fan refunds skip the slide even when confirmation arrives late. See the [field kit](../docs/v1.0/field-kit/README.md) to refresh its previews.
 
-Open project.godot in Godot 4.8 Standard and press F6 on main.tscn or F5. See [play instructions](../PLAY.md) for controls and network setup. Run commands below inside game with Godot on PATH.
+Open project.godot in Godot 4.8 Standard and press F6 on main.tscn or F5. See [play instructions](../docs/PLAY.md) for controls and network setup. Run commands below inside game with Godot on PATH.
 
     godot --headless --import
     godot --headless --script tests/run.gd
@@ -26,7 +26,7 @@ Both processes must exit with code 0, log no errors and print `NETWORK frames=10
 
 ## Compare practice movement
 
-Run these commands from the repository root after [Linux setup](../SETUP.md#linux-automation).
+Run these commands from the repository root after [Linux setup](../docs/SETUP.md#linux-automation).
 
 Launch with `scripts/bash/godot.sh -- --tuning=baseline` (default) or `scripts/bash/godot.sh -- --tuning=quick`. Quick raises the boost impulse from 12 to 13.5 m/s before modifiers. A room uses its host’s preset until you return to solo training.
 
@@ -39,4 +39,4 @@ Install matching export templates. From inside `game/`, create `../build/windows
     godot --headless --export-release "Windows Desktop" ../build/windows/KineticOvercharge.exe
     godot --headless --export-release Linux ../build/linux/KineticOvercharge.x86_64
 
-Use separate folders to keep the platform data packs apart. The project uses Compatibility rendering and GodotPhysics3D. The pilot simulation runs at 60 Hz. The host processes input commands and sends snapshots every second tick. The guest replays pending inputs and interpolates the other pilot. Hosts share the arena and modifiers with guests. The protocol version is defined in [main.gd](main.gd). See [room setup](../SETUP.md#arena-and-room-rules). Time trial records are local to each course and movement preset in `user://trials_v1.cfg`. Run a real two-network test before relying on multiplayer performance.
+Use separate folders to keep the platform data packs apart. The project uses Compatibility rendering and GodotPhysics3D. The pilot simulation runs at 60 Hz. The host processes input commands and sends snapshots every second tick. The guest replays pending inputs and interpolates the other pilot. Hosts share the arena and modifiers with guests. The protocol version is defined in [main.gd](main.gd). See [room setup](../docs/SETUP.md#arena-and-room-rules). Time trial records are local to each course and movement preset in `user://trials_v1.cfg`. Run a real two-network test before relying on multiplayer performance.

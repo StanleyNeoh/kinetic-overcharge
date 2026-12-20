@@ -1,5 +1,7 @@
 # Kinetic Overcharge setup
 
+[Documentation](README.md) · [Play guide](PLAY.md) · [Glossary](GLOSSARY.md)
+
 **Playing a downloaded build?** Extract the whole ZIP into a fresh folder. Follow the [player guide](PLAY.md). Share the ZIP and checksum privately. No editor or game account required.
 
 | Starting point | Instructions |
@@ -51,7 +53,7 @@ Web builds start at 85% 3D resolution with MSAA off. **Settings > Graphics** let
 
 ## Versioned releases
 
-Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
+Set `config/version="1.1.0"` in the `[application]` section of [game/project.godot](../game/project.godot). Change the three numbers there for each release. The scripts add the `v` prefix. Save all changes before building.
 
 On Windows, run `.\scripts\powershell\setup-godot.ps1` to install the editor and all three desktop templates. On Linux, install the [prerequisites](#prepare-the-machine) and run `./scripts/bash/setup-godot.sh` with no flags. Then choose one command from the repository root.
 
@@ -127,7 +129,7 @@ Use `test.ps1 -MovementOnly` or `test.sh --movement-only` for movement without n
 
 On macOS, build the native app before the server and packet suites. The packet suite also needs matching Windows and Linux exports. To change the signaling test port, use `test-signal.ps1 -Port 39085` or `test-signal.sh 39085`.
 
-All platforms use [the shared test runner](tooling/shared/tests.gd) and [release checker](tooling/shared/check_packages.gd). Logs are under `build/logs/windows/` on Windows and `build/logs/` on Linux and macOS. A successful full run ends with `Desktop pair verified`. The deliberate assertion in the negative test checks error detection. All other script and engine errors fail verification.
+All platforms use [the shared test runner](../tooling/shared/tests.gd) and [release checker](../tooling/shared/check_packages.gd). Logs are under `build/logs/windows/` on Windows and `build/logs/` on Linux and macOS. A successful full run ends with `Desktop pair verified`. The deliberate assertion in the negative test checks error detection. All other script and engine errors fail verification.
 
 ## Windows automation
 
@@ -139,7 +141,7 @@ From the checkout root in PowerShell, run the local editor and tests without ins
 .\scripts\powershell\godot.ps1 --editor
 ```
 
-Run `.\scripts\powershell\test-offline.ps1` for the practice, bot and time trial checks in isolated profiles. Run `.\scripts\powershell\test.ps1` with UDP 39125 free to include network and recovery checks. See the [Windows command guide](docs/agents/godot-windows.md) for setup, logs and export options.
+Run `.\scripts\powershell\test-offline.ps1` for the practice, bot and time trial checks in isolated profiles. Run `.\scripts\powershell\test.ps1` with UDP 39125 free to include network and recovery checks. See the [Windows command guide](agents/godot-windows.md) for setup, logs and export options.
 
 ## Linux automation
 
@@ -154,7 +156,7 @@ sudo apt-get update
 sudo apt-get install -y git bash coreutils grep sed diffutils ca-certificates curl unzip zip libfontconfig1
 ```
 
-Run the scripts as your normal user. For development and headless tests, follow the [Linux editor guide](docs/agents/godot-linux.md).
+Run the scripts as your normal user. For development and headless tests, follow the [Linux editor guide](agents/godot-linux.md).
 
 For full verification and packaging, run the command below. Setup reuses the editor installed in `.tools/linux/godot/4.8/`. It downloads missing components from the [Godot 4.8 Standard release](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) and verifies each downloaded archive against its pinned SHA-512 hash. The separate export template archive is approximately 1.3 GB.
 
@@ -275,13 +277,13 @@ If the room service is unavailable during an invite, the lobby stays local and y
 
 ### Verify a session across networks
 
-Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](docs/v1.0/research/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
+Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](v1.0/research/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
 
 ### Developer network checks
 
-The command-line ENet server and local WebRTC signaling fixtures support regression tests only. Keep their test addresses and tokens separate from in-game room codes. Run `.\scripts\powershell\test.ps1 -WebRTCOnly` for the two local game processes and `.\scripts\powershell\test-signal.ps1` for standalone signaling. On Linux use `bash scripts/bash/test-webrtc.sh` and `bash scripts/bash/test-signal.sh`. See [loopback commands](game/README.md#manual-commands) for direct ENet tests. For a headless arena test, append `--arena=neon-district` to the executable’s game arguments after `--`.
+The command-line ENet server and local WebRTC signaling fixtures support regression tests only. Keep their test addresses and tokens separate from in-game room codes. Run `.\scripts\powershell\test.ps1 -WebRTCOnly` for the two local game processes and `.\scripts\powershell\test-signal.ps1` for standalone signaling. On Linux use `bash scripts/bash/test-webrtc.sh` and `bash scripts/bash/test-signal.sh`. See [loopback commands](../game/README.md#manual-commands) for direct ENet tests. For a headless arena test, append `--arena=neon-district` to the executable’s game arguments after `--`.
 
-The [room signaling client](game/peer_signaling.gd) defaults to PeerJS Cloud. [Public ICE configuration](game/public_ice.gd) uses Cloudflare STUN and Metered Open Relay public static authentication. The public TURN credentials are shared. For isolated tests, `KO_PEER_SERVER` overrides the signaling endpoint and `KO_ICE_SERVERS` overrides the ICE server list with a JSON array.
+The [room signaling client](../game/peer_signaling.gd) defaults to PeerJS Cloud. [Public ICE configuration](../game/public_ice.gd) uses Cloudflare STUN and Metered Open Relay public static authentication. The public TURN credentials are shared. For isolated tests, `KO_PEER_SERVER` overrides the signaling endpoint and `KO_ICE_SERVERS` overrides the ICE server list with a JSON array.
 
 ## Run from source
 
@@ -292,7 +294,7 @@ git clone https://github.com/StanleyNeoh/kinetic-overcharge.git
 cd kinetic-overcharge
 ```
 
-[Install the local editor](#local-editor-setup), then follow the [Linux x86-64](docs/agents/godot-linux.md) or [Windows x64](docs/agents/godot-windows.md) guide to open the project and run the movement checks.
+[Install the local editor](#local-editor-setup), then follow the [Linux x86-64](agents/godot-linux.md) or [Windows x64](agents/godot-windows.md) guide to open the project and run the movement checks.
 
 Import `game/project.godot` in the Godot Project Manager, open the project and press **F5**. For command-line use, put the Godot executable on your PATH as `godot`, or substitute its full path. Run these commands from the repository root.
 
@@ -312,11 +314,11 @@ Run the import command above once before testing. From the repository root, run 
 godot --headless --path game --script res://tests/run.gd
 ```
 
-Expect a completion line with zero failures. The [two-process test](game/README.md) also verifies movement and a replicated catch on loopback. Stop any existing game server on UDP 39125 first. A loopback pass leaves internet connectivity unverified.
+Expect a completion line with zero failures. The [two-process test](../game/README.md) also verifies movement and a replicated catch on loopback. Stop any existing game server on UDP 39125 first. A loopback pass leaves internet connectivity unverified.
 
 ## Export desktop builds
 
-On Windows, run `.\scripts\powershell\setup-godot.ps1` for the matching [export templates](docs/agents/godot-windows.md#export-requirements) and run `.\scripts\powershell\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
+On Windows, run `.\scripts\powershell\setup-godot.ps1` for the matching [export templates](agents/godot-windows.md#export-requirements) and run `.\scripts\powershell\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
 
 For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 
@@ -331,7 +333,7 @@ In PowerShell, create the folders with `New-Item -ItemType Directory -Force buil
 
 ## Contents and rollback
 
-Arena geometry, flight suits and effects are generated by the game. Keep Godot's `Godot-Licenses.txt`, the matching [WebRTC native 1.2.2 library](game/addons/webrtc_native/README.md) and all `LICENSE.*` files beside each executable. Raw editor exports need the player guide and notices added before sharing.
+Arena geometry, flight suits and effects are generated by the game. Keep Godot's `Godot-Licenses.txt`, the matching [WebRTC native 1.2.2 library](../game/addons/webrtc_native/README.md) and all `LICENSE.*` files beside each executable. Raw editor exports need the player guide and notices added before sharing.
 
 Keep the previous ZIPs with their checksums. To roll back, stop the host and clients, extract that verified pair into clean folders and restart the entire group on the same revision. Check saved control layouts before playing.
 

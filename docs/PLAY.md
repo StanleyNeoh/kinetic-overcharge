@@ -33,11 +33,11 @@ For a guided sprint, boost, glide and landing, select **Practice → First fligh
 | Operator | Fire rockets and salvos, steer a rocket in third person, land an airshot, lock a missile, hit a target and reach full minigun speed, deploy and retrieve a sentry and chain a launch into a lock |
 | Rogue | Fire and fan the revolver, shoot a tossed coin, bank one off a wall, slash, launch a wave, parry, break a beacon and dash |
 
-In **Tools and impact → [Reel in](docs/v1.0/field-kit/captures/reel-in.png)**, hold Fire on the lime panel and add Aim. Watch the line length and reel speed in the banner. Keep both held until the line reaches 4 m. Try **Swing and release** next to practice letting go earlier.
+In **Tools and impact → [Reel in](v1.0/field-kit/captures/reel-in.png)**, hold Fire on the lime panel and add Aim. Watch the line length and reel speed in the banner. Keep both held until the line reaches 4 m. Try **Swing and release** next to practice letting go earlier.
 
 In **Rogue → Revolver**, land a hit with either a single shot or a fan burst. Restart to try the other. In **Ricochet Coin**, shoot the airborne coin to recover the round. To clear the drill, redirect the shot to the bot within 25 m of the coin.
 
-In **[Coin wall bounce](docs/v1.0/field-kit/captures/coin-wall-bounce.png)**, start with the crosshair on the white block to your right. Toss without moving. Wait for **SHOOT NOW**, then hit the marked coin as it rebounds toward the lane. The coin needs a clear line to the bot. If it lands, toss again.
+In **[Coin wall bounce](v1.0/field-kit/captures/coin-wall-bounce.png)**, start with the crosshair on the white block to your right. Toss without moving. Wait for **SHOOT NOW**, then hit the marked coin as it rebounds toward the lane. The coin needs a clear line to the bot. If it lands, toss again.
 
 In **Rogue → Break a beacon**, hold fire for half a second and release to send a katana wave through the beacon.
 
@@ -196,7 +196,7 @@ Press **3** in any mode to equip the grappling hook. Every class uses it.
 
 ## Two pilots
 
-Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](docs/v1.0/research/private-playtest/trial.md).
+Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](v1.0/research/private-playtest/trial.md).
 
 ## Team matches • 1v1 to 4v4
 
@@ -286,7 +286,7 @@ The minimap rotates with your aim. Green marks you, cyan marks teammates and ora
 - **Revolver + E** tosses a Ricochet Coin. The toss inherits 25% of your velocity, capped at 6 m/s. It starts at least 4 m/s along your aim even when you backpedal. Carry up to three coins and recover one every two seconds.
 - **Bank a coin** off a wall or ceiling and shoot it while the marker is visible. Enemies can shoot down the 30 HP coin. On landing it lies flat, loses its marker and stops working.
 - **Recover a round** immediately every time you hit your own airborne coin, even without a target. A last-round hit avoids the automatic reload. The coin kicks right, left and then up on successive hits. Each hit renews its two-second lifetime.
-- **Single shots** show the left hand [sliding a round into the closed cylinder](docs/v1.0/field-kit/captures/coin-reload.png) over 0.2 seconds. During fan fire the hand works the hammer. If all five shots in a burst hit a coin, all five rounds return without a reload animation.
+- **Single shots** show the left hand [sliding a round into the closed cylinder](v1.0/field-kit/captures/coin-reload.png) over 0.2 seconds. During fan fire the hand works the hammer. If all five shots in a burst hit a coin, all five rounds return without a reload animation.
 - **Redirect a shot** to the nearest visible, unsuppressed enemy within 25 m of the coin. A single-shot ricochet deals 75 damage and a fan ricochet deals 45. Each round still counts toward accuracy.
 
 ## Exploring the arena

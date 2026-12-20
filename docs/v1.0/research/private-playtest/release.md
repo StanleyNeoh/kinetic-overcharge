@@ -12,7 +12,7 @@ Use the 1.3.0 release with protocol `ko-27` and Godot 4.8. From the clean `v1.3.
 | Linux | `KineticOvercharge-v1.3.0-linux-x86_64.zip` |
 | macOS | `KineticOvercharge-v1.3.0-macos-universal.zip` |
 
-Read SHA-256 from each matching `.zip.sha256` file. Rebuilds can change archive hashes. Verify the checksum and require `Revision v1.3.0` in `BUILD.txt` for the tagged build. Record the hashes used for each trial in [playtest checklist](checklist.md). See [macOS setup](../../../../SETUP.md#macos-playtest-builds) before testing on a Mac.
+Read SHA-256 from each matching `.zip.sha256` file. Rebuilds can change archive hashes. Verify the checksum and require `Revision v1.3.0` in `BUILD.txt` for the tagged build. Record the hashes used for each trial in [playtest checklist](checklist.md). See [macOS setup](../../../SETUP.md#macos-playtest-builds) before testing on a Mac.
 
 ## Rollback pair with sheltered returns
 
@@ -35,12 +35,12 @@ The game generates arena geometry, suits, audio and effects in code. The [previe
 
 1. The host chooses a multiplayer mode, arena and modifier, then selects **Host room**. Share the eight-character code privately with **Copy code** on the brief or **Esc → Copy code** in the arena.
 2. Guests choose **Join room**, type or paste the code and press **Enter**. Everyone selects **Enter arena**.
-3. Compare the map and modifier under **Esc**. For the [two-network trial](../../../../SETUP.md#verify-a-session-across-networks), test movement, role swaps and guest rejoining while the host stays in the room. Save redacted observations in the [trial sheet](trial.md).
+3. Compare the map and modifier under **Esc**. For the [two-network trial](../../../SETUP.md#verify-a-session-across-networks), test movement, role swaps and guest rejoining while the host stays in the room. Save redacted observations in the [trial sheet](trial.md).
 
 ## Remaining checks
 
 Record all field results in [playtest checklist](checklist.md). Attach redacted diagnostics and the release decision here after the last retest. Until then the pair is for private evaluation only.
 
-Keep codes, network addresses and session identifiers private. Anyone with the code can try to join. Public services and peers may see network addresses. A network restriction or service outage can prevent a connection. See [room setup](../../../../SETUP.md#room-codes).
+Keep codes, network addresses and session identifiers private. Anyone with the code can try to join. Public services and peers may see network addresses. A network restriction or service outage can prevent a connection. See [room setup](../../../SETUP.md#room-codes).
 
 Remove room codes, addresses, tokens, TURN credentials and personal profile paths from reports. Keep crash dumps private. To roll back, extract the previous verified builds into fresh directories and switch all peers together.

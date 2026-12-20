@@ -5,7 +5,7 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | Command | Purpose |
 | --- | --- |
 | `.\scripts\powershell\setup-godot.ps1` | Run first on a fresh checkout. Install the editor and all three desktop templates, then import the game. Use `-EditorOnly` to skip templates. |
-| `.\scripts\powershell\setup-godot.ps1 -InstallOnly` | Only install or verify the editor and console executable. See [offline setup](../../SETUP.md#local-editor-setup). |
+| `.\scripts\powershell\setup-godot.ps1 -InstallOnly` | Only install or verify the editor and console executable. See [offline setup](../SETUP.md#local-editor-setup). |
 | `.\scripts\powershell\godot.ps1 --editor` | Open the editor. Omit `--editor` to play. |
 | `.\scripts\powershell\godot.ps1 --headless --version` | Print the installed version. |
 | `.\scripts\powershell\test.ps1 -MovementOnly` | Check movement, course, boosts, simulated packet loss, both tuning presets and arena routes without opening a port. |
@@ -16,17 +16,17 @@ Run these PowerShell commands from the repository root on Windows x64. They use 
 | `.\scripts\powershell\test.ps1` | Also check direct and dedicated loopback sessions and reconnects. Free UDP 39125 first. |
 | `.\scripts\powershell\test.ps1 -WebRTCOnly` | Test two processes, local room codes, signaling recovery, rejoin, map changes and voice routing without public services. |
 | `.\scripts\powershell\build.ps1` | Export Windows and smoke-test its PCK in the headless editor. |
-| `.\scripts\powershell\build-web.ps1` | Build the [browser ZIP](../../SETUP.md#browser-build-on-windows) for local play and itch.io. Open `build/local-web/index.html`. Use `-Hosted` for separate web assets. |
+| `.\scripts\powershell\build-web.ps1` | Build the [browser ZIP](../SETUP.md#browser-build-on-windows) for local play and itch.io. Open `build/local-web/index.html`. Use `-Hosted` for separate web assets. |
 | `.\scripts\powershell\build.ps1 -Platform Both` | Export and check Windows and Linux. Use `-Platform Linux` for Linux alone. |
 | `.\scripts\powershell\build.ps1 -Platform macOS` | Export the universal app ZIP under `build/macos/` and test its PCK. Use `All` for all three targets. |
-| `.\scripts\powershell\release.ps1 macos` | Package the [Mac playtest build](../../SETUP.md#macos-playtest-builds) with notices and a checksum. |
-| `.\scripts\powershell\release.ps1 both` | Build [versioned release ZIPs](../../SETUP.md#versioned-releases). Omit `both` for Windows alone. |
+| `.\scripts\powershell\release.ps1 macos` | Package the [Mac playtest build](../SETUP.md#macos-playtest-builds) with notices and a checksum. |
+| `.\scripts\powershell\release.ps1 both` | Build [versioned release ZIPs](../SETUP.md#versioned-releases). Omit `both` for Windows alone. |
 
 Quote the argument separator in PowerShell to pass it through to Godot. For example, run `.\scripts\powershell\godot.ps1 '--' --tuning=quick` to play with the Quick preset.
 
 ## Check results
 
-Run one suite at a time. Check `build/logs/windows/` for individual results. The scripts reject nonzero exit codes, engine and script errors, and missing test summaries. Expect `COMPLETE N checks, 0 failures` with a positive count in `movement.log`. Each loopback pilot should report `motion=true catches=1`. Local checks leave the [two-network trial](../../SETUP.md#verify-a-session-across-networks) pending.
+Run one suite at a time. Check `build/logs/windows/` for individual results. The scripts reject nonzero exit codes, engine and script errors, and missing test summaries. Expect `COMPLETE N checks, 0 failures` with a positive count in `movement.log`. Each loopback pilot should report `motion=true catches=1`. Local checks leave the [two-network trial](../SETUP.md#verify-a-session-across-networks) pending.
 
 ## Export requirements
 
@@ -34,4 +34,4 @@ Builds use a complete set of requested templates under `.tools/windows/godot/4.8
 
 For a system profile, install Godot 4.8 Standard templates through **Editor → Manage Export Templates**. The script checks the default Windows template directory under `%APPDATA%\Godot\export_templates\4.8.stable`. It writes executable and PCK pairs under `build/windows/` and `build/linux/`. Launch the Windows executable separately to verify native play.
 
-Run `.\scripts\powershell\verify-playtest.ps1` for full verification. See [desktop commands](../../SETUP.md#desktop-commands) for input, signaling, team, packet, package and server checks and the screenshot preview.
+Run `.\scripts\powershell\verify-playtest.ps1` for full verification. See [desktop commands](../SETUP.md#desktop-commands) for input, signaling, team, packet, package and server checks and the screenshot preview.

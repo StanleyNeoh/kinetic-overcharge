@@ -31,7 +31,7 @@ case "$platform" in
 esac
 source "$ROOT/scripts/bash/package.sh"
 prepare_package "${1:-}"
-[[ -s $TEMPLATES/$template ]] || fail "Missing $TEMPLATES/$template. See SETUP.md for export templates."
+[[ -s $TEMPLATES/$template ]] || fail "Missing $TEMPLATES/$template. See docs/SETUP.md for export templates."
 mkdir -p "$BUILD"
 stage=$(mktemp -d "$BUILD/.export-$platform.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT

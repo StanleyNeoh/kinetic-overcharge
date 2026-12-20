@@ -25,7 +25,7 @@ Use the [required fields and blank world brief](world-schema.md#blank-world-brie
 
 Open the [V2 field kit](field-kit/index.html) to compare studies across worlds. Use the [world schema](world-schema.md) and [equipment key](equipment.md) for new passes. [Refresh the offline catalogue](field-kit/README.md) after edits.
 
-Each brief owns the environment, local conflict and three incarnations. Edit it in place as the idea evolves. The first ten follow the [V1 arena catalogue](../../game/arena_catalog.gd). Check the [play guide](../../PLAY.md) for existing routes.
+Each brief owns the environment, local conflict and three incarnations. Edit it in place as the idea evolves. The first ten follow the [V1 arena catalogue](../../game/arena_catalog.gd). Check the [play guide](../PLAY.md) for existing routes.
 
 | Arena | Story | Setting | Proposal |
 | --- | --- | --- | --- |

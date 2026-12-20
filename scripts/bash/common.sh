@@ -28,7 +28,7 @@ fail() { echo "$*" >&2; exit 1; }
 require_commands() {
     local cmd
     for cmd in "$@"; do
-        command -v "$cmd" >/dev/null || fail "Missing $cmd. See SETUP.md for prerequisites."
+        command -v "$cmd" >/dev/null || fail "Missing $cmd. See docs/SETUP.md for prerequisites."
     done
 }
 

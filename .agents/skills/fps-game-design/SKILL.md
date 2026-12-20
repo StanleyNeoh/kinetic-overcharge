@@ -5,7 +5,7 @@ description: Design or audit the multiplayer FPS player experience from first la
 
 # FPS game design
 
-Start with the player decision. For Kinetic Overcharge, a pilot can look backwards while gliding forward, spend health to Boost, or reverse a pursuit. A design that assumes aim direction equals travel direction, health is purely defensive, or roles are fixed will mislead players. Check [the glossary](../../../GLOSSARY.md) and the current mode rules before specifying UI.
+Start with the player decision. For Kinetic Overcharge, a pilot can look backwards while gliding forward, spend health to Boost, or reverse a pursuit. A design that assumes aim direction equals travel direction, health is purely defensive, or roles are fixed will mislead players. Check [the glossary](../../../docs/GLOSSARY.md) and the current mode rules before specifying UI.
 
 ## Choose the scope
 

@@ -1,10 +1,12 @@
 # Private playtest progress
 
+[Build and session schema](schema.md)
+
 ## Goal and procedure
 
 Test whether independent players can connect, complete a chase and report balance issues. Confirm matching builds against the release record, follow the trial sheet and record remaining device and network checks in the checklist. Keep local results separate from remote sessions.
 
-[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../../../SETUP.md#windows-automation)
+[Build hashes](release.md#build-identity) · [Playtest spec](spec.md) · [Windows setup](../../../SETUP.md#windows-automation)
 
 ## Integration progress
 
@@ -23,4 +25,4 @@ On 18 December 2026, the pre-release 1.2.3 Windows and Linux ko-27 archives matc
 - Native Windows joined Linux under WSL on one computer. The older 1.2.1 executable logged RPC checksum errors during version rejection and exited normally. The current and earlier ko-27 clients detected host loss. The editor loaded the Windows pack for three moving rejoins and eight-seat roster recovery.
 - Rendered tests covered First Flight, practice, five rematches, HUD accessibility, guest departure and results for hosts, guests and spectators. Room error layout and focus passed 61 cases at each of three sizes. Local mute and motion checks passed. Human listening and comprehension remain unverified.
 
-Use the [test tools](../../../../tooling/tests/README.md) to reproduce focused checks. Local WebRTC and WSL relay exercises cannot establish Internet reachability. The earlier public TURN probes returned no relay candidate. Use the [network procedure](../../../../SETUP.md#verify-a-session-across-networks) for the field trial.
+Use the [test tools](../../../../tooling/tests/README.md) to reproduce focused checks. Local WebRTC and WSL relay exercises cannot establish Internet reachability. The earlier public TURN probes returned no relay candidate. Use the [network procedure](../../../SETUP.md#verify-a-session-across-networks) for the field trial.

@@ -2,7 +2,7 @@
 
 [Study schema](../../agents/schemas/art-study.md) · [Research and findings](../research/README.md)
 
-[V2.1 direction](../README.md) · [Existing abilities](../../../PLAY.md#class-abilities) · [Original lineup](../../v2.0/worlds/overcharge/study-01.png)
+[V2.1 direction](../README.md) · [Existing abilities](../../PLAY.md#class-abilities) · [Original lineup](../../v2.0/worlds/overcharge/study-01.png)
 
 One base design per pilot across all maps. Start with a single model to prove the workflow. Rig sharing and cosmetic variants are later decisions.
 

@@ -1,6 +1,6 @@
 # Agent guide
 
-[Repository instructions](../../AGENTS.md) · [Documentation](../README.md) · [Glossary](../../GLOSSARY.md)
+[Repository instructions](../../AGENTS.md) · [Documentation](../README.md) · [Glossary](../GLOSSARY.md)
 
 ## Where information belongs
 
@@ -12,7 +12,7 @@
 | How to use domain language | [Domain conventions](domain.md) |
 | Which game development skill applies | [Skill index](skill-index.md) |
 | How to run Godot checks | [Windows](godot-windows.md) · [Linux](godot-linux.md) |
-| How to test and package | [Game](../../game/README.md) · [Tooling](../../tooling/tests/README.md) · [Setup](../../SETUP.md) |
+| How to test and package | [Game](../../game/README.md) · [Tooling](../../tooling/tests/README.md) · [Setup](../SETUP.md) |
 
 ## Choose the version being studied
 
