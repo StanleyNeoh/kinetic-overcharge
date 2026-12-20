@@ -2,7 +2,7 @@
 
 [Art direction](art-direction/README.md) · [Storyboard](storyboard/README.md) · [Studies](studies/README.md) · [Field kit](field-kit/index.html) · [All rounds](../README.md) · [Review guide](field-kit/README.md)
 
-[Current pilots and portrait references](../../concepts/round-2/characters/README.md) · [Ink concept](../../concepts/round-2/characters/trio/ink.png) · [Hands and weapons](../../concepts/round-2/characters/trio/ink-hands.png)
+[Current pilots and portrait references](../../concepts/round-2/characters/README.md) · [Ink concept](../../concepts/round-2/characters/trio/ink.png) · [Hands and weapons](field-kit/gallery.html#hands)
 
 [First flight storyboard · Early Start](storyboard/README.md) follows the trio off the runway and into Rogue’s first-person view. Draft for review.
 

@@ -19,7 +19,7 @@ The archived [Flight 01 models](../../round-1/studies/flight-01/README.md) bring
 | Revision | Views | What to carry into a test |
 | --- | --- | --- |
 | 01 · Studio (archived) | [Full figures](../../../concepts/round-1/characters/trio/studio.png) · [First person](../../../concepts/round-1/characters/trio/studio-hands.png) | Use the volume of the cuffs, buckles and plates to place real geometry. Keep wear concentrated on contact edges. |
-| 02 · Ink (selected) | [Group portrait](../../../concepts/round-2/characters/trio/ink.png) · [First person](../../../concepts/round-2/characters/trio/ink-hands.png) | Character refinement reference. Compare how each style separates overlapping fingers. |
+| 02 · Ink (selected) | [Group portrait](../../../concepts/round-2/characters/trio/ink.png) · [Ready 1](../../../concepts/round-2/characters/trio/ink-hands-ready.png) · [Ready 2](../../../concepts/round-2/characters/trio/ink-hands-ready-2.png) | Character refinement reference. Compare how each style separates overlapping fingers. |
 
 Both are AI-generated concept images based on the [lineup](../../../concepts/round-0/worlds/overcharge/study-01.png) and [Early Start](../../../concepts/round-2/storyboard/early-start-01.png). Poses differ between studies. Neither is a controlled renderer comparison. The drawings guide the current models. First-person rigs and gameplay readability remain open.
 

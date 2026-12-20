@@ -13,7 +13,7 @@ Open [Ready 1](index.html#trio/ready) and [Ready 2](index.html#trio/ready2) for 
 - Compare the [lineup](index.html#trio/front), [earlier bodies](index.html#trio/before), [profiles](index.html#trio/side) and [signature poses](index.html#trio/pose) at one camera scale. The [proposed heights](../studies/ink-02/README.md#body-proportions) exclude hair. Individual turns frame each pilot separately.
 - Select [Hacker](index.html#hacker/face), [Operator](index.html#operator/face) or [Rogue](index.html#rogue/face). Switch between **Face** and **Drawing** to check the front, side and rear. Changing pilots keeps the current view when available. The **Blender** and **GLB** links point to that pilot’s editable rig and export.
 - Inspect the [revised eyelids](index.html#trio/eyes), [Hacker’s gaze without the visor](index.html#hacker/gaze) and [Operator’s neck without hair or armour](index.html#operator/nape). The [study notes](../studies/ink-02/README.md) explain the poses and tests.
-- Use the [equipment concepts](index.html#trio/hands), [ten arena studies](gallery.html#arenas) and [Early Start storyboard](../storyboard/README.md) for context. The [V1.0 kit](../../../../v1/docs/v1.0/field-kit/index.html) shows the playable game. The [V2.0 kit](../../round-0/field-kit/index.html) preserves retired worlds.
+- Use the [equipment concepts](gallery.html#hands), [ten arena studies](gallery.html#arenas) and [Early Start storyboard](../storyboard/README.md) for context. The [V1.0 kit](../../../../v1/docs/v1.0/field-kit/index.html) shows the playable game. The [V2.0 kit](../../round-0/field-kit/index.html) preserves retired worlds.
 
 ## Review arena plans
 

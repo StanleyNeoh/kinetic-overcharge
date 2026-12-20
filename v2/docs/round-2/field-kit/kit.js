@@ -19,7 +19,6 @@ const trioViews = {
   pose: ["Poses", study + "body-poses.png", "Hacker adjusts the visor, Operator braces the gauntlet and Rogue watches the coin."],
   eyes: ["Eyelids", study + "eye-comparison.png", "Drawing, earlier model and current model from left to right. Operator above, Hacker below."],
   concept: ["Ink drawing", group + "ink.png", "The selected full-figure concept for costumes and gestures."],
-  hands: ["Original hands", group + "ink-hands.png", "The original Ink drawing before the launcher and grip revisions."],
   ready: ["Ready 1", group + "ink-hands-ready.png", "Hacker supports the rifle wrap. Operator shoulders the launcher with its rear out of frame. Rogue balances the coin."],
   ready2: ["Ready 2", group + "ink-hands-ready-2.png", "Shotgun, minigun and katana. Operator’s left knuckles face forward over the minigun crossbar. Rogue holds one blade centrally with both hands."],
   hook: ["Grapple ready", group + "ink-hands-grapple-ready.png", "All three pilots carry the same winch on the right. The anchor and spool share a forward axis."],

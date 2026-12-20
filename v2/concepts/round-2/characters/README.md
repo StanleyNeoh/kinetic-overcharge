@@ -6,7 +6,7 @@
 
 [V2.2 direction](../../../docs/round-2/README.md) · [Existing abilities](../../../../v1/docs/v1.0/PLAY.md#class-abilities) · [Original lineup](../../round-0/worlds/overcharge/study-01.png)
 
-[V2.2 field kit](../../../docs/round-2/field-kit/index.html) · [Ink direction](../../../../docs/agents/decisions/0005-ink.md) · [Full figures](trio/ink.png) · [Hands and weapons](trio/ink-hands.png) · [Gallery](../../../docs/round-2/field-kit/gallery.html)
+[V2.2 field kit](../../../docs/round-2/field-kit/index.html) · [Ink direction](../../../../docs/agents/decisions/0005-ink.md) · [Full figures](trio/ink.png) · [Ready 1](trio/ink-hands-ready.png) · [Ready 2](trio/ink-hands-ready-2.png) · [Gallery](../../../docs/round-2/field-kit/gallery.html)
 
 Use the [field kit guide](../../../docs/round-2/field-kit/README.md) to compare the same view across pilots. Each pilot’s `references` folder holds the original drawings. The `ink-02` folder holds the current model work and its transparent hair texture. Earlier tests live in [studies](../../../docs/round-2/studies/README.md).
 
