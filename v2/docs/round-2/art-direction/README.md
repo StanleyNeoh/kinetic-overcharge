@@ -31,6 +31,6 @@ Both are AI-generated concept images based on the [lineup](../../../concepts/rou
 
 The [model checks](../studies/ink-02/README.md) include matched portraits, wing deployment and posed hand contact. Chase silhouettes, team colours, animation clearance, gameplay sightlines and performance remain pending.
 
-The ink study makes the striped wrist easy to spot, but the launcher fills much of the right side. Test a lower carry position before fixing its scale.
+In the [equipment study](../studies/equipment/README.md), the launcher rests over Operator’s shoulder with its rear outside the frame. Use the [ready poses](../field-kit/index.html#trio/ready) for perspective and the [side views](../field-kit/index.html#trio/inspect) to inspect hardware. Rogue centers the katana in both hands for the default guard.
 
 The [proposed first-person test](../studies/first-person/README.md) covers the finger rig, material checks and held poses during coin recovery.

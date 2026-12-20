@@ -1,5 +1,7 @@
 # The core trio
 
+[Ready, aim and inspection poses](../../../docs/round-2/field-kit/gallery.html#hands) · [Equipment models and rotations](../equipment/README.md)
+
 [Study schema](../../../../docs/agents/schemas/art-study.md) · [Studies](../../../docs/round-2/studies/README.md)
 
 [V2.2 direction](../../../docs/round-2/README.md) · [Existing abilities](../../../../v1/docs/v1.0/PLAY.md#class-abilities) · [Original lineup](../../round-0/worlds/overcharge/study-01.png)

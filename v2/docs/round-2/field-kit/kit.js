@@ -15,7 +15,20 @@ const trioViews = {
   pose: ["Poses", study + "body-poses.png", "Hacker adjusts the visor, Operator braces the gauntlet and Rogue watches the coin."],
   eyes: ["Eyelids", study + "eye-comparison.png", "Drawing, earlier model and current model from left to right. Operator above, Hacker below."],
   concept: ["Ink drawing", group + "ink.png", "The selected full-figure concept for costumes and gestures."],
-  hands: ["Equipment", group + "ink-hands.png", "First-person concepts for the scoped rifle, launcher and revolver with Ricochet Coin."]
+  hands: ["Original hands", group + "ink-hands.png", "The original Ink drawing before the launcher and grip revisions."],
+  ready: ["Ready 1", group + "ink-hands-ready.png", "Hacker supports the rifle wrap. Operator shoulders the launcher with its rear out of frame. Rogue balances the coin."],
+  ready2: ["Ready 2", group + "ink-hands-ready-2.png", "Shotgun, minigun and katana. Operator’s left knuckles face forward over the minigun crossbar. Rogue holds one blade centrally with both hands."],
+  hook: ["Grapple ready", group + "ink-hands-grapple-ready.png", "All three pilots carry the same winch on the right. The anchor and spool share a forward axis."],
+  aim: ["Aim 1", group + "ink-hands-aim.png", "Hacker sees only the circular scope. Operator looks through the launcher sight. Rogue raises the revolver."],
+  aim2: ["Aim 2", group + "ink-hands-aim-2.png", "Only the support hand shows under the shotgun. Operator keeps the left hand on the crossbar. Rogue holds a central guard."],
+  hookAim: ["Grapple aim", group + "ink-hands-grapple-aim.png", "The three claws frame the anchor. Compare the cuffs and gloves with the tool centered."],
+  inspect: ["Inspect 1", group + "ink-hands-inspect.png", "Side views of the wrapped sniper rifle, full-width launcher collar and revolver with coin."],
+  inspect2: ["Inspect 2", group + "ink-hands-inspect-2.png", "The left palm supports the idle minigun from below, exposing the handle across the housing. Rogue turns the blade for inspection."],
+  hookInspect: ["Grapple inspect", group + "ink-hands-grapple-inspect.png", "Each pilot holds the grapple in one hand. The cable shows above the closed side plate."],
+  fan: ["Fan Shot", group + "ink-hands-fan-shot.png", "Rogue sweeps the left hand over the hammer, palm down and thumb toward the viewer."],
+  utilities: ["Utilities", "../../../concepts/round-2/equipment/utilities.png", "Operator’s deployed minigun, Hacker’s Beacon Round sensor and Rogue’s Ricochet Coin."],
+  hammer: ["Power hammer", "../../../concepts/round-2/equipment/power-hammer.png", "The shaft meets the center of the head at a right angle."],
+  equipment: ["3D equipment", "../studies/equipment/models.png", "Each prop is framed separately. Open the equipment gallery for rotations and source files."]
 };
 
 function viewsFor(id) {
@@ -72,7 +85,8 @@ function showView() {
   if (focused) buttons.querySelector("[aria-current]").focus({ preventScroll: true });
   const files = document.querySelector("#files");
   if (id === "trio") {
-    files.replaceChildren(link("Pilot files", "../../../concepts/round-2/characters/README.md"),
+    files.replaceChildren(link("Equipment gallery", "gallery.html#equipment"),
+      link("Pilot files", "../../../concepts/round-2/characters/README.md"),
       link("All comparisons", "gallery.html#models"));
   } else {
     const base = "../../../concepts/round-2/characters/" + id + "/ink-02/" + id;
@@ -81,6 +95,9 @@ function showView() {
   }
   const art = document.querySelector("#art");
   art.alt = title + " · " + label + ". " + caption;
+  const full = document.querySelector("#full");
+  const portrait = id === "trio" && ["ready", "ready2", "hook", "hammer"].includes(view);
+  full.classList.toggle("portrait", portrait);
   art.src = src;
   document.querySelector("#full").href = src;
   document.querySelector("#caption").textContent = caption + " Open the image for full resolution.";
