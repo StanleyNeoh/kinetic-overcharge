@@ -2,6 +2,50 @@
 
 20 December 2026 · [Study schema](../../../../../docs/agents/schemas/art-study.md) · [Active direction](../../../../../docs/agents/decisions/0005-ink.md) · [Field kit](../../field-kit/index.html) · [Gallery](../../field-kit/gallery.html#models) · [Pilot files](../../../../concepts/round-2/characters/README.md)
 
+## Team colours
+
+20 December 2026 · [Front and rear](teams.png) · [Wings deployed](team-flight.png) · [Models and individual profiles](../../../../concepts/round-2/characters/README.md#team-uniforms)
+
+The owner chose red and blue for clothing and armour. The shades and placement are for review. Switch between [red](../../field-kit/index.html#trio/red) and [blue](../../field-kit/index.html#trio/blue) at the same camera scale as the [original lineup](../../field-kit/index.html#trio/front).
+
+The first pass put too much saturated colour on the trousers. The [team generator](../../../../concepts/round-2/tools/ink-02/teams.py) now uses darker fabric beneath the bright outer layers. Hacker’s sleeves and split tails frame the white lapels. Operator’s plates surround the black and yellow chest stripes. Rogue’s jacket keeps the cream insignia. All three carry the same team colour on their wing panels.
+
+Godot 4.8 loaded all six GLBs and checked the skeletons, skin weights, vertex shading and both actions. A binary comparison against the base exports found identical mesh and animation data for all six. In the static front, profile and rear views the outer layers stay visible with the wings folded. The deployed blades carry the colour beyond the body. These are studio views. Recognition in motion against arena backgrounds and first-person play remain untested.
+
+### Rebuild the uniforms
+
+Run from the repository root after saving any changes to the three base rigs. This uses the tools listed under [Rebuild and verify](#rebuild-and-verify). To export one pilot, append `-- rogue`, `-- hacker` or `-- operator` to the Blender command. The review reads all six files.
+
+```powershell
+$study = "$PWD/v2/concepts/round-2/tools/ink-02"
+$blender = 'D:/Blender Foundation/Blender 5.3/blender.exe'
+$godot = '.tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe'
+& $blender --background --factory-startup --python-exit-code 1 --python "$study/teams.py"
+if ($LASTEXITCODE) { throw 'Team export failed' }
+$log = "$PWD/build/ink-team-review.log"
+& $godot --rendering-method gl_compatibility --windowed --resolution 1920x1080 --audio-driver Dummy --quit-after 240 --path v2/tooling/preview --log-file $log --script "$study/review.gd" '--' $study teams
+if ($LASTEXITCODE -or !(Select-String -Path $log -Pattern 'Team review PASS' -Quiet) -or (Select-String -Path $log -Pattern 'ERROR' -Quiet)) { throw 'Team review failed' }
+$source = 'build/ink-teams'
+$art = 'v2/concepts/round-2/characters'
+$evidence = 'v2/docs/round-2/studies/ink-02'
+foreach ($team in 'red','blue') {
+    Copy-Item -LiteralPath "$source/$team.png" -Destination "$art/trio/ink-02-$team.png"
+    # Centres at 360, 960 and 1560 px in the 1920 x 1080 lineup.
+    $x = 60
+    foreach ($pilot in 'hacker','operator','rogue') {
+        magick "$source/$team.png" "$source/$team-side.png" "$source/$team-back.png" -crop "600x1080+${x}+0" +repage +append "$art/$pilot/ink-02/$team.png"
+        if ($LASTEXITCODE) { throw "Views failed for $pilot" }
+        $x += 600
+    }
+}
+magick "$source/red-flight.png" "$source/blue-flight.png" -crop 1920x540+0+270 +repage -append "$evidence/team-flight.png"
+if ($LASTEXITCODE) { throw 'Wing sheet failed' }
+magick montage "$source/red.png" "$source/blue.png" "$source/red-back.png" "$source/blue-back.png" -tile 2x2 -geometry 960x540+2+2 -background '#10141b' "$evidence/teams.png"
+if ($LASTEXITCODE) { throw 'Comparison failed' }
+```
+
+For the model checks alone, run Godot with `--headless` in place of `--rendering-method gl_compatibility --windowed --resolution 1920x1080` and skip the image commands.
+
 ## What to inspect
 
 The [Ink lineup](../../../../concepts/round-2/characters/trio/ink.png) guides the costumes and poses. Use the green turnarounds to judge the face. Each profile strip uses three orthographic Godot renders in sequence at the same scale. Each view has its own 724-pixel panel. Small differences in framing reflect the original illustrations.

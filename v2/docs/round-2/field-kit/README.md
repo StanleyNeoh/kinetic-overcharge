@@ -6,6 +6,8 @@ Open the [field kit](index.html) in a browser from the checkout. It reads the cu
 
 ## Review Ink 02
 
+Compare [both teams](index.html#trio/teams) with folded and [deployed wings](index.html#trio/flight). Choose [Red team](index.html#trio/red) or [Blue team](index.html#trio/blue), then select a pilot to inspect that uniform and open the matching GLB. [Rebuild the team colours](../studies/ink-02/README.md#team-colours) after changing a base rig.
+
 Open [Ready 1](index.html#trio/ready) and [Ready 2](index.html#trio/ready2) for default grips. Compare [Aim 1](index.html#trio/aim), [Aim 2](index.html#trio/aim2), [Inspect 1](index.html#trio/inspect), [Inspect 2](index.html#trio/inspect2) and [Fan Shot](index.html#trio/fan). The [equipment gallery](gallery.html#equipment) links all eleven rotations, Blender files and exports. The [study](../studies/equipment/README.md) includes the rebuild commands.
 
 - Compare the [lineup](index.html#trio/front), [earlier bodies](index.html#trio/before), [profiles](index.html#trio/side) and [signature poses](index.html#trio/pose) at one camera scale. The [proposed heights](../studies/ink-02/README.md#body-proportions) exclude hair. Individual turns frame each pilot separately.

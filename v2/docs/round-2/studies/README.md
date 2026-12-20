@@ -6,6 +6,7 @@ Use this index for character studies, rendering comparisons, movement readabilit
 
 | Topic | Question | Main evidence |
 | --- | --- | --- |
+| [Ink 02 team colours](ink-02/README.md#team-colours) | Can the same pilots wear red and blue while keeping their individual costume details? | [Front and rear](ink-02/teams.png) · [Wings](ink-02/team-flight.png) · [Six GLBs](../../../concepts/round-2/characters/README.md#team-uniforms) |
 | [Ink equipment](equipment/README.md) | How do the weapons point forward in play and turn for inspection? | [Hand poses](../field-kit/gallery.html#hands) · [Models and rotations](../field-kit/gallery.html#equipment) · [Camera checks](equipment/cameras.png) |
 | [Build process](build-process/README.md) | Which inputs, scripts and comparisons survive a clean checkout? | [Comparison gallery](build-process/index.html) · [Review script](build-process/compare.ps1) |
 | [Ink 02 bodies](ink-02/README.md#body-proportions) | Can we distinguish the trio by build, height and stance? | [Field kit](../field-kit/index.html) · [Earlier builds](ink-02/body-before.png) · [Poses](ink-02/body-poses.png) · [Blender rigs](../../../concepts/round-2/characters/README.md) |

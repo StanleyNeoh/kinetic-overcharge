@@ -29,7 +29,9 @@ Both are AI-generated concept images based on the [lineup](../../../concepts/rou
 | Operator | Brace the weight through both wrists | Place the stripe on the wrist so it survives when the launcher moves off screen. Check the armoured knuckles against the tube. |
 | Rogue | Balance the coin with a loose wrist | Separate the exposed thumb from the brass rim. Check the left fingertips against the cylinder in shadow. |
 
-The [model checks](../studies/ink-02/README.md) include matched portraits, wing deployment and posed hand contact. Chase silhouettes, team colours, animation clearance, gameplay sightlines and performance remain pending.
+Use red and blue across the pilots’ clothing and armour. In the [team study](../field-kit/index.html#trio/teams), Hacker keeps the white lapels, Operator keeps the warning stripes and Rogue keeps the cream sleeve insignia. Check the [wing colours](../field-kit/index.html#trio/flight) from behind.
+
+The [model checks](../studies/ink-02/README.md) include matched portraits, wing deployment and posed hand contact. Team recognition at chase distance, animation clearance, gameplay sightlines and performance remain pending.
 
 In the [equipment study](../studies/equipment/README.md), the launcher rests over Operator’s shoulder with its rear outside the frame. Use the [ready poses](../field-kit/index.html#trio/ready) for perspective and the [side views](../field-kit/index.html#trio/inspect) to inspect hardware. Rogue centers the katana in both hands for the default guard.
 

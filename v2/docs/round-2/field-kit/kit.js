@@ -10,6 +10,10 @@ const study = "../studies/ink-02/";
 const group = "../../../concepts/round-2/characters/trio/";
 const trioViews = {
   front: ["Lineup", group + "ink-02.png", "From left to right, Hacker, Operator and Rogue. All three stand at their exported heights."],
+  teams: ["Teams", study + "teams.png", "Red on the left, blue on the right. Compare the front and rear of each uniform with the wings folded."],
+  red: ["Red team", group + "ink-02-red.png", "Hacker’s sleeves and split coat, Operator’s armour and Rogue’s jacket carry the red. Select a pilot for the red GLB."],
+  blue: ["Blue team", group + "ink-02-blue.png", "Compare the blue uniforms at the same scale as the red team. Select a pilot for the blue GLB."],
+  flight: ["Team wings", study + "team-flight.png", "Red above, blue below. The deployed blades carry the team colour across all three wing shapes."],
   before: ["Earlier", study + "body-before.png", "The earlier builds in the same positions. Compare shoulder width and the spacing between the boots."],
   side: ["Profile", study + "body-side.png", "Compare the depth of the chest, the sweep of the coat and the folded wings."],
   pose: ["Poses", study + "body-poses.png", "Hacker adjusts the visor, Operator braces the gauntlet and Rogue watches the coin."],
@@ -37,6 +41,8 @@ function viewsFor(id) {
   const rig = pilot + "ink-02/";
   const views = {
     front: ["Full body", rig + "views.png", "Front, profile and rear with wings folded. Each pilot is framed separately."],
+    red: ["Red team", rig + "red.png", "Front, profile and rear in red. Switch to blue to compare the same rig and pose."],
+    blue: ["Blue team", rig + "blue.png", "Front, profile and rear in blue. Switch to red to compare the same rig and pose."],
     pose: ["Pose", rig + "pose.png", "The Portrait action rendered in Blender."],
     wings: ["Wings", rig + "flight.png", "Rear view at full deployment in Godot."],
     face: ["Face", rig + "profiles.png", "Orthographic Godot views matched to the portrait reference."],
@@ -90,8 +96,13 @@ function showView() {
       link("All comparisons", "gallery.html#models"));
   } else {
     const base = "../../../concepts/round-2/characters/" + id + "/ink-02/" + id;
-    files.replaceChildren(link("Blender", base + ".blend"), link("GLB", base + ".glb"),
-      link("Gallery", "gallery.html#" + id));
+    if (view === "red" || view === "blue") {
+      files.replaceChildren(link(label + " GLB", base + "-" + view + ".glb"),
+        link("Base rig in Blender", base + ".blend"), link("Compare teams", "#trio/teams"));
+    } else {
+      files.replaceChildren(link("Blender", base + ".blend"), link("GLB", base + ".glb"),
+        link("Gallery", "gallery.html#" + id));
+    }
   }
   const art = document.querySelector("#art");
   art.alt = title + " · " + label + ". " + caption;

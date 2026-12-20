@@ -10,6 +10,16 @@
 
 Use the [field kit guide](../../../docs/round-2/field-kit/README.md) to compare the same view across pilots. Each pilot’s `references` folder holds the original drawings. The `ink-02` folder holds the current model work and its transparent hair texture. Earlier tests live in [studies](../../../docs/round-2/studies/README.md).
 
+## Team uniforms
+
+Compare the [two teams](../../../docs/round-2/field-kit/index.html#trio/teams) and [deployed wings](../../../docs/round-2/field-kit/index.html#trio/flight). Each GLB includes the complete Ink 02 rig, materials and both actions. The [team generator](../tools/ink-02/teams.py) reads the original Blender files below. See the [colour study](../../../docs/round-2/studies/ink-02/README.md#team-colours) for checks and rebuild steps.
+
+| Pilot | Red team | Blue team |
+| --- | --- | --- |
+| Hacker | [GLB](hacker/ink-02/hacker-red.glb) · [Views](hacker/ink-02/red.png) | [GLB](hacker/ink-02/hacker-blue.glb) · [Views](hacker/ink-02/blue.png) |
+| Operator | [GLB](operator/ink-02/operator-red.glb) · [Views](operator/ink-02/red.png) | [GLB](operator/ink-02/operator-blue.glb) · [Views](operator/ink-02/blue.png) |
+| Rogue | [GLB](rogue/ink-02/rogue-red.glb) · [Views](rogue/ink-02/red.png) | [GLB](rogue/ink-02/rogue-blue.glb) · [Views](rogue/ink-02/blue.png) |
+
 ## Ink 02 · Current model studies
 
 Compare the three rigs on the same floor in the [front lineup](trio/ink-02.png), [side views](../../../docs/round-2/studies/ink-02/body-side.png) and [signature poses](../../../docs/round-2/studies/ink-02/body-poses.png). The [gallery](../../../docs/round-2/field-kit/gallery.html#models) switches between the previous and current builds. The individual turns below frame each pilot separately.

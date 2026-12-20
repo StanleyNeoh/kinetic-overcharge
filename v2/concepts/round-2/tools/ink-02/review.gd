@@ -18,7 +18,7 @@ func _initialize():
 	which = args[1]
 	dest = study.path_join("../../characters/"+which+"/ink-02")
 	ratio = {"rogue":1.0,"operator":193.0/181,"hacker":169.0/181}.get(which,1.0)
-	if which != "lineup" and args.size() > 2 and args[2] != 'face':
+	if which not in ["lineup", "teams"] and args.size() > 2 and args[2] != 'face':
 		frames = args[2]
 		DirAccess.make_dir_recursive_absolute(frames)
 	run.call_deferred()
@@ -50,7 +50,7 @@ func pilot(path: String) -> Node3D:
 	root.add_child(model)
 	models.append(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
-	if OS.get_cmdline_user_args()[1] != "lineup":
+	if OS.get_cmdline_user_args()[1] not in ["lineup", "teams"]:
 		var head := skeleton.find_bone("head")
 		assert(head >= 0)
 		lift = skeleton.get_bone_global_rest(head).origin.y - 1.61*ratio
@@ -127,7 +127,7 @@ func run():
 	mat.shader = Shader.new()
 	mat.shader.code = FileAccess.get_file_as_string(study.path_join("../rogue-ink-01/contour.gdshader"))
 	assert(not mat.shader.get_shader_uniform_list().is_empty())
-	if DisplayServer.get_name()=="headless":
+	if DisplayServer.get_name()=="headless" and which != "teams":
 		print("Contour loaded")
 		line.free()
 		quit()
@@ -138,6 +138,10 @@ func run():
 	line.material_override = mat
 	line.extra_cull_margin = 10
 	camera.add_child(line)
+	if which == "teams":
+		await teams()
+		quit()
+		return
 	if which == "lineup":
 		await lineup()
 		quit()
@@ -277,3 +281,36 @@ func lineup():
 			anim.pause()
 		await capture("body-poses",2.265,1.065,true)
 	print("Lineup PASS")
+
+func teams():
+	var base := study.path_join("../../characters")
+	dest = study.path_join("../../../../../build/ink-teams").simplify_path()
+	DirAccess.make_dir_recursive_absolute(dest)
+	var style := line.material_override as ShaderMaterial
+	style.set_shader_parameter("radius_px",1.4)
+	style.set_shader_parameter("gap_m",.014)
+	for team in ["red", "blue"]:
+		for i in 3:
+			which = ["hacker","operator","rogue"][i]
+			var body := pilot(base.path_join("%s/ink-02/%s-%s.glb" % [which, which, team]))
+			body.position.x = (i-1)*1.26
+		if DisplayServer.get_name() != "headless":
+			await capture(team,2.265,1.065,true)
+			for actor in models:
+				actor.rotation.y = PI/2
+			await capture(team+"-side",2.265,1.065,true)
+			for actor in models:
+				actor.rotation.y = PI
+			await capture(team+"-back",2.265,1.065,true)
+			for actor in models:
+				actor.position.x *= 1.95
+				var anim: AnimationPlayer = actor.find_children("*","AnimationPlayer",true,false)[0]
+				anim.play("Deploy wings")
+				anim.seek(1,true)
+				anim.pause()
+			await capture(team+"-flight",4.65,1.065,true)
+		for actor in models:
+			actor.free()
+		models.clear()
+		mip_cache.clear()
+	print("Team review PASS")
