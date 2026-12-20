@@ -4,8 +4,8 @@
 
 | Task | Guide |
 | --- | --- |
-| Read the V2 campaign and ending | [Two-game storyboard](v2/storyboard/README.md) |
-| Develop V2 worlds and characters | [V2 field kit](v2/field-kit/index.html) · [Art direction and world briefs](v2/README.md) and [art roster](v2/roster.md) |
+| Develop V2.1 art | [Active direction](v2.1/README.md) · [Characters](v2.1/characters/README.md) · [Map studies](v2.1/maps/README.md) |
+| Revisit deprecated V2.0 material | [Archive](v2.0/README.md) · [Storyboard](v2.0/storyboard/README.md) · [Concept gallery](v2.0/field-kit/index.html) |
 | Take a first flight or choose a School drill | [School and attack demonstrations](../PLAY.md#school) |
 | Practice a coin rebound or time a grapple release | [Coin wall bounce, Reel in and Swing City](field-kit/README.md#practice-the-mechanics) |
 | Set up Free World, aim drills or combat time trials | [Training and all five courses](../PLAY.md#training) |
