@@ -35,7 +35,7 @@ Open the [current site plans](../../../docs/round-2/studies/arena-plans/index.ht
 | [Undertow / Avalanche](weather-01.png) | Skim below the pier crossbeam. Cut beside the concrete snow shed. | Will spray and snow hide pale wings? |
 | [Orbit / Neon District](night-01.png) | Cross the transfer hoop to the bridge rim. Clear the gap to the next roof ledge. | Do station lights and signs compete with team colours? |
 
-Matching first-person captures, grapple collision, team contrast and ability checks remain pending for each arena. Confirm geometry in play before treating painted edges as usable.
+[Compare High and Low at seven camera settings](../../../docs/round-2/studies/arenas/index.html) or [launch the standalone V2 preview](../../../docs/round-2/studies/arenas/README.md). Each assembly includes the base mesh and optional detail collections. Grapple collision, team contrast and ability checks remain pending for each arena. Confirm geometry in play before treating painted edges as usable.
 
 
 The five additional V2.0 environment pitches remain in the archive. This list follows the existing arena roster and can expand later.

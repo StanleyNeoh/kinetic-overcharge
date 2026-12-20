@@ -1,18 +1,6 @@
 extends Node3D
 
 const Arena = preload("arena.gd")
-const VIEWS = [
-	[Vector3(0,15,104),Vector3(0,19,0)],
-	[Vector3(-98,176,32),Vector3(-98,197,-90)],
-	[Vector3(-64,380,147),Vector3(50,309,-53)],
-	[Vector3(4,5,-136),Vector3(8,14,-220)],
-	[Vector3(11,62,47),Vector3(-28,60,-140)],
-	[Vector3(111,363,108),Vector3(-16,289,-63)],
-	[Vector3(113,-4,119),Vector3(231,34,-35)],
-	[Vector3(16,23,119),Vector3(32,25,-178)],
-	[Vector3(164,190,145),Vector3(59,150,-84)],
-	[Vector3(-14,58,89),Vector3(29,50,-69)]
-]
 var camera := Camera3D.new()
 var arena: Arena
 var id := 0
@@ -25,20 +13,31 @@ var overlay := CanvasLayer.new()
 var waypoint := -1
 var chart := preload("map.gd").new()
 var flying_body := false
+var graphics := preload("graphics.gd").new()
+var pass_mesh := MeshInstance3D.new()
+var ink := ShaderMaterial.new()
+var capture_run := false
 
 func _ready():
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var args := OS.get_cmdline_user_args()
+	capture_run = args.has("--capture")
+	graphics.persistent = not capture_run and not args.has("--audit") and DisplayServer.get_name()!="headless"
+	add_child(graphics)
+	graphics.changed.connect(apply_graphics)
+	if capture_run or args.has("--audit"):
+		graphics.hide()
+		if "low" in args: graphics.apply(graphics.preset("Low"))
+		elif "medium" in args: graphics.apply(graphics.preset("Medium"))
 	camera.fov = 62
 	camera.near = .12
 	camera.far = 7900
 	add_child(camera)
-	var pass_mesh := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2,2)
 	pass_mesh.mesh = quad
 	pass_mesh.extra_cull_margin = 10
 	pass_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var ink := ShaderMaterial.new()
+	ink.render_priority = -120
 	ink.shader = preload("ink.gdshader")
 	pass_mesh.material_override = ink
 	camera.add_child(pass_mesh)
@@ -57,8 +56,8 @@ func _ready():
 	chart.camera = camera
 	chart.selected.connect(visit)
 	chart.hide()
-	var args := OS.get_cmdline_user_args()
-	if args.has("--capture"):
+	apply_graphics(graphics.options)
+	if capture_run:
 		overlay.hide()
 		set_physics_process(false)
 		set_process_unhandled_input(false)
@@ -67,12 +66,25 @@ func _ready():
 		if "pilot" in args: show_pilot()
 		for n in Arena.NAMES.size():
 			if "one" in args and n != 0: continue
+			if "only" in args and Arena.NAMES[n] not in args: continue
 			select(n)
 			if rogue: rogue.hide()
 			await capture(folder,Arena.NAMES[n])
 			overview()
 			await capture(folder,Arena.NAMES[n]+"-districts")
 			reset_view()
+			if "angles" in args:
+				var path: Array = arena.flight.route
+				var pos := Arena.xyz(path[0])
+				camera.look_at_from_position(pos,Arena.xyz(path[1]))
+				await capture(folder,Arena.NAMES[n]+"-approach")
+				var last := Arena.xyz(path.back())
+				look_back(last,Arena.xyz(path[path.size()-2]))
+				await capture(folder,Arena.NAMES[n]+"-return")
+				var street: Dictionary = arena.flight.stops[1]
+				visit(street.sector)
+				await capture(folder,Arena.NAMES[n]+"-street")
+				reset_view()
 			if rogue:
 				rogue.show()
 				await capture(folder,Arena.NAMES[n]+"-pilot")
@@ -90,12 +102,21 @@ func _ready():
 	keys.position = Vector2(24,get_viewport().get_visible_rect().size.y-66)
 	select(Arena.NAMES.find(args[0]) if args.size() and args[0] in Arena.NAMES else 0)
 
+func apply_graphics(options: Dictionary):
+	get_viewport().msaa_3d = Viewport.MSAA_4X if options.msaa else Viewport.MSAA_DISABLED
+	pass_mesh.visible = options.occlusion or options.ink or options.bloom or options.reflections
+	for option in ["occlusion","ink","bloom","reflections"]:
+		ink.set_shader_parameter("use_"+option,options[option])
+	if arena: arena.apply_graphics(options)
+
 func select(index: int):
 	if arena: arena.free()
 	id = posmod(index,Arena.NAMES.size())
 	arena = Arena.new()
 	add_child(arena)
-	arena.assemble(id)
+	arena.assemble(id,graphics.options)
+	ink.set_shader_parameter("ink_strength",.21 if id==6 else .53)
+	ink.set_shader_parameter("reflectivity",[.16,.54,.0,.15,.0,.046,.33,.0,.28,.71][id])
 	chart.plan = arena.flight
 	reset_view()
 
@@ -107,16 +128,55 @@ func set_mode(ground: bool, solid := false):
 	if walking and rogue: rogue.hide()
 	update_labels()
 
+# On the steepest climbs, pull the gaze up from the previous gate toward
+# the span that contains it so pilots see the exit of the dive.
+func look_back(last: Vector3, prior: Vector3):
+	var aim := prior
+	match id:
+		1: aim=Vector3(-159,208,-44)
+		2: aim=Vector3(-27,78,-9)
+		4: aim=Vector3(-163,-30,56)
+		6: aim=Vector3(-48,-48,-96)
+		8: aim=Vector3(-5,57,-157)
+	camera.look_at_from_position(last,aim)
+
 func overview():
-	var p := Arena.xyz(arena.flight.sectors[0].at)
-	camera.look_at_from_position(p+Vector3(430,545,430),Vector3(0,170,0))
+	var extent := maxf(arena.flight.size[0],arena.flight.size[1])
+	if id==5:
+		camera.look_at_from_position(Vector3(87,401,287),Vector3(0,37,-47))
+	else:
+		camera.look_at_from_position(Vector3(.22,.88,.48)*extent,Vector3.ZERO)
 	set_mode(false)
 
 func visit(index: int):
 	chart.active = posmod(index,arena.flight.sectors.size())
 	var p := Arena.xyz(arena.flight.sectors[chart.active].at)
-	camera.look_at_from_position(p+Vector3.UP*1.643,Vector3(0,p.y-36,0))
+	camera.position = p+Vector3.UP*1.643
+	face_exit(chart.active)
 	set_mode(true)
+
+# Face the approach to the next landmark from each of the three stops.
+# Player starts, chart visits and captures all share the same directions.
+const EXITS := [
+	[[-.58,.07,1],[-1,.19,-.37],[-1,.02,-.35]],
+	[[.87,.14,.72],[-1,.22,-.17],[.54,.24,-1]],
+	[[-1,.14,.16],[-.5,.36,-1],[-1,.21,-.45]],
+	[[.45,.12,1],[-.88,.19,-.38],[-1,.03,-.27]],
+	[[1,.12,-.74],[-.41,.06,1],[-1,.05,.22]],
+	[[1,-.05,.34],[-1,.18,.26],[-1,.06,.62]],
+	[[-1,.06,-.19],[-.63,.42,-1],[-.88,.05,-.42]],
+	[[-1,.14,-.15],[-1,.07,-.13],[-1,.09,.46]],
+	[[-1,.08,-.02],[-1,.11,-.34],[-1,.05,.46]],
+	[[-1,.14,-.29],[-.81,.22,-1],[-1,.09,.28]]
+]
+
+func face_exit(site: int):
+	var toward := Vector3(-1.,.08,-.24)
+	for i in arena.flight.stops.size():
+		if arena.flight.stops[i].sector==site:
+			toward=Arena.xyz(EXITS[id][i])
+			break
+	camera.look_at(camera.position+toward)
 
 func change_level(direction: int):
 	var nearest := INF
@@ -137,22 +197,24 @@ func change_level(direction: int):
 			difference = dy
 	chart.active = best
 	camera.position = Arena.xyz(arena.flight.decks[chosen].at)+Vector3.UP*1.643
+	face_exit(best)
 	set_mode(true)
 
 func reset_view():
 	chart.active = -1
 	waypoint = -1
-	camera.look_at_from_position(VIEWS[id][0],VIEWS[id][1])
+	camera.look_at_from_position(Arena.xyz(arena.flight.view[0]),Arena.xyz(arena.flight.view[1]))
 	set_mode(false)
 
 func spawn():
 	chart.active = -1
-	camera.look_at_from_position(Arena.xyz(arena.layout.start)+Vector3.UP*.74,Arena.xyz(arena.layout.route[0]))
-	set_mode(true)
+	visit(arena.flight.stops[0].sector)
 
 func update_labels():
 	var mode := "WALK" if walking else ("FLIGHT" if flying_body else "FREE CAMERA")
-	title.text = "%02d   /   %s     ·     %s" % [id+1,arena.layout.name.to_upper(),mode]
+	title.text = "%02d   /   %s     ·     %s" % [id+1,arena.flight.name.to_upper(),mode]
+	if chart.active>=0:
+		title.text += "    /    "+arena.flight.sectors[chart.active].name
 	keys.text = "1–0  Arenas    M  Map    B  Overview    [ ]  District    PgUp / PgDn  Levels    R  Landmark    Tab  Route    V  Start    P  Rogue    H  Hide\n"
 	keys.text += "Click  Look    Esc  Release    WASD  Move    Shift  Fast    F  Flight    G  Walk / Free    "
 	keys.text += "Space  Jump" if walking else "Q / E  Down / Up"
@@ -171,6 +233,7 @@ func show_pilot():
 		rogue.visible = not rogue.visible
 
 func _unhandled_input(event: InputEvent):
+	if graphics.curtain.visible: return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -197,13 +260,19 @@ func _unhandled_input(event: InputEvent):
 		KEY_F: set_mode(false,not flying_body)
 		KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		KEY_P: show_pilot()
-		KEY_H: overlay.visible = not overlay.visible
+		KEY_H:
+			overlay.visible = not overlay.visible
+			graphics.toggle.visible = overlay.visible
 		KEY_G: set_mode(not walking)
 		KEY_TAB:
-			var route: Array = arena.layout.route
+			var route: Array = arena.flight.route
 			waypoint = (waypoint+1)%route.size()
-			var previous: Array = arena.layout.start if waypoint==0 else route[waypoint-1]
-			camera.look_at_from_position(Arena.xyz(previous)+Vector3.UP*.74,Arena.xyz(route[waypoint]))
+			var previous: Array = route[waypoint]
+			chart.active = -1
+			var eye := Arena.xyz(previous)
+			var aim := Arena.xyz(route[waypoint+1]) if waypoint+1<route.size() else eye*2.-Arena.xyz(route[waypoint-1])
+			var up := Vector3.FORWARD if absf(eye.direction_to(aim).y)>.999 else Vector3.UP
+			camera.look_at_from_position(eye,aim,up)
 			set_mode(false)
 		KEY_SPACE:
 			if walking and walker.is_on_floor(): walker.velocity.y = 18.
@@ -212,6 +281,7 @@ func axis(positive: Key, negative: Key) -> float:
 	return float(Input.is_physical_key_pressed(positive))-float(Input.is_physical_key_pressed(negative))
 
 func _physics_process(delta: float):
+	if graphics.curtain.visible: return
 	var motion := Vector3(axis(KEY_D,KEY_A),0,axis(KEY_S,KEY_W))
 	var fast := Input.is_key_pressed(KEY_SHIFT)
 	if walking:
@@ -219,7 +289,7 @@ func _physics_process(delta: float):
 		walker.velocity = pace + Vector3.UP*(walker.velocity.y-(15. if id==8 else 30.)*delta)
 		walker.move_and_slide()
 		camera.position = walker.position+Vector3.UP*.74
-		if walker.position.y < -1750.: spawn()
+		if walker.position.y < -520.: spawn()
 	else:
 		motion.y = axis(KEY_E,KEY_Q)
 		var travel := camera.basis*motion.normalized()*(300. if fast else 54.)
@@ -231,7 +301,7 @@ func _physics_process(delta: float):
 			camera.position += travel*delta
 
 func capture(folder: String, slug: String):
-	for frame in 5: await RenderingServer.frame_post_draw
+	for frame in 8: await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	if image.save_png(folder.path_join(slug+".png")) != OK:
 		get_tree().quit(1)

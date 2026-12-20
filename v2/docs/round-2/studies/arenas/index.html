@@ -19,6 +19,9 @@ h1{font:italic 950 clamp(2.25rem,5vw,5rem)/1 system-ui;margin:.4em 0;letter-spac
 button{border:1px solid #676f80;background:transparent;padding:.55em 1em;color:#f6f6ff;cursor:pointer}
 button[aria-pressed=true]{background:#ffda55;border-color:#ffda55;color:#11141b}
 button:hover,nav a:hover{border-color:white}
+[role=group]{display:flex;flex-wrap:wrap;gap:.42em}
+.tools{display:flex;gap:.66rem 1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.tools span{font:bold .78rem monospace;letter-spacing:.1em;text-transform:uppercase;color:#c6cdd9}
 section{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
 figure{margin:0}
 figcaption{margin:.5rem 0;color:#c6cdd9}
@@ -31,7 +34,7 @@ p{max-width:68ch;color:#c6cdd9}
 </style>
 </head>
 <body>
-<header><a href="../../field-kit/gallery.html#arenas">← Concept gallery</a><span>Kinetic Overcharge &nbsp; / &nbsp; V2.2 &nbsp; / &nbsp; Arena review 01</span></header>
+<header><a href="../../field-kit/gallery.html#arenas">← Concept gallery</a><span>Kinetic Overcharge &nbsp; / &nbsp; V2.2 &nbsp; / &nbsp; Arena graphics</span></header>
 <nav aria-label="Arena">
 <a href="#overcharge">01 Overcharge</a>
 <a href="#vertigo">02 Vertigo</a>
@@ -48,19 +51,29 @@ p{max-width:68ch;color:#c6cdd9}
 <button data-view="-pilot" aria-pressed="true">Flight</button>
 <button data-view="" aria-pressed="false">Wide</button>
 <button data-view="-start" aria-pressed="false">First person</button>
-<button id="solo" aria-pressed="false">Godot only</button>
+<button data-view="-street" aria-pressed="false">Second stop</button>
+<button data-view="-approach" aria-pressed="false">Approach</button>
+<button data-view="-return" aria-pressed="false">Return</button>
+<button data-view="-districts" aria-pressed="false">Overview</button>
+</div></div>
+<div class="tools"><span>Compare High with</span>
+<div role="group" aria-label="Reference">
+<button data-compare="concept" aria-pressed="true">Study-01</button>
+<button data-compare="low" aria-pressed="false">Low</button>
+<button data-compare="solo" aria-pressed="false">High only</button>
 </div></div>
 <section>
-<figure><figcaption>Study-01 &nbsp; / &nbsp; Reference painting</figcaption><a id="reference"><img alt=""></a></figure>
+<figure><figcaption id="caption">Study-01 &nbsp; / &nbsp; Reference painting</figcaption><a id="reference"><img alt=""></a></figure>
 <figure><figcaption id="view"></figcaption><a id="capture"><img alt=""></a></figure>
 </section>
-<p>These captures show the initial art pass. <a href="../arena-plans/index.html">Review the compact district plans</a>. Use the arrow keys to change arenas. Open either image at full resolution. Flight shows Rogue at the same distance from the camera in each arena. First person starts on the original course deck.</p>
-<footer><a id="source">Blender assembly</a><a id="geometry">GLB geometry</a><a href="README.md">Controls and checks</a></footer>
+<p>Use the arrow keys to change arenas. Compare the same camera on Low and High or open a capture at full size. Press F3 in the V2 preview to choose a preset or adjust individual effects.</p>
+<footer><a id="plan">Site plan</a><a id="source">Blender assembly</a><a id="geometry">Base GLB</a><a id="detail">Detail GLB</a><a href="README.md">Controls and checks</a><a href="graphics.md">Visual review</a></footer>
 <script>
 const maps = [...document.querySelectorAll('nav a')]
 const cameras = [...document.querySelectorAll('[data-view]')]
 const get = id => document.getElementById(id)
-let index = 0, view = cameras[0]
+const choices = [...document.querySelectorAll('[data-compare]')]
+let index = 0, view = cameras[0], compare = 'concept'
 function showImage(id, file, label) {
   const anchor = get(id)
   anchor.href = file
@@ -75,14 +88,24 @@ function refresh() {
   const name = maps[index].textContent.slice(3)
   const dir = '../../../../concepts/round-2/maps/'+slug+'/'
   document.querySelector('h1').textContent = name
-  get('view').textContent = 'Godot 4.8  /  '+view.textContent
+  get('view').textContent = 'Godot 4.8  /  High  /  '+view.textContent
+  get('plan').href = '../arena-plans/index.html#'+slug
   get('source').href = dir+'arena.blend'
   get('geometry').href = dir+'arena.glb'
-  showImage('reference',dir+'study-01.png',name+' concept')
+  get('detail').href = dir+'detail.glb'
+  choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.compare===compare)))
+  document.querySelector('section').classList.toggle('solo',compare==='solo')
+  if(compare==='concept') {
+    get('caption').textContent='Study-01  /  Reference painting'
+    showImage('reference',dir+'study-01.png',name+' concept')
+  } else if(compare==='low') {
+    get('caption').textContent='Godot 4.8  /  Low  /  '+view.textContent
+    showImage('reference','captures/low/'+slug+view.dataset.view+'.webp',name+' · Low · '+view.textContent)
+  }
   showImage('capture','captures/'+slug+view.dataset.view+'.webp',name+' · '+view.textContent)
 }
 cameras.forEach(b=>b.onclick=()=>{view=b; refresh()})
-get('solo').onclick=()=>get('solo').setAttribute('aria-pressed',String(document.querySelector('section').classList.toggle('solo')))
+choices.forEach(b=>b.onclick=()=>{compare=b.dataset.compare; refresh()})
 window.addEventListener('hashchange',refresh)
 window.addEventListener('keydown',event=>{
   if(event.altKey||event.ctrlKey||event.metaKey) return

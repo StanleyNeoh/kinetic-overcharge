@@ -9,8 +9,8 @@ const LIGHT := [
 	["584694","ffb07a","c6b4ff","ffb068", -19,162, 1.34,.00135],
 	["1465d5","cdeaff","afc9ff","fff6d3", -46,52, 1.09,.00114],
 	["0654cc","badbff","a5c1ff","fff5dd", -56,26, 1.08,.00115],
-	["40246e","ff9958","cfa4ee","ffaf69", -20,147, 1.22,.00162],
-	["091028","283f67","99baff","89bbff", -52,-43, .47,.0021],
+	["40246e","ff9958","accaff","ffd19c", -29,171, 1.28,.00129],
+	["091028","283f67","bbcbff","89bbff", -52,-43, .62,.00178],
 	["121e42","9db4c6","b9d7ff","c9e4ff", -34,26, .73,.00178],
 	["144cb6","c5e5ff","9ab9fe","fff5e8", -41,48, .98,.00106],
 	["01010b","080920","9c9fde","ffeacc", -30,63, 1.24,.00013],
@@ -28,11 +28,23 @@ const SURFACES := {
 	"Sea":[17,"rock_face_03",36]
 }
 
-var layout: Dictionary
 var flight: Dictionary
 var scans := {}
 var finishes := {}
+const Atmosphere = preload("atmosphere.gd")
 var weather: CPUParticles3D
+var map_id: int
+var options: Dictionary
+var folder: String
+var model: Node3D
+var detail: Node3D
+var sun := DirectionalLight3D.new()
+var env := Environment.new()
+var lamps: Node3D
+var vapour: Node3D
+var bank: MeshInstance3D
+var sea: MeshInstance3D
+var sea_base: Mesh
 
 static func xyz(v: Array) -> Vector3:
 	return Vector3(v[0],v[1],v[2])
@@ -58,82 +70,100 @@ func finish(kind: String) -> Material:
 	if not finishes.has(kind):
 		var settings: Array = SURFACES[kind]
 		var mat := ShaderMaterial.new()
-		mat.shader = preload("finish.gdshader")
+		mat.shader = preload("finish.gdshader") if options.surfaces else preload("simple.gdshader")
 		mat.set_shader_parameter("finish",settings[0])
-		mat.set_shader_parameter("material_scan",scan(settings[1]))
-		mat.set_shader_parameter("metres",float(settings[2]))
-		mat.set_shader_parameter("clouds",scan("sky"))
+		mat.set_shader_parameter("motion",options.motion)
+		if options.surfaces:
+			mat.set_shader_parameter("material_scan",scan(settings[1]))
+			mat.set_shader_parameter("metres",float(settings[2]))
+			mat.set_shader_parameter("climate",map_id)
+			mat.set_shader_parameter("clouds",scan("sky"))
 		finishes[kind] = mat
 	return finishes[kind]
 
-func assemble(id: int):
-	var folder := ProjectSettings.globalize_path(MAPS+"/"+NAMES[id])
-	layout = JSON.parse_string(FileAccess.get_file_as_string(folder+"/layout.json"))
+func assemble(id: int, settings: Dictionary):
+	map_id = id
+	folder = ProjectSettings.globalize_path(MAPS+"/"+NAMES[id])
 	flight = JSON.parse_string(FileAccess.get_file_as_string(folder+"/flight.json"))
-	var model := read_model(folder+"/arena.glb")
+	model = read_model(folder+"/arena.glb")
 	add_child(model)
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		var kind: String = part.mesh.surface_get_material(0).resource_name
-		part.material_override = finish(kind)
 		if kind in ["Light","Waterfall","Arc"]:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var body := StaticBody3D.new()
-	add_child(body)
-	var omitted := PackedInt32Array(flight.omit)
-	for i in layout.shapes.size():
-		if i in omitted: continue
-		var shape: Dictionary = layout.shapes[i]
-		var hit := CollisionShape3D.new()
-		var b: Array = shape.basis
-		hit.transform = Transform3D(Basis(xyz(b),xyz(b.slice(3)),xyz(b.slice(6))),xyz(shape.at))
-		if shape.has("box"):
-			var slab := BoxShape3D.new()
-			slab.size = xyz(shape.box)
-			hit.shape = slab
-		elif shape.has("round"):
-			var pipe := CylinderShape3D.new()
-			pipe.radius = shape.tube[0]
-			pipe.height = shape.tube[2]
-			hit.shape = pipe
-		else:
-			var rock := CylinderMesh.new()
-			rock.bottom_radius = shape.tube[0]
-			rock.top_radius = shape.tube[1]
-			rock.height = shape.tube[2]
-			rock.radial_segments = int(shape.tube[3])
-			rock.rings = 0
-			hit.shape = rock.create_convex_shape()
-		body.add_child(hit)
-	for deck in flight.decks:
-		var size := xyz(deck.size)
-		box(body,xyz(deck.at)-Vector3.UP*size.y*.5,size)
-	for block in flight.blocks:
-		box(body,xyz(block.at),xyz(block.size))
-	for bridge in flight.bridges:
-		var a := xyz(bridge[0])
-		var b := xyz(bridge[1])
-		var forward := a.direction_to(b)
-		var across := Vector3.UP.cross(forward).normalized()
-		var up := forward.cross(across)
-		box(body,(a+b)*.5-up*1.5,Vector3(bridge[2],3,a.distance_to(b)),Basis(across,up,forward))
+		# Mesh collision keeps roof edges and the openings between wings aligned.
+		if kind not in ["Light","Waterfall","Arc","Sea"] and not part.name.begins_with("Surroundings"):
+			var body := StaticBody3D.new()
+			part.add_child(body)
+			var hit := CollisionShape3D.new()
+			hit.shape = part.mesh.create_trimesh_shape()
+			body.add_child(hit)
 	illuminate(id)
+	apply_graphics(settings)
 
-func box(body: StaticBody3D, center: Vector3, size: Vector3, axes := Basis.IDENTITY):
-	var hit := CollisionShape3D.new()
-	var slab := BoxShape3D.new()
-	slab.size = size
-	hit.shape = slab
-	hit.transform = Transform3D(axes,center)
-	body.add_child(hit)
+func tint_meshes(root: Node3D):
+	for part in root.find_children("*","MeshInstance3D",true,false):
+		var kind: String = part.mesh.surface_get_material(0).resource_name
+		if map_id==6 and kind=="Sea" and root==model:
+			sea=part
+			if not sea_base: sea_base=part.mesh
+		part.material_override = finish(kind)
+		if part.name.begins_with("Surroundings") or part.name.begins_with("Detail skyline"):
+			part.visible = options.background
+		if kind in ["Light","Waterfall","Arc","Sea"]:
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func lamp(at: Vector3, tint: String, power: float, radius: float):
-	var bulb := OmniLight3D.new()
-	bulb.position = at
-	bulb.light_color = Color(tint)
-	bulb.light_energy = power
-	bulb.omni_range = radius
-	bulb.omni_attenuation = 1.25
-	add_child(bulb)
+func apply_graphics(settings: Dictionary):
+	var before := options
+	options = settings.duplicate()
+	if not options.detail and detail:
+		detail.free()
+	if options.detail and not detail and FileAccess.file_exists(folder+"/detail.glb"):
+		detail = read_model(folder+"/detail.glb")
+		add_child(detail)
+	var rebuild: bool = before.get("surfaces") != options.surfaces or before.get("motion") != options.motion
+	if rebuild: finishes.clear()
+	if rebuild or before.get("background") != options.background: tint_meshes(model)
+	if detail and (rebuild or before.get("background") != options.background or not before.get("detail",false)): tint_meshes(detail)
+	if sea:
+		if options.surfaces and options.background and options.motion:
+			if sea.mesh==sea_base:
+				var water := PlaneMesh.new()
+				water.size=Vector2(5200,5200)
+				water.subdivide_width=384
+				water.subdivide_depth=384
+				water.material=sea_base.surface_get_material(0)
+				sea.mesh=water
+				sea.position.y=-264.
+		else:
+			sea.mesh=sea_base
+			sea.position.y=0.
+	if not options.lights and lamps: lamps.free()
+	if options.lights and not lamps:
+		lamps=Node3D.new()
+		add_child(lamps)
+		Atmosphere.lights(self,lamps,map_id)
+	if not options.volumes and vapour: vapour.free()
+	if options.volumes and not vapour:
+		vapour=Node3D.new()
+		add_child(vapour)
+		Atmosphere.volumes(self,vapour,map_id)
+	if not options.weather and weather: weather.free()
+	if options.weather and not weather and map_id in [6,7,9]: precipitation(map_id==7)
+	sun.shadow_enabled = options.shadows
+	env.fog_enabled = options.haze
+	env.background_mode = Environment.BG_SKY if options.sky else Environment.BG_COLOR
+	if not options.sky:
+		env.sky = null
+		if bank: bank.free()
+	elif not env.sky:
+		skydome(map_id)
+	if bank: bank.material_override.set_shader_parameter("motion",options.motion)
+	if not options.surfaces:
+		for key in scans.keys():
+			if key=="rock_face_03" and (options.volumes or (map_id==8 and options.sky)): continue
+			if key=="sky" and options.sky: continue
+			scans.erase(key)
 
 func precipitation(snow: bool):
 	var shower := CPUParticles3D.new()
@@ -167,62 +197,62 @@ func _process(_delta: float):
 		if eye:
 			weather.global_position = eye.global_position + Vector3.UP*(17. if weather.lifetime>2. else 28.)
 
-func illuminate(id: int):
+func skydome(id: int):
 	var palette: Array = LIGHT[id]
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("horizon.gdshader")
 	sky.set_shader_parameter("panorama",scan("sky"))
+	if id==8: sky.set_shader_parameter("planet",scan("rock_face_03"))
 	sky.set_shader_parameter("zenith",Color(palette[0]))
 	sky.set_shader_parameter("horizon",Color(palette[1]))
 	sky.set_shader_parameter("climate",id)
-	var world := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
+	if id==2: cloudbank()
+
+func illuminate(id: int):
+	var palette: Array = LIGHT[id]
+	var world := WorldEnvironment.new()
+	env.background_color = Color(palette[1]).darkened(.17)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(palette[2])
-	env.ambient_light_energy = .45 if id not in [8,9] else .36
+	env.ambient_light_energy = [.36,.41,.39,.38,.53,.73,.58,.4,.55,.53][id]
 	env.fog_enabled = true
-	env.fog_density = minf(.00064,palette[7]*.46)
-	env.fog_light_color = Color(palette[1])
+	env.fog_density = palette[7]*(.21 if id in [4,6,7] else .32)
+	env.fog_light_color = Color(palette[1]).lerp(Color("6a82b7"),.57)
 	env.fog_sky_affect = .045
-	env.glow_enabled = true
+	env.glow_enabled = false
 	env.glow_intensity = .57
 	env.glow_bloom = .06
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 4.
 	world.environment = env
 	add_child(world)
-	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(palette[3])
 	sun.rotation_degrees = Vector3(palette[4],palette[5],0)
-	sun.light_energy = palette[6] * (.8 if id in [0,1,2,7,8] else 1.)
+	sun.light_energy = palette[6] * (.65 if id in [0,1,2,7,8] else .9)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 420.
+	sun.directional_shadow_max_distance = 623.
+	sun.directional_shadow_split_1 = .067
+	sun.directional_shadow_split_2 = .181
+	sun.directional_shadow_split_3 = .43
+	# The canyon's low sun grazes the horizontal quarry faces.
+	sun.shadow_bias = .14 if id==4 else .035
+	sun.shadow_normal_bias = 2. if id==4 else .31
 	sun.directional_shadow_blend_splits = true
 	add_child(sun)
-	if id in [6,7,9]:
-		precipitation(id==7)
-	match id:
-		0: lamp(Vector3(0,31,4),"39b4ff",3.,23.)
-		2:
-			var bank := MeshInstance3D.new()
-			var plane := PlaneMesh.new()
-			plane.size = Vector2(9800,9800)
-			plane.subdivide_depth = 112
-			plane.subdivide_width = 112
-			bank.mesh = plane
-			bank.position.y = -1540
-			var mist := ShaderMaterial.new()
-			mist.shader = preload("clouds.gdshader")
-			mist.set_shader_parameter("panorama",scan("sky"))
-			bank.material_override = mist
-			bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(bank)
-		5:
-			for level in range(8): lamp(Vector3(0,90+195*level,0),"177eff",4.,185.)
-		9:
-			for side in [-1,1]:
-				for z in range(-140,141,70):
-					lamp(Vector3(side*22,62,z),"29deff" if z*side < 0 else "ff2498",4.,52.)
+
+func cloudbank():
+	bank = MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(9800,9800)
+	plane.subdivide_depth = 112
+	plane.subdivide_width = 112
+	bank.mesh = plane
+	bank.position.y = -407
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("clouds.gdshader")
+	mist.set_shader_parameter("panorama",scan("sky"))
+	bank.material_override = mist
+	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bank)

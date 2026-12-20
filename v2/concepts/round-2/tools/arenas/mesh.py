@@ -92,7 +92,11 @@ def rim(p, radius, width, depth, color, finish='Enamel', rot=I, n=48, gap=0, ste
         box(V(p)+pivot@X*radius,(width, (radius+.5*width)*tau/n*(1-gap),depth),color,finish,pivot)
 
 
-def commit():
+def commit(group=None):
+    target = bpy.context.collection
+    if group:
+        target = bpy.data.collections.new(group)
+        bpy.context.scene.collection.children.link(target)
     for (kind,x,y,z,cell),(points,faces,colors) in parts.items():
         mesh = bpy.data.meshes.new(f'{kind} {x} {y} {z} {cell}')
         mesh.from_pydata(points, [], faces)
@@ -109,5 +113,8 @@ def commit():
                 a,b,c = points[mesh.loops[i].vertex_index]
                 uv.data[i].uv = [(b,c),(a,c),(a,b)][axis]
         obj = bpy.data.objects.new(mesh.name, mesh)
-        bpy.context.collection.objects.link(obj)
+        target.objects.link(obj)
+        if group:
+            obj.name = group+" · "+mesh.name
     print('Chunks',len(parts),'faces',sum(len(p[1]) for p in parts.values()))
+    parts.clear()
