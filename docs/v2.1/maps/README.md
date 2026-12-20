@@ -4,21 +4,34 @@
 
 [V2.1 direction](../README.md) · [Playable arena catalogue](../../../game/arena_catalog.gd) · [Archived visual references](../../v2.0/field-kit/index.html)
 
-Begin after the character direction is established. Use existing geometry and gameplay routes to frame environment art. Bring the same three pilots into every setting. Any inhabitants can have independent identities.
+The [first pass](../research/visual-target/index.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../game/arena_catalog.gd), the [urban](../../../game/maps/urban.gd) and [wild](../../../game/maps/wild.gd) routes and [Early Start](../characters/rogue/early-start-01.png). No revision selected.
 
-| Existing arena | First view to explore |
+## Individual studies
+
+| Arena and brief | Concept art |
 | --- | --- |
-| Overcharge | Central ring and bridge seen from the runway |
-| Vertigo | The dive through the sky lobby at sunrise |
-| Freefall | Limestone islands separated by a sea of clouds |
-| Velocity | Loading bays at the end of a fast freight lane |
-| Rift | The bank below the broken canyon crossing |
-| Reactor | The containment shaft from the upper spiral |
-| Undertow | A low approach across rough water to the pier |
-| Avalanche | The research station at the bottom of the valley |
-| Orbit | Transfer rings against the planet beyond |
-| Neon District | The rooftop gap between illuminated towers |
+| [Overcharge](overcharge/README.md) | [Central ring and runway](overcharge/study-01.png) |
+| [Vertigo](vertigo/README.md) | [Sky lobby at sunrise](vertigo/study-01.png) |
+| [Freefall](freefall/README.md) | [Limestone islands above the clouds](freefall/study-01.png) |
+| [Rift](rift/README.md) | [Broken canyon crossing](rift/study-01.png) |
+| [Velocity](velocity/README.md) | [Freight lane and loading bays](velocity/study-01.png) |
+| [Reactor](reactor/README.md) | [Containment shaft](reactor/study-01.png) |
+| [Undertow](undertow/README.md) | [Storm pier](undertow/study-01.png) |
+| [Avalanche](avalanche/README.md) | [Valley research station](avalanche/study-01.png) |
+| [Orbit](orbit/README.md) | [Transfer rings](orbit/study-01.png) |
+| [Neon District](neon-district/README.md) | [Rooftop gap](neon-district/study-01.png) |
 
-For each study, record a landmark, lighting and materials, the fast line, grapple edges and a pilot for scale. Compare a wide view with a gameplay view. Check team colours, silhouettes and ability cues against the background. Keep revisions in the map folder when studies begin.
+## Revision 01 · Review
+
+| Sheet | Fast line and candidate grapple edges | Readability question |
+| --- | --- | --- |
+| [Overcharge / Vertigo](city-01.png) | Run under the concrete bridge lip. Dive past the glass lobby’s balcony rim. | Do the runway lamps and peach reflections leave pilots visible? |
+| [Freefall / Rift](rock-01.png) | Drop between limestone ledges. Bank beneath the broken steel truss. | Can players separate usable edges from chains and distant arches? |
+| [Velocity / Reactor](industry-01.png) | Follow the bank to the loading bay canopy. Spiral down past the steel service decks. | Can the eye follow the turn through yellow paint and blue spill light? |
+| [Undertow / Avalanche](weather-01.png) | Skim below the pier crossbeam. Cut beside the concrete snow shed. | Will spray and snow hide pale wings? |
+| [Orbit / Neon District](night-01.png) | Cross the transfer hoop to the bridge rim. Clear the gap to the next roof ledge. | Do station lights and signs compete with team colours? |
+
+Matching first-person captures, grapple collision, team contrast and ability checks remain pending for each arena. Confirm geometry in play before treating painted edges as usable.
+
 
 The five additional V2.0 environment pitches remain in the archive. This list follows the existing arena roster and can expand later.

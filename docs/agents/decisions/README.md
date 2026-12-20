@@ -9,3 +9,4 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0001](0001-unarmed-online-pursuit.md) | Gameplay | Keep Pursuit unarmed |
 | [DR 0002](0002-private-team-trial.md) | Testing | Evaluate team combat separately |
 | [DR 0003](0003-documentation.md) | Repository | Keep findings with versions and shared guidance under agents |
+| [DR 0004](0004-studio.md) | V2.1 art | Use Studio for the trio and first-person gear |
