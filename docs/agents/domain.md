@@ -1,15 +1,5 @@
-# Domain docs
+# Project language
 
-This repo uses a single-context layout. Before exploring the code,
-read the root `GLOSSARY.md` and any relevant architecture decision
-records (ADRs) in `docs/adr/`.
+Read the root [glossary](../../GLOSSARY.md) and relevant [decision records](decisions/README.md) before exploring the code. Use one vocabulary across versions. Follow the glossary in proposals, tests, code and research. Flag ambiguous terms and genuine gaps.
 
-If either is missing, proceed silently. Let `/domain-modeling` create
-the docs as terms and decisions are settled.
-
-Use glossary terms consistently in issues, proposals, hypotheses,
-and tests. Avoid synonyms the glossary rules out. Check unfamiliar
-terms against project usage and flag genuine gaps for `/domain-modeling`.
-
-If a proposal conflicts with an ADR, cite the record and explain
-why the decision merits another look.
+If a proposal departs from a recorded choice, link the record and explain what changed. Update shared terminology when a term is settled.

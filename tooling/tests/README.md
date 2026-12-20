@@ -4,7 +4,7 @@ Run from the repository root. [Windows](../../docs/agents/godot-windows.md) and 
 
 ## Packaged game
 
-Extract a verified [private build](../../.scratch/private-playtest/release.md#build-identity). Use the matching Godot editor with a temporary profile. Close other game instances and leave UDP 39125 free. For example, in a fresh PowerShell process with the Windows archive extracted to `build/check`:
+Extract a verified [private build](../../docs/v1.0/research/private-playtest/release.md#build-identity). Use the matching Godot editor with a temporary profile. Close other game instances and leave UDP 39125 free. For example, in a fresh PowerShell process with the Windows archive extracted to `build/check`:
 
 ```powershell
 $env:APPDATA = Join-Path $PWD ("build/check-profile-" + [guid]::NewGuid())

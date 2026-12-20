@@ -1,6 +1,6 @@
 # Game development skill index
 
-Kinetic Overcharge uses [Godot 4.8 Standard](../../game/project.godot), GDScript and a 3D arena. [ADR 0001](../adr/0001-unarmed-online-pursuit.md) defines Pursuit with identical movement kits.
+Kinetic Overcharge uses [Godot 4.8 Standard](../../game/project.godot), GDScript and a 3D arena. [DR 0001](decisions/0001-unarmed-online-pursuit.md) defines Pursuit with identical movement kits.
 
 Choose the row that matches the problem and read the linked `SKILL.md`. Add another skill only when it covers a separate part of the task. If the request spans several disciplines and the starting point is unclear, use [router](../../.agents/skills/router/SKILL.md).
 
@@ -53,7 +53,7 @@ For example, if a Reversal stutters only for the guest, start with multiplayer a
 | Measure frame drops and isolate CPU or GPU costs before optimizing | [performance-optimization](../../.agents/skills/performance-optimization/SKILL.md) |
 | Fix export templates, [presets](../../game/export_presets.cfg) or command-line desktop builds | [godot-export](../../.agents/skills/godot-export/SKILL.md) |
 
-Use [game/README.md](../../game/README.md) for test commands and [SETUP.md](../../SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../../.scratch/private-playtest/README.md) unverified.
+Use [game/README.md](../../game/README.md) for test commands and [SETUP.md](../../SETUP.md) for build and server workflows. A local two-process test leaves the [two-network playtest](../v1.0/research/private-playtest/README.md) unverified.
 
 ### Planning and iteration
 

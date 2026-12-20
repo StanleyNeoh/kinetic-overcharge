@@ -1,21 +1,15 @@
-## Agent skills
+# Repository instructions
 
-Use the [agent guide](docs/agents/README.md) to find project instructions, decisions, versioned references and verification commands.
+Use the [agent guide](docs/agents/README.md) to locate project procedures, versions and verification commands.
 
-### Game development
+## Game development
 
-For game development tasks, consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL.md` that best matches the task. Add other skills only as needed.
+Consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL.md` that best matches the task. Add other skills only as needed. For editor setup and headless checks, follow the [Linux x86-64](docs/agents/godot-linux.md) or [Windows x64](docs/agents/godot-windows.md) guide.
 
-For editor setup and headless checks, follow the bundled Godot guide for [Linux x86-64](docs/agents/godot-linux.md) or [Windows x64](docs/agents/godot-windows.md).
+## Research and findings
 
-### Issue tracker
+Keep research, explorations, test evidence and working notes in `docs/<version>/research/<topic>/` for the version studied. Use the [research guide and schemas](docs/agents/research.md). Check existing findings before repeating a study.
 
-Track issues in local Markdown under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+## Shared context
 
-### Triage labels
-
-Use the five default triage labels in each issue’s `Status:` line. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Use a single-context layout with `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Use [GLOSSARY.md](GLOSSARY.md) for project language. Check [decisions](docs/agents/decisions/README.md) and [owner preferences](docs/agents/preferences.md) relevant to the task. Record agreed choices separately from proposals. Follow [domain conventions](docs/agents/domain.md).

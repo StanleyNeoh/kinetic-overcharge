@@ -196,7 +196,7 @@ Press **3** in any mode to equip the grappling hook. Every class uses it.
 
 ## Two pilots
 
-Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](.scratch/private-playtest/trial.md).
+Stay in unarmed Pursuit to chase a friend. The host uses **G** for tag and **X** to swap roles. A clear pass within 2 m scores one Catch until separation. A Reversal happens when the defender gains position and starts pursuing the former pursuer. Record those moments on the [trial sheet](docs/v1.0/research/private-playtest/trial.md).
 
 ## Team matches • 1v1 to 4v4
 

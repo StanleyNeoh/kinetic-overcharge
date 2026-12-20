@@ -11,7 +11,7 @@ Rate a specific outcome in a named context. A working keyboard path can coexist 
 | Verified | The agreed quality and acceptance checks passed across the stated target matrix with evidence |
 | Not applicable | Outside the chosen experience, with rationale |
 
-Leave unknown behavior unrated and name the check needed. A passing simulation can verify a timing invariant without proving subjective polish. Keep these ratings separate from issue tracker Status labels.
+Leave unknown behavior unrated and name the check needed. A passing simulation can verify a timing invariant without proving subjective polish.
 
 ## Run targeted scenarios
 
@@ -27,4 +27,4 @@ For each finding give the player goal, context, rating, evidence type, reproduct
 
 Example — In a local lobby, Escape with no binding capture active leaves Controls open. Rate the Back path partially implemented if a clickable Cancel still works. Check that Escape first stops active capture, then returns to Settings with focus on Controls, then restores the lobby without leaving the room.
 
-When tracking work, follow [the local issue tracker](../../../../docs/agents/issue-tracker.md) and [triage labels](../../../../docs/agents/triage-labels.md). Keep optional feature proposals separate from regressions.
+Save findings with the [versioned research notes](../../../../docs/agents/research.md). Keep optional feature proposals separate from regressions.

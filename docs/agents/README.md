@@ -1,21 +1,23 @@
 # Agent guide
 
-Start with [repository instructions](../../AGENTS.md), the [glossary](../../GLOSSARY.md) and [relevant decisions](../adr/README.md). Use the [skill index](skill-index.md) for game development tasks.
+[Repository instructions](../../AGENTS.md) · [Documentation](../README.md) · [Glossary](../../GLOSSARY.md)
 
-## Working in the repository
+## Where information belongs
 
-| Task | Reference |
+| Need | Reference |
 | --- | --- |
-| Understand project language and record decisions | [Domain conventions](domain.md) |
-| Track work under `.scratch/<feature>/` | [Issue tracker](issue-tracker.md) · [Triage labels](triage-labels.md) |
-| Set up the editor or run headless checks | [Windows x64](godot-windows.md) · [Linux x86-64](godot-linux.md) |
-| Find gameplay code and tests | [Developer guide](../../game/README.md) · [Tooling tests](../../tooling/tests/README.md) |
-| Build and package | [Setup and scripts](../../SETUP.md) |
+| What the owner prefers | [Preferences](preferences.md) |
+| What was decided and why | [Decision records](decisions/README.md) |
+| Where to put evidence or exploratory notes | [Research guide](research.md) · [Schemas](schemas/README.md) |
+| How to use domain language | [Domain conventions](domain.md) |
+| Which game development skill applies | [Skill index](skill-index.md) |
+| How to run Godot checks | [Windows](godot-windows.md) · [Linux](godot-linux.md) |
+| How to test and package | [Game](../../game/README.md) · [Tooling](../../tooling/tests/README.md) · [Setup](../../SETUP.md) |
 
-## Choose the right version
+## Choose the version being studied
 
-- **V1.0** covers the playable game. Check the [play guide](../../PLAY.md), [field kit and measurements](../v1.0/README.md) and source for current behaviour.
-- **V2.1** guides [active character and environment design](../v2.1/README.md). Start with the core trio, then map studies.
-- **V2.0** is a [deprecated archive](../v2.0/README.md). Its campaign, workflow and asset counts are historical references.
+- [V1.0](../v1.0/README.md) covers the playable game. [Findings](../v1.0/research/README.md) include class balance, browser performance, playtests and launch checks.
+- [V2.1](../v2.1/README.md) is active art development. Keep [explorations and prototype results](../v2.1/research/README.md) with it.
+- [V2.0](../v2.0/README.md) preserves retired concepts. Its workflows and scope are historical.
 
-Keep agent procedures here, decisions in [docs/adr](../adr/README.md) and version-specific material in its version folder. Link to the original guide when a topic spans versions. Update the [documentation index](../README.md) and affected scripts when paths change.
+Keep reusable instructions here. Keep version-specific results with the version and link to them from decisions.

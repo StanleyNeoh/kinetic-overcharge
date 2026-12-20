@@ -275,7 +275,7 @@ If the room service is unavailable during an invite, the lobby stays local and y
 
 ### Verify a session across networks
 
-Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](.scratch/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
+Use the same Windows build on two separate networks. Have pilot A host Pursuit and pilot B join by code. Take turns moving and have each pilot describe what they see. A presses **X** to swap roles. Confirm the change on both screens. B returns home, rejoins the same room and repeats the movement check with A. Record elapsed join and reconnect times and any failures in the [trial sheet](docs/v1.0/research/private-playtest/trial.md). Remove names, addresses, codes and identifiers before sharing evidence.
 
 ### Developer network checks
 

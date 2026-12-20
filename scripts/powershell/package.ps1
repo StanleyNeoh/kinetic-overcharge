@@ -59,10 +59,9 @@ function New-ReleaseArchive {
         if ($Folder -ne 'macos') { Copy-Item -LiteralPath $Files -Destination $payload }
         Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $payload
         Invoke-GodotCheck "licenses-$Folder" @('--script',"$root\tooling\shared\licenses.gd",'--',"$payload\Godot-Licenses.txt")
-        $play = [IO.File]::ReadAllText("$root\PLAY.md").Replace('.scratch/private-playtest/trial.md','trial.md')
-        $trial = [IO.File]::ReadAllText("$root\.scratch\private-playtest\trial.md") -replace '\[(\d+)\]\(issues/[^)]+\)','ticket $1'
+        $play = [IO.File]::ReadAllText("$root\PLAY.md").Replace('docs/v1.0/research/private-playtest/trial.md','trial.md')
         [IO.File]::WriteAllText("$payload\PLAY.md", $play)
-        [IO.File]::WriteAllText("$payload\trial.md", $trial.Replace('../../SETUP.md#host-on-a-linux-vps','PLAY.md#two-pilots'))
+        Copy-Item -LiteralPath "$root\docs\v1.0\research\private-playtest\trial.md" -Destination "$payload\trial.md"
         $revision = 'unknown'
         if (Get-Command git -ErrorAction SilentlyContinue) {
             $description = git -C $root describe --always --dirty

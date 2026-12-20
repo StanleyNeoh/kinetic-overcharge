@@ -1,5 +1,7 @@
 # Kinetic Overcharge V2.1
 
+[Research and findings](research/README.md)
+
 **Active art direction.** Develop three recognizable pilots for a fast first-person shooter. Keep the same people and equipment across environments. Preserve the [existing movement and combat mechanics](../../PLAY.md).
 
 ## Order of work

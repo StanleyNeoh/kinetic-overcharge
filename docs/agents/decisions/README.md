@@ -1,0 +1,11 @@
+# Decision records
+
+[Agent guide](../README.md) · [Record schema](../schemas/decision.md) · [Preferences](../preferences.md)
+
+Record settled project choices across gameplay, art, tooling, workflow and architecture. Retain stable numbers and link superseding records. The first two preserve the original architecture decisions.
+
+| ID | Scope | Decision |
+| --- | --- | --- |
+| [DR 0001](0001-unarmed-online-pursuit.md) | Gameplay | Keep Pursuit unarmed |
+| [DR 0002](0002-private-team-trial.md) | Testing | Evaluate team combat separately |
+| [DR 0003](0003-documentation.md) | Repository | Keep findings with versions and shared guidance under agents |

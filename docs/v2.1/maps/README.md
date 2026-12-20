@@ -1,5 +1,7 @@
 # Map concept studies
 
+[Study schema](../../agents/schemas/art-study.md) · [Research and findings](../research/README.md)
+
 [V2.1 direction](../README.md) · [Playable arena catalogue](../../../game/arena_catalog.gd) · [Archived visual references](../../v2.0/field-kit/index.html)
 
 Begin after the character direction is established. Use existing geometry and gameplay routes to frame environment art. Bring the same three pilots into every setting. Any inhabitants can have independent identities.

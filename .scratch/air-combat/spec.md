@@ -1,1 +1,0 @@
-Make exposed gliders and moving targets easier to hit, simplify the combat HUD, lower the boost cost and support combined modifiers in lobbies and Free World.

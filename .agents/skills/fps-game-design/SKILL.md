@@ -13,7 +13,7 @@ Start with the player decision. For Kinetic Overcharge, a pilot can look backwar
 - **Audit** current behavior and missing experiences. For a broad request, start with the [essentials checklist](references/fps-essentials-checklist.md). For a focused review, inspect the requested surface and its entry and exit. Use the [audit rubric and playtests](references/polish-and-playtesting.md) for evidence and priorities.
 - **Implement** only the requested changes. Trace the state owner and consumers before editing. Validate the player-visible result including a repeat attempt and a canceled attempt. Follow the repository's platform guide for Godot checks.
 
-Use current build behavior to establish what ships. Distinguish it from design intent in ADRs, future ideas and prior audit findings. Preserve direct room-code play, local practice and the project's terminology where relevant. Treat public matchmaking, ranked ladders, cosmetics and additional modes as product choices.
+Use current build behavior to establish what ships. Distinguish it from design intent in [decision records](../../../docs/agents/decisions/README.md), future ideas and prior audit findings. Preserve direct room-code play, local practice and the project's terminology where relevant. Treat public matchmaking, ranked ladders, cosmetics and additional modes as product choices.
 
 ## Read the relevant guides
 
