@@ -12,6 +12,14 @@ Choose **Create lobby → Time trial** to race a course. In team modes you can a
 
 For multiplayer, compare the Ink version and revision in `BUILD.txt`. Everyone should use the same Ink release. Share room codes privately.
 
+## V2.0.1 patch notes
+
+- Fixed a multiplayer issue that could pull guests back to spawn after the host stalled. The host now processes movement sooner, and small position corrections appear smoother.
+- Fixed a strip of the pilot’s suit that blocked the view when looking up. This affected all three classes.
+- Hacker’s smoke decoy now carries your name, class and team symbol. Opponents can see the tag as the decoy leaves the smoke while you stay hidden.
+
+For the movement fix, update the host and all guests to **v2.0.1** before starting a room.
+
 ## V2.0.0 patch notes
 
 - A chevron near the crosshair points toward incoming damage and turns as you look around. Check the caption to see whether the attacker is above or below you.
