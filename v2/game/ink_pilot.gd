@@ -6,6 +6,29 @@ var animator: AnimationPlayer
 var step := -1
 var bones := {}
 
+# First-person rigs share the class meshes, skin weights and materials. Only
+# instantiate the skeleton and the panels visible from this camera.
+static func limbs(role: String, panels: Array) -> Skeleton3D:
+	var source := Ink.model(Ink.rig_path(role,2))
+	var skeleton: Skeleton3D = source.find_children("*","Skeleton3D",true,false)[0]
+	skeleton.get_parent().remove_child(skeleton)
+	source.free()
+	for part in skeleton.get_children():
+		if part.name not in panels:
+			part.free()
+			continue
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.extra_cull_margin = 2.
+	skeleton.reset_bone_poses()
+	return skeleton
+
+static func fit_segment(rig: Skeleton3D, joint: int, child: int, start: Vector3, end: Vector3):
+	var rest := rig.get_bone_global_rest(joint)
+	var axis := rig.get_bone_global_rest(child).origin-rest.origin
+	var turn := Quaternion(axis.normalized(),start.direction_to(end))
+	var stretch := start.distance_to(end)/axis.length()
+	rig.set_bone_global_pose(joint,Transform3D(Basis(turn)*rest.basis*stretch,start))
+
 func _init(role: String, team: int):
 	var model := Ink.model(Ink.rig_path(role,team))
 	add_child(model)

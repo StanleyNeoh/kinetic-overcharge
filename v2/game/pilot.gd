@@ -8,7 +8,6 @@ const TUNING := {
 var tuning := "baseline"
 
 const DT := 1.0/60
-const AIM_RECOVERY_TICKS := 90
 const GRAVITY := 30.0
 const WALK_SPEED := 8.0
 const SPRINT_SPEED := 22.0
@@ -48,7 +47,7 @@ const HELD_MASK := AUTO_FIRE | GUIDE | UTILITY | REEL | SPRINT | JUMP | WING | B
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
-	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index", "steady_air_ticks", "impulse_spread_ticks"]
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index"]
 var collider: CollisionShape3D
 var crouched := false:
 	set(value):
@@ -64,9 +63,6 @@ var eye_offset: Vector3:
 	get: return Vector3.UP * (.6 - stance_drop)
 var axis := Vector3.FORWARD
 var deployed := false
-var steady_air_ticks := 0
-var impulse_spread_ticks := 0
-var aim_impulse_pending := false
 # Horizontal suit orientation for authoritative weapon sweeps.
 var wing_right := Vector3.RIGHT
 var hp := 100.0
@@ -175,6 +171,9 @@ func snapshot() -> Array:
 		var value = get(key)
 		if value is PackedByteArray: value = value.duplicate()
 		values.append(value.duplicate(true) if value is Array else value)
+	# Preserve the two retired accuracy timer slots for existing network peers.
+	values.append(0)
+	values.append(0)
 	return values
 
 func restore(values: Array):
@@ -211,9 +210,6 @@ func reset():
 	heal = 0
 	outside = 0
 	deployed = false
-	steady_air_ticks = 0
-	impulse_spread_ticks = 0
-	aim_impulse_pending = false
 	ground = false
 	launch = 0
 	jump_buffer = 0
@@ -303,18 +299,7 @@ func damage_taken(amount: float) -> float:
 func took_damage(before: float) -> bool:
 	return hp < before
 
-# Host fire resolves before movement. Preview only this tick's actions here.
-func prepare_aim(flags: int):
-	aim_impulse_pending = false
-	if disabled or frozen or controlling_rocket(): return
-	aim_impulse_pending = bool(flags & BOOST) or (ground and (bool(flags & (JUMP | PRESS)) or jump_buffer > 0.))
-
-func disrupt_aim():
-	steady_air_ticks = 0
-	impulse_spread_ticks = AIM_RECOVERY_TICKS
-
 func step(cmd: Array):
-	aim_impulse_pending = false
 	motion_pending = false
 	tool_cue = ""
 	tool_blasts.clear()
@@ -363,7 +348,6 @@ func step(cmd: Array):
 		jump_buffer = 0.1
 	if flags & INVERT:
 		forward_blast = not forward_blast
-	impulse_spread_ticks = maxi(0,impulse_spread_ticks-1)
 	var takeoff := ground and (jumping or jump_buffer>0)
 	if ground and flags & CROUCH and not takeoff:
 		crouched = true
@@ -404,11 +388,6 @@ func step(cmd: Array):
 	var on_wall := can_run and _wall_step(flags)
 	var opening := not deployed
 	deployed = not ground and not on_wall and (permanent or bool(flags & WING))
-	# Opening or folding wings never skips or restarts airborne recovery.
-	if ground or takeoff or on_wall:
-		steady_air_ticks = 0
-	else:
-		steady_air_ticks = mini(AIM_RECOVERY_TICKS,steady_air_ticks+1)
 	if deployed and opening: axis = look
 	if not ground and not on_wall:
 		if deployed:
@@ -426,7 +405,6 @@ func step(cmd: Array):
 		var dir := -look if forward else look
 		var strength := 18.0 if forward else float(TUNING[tuning].rear_blast)
 		boosted = true
-		disrupt_aim()
 		pulse_origin = position - dir
 		var surface := ray(position, pulse_origin)
 		if not surface.is_empty():
@@ -441,7 +419,6 @@ func step(cmd: Array):
 	if not hammer and launch<=0:
 		for p in channels:
 			if Arena.in_channel(position,p,lower_limit == -1.):
-				if velocity.y < 60.: disrupt_aim()
 				velocity.y = maxf(velocity.y,60)
 				launch = 1.8
 	motion_pending = true
@@ -581,7 +558,6 @@ func resolve_motion(flags: int):
 		if support and support.normal.y > .9999 and position.y-support.position.y < .92:
 			position.y = support.position.y+.901
 	if ground:
-		steady_air_ticks = 0
 		_clear_wall()
 	if ground and not was_ground and not jumping:
 		velocity = velocity.limit_length(pace(flags))

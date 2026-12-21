@@ -126,26 +126,10 @@ func _draw():
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
 	if p.outside > 0 and not p.boundary_expired(): caption(Vector2(x/2,149),"RETURN   /   %.1f"%tenths(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
-	if view.active and game.equipped_slot != 3 and not view.follow_slot:
-		var weapon: String = game.team_state.me.get("weapon","")
-		if weapon in Combat.MOVEMENT_CONES:
-			var draw: float = game.team_state.me.get("charge",0.)
-			var cone := Combat.weapon_spread(p,weapon,draw)
-			draw_accuracy(center,cone,view.scoped,cone > Combat.base_spread(weapon,draw))
 	if view.scoped: return
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
-
-func draw_accuracy(center: Vector2, cone: float, scoped: bool, penalized: bool):
-	var radius := spread_radius(size.y,game.camera.fov,cone)
-	# At high magnification the cone can extend beyond the scope.
-	radius = clampf(radius,7.,size.y*(.39 if scoped else .46))
-	var half_arc := minf(.46,6./radius)
-	for i in 4:
-		var angle := (i+.5)*PI*.5
-		draw_arc(center,radius,angle-half_arc,angle+half_arc,12,A.INK,4.,true)
-		draw_arc(center,radius,angle-half_arc,angle+half_arc,12,Color("ffca63") if penalized else W,1.8,true)
 
 func draw_scope(center: Vector2, zoom: int):
 	var radius := minf(size.x,size.y)*.43
@@ -601,9 +585,6 @@ func missile_anchor(warning: String, occupied: Array[Rect2]) -> Vector2:
 func symbol(at: Vector2, team: int):
 	if team==0: draw_colored_polygon([at+Vector2.UP*8,at+Vector2(7,6),at+Vector2(-7,6)],SUIT.COLORS[team])
 	else: draw_rect(Rect2(at-Vector2.ONE*6,Vector2.ONE*12),SUIT.COLORS[team])
-
-static func spread_radius(height: float, vertical_fov: float, cone: float) -> float:
-	return height*.5*tan(cone)/tan(deg_to_rad(vertical_fov*.5))
 
 func draw_salvo(info: Dictionary):
 	var gold := Color("ffca49")

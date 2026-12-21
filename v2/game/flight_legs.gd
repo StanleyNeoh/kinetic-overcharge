@@ -1,9 +1,9 @@
 extends Node3D
 # First-person view model. Keep proportions but fit the whole stride within
 # the pilot's collision radius so nearby walls cannot cut through the boots.
-const Armor = preload("res://armor_mesh.gd")
+const InkPilot = preload("res://ink_pilot.gd")
 const LENGTH = 0.516
-const PALETTE = preload("res://hero_pose.gd").PALETTE
+var rig: Skeleton3D
 var role := ""
 var phase := 0.0
 var stride := Vector3.ZERO
@@ -13,24 +13,13 @@ var tuck := 0.0
 func _init():
 	hide()
 	scale = Vector3.ONE*0.21
-	paint("Hacker")
 
 func paint(selected: String):
 	if selected == role: return
 	role = selected
-	for child in get_children(): child.free()
-	var colors: Array = PALETTE[role]
-	var thigh := Armor.new(colors[0],colors[1])
-	thigh.thigh(Vector3.ZERO,Vector3.DOWN*LENGTH)
-	var shin := Armor.new(colors[0],colors[1])
-	shin.shin(Vector3.ZERO,Vector3.DOWN*LENGTH)
-	var foot := Armor.new(colors[0],colors[1])
-	foot.boot(Vector3.ZERO)
-	for part in [thigh,shin,foot]:
-		var model: MeshInstance3D = part.bake()
-		model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(model)
-		add_child(model.duplicate())
+	if rig: rig.free()
+	rig = InkPilot.limbs(role,["Legs"])
+	add_child(rig)
 
 func present(dt: float, pilot, eye: Vector3, yaw: float):
 	position = eye
@@ -58,13 +47,11 @@ func present(dt: float, pilot, eye: Vector3, yaw: float):
 		var pole := Vector3(side*0.28,0,1).slide(axis).normalized()
 		var bend := sqrt(maxf(0,LENGTH*LENGTH-hip.distance_squared_to(ankle)*0.25))
 		var knee := hip.lerp(ankle,0.5)+pole*bend
-		segment(get_child(i),hip,knee)
-		segment(get_child(i+2),knee,ankle)
-		var boot := get_child(i+4) as Node3D
-		boot.position = ankle
-		boot.rotation = Vector3(0.46*airborne+lift,side*0.13,0)
-
-func segment(part: Node3D, a: Vector3, b: Vector3):
-	part.position = a
-	part.quaternion = Quaternion(Vector3.DOWN,a.direction_to(b))
-	part.scale.y = a.distance_to(b)/LENGTH
+		var suffix := ".L" if side>0 else ".R"
+		var thigh := rig.find_bone("thigh"+suffix)
+		var shin := rig.find_bone("shin"+suffix)
+		var foot := rig.find_bone("foot"+suffix)
+		InkPilot.fit_segment(rig,thigh,shin,hip,knee)
+		InkPilot.fit_segment(rig,shin,foot,knee,ankle)
+		var boot := Basis.from_euler(Vector3(.46*airborne+lift,side*.13,0))
+		rig.set_bone_global_pose(foot,Transform3D(boot*rig.get_bone_global_rest(foot).basis,ankle))

@@ -830,9 +830,8 @@ func step_roster(cmd: Array, commands := {}):
 			if id not in teams.players: continue
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
-			var flags: int = commands[id][3] if commands.has(id) else (cmd[3] if id == 1 else inbox[id].combat_flags())
-			if p.body: p.body.prepare_aim(flags)
 			if commands.has(id): continue
+			var flags: int = cmd[3] if id == 1 else inbox[id].combat_flags()
 			# Never turn a held button into a charge or release on a different weapon.
 			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Minigun"]: continue
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue

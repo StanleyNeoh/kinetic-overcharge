@@ -700,14 +700,18 @@ func _equipment(p: Dictionary):
 				_burst(p,muzzle,"Launch")
 			return
 		if kit.name == "Revolver":
-			var fan: bool = p.salvo > 0 or p.commands.has("release_charge")
+			# On the final round, rounds is one but the previous salvo is still active.
+			var multiple: bool = p.salvo > 0 or rounds > 1
+			var fan: bool = multiple or p.commands.has("release_charge")
+			var aim: Vector3 = p.commands.fire
+			if multiple: aim = _spread_aim(p,aim,1.)
 			p.salvo = rounds-1
 			if p.salvo: p.cooldown = FAN_INTERVAL
-			_hitscan(p,eye,p.commands.fire,kit,fan)
+			_hitscan(p,eye,aim,kit,fan)
 		elif kit.name == "Shotgun":
 			_shotgun(p,eye,p.commands.fire,draw)
 		elif p.beacon_loaded:
-			_beacon_round(p,eye,_spread_aim(p,p.commands.fire,"Sniper"))
+			_beacon_round(p,eye,p.commands.fire)
 		else:
 			_hitscan(p,eye,p.commands.fire,kit,charged)
 
@@ -723,49 +727,16 @@ func _shot(p: Dictionary, eye: Vector3, end: Vector3, kind: String, impact: bool
 	p.shot_ticks = SHOT_VISIBLE_TICKS
 	p.shot = [p.shot_seq,eye,end,kind,impact,charged]
 
-# Added half-angles in degrees at walk speed, sprint speed and in free fall.
-const MOVEMENT_CONES := {
-	"Sniper": Vector3(6,11,15),
-	"Revolver": Vector3(6,11,15),
-	"Minigun": Vector3(2,4,6),
-	"Shotgun": Vector3(1,2,3),
-}
-
-static func movement_spread(body: Pilot, weapon: String) -> float:
-	var angles: Vector3 = MOVEMENT_CONES.get(weapon,Vector3.ZERO)
-	if body.aim_impulse_pending: return deg_to_rad(angles.z)
-	var impulse := float(body.impulse_spread_ticks)/Pilot.AIM_RECOVERY_TICKS
-	if not body.ground:
-		var airborne := 1.-float(body.steady_air_ticks)/Pilot.AIM_RECOVERY_TICKS
-		return deg_to_rad(angles.z*maxf(airborne,impulse))
-	var speed := Vector2(body.velocity.x,body.velocity.z).length()
-	var walk := clampf((speed-.8)/(Pilot.WALK_SPEED-.8),0.,1.)
-	var sprint := smoothstep(Pilot.WALK_SPEED,Pilot.SPRINT_SPEED,speed)
-	return deg_to_rad(maxf(angles.z*impulse,angles.x*walk+(angles.y-angles.x)*sprint))
-
-static func base_spread(weapon: String, draw := 0.) -> float:
-	match weapon:
-		"Shotgun": return deg_to_rad(lerpf(6.,.32,draw))
-		"Minigun": return deg_to_rad(1.8)
-		"Sentry": return deg_to_rad(.65)
-	return 0.
-
-static func weapon_spread(body: Pilot, weapon: String, draw := 0.) -> float:
-	return base_spread(weapon,draw)+movement_spread(body,weapon)
-
-func _spread_aim(p: Dictionary, aim: Vector3, weapon: String) -> Vector3:
-	var cone := weapon_spread(p.body,weapon)
-	if cone == 0.: return aim
+# Each round samples a fresh direction within a fixed cone, independent of movement.
+func _spread_aim(p: Dictionary, aim: Vector3, degrees: float) -> Vector3:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p.slot_id,p.shot_seq,combat_tick])
 	var axis := aim.cross(Vector3.RIGHT if absf(aim.y) > .99 else Vector3.UP).normalized()
-	var radius := sqrt(rng.randf())
-	# Keep the rotary gun's original angular distribution in both modes.
-	var angle := cone*radius if weapon in ["Minigun","Sentry"] else atan(tan(cone)*radius)
+	var angle := deg_to_rad(degrees)*sqrt(rng.randf())
 	return aim.rotated(axis,angle).rotated(aim,rng.randf()*TAU)
 
 func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false):
-	if not reflected: aim = _spread_aim(p,aim,kit.name)
+	if kit.name == "Minigun" and not reflected: aim = _spread_aim(p,aim,1.8)
 	var end: Vector3 = eye + aim * kit.reach
 	var wall: Dictionary = p.body.ray(eye,end)
 	if wall: end = wall.position
@@ -821,7 +792,7 @@ func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p.slot_id,p.shot_seq,combat_tick])
 	var rotation := rng.randf_range(0,TAU)
-	var spread := weapon_spread(p.body,"Shotgun",draw)
+	var spread := deg_to_rad(lerpf(6.,.32,draw))
 	var speed := lerpf(82.,140.,draw)
 	var reach := lerpf(KITS.Hacker[1].reach,KITS.Hacker[1].charged_reach,draw)
 	_shot(p,eye,eye+aim,"Shotgun",false,draw >= 1.)
@@ -1019,9 +990,8 @@ func _dash_hits(p: Dictionary):
 		_burst(p,at,"Slice")
 
 func _sentry_round(p: Dictionary, origin: Vector3, aim: Vector3):
-	var direction := _spread_aim(p,aim,"Sentry")
-	_shot(p,origin,origin+direction,"Sentry",false,false)
-	_launch(p,"Sentry",origin,direction*BULLET_SPEED,ceili(SENTRY_RANGE/(BULLET_SPEED*Pilot.DT)))
+	_shot(p,origin,origin+aim,"Sentry",false,false)
+	_launch(p,"Sentry",origin,aim*BULLET_SPEED,ceili(SENTRY_RANGE/(BULLET_SPEED*Pilot.DT)))
 	orbs.back().remaining = SENTRY_RANGE
 	if p.has("range_stats"): p.range_stats.shots += 1
 
@@ -1424,7 +1394,6 @@ func _abilities(p: Dictionary):
 				var aim: Vector3 = p.commands.ability1
 				_burst(p,p.start,"Redirect")
 				_blade_arc(p,aim,"Slash",2.)
-				p.body.disrupt_aim()
 				p.body.velocity = aim*clampf(p.body.velocity.length()+24.,48.,p.body.MAX_SPEED)
 				if p.body.deployed: p.body.axis = aim
 		"Operator":

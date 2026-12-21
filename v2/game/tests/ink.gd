@@ -64,6 +64,16 @@ func check_hangar() -> bool:
 		check(not item.find_children("*","MeshInstance3D",true,false).is_empty(),key)
 		item.free()
 	var emitter = game.team_view.emitter
+	var legs = game.team_view.legs
+	for role in Ink.ROLES:
+		legs.paint(role)
+		legs.present(.05,game.pilot,Vector3.ZERO,0.)
+		emitter.fit_weapon("grapple",role)
+		var source := Ink.model(Ink.rig_path(role,2))
+		for panel in ["Legs","Sleeves","Gloves"]:
+			var rig: Skeleton3D = legs.rig if panel=="Legs" else emitter.arms
+			check(rig.get_node(panel).mesh==source.find_child(panel,true,false).mesh,role+" first-person "+panel)
+		source.free()
 	const hud = preload("res://hud.gd")
 	for row in [[Vector3.FORWARD,Vector2.UP],[Vector3.BACK,Vector2.DOWN],
 			[Vector3.LEFT,Vector2.LEFT],[Vector3.RIGHT,Vector2.RIGHT],
@@ -87,15 +97,32 @@ func check_hangar() -> bool:
 				game.team_view.present_emitter(.5,info)
 				var hilt: Vector3 = emitter.hands[1].position.direction_to(emitter.hands[-1].position)
 				for side in [-1,1]:
-					check(emitter.hands[side].basis.y.dot(hilt)>.999,pose+" hand follows hilt")
+					check(emitter.hands[side].basis.y.dot(hilt)<-.999,pose+" index finger toward guard")
+					var suffix := ".L" if side<0 else ".R"
+					var rig: Skeleton3D = emitter.arms
+					var grip_at: Vector3 = emitter.hands[side].position
+					var near_side: Vector3 = emitter.model.basis.y
+					var thumb := rig.get_bone_global_pose(rig.find_bone("finger1-3"+suffix)).origin
+					check((thumb-grip_at).dot(near_side)>0,pose+" thumb on near side")
+					for digit in range(2,6):
+						var knuckle := rig.get_bone_global_pose(rig.find_bone("finger%d-1%s"%[digit,suffix])).origin
+						check((knuckle-grip_at).dot(near_side)<0,pose+" knuckle behind grip")
 				if pose=="ready":
 					var tip: Vector3 = emitter.model.transform*(Vector3.LEFT*.78)
-					check(tip.x>0 and tip.x<emitter.model.position.x and tip.y>0 and tip.z< -1.,"katana points inward above reticle")
-					# Project the blade into the smallest preview at the reference FOV.
 					var grip: Vector3 = emitter.model.position
-					var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO,
-						Vector2(grip.x,grip.y)/-grip.z,Vector2(tip.x,tip.y)/-tip.z)
-					check(nearest.length()*225/tan(deg_to_rad(29.))>50,"blade clears damage indicator")
+					check(is_zero_approx(tip.x) and is_zero_approx(grip.x) and tip.z<grip.z,"ready blade faces forward")
+					check(tip.y/-tip.z>.22 and grip.y<0,"blade rises above reticle")
+					for side in [-1,1]:
+						check(is_zero_approx(emitter.hands[side].position.x),"ready hand centered")
+					var left: Vector3 = emitter.sleeves[-1].position
+					var right: Vector3 = emitter.sleeves[1].position
+					check(left.x<0 and is_equal_approx(-left.x,right.x) and left.y<right.y,"balanced wrists with right hand leading")
+					var pommel: Vector3 = emitter.model.transform*(Vector3.RIGHT*.28)
+					check(-pommel.y/-pommel.z<tan(deg_to_rad(29.)),"pommel in frame")
+		elif weapon=="Sniper":
+			var rig: Skeleton3D = emitter.arms
+			var thumb := rig.find_bone("finger1-1.R")
+			check(rig.get_bone_pose(thumb).is_equal_approx(rig.get_bone_rest(thumb)),"switching away from katana resets thumb")
 	return true
 
 func clearance(start: Vector3, end: Vector3, label: String):

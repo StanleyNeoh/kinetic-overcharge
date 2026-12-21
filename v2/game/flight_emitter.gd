@@ -3,19 +3,16 @@ extends Node3D
 const Ink = preload("res://ink.gd")
 const Suit = preload("res://flight_suit.gd")
 const Finish = preload("res://surfaces/finish.gd")
-const RigidBatch = preload("res://rigid_batch.gd")
+const InkPilot = preload("res://ink_pilot.gd")
 # The team study's camera is 58 degrees vertical. Keep its silhouette as
 # the player changes FOV, and shrink camera-local geometry for wall clearance.
 const CARRY := {
 	"grapple":Vector3(.19,-.205,-.415), "launcher":Vector3(.235,-.15,-.37),
 	"sniper":Vector3(.18,-.175,-.39), "shotgun":Vector3(.16,-.14,-.32),
 	"minigun":Vector3(.185,-.275,-.58), "revolver":Vector3(.15,-.115,-.36),
-	"katana":Vector3(.18,-.152,-.58), "hammer":Vector3(.44,-.025,-.88)
+	"katana":Vector3(0,-.077,-.71), "hammer":Vector3(.44,-.025,-.88)
 }
 const SIGHTS := {"shotgun":.069,"minigun":.21}
-const RUBBER := Color("231e30")
-const LEATHER := Color("594247")
-const CUFF := {"Rogue":Color("af3830"),"Hacker":Color("ebe5de"),"Operator":Color("464559")}
 const GOLD := Color("ffb721")
 const BEACON_LIGHT = GOLD
 const DISC_LIGHT = Suit.DISC_LIGHT
@@ -38,16 +35,23 @@ var rest := {}
 var hands := {}
 var sleeves := {}
 var core := StandardMaterial3D.new()
-var fabric := StandardMaterial3D.new()
+var arms: Skeleton3D
+var palm_frames := {}
+const SWORD_WRIST := Vector3(.019,0,.064)
 var cartridge: MeshInstance3D
 var aim_weight := 0.
 
 func _init():
 	hide()
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fabric.vertex_color_use_as_albedo = true
-	fabric.vertex_color_is_srgb = true
-	fabric.roughness = .72
+	for side in [-1,1]:
+		hands[side] = Node3D.new()
+		sleeves[side] = Node3D.new()
+		add_child(hands[side])
+		add_child(sleeves[side])
+		part(sleeves[side],Vector3(0,0,.085),Vector3(.083,.083,.035),Color("292132"),.014)
+		part(sleeves[side],Vector3(0,.042,.085),Vector3(.048,.007,.023),GOLD,.003)
+		part(sleeves[side],Vector3(0,.046,.085),Vector3(.036,.005,.013),core,.002)
 
 func part(parent: Node3D, at: Vector3, size: Vector3, paint, bevel := .004) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
@@ -63,61 +67,89 @@ func part(parent: Node3D, at: Vector3, size: Vector3, paint, bevel := .004) -> M
 	parent.add_child(item)
 	return item
 
-func panel(batch: RigidBatch, at: Vector3, size: Vector3, tint: Color, bevel := .004, angle := 0.):
-	batch.append(Finish.shell(size,bevel),Transform3D(Basis(Vector3.BACK,angle),at),tint)
+# Orient the palm from the knuckles, then curl the fingers around the grip.
+func fit_glove(side: int, suffix: String):
+	var wrist := arms.get_bone_global_rest(arms.find_bone("wrist"+suffix))
+	var index := arms.get_bone_global_rest(arms.find_bone("finger2-1"+suffix))
+	var pinky := arms.get_bone_global_rest(arms.find_bone("finger5-1"+suffix))
+	var middle := arms.get_bone_global_rest(arms.find_bone("finger3-1"+suffix))
+	var along := wrist.origin.direction_to(middle.origin)
+	var across := index.origin.direction_to(pinky.origin).slide(along).normalized()
+	var frame := Basis(across.cross(along),-across,-along)
+	palm_frames[side] = frame.inverse()*wrist.basis*(.077/wrist.origin.distance_to(middle.origin))
+	for finger in range(2,6):
+		for link in 3:
+			var bone := arms.find_bone("finger%d-%d%s"%[finger,link+1,suffix])
+			var axis := arms.get_bone_global_rest(bone).basis.inverse()*(across*-side)
+			arms.set_bone_pose_rotation(bone,arms.get_bone_pose_rotation(bone)*Quaternion(axis.normalized(),[.95,1.05,.65][link]))
 
-func rigid(batch: RigidBatch) -> MeshInstance3D:
-	var item := MeshInstance3D.new()
-	item.mesh = batch.bake()
-	item.material_override = fabric
-	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(item)
-	return item
+# In sword space the index finger is toward the guard (-X), with the
+# thumb on the near side (+Y) and the knuckles wrapped behind the grip.
+func sword_grip(side: int) -> Basis:
+	return Basis(Vector3.FORWARD,Vector3.LEFT,Vector3.UP)*Basis(Vector3.UP,side*1.68)
 
-func glove(side: int):
-	var hand := RigidBatch.new()
-	var sleeve := RigidBatch.new()
-	var plate: Color = CUFF[role]
-	var skin := Color("e6ab86") if role == "Rogue" else RUBBER
-	panel(hand,Vector3(.034*side,0,0),Vector3(.052,.103,.086),LEATHER,.012)
-	panel(hand,Vector3(.058*side,.003,.003),Vector3(.018,.08,.065),plate)
-	for i in 4:
-		var y := .035-.023*i
-		panel(hand,Vector3(0,y,-.029),Vector3(.079,.022,.038),RUBBER)
-		panel(hand,Vector3(-.028*side,y,0),Vector3(.032,.022,.051),skin)
-		panel(hand,Vector3(-.017*side,y,.022),Vector3(.04,.021,.022),skin)
-		panel(hand,Vector3(.045*side,y,-.034),Vector3(.025,.016,.023),GOLD if role=="Operator" else plate)
-	panel(hand,Vector3(.009*side,.018,.038),Vector3(.074,.034,.029),skin,.01,.49*side)
-	panel(sleeve,Vector3(0,0,.37),Vector3(.13,.12,.58),plate,.029)
-	panel(sleeve,Vector3(0,0,.1),Vector3(.103,.097,.20),RUBBER,.022)
-	panel(sleeve,Vector3(0,0,.083),Vector3(.112,.106,.08),LEATHER,.013)
-	panel(sleeve,Vector3(0,0,.055),Vector3(.115,.11,.012),GOLD)
+func fit_thumb(side: int, suffix: String):
+	var base := arms.find_bone("finger1-1"+suffix)
+	var middle := arms.find_bone("finger1-2"+suffix)
+	var tip := arms.find_bone("finger1-3"+suffix)
+	for bone in [base,middle,tip]: arms.reset_bone_pose(bone)
+	if weapon != "katana": return
+	# Solve once around a grip at the origin. The local joint rotations
+	# follow the wrist as the blade moves through guard and slash poses.
+	var grip := sword_grip(side)
+	var wrist := arms.find_bone("wrist"+suffix)
+	var offset := SWORD_WRIST*Vector3(side,1,1)
+	arms.set_bone_global_pose(wrist,Transform3D(grip*palm_frames[side],grip*offset))
+	var joints := [base,middle,tip]
+	var targets := [Vector3(-.025,.005,-side*.032),Vector3(-.019,.025,-side*.014),Vector3(.002,.026,side*.012)]
 	for i in 3:
-		sleeve.append(Finish.shell(Vector3(.10,.012,.016),.004),
-			Transform3D(Basis(Vector3.UP,-.38*side),Vector3(0,.062,.22+i*.035)),GOLD if role=="Operator" else RUBBER)
-	hands[side] = rigid(hand)
-	sleeves[side] = rigid(sleeve)
-	# The charge indicator is the only sleeve panel that changes colour.
-	part(sleeves[side],Vector3(0,0,.13),Vector3(.124,.12,.018),core)
+		var pose := arms.get_bone_global_pose(joints[i])
+		var axis := arms.get_bone_global_pose(joints[mini(2,i+1)]).origin-pose.origin
+		if i==2: axis = pose.origin-arms.get_bone_global_pose(middle).origin
+		var turn := Quaternion(axis.normalized(),pose.origin.direction_to(targets[i]))
+		pose.basis = Basis(turn)*pose.basis
+		arms.set_bone_global_pose(joints[i],pose)
+
+func pose_arm(side: int, hand: Node3D, sleeve: Node3D, centered: float):
+	var suffix := ".R" if side==1 else ".L"
+	var upper := arms.find_bone("upperarm"+suffix)
+	var forearm := arms.find_bone("forearm"+suffix)
+	var wrist := arms.find_bone("wrist"+suffix)
+	if not hand.visible:
+		# Both arms share a skin. Fold the unused chain behind the camera.
+		arms.set_bone_global_pose(upper,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.01),Vector3.BACK))
+		return
+	var offset := SWORD_WRIST if weapon=="katana" else Vector3(.033,0,.05)
+	var at := hand.transform*(offset*Vector3(side,1,1))
+	var elbow := Vector3(side*.53,-.46,-.11)
+	elbow = elbow.lerp(Vector3(side*(.31 if side>0 else .48),-.48,-.16),centered)
+	var outward := at.direction_to(elbow)
+	sleeve.transform = Transform3D(Basis.looking_at(-outward),at)
+	elbow = at+outward*lerpf(.31,.25,centered)
+	InkPilot.fit_segment(arms,upper,forearm,elbow+outward*.31,elbow)
+	InkPilot.fit_segment(arms,forearm,wrist,elbow,at)
+	arms.set_bone_global_pose(wrist,Transform3D(hand.basis*palm_frames[side],at))
 
 func fit_weapon(key: String, pilot: String):
 	if weapon == key and role == pilot: return
 	if model: model.free()
 	weapon = key
-	if role != pilot or hands.is_empty():
+	if role != pilot:
 		role = pilot
-		for side in [-1,1]:
-			if hands.has(side):
-				hands[side].free()
-				sleeves[side].free()
-			glove(side)
+		if arms: arms.free()
+		arms = InkPilot.limbs(role,["Gloves","Sleeves"])
+		add_child(arms)
+		fit_glove(-1,".L")
+		fit_glove(1,".R")
+	fit_thumb(-1,".L")
+	fit_thumb(1,".R")
 	parts.clear()
 	rest.clear()
 	model = Ink.equipment(key)
 	add_child(model)
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for key_name in ["Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR"]:
+	for key_name in ["Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR","Blade"]:
 		var node := model.find_child(key_name,true,false) as Node3D
 		if node:
 			parts[key_name] = node
@@ -166,6 +198,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var axis := at.direction_to(Vector3(0,0,-12))
 	model.transform = Transform3D(Basis.looking_at(axis)*Basis(Vector3.UP,-PI/2),at)
 	var release := 0.
+	var centered_grip := 0.
 	var slap := 0.
 	if weapon=="minigun" and not reduced: parts.Rotor.rotation.x += dt*info.get("charge",0.)*18.
 	if weapon=="shotgun": parts.Pump.position.x = rest.Pump.origin.x+.1*sin(kick*PI)
@@ -200,25 +233,32 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var b: Dictionary = info.get("blade",{})
 		guard_weight = move_toward(guard_weight,float(b.get("guard",false)),dt*13.)
 		draw_weight = move_toward(draw_weight,info.get("charge",0.),dt*7.)
-		model.position += Vector3(.15*draw_weight-.18*guard_weight,.06*draw_weight,0)
-		# The blade runs along local -X. Bring the point in toward the sightline.
-		var yaw := lerpf(.08,.37,draw_weight)
-		model.rotation = Vector3(0,-PI/2+lerpf(yaw,.85,guard_weight),0)
-		model.rotate_object_local(Vector3.BACK,-lerpf(.42,.88,maxf(guard_weight,draw_weight)))
-		model.rotate_object_local(Vector3.RIGHT,.48)
+		# Ink hands ready 2. Keep the guard below the reticle and the spine rising through it.
+		var raised := maxf(guard_weight,draw_weight)
+		centered_grip = 1.-raised
+		model.position = at.lerp(Vector3(0,-.152,-.58),raised) + Vector3(.33,.06,0)*draw_weight
+		var yaw := lerpf(.37*draw_weight,.85,guard_weight)
+		model.rotation = Vector3(0,-PI/2+yaw,0)
+		model.rotate_object_local(Vector3.BACK,-lerpf(.57,.88,raised))
+		model.rotate_object_local(Vector3.RIGHT,.48*raised)
 		if not reduced and b.get("follow",0)>0:
 			var motion := Suit.blade_motion(b)
 			var direction: Vector3 = (motion.across+Vector3(0,.36,-motion.forward)).normalized()
 			release = motion.release
+			centered_grip *= 1.-maxf(motion.weight,release)
 			model.position = model.position.lerp(Vector3(0,-.11,-.29)+motion.orbit*.37,motion.weight)
 			model.quaternion = model.quaternion.slerp(Quaternion(Vector3.LEFT,direction),motion.weight)
+		# Broaden the spine when seen edge-on in the Ink ready pose.
+		parts.Blade.scale.z = lerpf(1.,3.,centered_grip)
 	for side in [-1,1]:
 		var hand: Node3D = hands[side]
 		var sleeve: Node3D = sleeves[side]
 		var marker := "GripR" if side==1 else "GripL"
 		hand.visible = marker in parts or (weapon=="revolver" and fan_weight>.01)
 		sleeve.visible = hand.visible
-		if not hand.visible: continue
+		if not hand.visible:
+			pose_arm(side,hand,sleeve,centered_grip)
+			continue
 		hand.rotation = Vector3.ZERO
 		if marker in parts: hand.position = model.transform*parts[marker].position
 		if side == -1:
@@ -229,9 +269,6 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 				hand.position = model.position+Vector3(-.33,-.34,0).lerp(Vector3(-.04,.058-.06*slap,.025),fan_weight)
 				hand.rotation.z = -PI/2
 		if weapon=="katana":
-			# Keep the finger row parallel to the handle throughout the cut.
-			hand.quaternion = Quaternion(Vector3.BACK,model.basis.x.normalized()) * Quaternion(Vector3.RIGHT,PI/2)
+			hand.basis = model.basis*sword_grip(side)
 			if side<0: hand.position = hand.position.lerp(Vector3(-.32,-.23,-.41),release)
-		sleeve.position = hand.position + Vector3(.032*side,-.018,.017)
-		var elbow := Vector3(side*.53,-.46,-.11)
-		sleeve.basis = Basis.looking_at(sleeve.position-elbow)
+		pose_arm(side,hand,sleeve,centered_grip)

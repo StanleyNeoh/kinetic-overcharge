@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, airborne_accuracy, projectile_accuracy, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, projectile_accuracy, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -492,34 +492,15 @@ func movement_accuracy() -> bool:
 	var body: Pilot = p.body
 	var combat = teams.combat
 	body.position = Vector3(0,80,0)
-	body.ground = true
-	body.velocity = Vector3.ZERO
-	check(combat.movement_spread(body,"Revolver") == 0.,"stationary aim is exact")
-	body.velocity = Vector3.RIGHT*Pilot.WALK_SPEED
-	var walk: float = combat.movement_spread(body,"Revolver")
-	body.velocity = Vector3.RIGHT*Pilot.SPRINT_SPEED
-	check(is_equal_approx(walk,deg_to_rad(6.)),"walking spread")
-	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(11.)),"sprint spread")
-	body.velocity = Vector3.RIGHT*Pilot.SPRINT_SPEED*2.
-	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(11.)),"ground spread capped above sprint speed")
-	body.ground = false
-	var jumping: float = combat.movement_spread(body,"Revolver")
-	check(is_equal_approx(jumping,deg_to_rad(15.)),"jump spread")
-	for kit in [combat.KITS.Rogue[1],combat.KITS.Hacker[0]]:
-		body.deployed = false
-		body.steady_air_ticks = 0
-		var widest := 0.
-		for i in 12:
-			combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
-			var ray: Vector3 = p.shot[combat.Shot.END]-body.position
-			var angle := ray.angle_to(Vector3.FORWARD)
-			check(angle > 0 and angle <= jumping,"jump cone "+kit.name)
-			widest = maxf(widest,angle)
-		check(widest > deg_to_rad(11.),"jump shots exceed sprint spread "+kit.name)
-		body.deployed = true
-		body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
-		combat._hitscan(p,body.position,Vector3.FORWARD,kit,false)
-		check(p.shot[combat.Shot.END].x == 0 and p.shot[combat.Shot.END].y == 80,"glide exact "+kit.name)
+	for row in [[true,false,0.],[true,false,8.],[true,false,22.],[false,false,44.],[false,true,50.]]:
+		body.ground = row[0]
+		body.deployed = row[1]
+		body.velocity = Vector3.RIGHT*row[2]
+		for kit in [combat.KITS.Rogue[1],combat.KITS.Hacker[0]]:
+			for charged in [false,true]:
+				combat._hitscan(p,body.position,Vector3.FORWARD,kit,charged)
+				var ray: Vector3 = p.shot[combat.Shot.END]-body.position
+				check(ray.normalized().is_equal_approx(Vector3.FORWARD),"exact "+kit.name+" "+str(row))
 	body.deployed = false
 	body.team_mode = true
 	# Inspect fixed-step braking before the collision pass in this empty scene.
@@ -529,47 +510,7 @@ func movement_accuracy() -> bool:
 		for i in 3:
 			body.ground = true
 			body.step([0.,0.,input,0])
-		check((combat.movement_spread(body,"Revolver") == 0.) == (input == Vector2.LEFT),"opposite tap stops faster than release")
-	return true
-
-func airborne_accuracy() -> bool:
-	duel()
-	var body: Pilot = bodies[1]
-	var combat = teams.combat
-	body.position = Vector3(0,200,0)
-	body.ground = true
-	var glide := [0.,0.,Vector2.ZERO,Pilot.WING]
-	var fall := [0.,0.,Vector2.ZERO,0]
-	var jump := [0.,0.,Vector2.ZERO,Pilot.JUMP | Pilot.PRESS | Pilot.WING]
-	body.prepare_aim(jump[3])
-	check(is_equal_approx(combat.movement_spread(body,"Revolver"),deg_to_rad(15.)),"jump and shot on same tick")
-	body.step(jump)
-	check(body.deployed and body.steady_air_ticks == 0,"jumping into glide starts unsteady")
-	var saved := []
-	for i in 91:
-		for weapon in combat.MOVEMENT_CONES:
-			var full: float = deg_to_rad(combat.MOVEMENT_CONES[weapon].z)
-			var penalty: float = combat.movement_spread(body,weapon)
-			check(is_equal_approx(penalty,full*(1.-i/90.)),"air recovery %s tick %d"%[weapon,i])
-		if i == 45: saved = body.snapshot()
-		body.step(glide if i < 30 or i >= 60 else fall)
-	body.restore(saved)
-	check(body.steady_air_ticks == 45 and not body.deployed,"prediction restores falling accuracy")
-	for i in 60: body.step(fall)
-	check(combat.movement_spread(body,"Sniper") == 0.,"sustained fall fully steadies aim")
-	body.prepare_aim(Pilot.WING | Pilot.BOOST)
-	check(is_equal_approx(combat.movement_spread(body,"Sniper"),deg_to_rad(15.)),"boost and shot on same tick")
-	body.step([0.,0.,Vector2.ZERO,Pilot.WING | Pilot.BOOST])
-	check(body.deployed and is_equal_approx(combat.movement_spread(body,"Minigun"),deg_to_rad(6.)),"boost resets glide accuracy")
-	for i in 45: body.step(glide)
-	check(is_equal_approx(combat.movement_spread(body,"Sniper"),deg_to_rad(7.5)),"half recovery after boost")
-	body.ground = true
-	body.velocity = Vector3.ZERO
-	check(combat.movement_spread(body,"Sniper") > 0.,"landing cannot cancel boost penalty")
-	body.step(jump)
-	check(body.steady_air_ticks == 0,"repeated jump restarts recovery")
-	body.reset()
-	check(body.steady_air_ticks == 0 and body.impulse_spread_ticks == 0,"respawn clears recovery")
+		check((absf(body.velocity.x) <= .8) == (input == Vector2.LEFT),"opposite tap stops faster than release")
 	return true
 
 func projectile_accuracy() -> bool:
@@ -577,30 +518,24 @@ func projectile_accuracy() -> bool:
 	var p: Dictionary = teams.players[1]
 	var combat = teams.combat
 	var body: Pilot = p.body
-	for row in [[true,false,0.,0.,0.],[true,false,8.,2.,1.],[true,false,22.,4.,2.],
-			[false,false,8.,6.,3.],[false,true,50.,0.,0.]]:
+	for row in [[true,false,0.],[true,false,8.],[true,false,22.],[false,false,8.],[false,true,50.]]:
 		body.ground = row[0]
 		body.deployed = row[1]
-		body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS if body.deployed else 0
 		body.velocity = Vector3.RIGHT*row[2]
-		var gun: float = deg_to_rad(1.8+row[3])
-		check(is_equal_approx(combat.weapon_spread(body,"Minigun"),gun),"handheld spread "+str(row))
-		for weapon in ["Rocket launcher","Missile","Katana","Wave","Sentry"]:
-			check(combat.movement_spread(body,weapon) == 0.,"unchanged "+weapon)
+		var gun := deg_to_rad(1.8)
 		var eye := Vector3(0,80,0)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([p.slot_id,p.shot_seq,combat.combat_tick])
 		var expected := gun*sqrt(rng.randf())
 		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Operator[1],false)
 		var ray: Vector3 = p.shot[2]-eye
-		check(absf(ray.angle_to(Vector3.FORWARD)-expected) < .00001,"minigun movement cone "+str(row))
+		check(absf(ray.angle_to(Vector3.FORWARD)-expected) < .00001,"fixed minigun cone "+str(row))
 		check(is_equal_approx(ray.length(),110.) and combat.orbs.is_empty(),"minigun hitscan range")
 		combat._sentry_round(p,eye,Vector3.FORWARD)
 		var bullet: Dictionary = combat.orbs.pop_back()
-		check(bullet.velocity.angle_to(Vector3.FORWARD) <= deg_to_rad(.65),"sentry cone")
+		check(bullet.velocity.normalized().is_equal_approx(Vector3.FORWARD),"exact sentry")
 		for draw in [0.,1.]:
-			var cone: float = deg_to_rad((.32 if draw else 6.)+row[4])
-			check(is_equal_approx(combat.weapon_spread(body,"Shotgun",draw),cone),"shotgun spread "+str(row))
+			var cone: float = deg_to_rad(.32 if draw else 6.)
 			combat._shotgun(p,body.position,Vector3.FORWARD,draw)
 			var widest := 0.
 			for pellet in combat.orbs:
@@ -843,12 +778,26 @@ func fan_fire() -> bool:
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
 	check(p.ammo[1] == 5 and p.salvo == 5,"first fan round on release")
-	combat_ticks(24)
-	check(p.ammo[1] == 1 and p.shot_seq == 5,"five ticks per fan round")
-	combat_ticks(1)
+	var previous := Vector3.FORWARD
+	for i in 6:
+		if i: combat_ticks(5)
+		var direction: Vector3 = p.shot[1].direction_to(p.shot[2])
+		var angle := direction.angle_to(Vector3.FORWARD)
+		check(angle>0 and angle<=deg_to_rad(1.) and not direction.is_equal_approx(previous),"small independent fan deviation "+str(i))
+		previous = direction
+		if i==4:
+			check(p.ammo[1] == 1 and p.shot_seq == 5,"five ticks per fan round")
 	check(p.shot_seq == 6 and not p.ammo[1] and p.reload == 90,"empty cylinder auto reloads")
 	combat_ticks(90)
 	check(p.ammo[1] == 6 and not p.reload,"reload restores six rounds")
+	for count in [6,1]:
+		p.ammo[1] = count
+		teams.action(1,"charge",{})
+		combat_ticks(40 if count==1 else 1)
+		teams.action(1,"release_charge",{})
+		combat_ticks(1)
+		check(p.ammo[1]==count-1 and not p.salvo and p.shot[1].direction_to(p.shot[2]).is_equal_approx(Vector3.FORWARD),"single charged round is exact")
+		combat_ticks(25)
 	wall.free()
 	return true
 
@@ -911,7 +860,6 @@ func projectile_parry() -> bool:
 	var combat = teams.combat
 	p.body.position = Vector3(0,80,0)
 	p.body.deployed = true
-	p.body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	q.body.position = Vector3(0,80,-6)
 	teams.aim(2,PI,-.1)
 	teams.action(2,"guard",{})
@@ -993,7 +941,6 @@ func sniper_charge() -> bool:
 	tick({},180)
 	check(teams.state_for(1).me.charge == 1,"scope full after 3 seconds")
 	bodies[1].deployed = true
-	bodies[1].steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	teams.action(1,"fire",{})
 	tick()
 	check(not teams.players[2].alive and teams.players[1].receipts.back().event[2] == 100 and not teams.players[1].receipts.back().event[3],"charged sniper body hit deals 100")
@@ -1584,7 +1531,6 @@ func action_view() -> bool:
 	bodies[2].position = Vector3(6,30,0)
 	tick()
 	bodies[1].deployed = true
-	bodies[1].steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 	teams.aim(1,-PI/2,0)
 	fire_weapon()
 	bodies[2].hp = 85
@@ -1679,7 +1625,6 @@ func loadouts() -> bool:
 			for body in bodies.values():
 				body.velocity = Vector3.RIGHT*12
 				body.deployed = true
-				body.steady_air_ticks = Pilot.AIM_RECOVERY_TICKS
 				body.axis = Vector3.RIGHT
 			if slot == 1:
 				teams.action(1,"swap",{})

@@ -549,7 +549,7 @@ func think(teams, id: int) -> Array:
 		sway = STEADY_DRIFT[difficulty]
 	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * (.48 + distance*.018) * sway
 	if target and p.role == "Hacker" and not p.slot and teams.settings.abilities and not p.beacon_cd and tick >= next_beacon and not p.body.ground and distance < 30.:
-		# Airborne spread makes a terrain plant safer than a precision shot.
+		# Aim below the target to plant a sensor on the terrain.
 		aim.y -= distance*.35
 	coin_aim = false
 	if target and p.role == "Rogue" and p.slot and distance > 11 and distance <= teams.combat.DISC_RANGE and teams.settings.abilities:
@@ -572,7 +572,7 @@ func think(teams, id: int) -> Array:
 		var spacing := 3. if p.role == "Rogue" and not p.slot else (8. if p.role == "Operator" and p.slot else 13.)
 		if carrying: spacing = 2.
 		move = Vector2(0.55*sin(wave*0.65),clampf((spacing-distance)/8,-1,0.6)).limit_length()
-		# Settle briefly before precision shots. Moving still incurs normal spread.
+		# Settle briefly before precision shots.
 		if distance > 12 and p.body.ground and not p.reload and seen >= react_at-8:
 			if p.role == "Hacker" and not p.slot:
 				settling = p.cooldown < 8 and (distance <= 60. or not p.scoped or p.charging > 164 or target in p.focus)

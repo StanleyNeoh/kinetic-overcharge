@@ -16,4 +16,7 @@ For multiplayer, compare the Ink version and revision in `BUILD.txt`. Everyone s
 
 - A chevron near the crosshair points toward incoming damage and turns as you look around. Check the caption to see whether the attacker is above or below you.
 - Taking damage plays a short thud. Blocked hits keep their own sound.
-- Rogue holds the katana closer to the line of aim. Both hands follow the hilt through guards and swings.
+- Rogue holds the katana in the center with the tip raised above the crosshair. The hands follow the hilt through guards and swings.
+- First-person gloves, sleeves, legs and boots now match your pilot.
+- Movement no longer affects accuracy. The crosshair no longer has a spread ring.
+- The minigun and shotgun keep their normal spread. Revolver fans have a little spread when you queue two or more rounds. Single rounds stay accurate.
