@@ -24,6 +24,16 @@ func check(ok: bool, label: String):
 		failed += 1
 		printerr("FAIL ",label)
 
+# Leave at least 2% of the screen height between the reticle and the whole blade.
+func blade_clear(emitter, fov: float) -> bool:
+	var blade: MeshInstance3D = emitter.parts.Blade
+	var to_camera: Transform3D = game.camera.global_transform.affine_inverse()*blade.global_transform
+	var margin := .04*tan(deg_to_rad(.5*fov))
+	for vertex in blade.mesh.get_faces():
+		var point := to_camera*vertex
+		if point.z>=0 or point.y>point.z*margin: return false
+	return true
+
 # Bone centres can clear the handle even when the finger pads cut through it.
 # Skin the gloves in hilt space so this also works with the headless renderer.
 func check_grip_mesh(emitter):
@@ -32,11 +42,15 @@ func check_grip_mesh(emitter):
 	var hilt: MeshInstance3D = emitter.model.find_child("Hilt",true,false)
 	var to_hilt := hilt.global_transform.affine_inverse()*rig.global_transform
 	var binds: Array[Transform3D] = []
+	var digits := {}
 	for i in gloves.skin.get_bind_count():
 		var bone := gloves.skin.get_bind_bone(i)
 		if bone<0: bone = rig.find_bone(gloves.skin.get_bind_name(i))
+		var key := rig.get_bone_name(bone)
+		if key.begins_with("finger"): digits[i] = key
 		binds.append(to_hilt*rig.get_bone_global_pose(bone)*gloves.skin.get_bind_pose(i))
 	var faces := PackedVector3Array()
+	var exposed := {}
 	for surface in gloves.mesh.get_surface_count():
 		var data := gloves.mesh.surface_get_arrays(surface)
 		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
@@ -49,19 +63,21 @@ func check_grip_mesh(emitter):
 				var k := i*stride+j
 				if weights[k]>0: p += (binds[bones[k]]*points[i])*weights[k]
 			points[i] = p
-		for index in data[Mesh.ARRAY_INDEX]: faces.append(points[index])
+		var skin_surface := gloves.mesh.surface_get_material(surface).resource_name=="Ink | skin"
+		for index in data[Mesh.ARRAY_INDEX]:
+			faces.append(points[index])
+			if not skin_surface: continue
+			for j in stride:
+				var k: int = index*stride+j
+				if weights[k]>.5 and bones[k] in digits: exposed[digits[bones[k]]] = true
+	check("finger1-3.L" in exposed and "finger1-3.R" in exposed,"both thumbs remain on the wrap")
+	for key in exposed:
+		check(key.begins_with("finger1"),"only thumbs exposed on katana grip "+key)
 	var hands := TriangleMesh.new()
 	hands.create_from_faces(faces)
 	var handle := hilt.mesh.generate_triangle_mesh()
 	check(clear_edges(faces,handle),"glove edges clear the katana hilt")
 	check(clear_edges(hilt.mesh.get_faces(),hands),"katana wrap and guard clear the gloves")
-	# A fingertip on the far side can still stick out past the edge of the hilt.
-	var eye := to_hilt.origin
-	for suffix in [".L",".R"]:
-		for digit in range(2,6):
-			var distal := rig.get_bone_global_pose(rig.find_bone("finger%d-3%s"%[digit,suffix]))
-			var nail := to_hilt*(distal.origin+distal.basis.y.normalized()*.014)
-			check(not handle.intersect_segment(eye,nail).is_empty(),"hilt hides fingertip %d%s"%[digit,suffix])
 
 func clear_edges(faces: PackedVector3Array, other: TriangleMesh) -> bool:
 	for i in range(0,faces.size(),3):
@@ -149,7 +165,10 @@ func check_hangar() -> bool:
 				info.blade.guard = pose=="guard"
 				info.charge = float(pose=="charge")
 				game.team_view.present_emitter(.5,info)
+				check(blade_clear(emitter,game.camera.fov),pose+" blade below reticle")
 				var hilt: Vector3 = emitter.hands[1].position.direction_to(emitter.hands[-1].position)
+				var gap: float = emitter.hands[1].position.distance_to(emitter.hands[-1].position)
+				check(gap>.07 and gap<.085,pose+" hands close together under guard")
 				for side in [-1,1]:
 					var suffix := ".L" if side<0 else ".R"
 					var rig: Skeleton3D = emitter.arms
@@ -163,10 +182,6 @@ func check_hangar() -> bool:
 					var near_side: Vector3 = emitter.model.basis.y
 					var thumb := rig.get_bone_global_pose(rig.find_bone("finger1-3"+suffix)).origin
 					check((thumb-grip_at).dot(near_side)>.02,pose+" thumb forward of handle")
-					for digit in range(2,6):
-						var distal := rig.get_bone_global_pose(rig.find_bone("finger%d-3%s"%[digit,suffix]))
-						var nail := distal.origin+distal.basis.y.normalized()*.014
-						check((distal.origin-grip_at).dot(near_side)<0 and (nail-grip_at).dot(near_side)<0,pose+" fingertip behind handle")
 					if pose=="ready":
 						var wrist := rig.get_bone_global_pose(rig.find_bone("wrist"+suffix)).origin
 						var elbow := rig.get_bone_global_pose(rig.find_bone("forearm"+suffix)).origin
@@ -177,16 +192,28 @@ func check_hangar() -> bool:
 					var tip: Vector3 = emitter.model.transform*(Vector3.LEFT*.78)
 					var grip: Vector3 = emitter.model.position
 					check(is_zero_approx(tip.x) and is_zero_approx(grip.x) and tip.z<grip.z,"ready blade faces forward")
-					check(tip.y/-tip.z>.22 and grip.y<0,"blade rises above reticle")
+					check(tip.y>grip.y and grip.z>-.71 and grip.y/-grip.z<-.27,"low, close grip with blade tilted up")
 					for side in [-1,1]:
 						check(is_zero_approx(emitter.hands[side].position.x),"ready hand centered")
 					var left: Vector3 = emitter.sleeves[-1].position
 					var right: Vector3 = emitter.sleeves[1].position
 					check(left.x<0 and is_equal_approx(-left.x,right.x) and left.y<right.y,"balanced wrists with right hand leading")
-					var pommel: Vector3 = emitter.model.transform*(Vector3.RIGHT*.28)
-					check(-pommel.y/-pommel.z<tan(deg_to_rad(29.)),"pommel in frame")
+					check(-left.y/-left.z<tan(deg_to_rad(29.)),"rear wrist in frame")
+			info.charge = 0.
+			game.team_view.present_emitter(.5,info)
+			emitter.stride = 0.
+			emitter.kick = 1.
+			# Check the peak of each cut at maximum upward bob and minimum FOV.
+			info.blade.follow = 1.
+			for cut in 8:
+				info.blade.cut = cut
+				for swing in [.8125,.3125]:
+					info.blade.swing = swing
+					emitter.present(0.,info,game.team_view.options,60.,Color.WHITE,100.,Vector3.RIGHT*10.,1,false,"Rogue")
+					check(blade_clear(emitter,60.),"boosted cut %d at %s below reticle" % [cut,swing])
 		elif weapon=="Sniper":
 			var rig: Skeleton3D = emitter.arms
+			check(rig.get_node("Gloves").mesh==emitter.full_gloves,"switching away restores the complete glove mesh")
 			var thumb := rig.find_bone("finger1-1.R")
 			check(rig.get_bone_pose(thumb).is_equal_approx(rig.get_bone_rest(thumb)),"switching away from katana resets thumb")
 	game.active_role = previous_role
