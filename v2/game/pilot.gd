@@ -176,6 +176,11 @@ func snapshot() -> Array:
 	values.append(0)
 	return values
 
+func same_life(values: Array) -> bool:
+	return (deaths == values[SERVER_STATE.find("deaths")]
+		and disabled == values[SERVER_STATE.find("disabled")]
+		and spawn == values[SERVER_STATE.find("spawn")])
+
 func restore(values: Array):
 	for i in SERVER_STATE.size():
 		var value = values[i]

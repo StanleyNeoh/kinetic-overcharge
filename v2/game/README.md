@@ -67,6 +67,7 @@ try {
     & $godot --path v2/game --headless --script res://tests/surfaces.gd
     & $godot --path v2/game --headless --script res://tests/boundaries.gd
     & $godot --path v2/game --headless --script res://tests/free_loadouts.gd
+    & $godot --path v2/game --headless --script res://tests/movement_latency.gd
     & $godot --path v2/game --headless --script res://tests/ink.gd
     & $godot --path v2/game --headless --script res://tests/walk.gd
     & $godot --path v2/game --headless --script res://tests/access.gd
@@ -76,3 +77,5 @@ try {
 ```
 
 The scripts under [tests](tests/) also exercise team rules, bot decisions, training, round results, input and local networking. They are excluded from release packs. Automated clearance and controller checks leave full-speed racing, combat balance and first-time discovery for playtesting.
+
+See [multiplayer movement](../docs/round-2/studies/multiplayer/README.md#reproduce) to run a local WebRTC guest and host, compare echo and movement confirmation times, or reproduce a host stall at launch.

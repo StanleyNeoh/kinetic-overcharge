@@ -657,17 +657,22 @@ func follow_rocket(fraction: float):
 
 func _process(dt: float):
 	if not dedicated:
+		if not in_lobby: prediction.apply_snapshot(pilot)
 		if mouse_free: capture_hint.visible = not bindings.using_pad
 		if is_physics_processing() and not in_lobby and not menu and not spectating and not team_view.follow_slot:
 			# Keep aim current even between simulation steps. Only blend
 			# consecutive eye positions, never a respawn or large correction.
-			var eye := pilot.position+pilot.eye_offset
+			var eye := pilot.position+pilot.eye_offset+prediction.view_offset
 			camera.position = previous_eye.lerp(eye,Engine.get_physics_interpolation_fraction()) if previous_eye.distance_squared_to(eye) < 16. else eye
 			camera.rotation = Vector3(pitch,yaw,0)
 			if pilot.controlling_rocket(): follow_rocket(Engine.get_physics_interpolation_fraction())
 		tool_view.draw_tools(self,dt)
 
 func _physics_process(_dt):
+	# Drain guest inputs before deciding which controls to simulate. The
+	# scene tree's normal frame poll can otherwise be one physics step late.
+	if connected and not in_lobby and inbox and multiplayer.is_server():
+		multiplayer.poll()
 	if rtc:
 		var failure := rtc.poll()
 		if failure:
@@ -684,7 +689,7 @@ func _physics_process(_dt):
 		hud.queue_redraw()
 		return
 	var start := pilot.position
-	previous_eye = start+pilot.eye_offset
+	previous_eye = start+pilot.eye_offset+prediction.view_offset
 	var cmd := input_frame()
 	var old_hp := pilot.hp
 	var was_deployed := pilot.deployed
@@ -751,7 +756,7 @@ func _physics_process(_dt):
 		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if ((solo and not menu) or connected) and not (connected and not local_room and trial_index >= 0) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
 		if deaths != pilot.deaths or cmd[3] & Pilot.RESET: previous_eye = pilot.position+pilot.eye_offset
-		camera.position = pilot.position+pilot.eye_offset
+		camera.position = pilot.position+pilot.eye_offset+prediction.view_offset
 		camera.rotation = Vector3(pitch,yaw,0)
 		if pilot.controlling_rocket(): follow_rocket(1.)
 		opponent.visible = have_other and not team_view.active
@@ -837,7 +842,7 @@ func step_roster(cmd: Array, commands := {}):
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
 			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
 				if teams.action(id,"fire",{}) == "" and id != 1:
-					inbox[id].last_auto_tick = inbox[id].tick+1
+					inbox[id].last_auto_tick = inbox[id].next_tick
 		teams.before_tick()
 	var pilots := roster.values()
 	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
@@ -918,7 +923,7 @@ func host_tick(cmd: Array):
 		if chase_ticks % 2 == 0:
 			for id in roster:
 				if id==1 or not can_send(id): continue
-				var state: Array = roster[id].snapshot()
+				var state: Array = inbox[id].snapshot(roster[id])
 				team_bytes += var_to_bytes(state).size()
 				sync_pilot.rpc_id(id,inbox[id].tick,state)
 		return
@@ -936,7 +941,7 @@ func host_tick(cmd: Array):
 			if id==1: continue
 			var remote = other(id)
 			if not can_send(id): continue
-			sync_state.rpc_id(id,inbox[id].tick,roster[id].snapshot(),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0),remote.crouched if remote else false)
+			sync_state.rpc_id(id,inbox[id].tick,inbox[id].snapshot(roster[id]),remote.position if remote else Vector3.ZERO,remote!=null,tag,hunter,count,remote.deployed if remote else false,headings.get(roster.find_key(remote),0.0),remote.crouched if remote else false)
 	if not dedicated and not spectating:
 		have_other = roster.size()==2
 		if have_other:
@@ -1405,7 +1410,7 @@ func submit(tick: int, batch: Array):
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_state(tick: int, values: Array, pos: Vector3, present: bool, tagging: bool, leader: int, total: int, wings: bool, facing: float, crouched: bool):
 	if not connected or in_lobby or tick < round_tick: return
-	prediction.reconcile(pilot,tick,values)
+	prediction.receive_snapshot(tick,values)
 	have_other = present
 	other_pos = pos
 	remote_wings = wings
@@ -1658,7 +1663,7 @@ func apply_team_packet(tick: int, length: int, packet: PackedByteArray):
 @rpc("authority","call_remote","unreliable_ordered")
 func sync_pilot(tick: int, values: Array):
 	if not connected or in_lobby or tick < round_tick: return
-	prediction.reconcile(pilot,tick,values)
+	prediction.receive_snapshot(tick,values)
 
 # Keep the peer and authenticated roster alive while gameplay is suspended.
 func create_lobby():
@@ -1854,8 +1859,7 @@ func publish_round():
 	chase_ticks = round_tick
 	headings.clear()
 	for id in inbox:
-		inbox[id] = Stream.new()
-		inbox[id].tick = round_tick
+		inbox[id] = Stream.new(round_tick)
 		# Only these existing peers advance their prediction clock. A new
 		# connection starts from zero, even during a much older match.
 		inbox[id].last_auto_tick = round_tick-1
@@ -1925,8 +1929,7 @@ func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
 	snapshot_wait = 0
 	assembling_tick = -1
 	fragments.clear()
-	prediction = Stream.new()
-	prediction.tick = tick
+	prediction = Stream.new(tick)
 	wait_for_jump_release = Input.is_action_pressed("jump")
 	pending_boosts.clear()
 	pending_flight = 0

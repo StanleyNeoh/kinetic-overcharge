@@ -1462,12 +1462,13 @@ func guest_melee() -> bool:
 	bodies[2].position = Vector3(0,32,0)
 	var stream := preload("res://movement_stream.gd").new()
 	var flags := Pilot.UTILITY | Pilot.REEL
-	stream.receive(1,[[0.0,-1.5,Vector2.ZERO,flags]])
 	teams.aim(2,0,-1.5)
 	teams.action(2,"melee",{})
 	teams.aim(2,0,0)
 	for i in 4:
 		if i == 3:
+			# The reliable melee press can arrive before the movement packet.
+			stream.receive(1,[[0.0,-1.5,Vector2.ZERO,flags]])
 			bodies[2].tethered = true
 			bodies[2].anchor = bodies[1].position
 			bodies[2].rope_length = Pilot.Utility.MIN_LENGTH

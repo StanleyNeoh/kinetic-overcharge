@@ -1,0 +1,35 @@
+=== baseline ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+ROUTE local first_move=3 first_ack=4 ahead=0 backlog=3 boosts=2 corrections=0 peak_m=0.0
+FAIL local processes the first input on arrival
+FAIL local returns the first scheduled acknowledgment
+ROUTE fixed first_move=5 first_ack=8 ahead=0 backlog=3 boosts=2 corrections=0 peak_m=0.0
+FAIL fixed processes the first input on arrival
+FAIL fixed returns the first scheduled acknowledgment
+ROUTE jitter first_move=5 first_ack=8 ahead=0 backlog=3 boosts=2 corrections=0 peak_m=0.0
+FAIL jitter processes the first input on arrival
+FAIL jitter returns the first scheduled acknowledgment
+ROUTE burst first_move=5 first_ack=8 ahead=0 backlog=3 boosts=0 corrections=2 peak_m=3.2168
+FAIL burst processes the first input on arrival
+FAIL burst returns the first scheduled acknowledgment
+FAIL burst delivers each boost once
+ROUTE guest_pause first_move=5 first_ack=8 ahead=1 backlog=0 boosts=1 corrections=3 peak_m=0.8092
+FAIL guest_pause processes the first input on arrival
+FAIL guest_pause returns the first scheduled acknowledgment
+FAIL guest_pause never acknowledges unsent input
+FAIL guest_pause delivers each boost once
+ROUTE host_pause first_move=5 first_ack=8 ahead=0 backlog=9 boosts=2 corrections=0 peak_m=0.0
+FAIL host_pause processes the first input on arrival
+FAIL host_pause returns the first scheduled acknowledgment
+MOVEMENT LATENCY failures=15
+=== candidate ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FIRST INPUT cases=338
+ROUTE local first_move=0 first_ack=0 ahead=0 backlog=0 boosts=2 corrections=0 peak_m=0.0 view_jump_m=0.0 backward_m=0.0
+ROUTE fixed first_move=2 first_ack=4 ahead=0 backlog=0 boosts=2 corrections=0 peak_m=0.0 view_jump_m=0.0 backward_m=0.0
+ROUTE jitter first_move=2 first_ack=4 ahead=0 backlog=2 boosts=2 corrections=2 peak_m=0.405 view_jump_m=0.0 backward_m=0.0
+ROUTE burst first_move=2 first_ack=4 ahead=0 backlog=5 boosts=2 corrections=2 peak_m=1.62 view_jump_m=0.0 backward_m=0.0
+ROUTE guest_pause first_move=2 first_ack=4 ahead=0 backlog=0 boosts=2 corrections=1 peak_m=2.1999 view_jump_m=0.0 backward_m=0.0
+ROUTE host_pause first_move=2 first_ack=4 ahead=0 backlog=0 boosts=2 corrections=1 peak_m=3.4 view_jump_m=0.0 backward_m=0.0
+MOVEMENT LATENCY failures=0
