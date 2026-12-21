@@ -1,4 +1,6 @@
-# Concept documentation · V2
+# Game and concept documentation · V2
+
+[Play Ink](../game/README.md) · [Explore the ten playable arenas](round-2/studies/arena-plans/index.html) · [Level design notes](round-2/studies/arena-plans/README.md)
 
 [All field kits](../../docs/index.html) · [Game documentation](../../v1/docs/README.md) · [Documentation home](../../docs/README.md)
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="shell" x2="0.8" y2="1">
+      <stop stop-color="#41384a"/><stop offset="1" stop-color="#141322"/>
+    </linearGradient>
+    <linearGradient id="bolt" x2="0.25" y2="1">
+      <stop stop-color="#fff5be"/><stop offset="1" stop-color="#ffae16"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="114" fill="url(#shell)" stroke="#08101e" stroke-width="16"/>
+  <path fill="#75e7fa" d="M78 142h120l-29 53H78l38-27zm-28 80h103l-29 53H50l37-27zm16 80h81l21 53H66l37-27z"/>
+  <path fill="url(#bolt)" d="M264 64h145L272 214h153L156 464l67-169h-87z"/>
+  <path fill="#fff" d="M264 64h145l-28 31H247z"/>
+  <path fill="#75e7fa" d="M354 310l70 96h-99l-32-39z"/>
+</svg>

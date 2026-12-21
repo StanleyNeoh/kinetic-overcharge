@@ -1,0 +1,120 @@
+extends Control
+
+const ALLY := Color("51f5ff")
+const FOE := Color("ff795d")
+const SELF := Color("ccff47")
+const INK := Color("141322")
+const RANGE := 200.
+var game
+var origin: Vector3
+var heading: float
+var ratio: float
+
+func _init():
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+
+func project(point: Vector3) -> Vector2:
+	var offset := point-origin
+	return size*.5+Vector2(offset.x,offset.z).rotated(heading)*ratio
+
+func pin(point: Vector3) -> Vector2:
+	var delta := project(point)-size*.5
+	var edge := maxf(absf(delta.x),absf(delta.y))
+	return size*.5+delta/maxf(1.,edge/(size.x*.5-9))
+
+func arrow(at: Vector2, angle: float, tint: Color, radius: float):
+	var face := Vector2.UP.rotated(angle)*radius
+	var side := face.orthogonal()*.72
+	var points := PackedVector2Array([at+face,at-face*.8+side,at-face*.36,at-face*.8-side])
+	draw_colored_polygon(points,tint)
+	points.append(points[0])
+	draw_polyline(points,INK,1.5,true)
+
+# Keep the flag tied to the same live contact or fading sighting as the dot.
+func pennant(at: Vector2, alpha: float):
+	var side := -1 if at.x > size.x-22 else 1
+	var tip := at+Vector2(6*side,12 if at.y < 18 else -12)
+	draw_line(at,tip,Color(INK,alpha),4.)
+	draw_line(at,tip,Color(Color.WHITE,alpha),2.)
+	draw_colored_polygon([tip,tip+Vector2(10*side,0),tip+Vector2(0,7)],Color(Color.WHITE,alpha))
+
+func _draw():
+	if not game or not visible: return
+	var state: Dictionary = game.team_state
+	var id := multiplayer.get_unique_id()
+	var active: bool = state.get("active",false) and state.players.has(id)
+	origin = game.pilot.position
+	heading = game.camera.global_rotation.y
+	ratio = size.x/(RANGE*2.)
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0a1425ee"))
+	for i in range(1,8):
+		var a := size.x*i/8.
+		draw_line(Vector2(a,0),Vector2(a,size.y),Color("233249"))
+		draw_line(Vector2(0,a),Vector2(size.x,a),Color("233249"))
+	# Project solid arena footprints near the pilot's altitude.
+	var center := size*.5
+	var bounds := Rect2(Vector2.ZERO,size)
+	# All footprints share one rotation. Submit rectangles directly so the
+	# canvas renderer can batch them without triangulating each polygon.
+	draw_set_transform(center,heading,Vector2.ONE*ratio)
+	var player_xz := Vector2(origin.x,origin.z)
+	var radius := RANGE*sqrt(2.)
+	for box in game.arena.footprints:
+		if box.end.y < origin.y-45 or box.position.y > origin.y+55: continue
+		var rect := Rect2(Vector2(box.position.x,box.position.z)-player_xz,Vector2(box.size.x,box.size.z))
+		if rect.position.x > radius or rect.position.y > radius or rect.end.x < -radius or rect.end.y < -radius: continue
+		draw_rect(rect,Color("3b4b61") if box.end.y >= origin.y else Color("26364a"))
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(center,size.x*.25,0,TAU,64,Color("9dbcd156"),1.,true)
+	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
+	if active:
+		var team: int = state.players[id].team
+		if state.settings.mode == "hill" and state.phase == "live":
+			draw_arc(pin(Vector3.ZERO),10,0,TAU,32,Color.YELLOW,3.,true)
+		if state.settings.mode == "ctf" and state.phase != "sandbox":
+			for i in 2:
+				var base := pin(game.TeamMatch.BASES[i])
+				var tint := ALLY if team == i else FOE
+				draw_rect(Rect2(base-Vector2.ONE*7,Vector2.ONE*14),tint,false,2)
+				if i in state.get("hammers",{}):
+					var hammer := pin(state.hammers[i].position)
+					draw_circle(hammer,6,Color.WHITE)
+					draw_circle(hammer,4,tint)
+				elif not state.carriers[i]: draw_circle(base,3,tint)
+				if game.team_view.flag_returns[i] > 0:
+					draw_arc(base,12,0,TAU,24,Color.WHITE,2.,true)
+		for gun in state.get("beacons",[]):
+			if not gun.has("aim") or not gun.revealed: continue
+			var point := pin(gun.position)
+			var color := ALLY if gun.team == team else FOE
+			var barrel := Vector2(gun.aim.x,gun.aim.z).rotated(heading).normalized()*10.
+			draw_rect(Rect2(point-Vector2.ONE*6,Vector2.ONE*12),INK)
+			draw_rect(Rect2(point-Vector2.ONE*4,Vector2.ONE*8),color)
+			draw_line(point,point+barrel,color,3.)
+		for key in state.players:
+			var p: Dictionary = state.players[key]
+			if key == id or not p.online or not p.alive or not p.has("position"): continue
+			var carrying: bool = state.settings.mode == "ctf" and state.carriers[1-p.team] == key
+			if p.team == team:
+				arrow(pin(p.position),heading-p.yaw,ALLY,7)
+				if carrying: pennant(pin(p.position),1.)
+			elif key in state.contacts or key in state.sightings:
+				var sight: Dictionary = state.sightings.get(key,{})
+				var scanned: bool = key in state.contacts
+				var at: Vector3 = p.position if scanned else sight.position
+				var alpha: float = 1.0 if scanned else sight.alpha
+				var point := pin(at)
+				draw_circle(point,6.5,Color(INK,alpha))
+				draw_circle(point,4.6,Color(FOE,alpha))
+				if carrying: pennant(point,alpha)
+				if absf(at.y-origin.y)>12:
+					var up := Vector2.UP*signf(at.y-origin.y)
+					draw_line(point+up*6,point+up*10,Color(FOE,alpha),2.)
+	else:
+		if not game.exploring and game.gate < game.arena.points.size():
+			draw_arc(pin(game.arena.points[game.gate]),6,0,TAU,24,SELF,2.,true)
+		if game.have_other: draw_circle(pin(game.opponent.position),4.,FOE)
+	arrow(center,0.,SELF,10)
+	draw_rect(bounds,Color("7a9bbf"),false,2)
+	draw_string(ThemeDB.fallback_font,Vector2(7,size.y-7),"200 m",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)

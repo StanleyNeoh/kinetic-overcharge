@@ -8,7 +8,7 @@ The [first pass](../../../docs/round-2/field-kit/gallery.html#arenas) uses Rogue
 
 ## District planning
 
-Open the [current site plans](../../../docs/round-2/studies/arena-plans/index.html) or read the [layout decisions](../../../docs/round-2/studies/arena-plans/README.md).
+The [playable version](../../../game/README.md) builds new geometry for these ten paintings. The Blender files preserve the compact preview. Open the [current site plans](../../../docs/round-2/studies/arena-plans/index.html) or read the [layout decisions](../../../docs/round-2/studies/arena-plans/README.md).
 
 ## Individual studies
 

@@ -1,0 +1,49 @@
+# Kinetic Overcharge · Ink
+
+The V2.2 Godot game is a separate copy of [V1](../../v1/game/README.md). It keeps the movement, equipment rules, drills, team modes and timing. Players use a separate settings and personal-best folder and a separate multiplayer protocol. Everyone in a room should run the same V2 build.
+
+## Play
+
+On Windows, extract the complete ZIP and start **KineticOverchargeInk.exe**. Keep the PCK, native library and notices beside the executable. With the repository [Godot installation](../../docs/agents/godot-windows.md), open [Play Ink.cmd](../Play%20Ink.cmd). In the editor, open [project.godot](project.godot) with Godot 4.8 Standard and press **F5**.
+
+- **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. The secrets are physical details you can spot. There is no collection counter or unlock requirement.
+- **Create lobby** offers the V1 modes on these same ten layouts. Choose **Time trial** to race the gates. Overcharge has three courses. Each other arena has one. Choose a team mode and add an opposing bot to play locally.
+- **Practice** opens First flight, School, Free World and the original drills. These retain the training geometry and target positions used by V1’s lessons and scoring.
+- **Pilot showcase** lets you rotate Hacker, Operator and Rogue, change uniforms, inspect a portrait or open their wings. **Fly as** sets your default pilot.
+- **Concept art** has 25 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
+
+See [controls and rules](../../v1/docs/v1.0/PLAY.md), the [new arena atlas](../docs/round-2/studies/arena-plans/index.html) and [design notes](../docs/round-2/studies/arena-plans/README.md). The atlas contains optional spoilers.
+
+## Source and export
+
+Run all commands from the repository root. Keep the [Round 2 sources](../concepts/round-2/) beside the project. [Ink](ink.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/round_two/plugin.gd) puts the runtime selection inside the PCK. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The older [Blender district preview](../tooling/preview/) remains a separate study.
+
+With the local Windows editor and export templates installed, run
+
+```powershell
+.\v2\tooling\build-windows.ps1 -Zip
+```
+
+The script stages the project separately from an open editor, imports the assets, exports the game, collects licences and checks the exported pack. The loose game goes to `build/ink/` and the ZIP to `build/KineticOverchargeInk-Windows.zip`. Build output and checks stay under `build/`.
+
+## Verify
+
+The [world check](tests/world.gd) uses isolated collision geometry. The [walking check](tests/walk.gd) drives a hammer carrier over each route from both ends. The [access check](tests/access.gd) searches for a connected path from the hill to every marked location with a full pilot capsule. The [integration check](tests/ink.gd) covers pilot selection, art, equipment, settings, exploration, multiplayer room setup, bases, objectives and gate clearance. Use a test profile for commands that write player preferences.
+
+```powershell
+.\v2\tooling\check-world.ps1 -Map freefall -Survey
+$godot = ".\.tools\windows\godot\4.8\Godot_v4.8-stable_win64_console.exe"
+$original = $env:APPDATA
+try {
+    $env:APPDATA = "$PWD\build\ink-check"
+    New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+    & $godot --path v2/game --headless --import
+    & $godot --path v2/game --headless --script res://tests/ink.gd
+    & $godot --path v2/game --headless --script res://tests/walk.gd
+    & $godot --path v2/game --headless --script res://tests/access.gd
+} finally {
+    $env:APPDATA = $original
+}
+```
+
+The scripts under [tests](tests/) also exercise team rules, bot decisions, training, round results, input and local networking. They are excluded from release packs. Automated clearance and controller checks leave full-speed racing, combat balance and first-time discovery for playtesting.

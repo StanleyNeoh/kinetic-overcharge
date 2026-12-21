@@ -19,7 +19,7 @@
 [All field kits](../index.html) · [Game documentation](../../v1/docs/README.md) · [Concept rounds](../../v2/docs/README.md) · [Build catalogue](../../v2/docs/round-2/studies/build-process/README.md)
 
 - [V1.0](../../v1/docs/v1.0/README.md) covers the playable game. [Findings](../../v1/docs/v1.0/research/README.md) include class balance, browser performance, playtests and launch checks.
-- [V2.2](../../v2/docs/round-2/README.md) is active art development. Keep [explorations and prototype results](../../v2/docs/round-2/studies/README.md) with it.
+- [V2.2](../../v2/docs/round-2/README.md) includes the [Ink game](../../v2/game/README.md), [arena atlas](../../v2/docs/round-2/studies/arena-plans/README.md) and active art development. Keep [explorations and prototype results](../../v2/docs/round-2/studies/README.md) with it.
 - [V2.1](../../v2/docs/round-1/README.md) preserves the Studio studies, Flight 01 rigs and shared source inputs.
 - [V2.0](../../v2/docs/round-0/README.md) preserves retired concepts. Its workflows and scope are historical.
 

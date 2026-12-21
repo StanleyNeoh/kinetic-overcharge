@@ -1,0 +1,184 @@
+extends SceneTree
+
+const Ink = preload("res://ink.gd")
+const Catalog = Ink.Catalog
+const Arena = preload("res://arena.gd")
+var game
+var passed := 0
+var failed := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok: bool, label: String):
+	if ok: passed += 1
+	else:
+		failed += 1
+		printerr("FAIL ",label)
+
+func check_hangar() -> bool:
+	var home = game.hangar
+	var viewer = home.archive
+	home.gallery.pressed.emit()
+	check(viewer.art.visible and root.gui_get_focus_owner()==viewer.sections.Pilots,"gallery focus")
+	for key in ["Pilots","Arenas","Equipment"]:
+		for i in Ink.collection(key).size():
+			viewer.browse(key,i)
+			check(viewer.picture.texture != null and viewer.picture.texture.get_width()>0,viewer.title.text)
+	viewer.enlarge()
+	viewer.step(1)
+	check(viewer.full.visible and viewer.index==0,"full view wraps")
+	home.cancel()
+	check(viewer.art.visible and root.gui_get_focus_owner()==viewer.expand,"exit full view")
+	home.cancel()
+	check(root.gui_get_focus_owner()==home.gallery,"restore gallery focus")
+	home.showcase.pressed.emit()
+	var saved: String = home.kit.role
+	for role in Ink.ROLES:
+		viewer.roles[role].pressed.emit()
+		for team in 3:
+			viewer.uniform(team)
+			viewer.pose(2)
+			var actor = viewer.model.pilot
+			check(actor.step==12 and actor.rig.get_bone_count()>60 and actor.animator.has_animation("Portrait"),role+" rig")
+			viewer.pose(0)
+	viewer.choose.pressed.emit()
+	check(home.kit.role=="Rogue" and home.choices.visible,"select default pilot")
+	home.select_role(saved)
+	check(root.gui_get_focus_owner()==home.showcase,"restore showcase focus")
+	game.settings.open()
+	for tab in game.settings.tabs:
+		game.settings.select_page(tab)
+		check(game.settings.pages[tab].is_visible_in_tree() and root.gui_get_focus_owner()!=null,tab)
+	game.settings.close(true)
+	for key in Ink.ITEMS:
+		var item := Ink.equipment(key)
+		check(not item.find_children("*","MeshInstance3D",true,false).is_empty(),key)
+		item.free()
+	var emitter = game.team_view.emitter
+	for weapon in ["Power hammer","Katana","Sniper","Shotgun","Rocket launcher","Revolver","Minigun","Grapple"]:
+		var info := {"weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
+		if weapon=="Katana": info.blade = {"guard":false,"swing":.6,"follow":.8,"cut":0,"dash":0.}
+		for frame in 8: game.team_view.present_emitter(.05,info)
+		check(emitter.weapon==Ink.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
+		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
+	return true
+
+func clearance(start: Vector3, end: Vector3, label: String):
+	var space: PhysicsDirectSpaceState3D = game.pilot.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = SphereShape3D.new()
+	q.shape.radius = .42
+	q.collision_mask = 1
+	q.transform.origin = start
+	q.motion = end-start
+	var clear := space.cast_motion(q)[0]>=.999
+	q.motion = Vector3.ZERO
+	q.transform.origin = end
+	check(clear and space.intersect_shape(q,1).is_empty(),label+" "+str(start)+" -> "+str(end))
+
+func walk(start: Vector3, end: Vector3, label: String):
+	for height in [.90,1.32]:
+		clearance(start+Vector3.UP*height,end+Vector3.UP*height,label)
+	var samples := ceili(start.distance_to(end)/2.)
+	for i in samples+1:
+		var step := start.lerp(end,float(i)/samples)
+		var hit: Dictionary = game.pilot.ray(step+Vector3.UP*.24,step-Vector3.UP*.24)
+		if not hit or hit.normal.y < .7:
+			check(false,label+" missing footing "+str(step))
+			return
+	check(true,label+" footing")
+
+func check_arena(id: int) -> bool:
+	var title: String = Catalog.NAMES[id]
+	game.team_action("select_room",{"mode":"hill","map":id})
+	game.team_action("launch_room")
+	await physics_frame
+	await physics_frame
+	var a: Arena = game.arena
+	check(a.arena_id==id and a.district.site!=null and a.district.map_id==id,title+" district")
+	check(a.district.site.parts>100 and a.district.site.solids>10,title+" finishes")
+	check(Ink.preview(id).resource_path=="res://previews/"+Catalog.FOLDERS[id]+".jpg",title+" in-game preview")
+	check(a.spawn_cover.size()==2 and game.teams.phase=="live",title+" team launch")
+	check(game.pilot.ray(Vector3(0,3,0),Vector3(0,-.1,0)).has("position"),title+" hill floor")
+	for team in 2:
+		var base: Vector3 = game.TeamMatch.BASES[team]
+		for slot in 8:
+			var pos := base+Vector3.RIGHT*(slot-3.5)*3.
+			var hit: Dictionary = game.pilot.ray(pos,pos-Vector3.UP)
+			check(hit and absf(hit.position.y-12.)<.01,title+" spawn "+str(pos))
+			clearance(pos,pos+Vector3.UP*1.5,title+" headroom")
+		check(not game.pilot.ray(base,Vector3(0,13,-base.z)).is_empty(),title+" protected spawn")
+	var world = a.district.site
+	check(world.stops.size()>=7 and world.walks.size()>=2,title+" routes")
+	for route in world.walks:
+		for i in range(1,route.size()):
+			walk(route[i-1],route[i],title+" walking route")
+	for stop in world.stops:
+		var point: Vector3 = stop.floor
+		var hit: Dictionary = game.pilot.ray(point+Vector3.UP*2,point-Vector3.UP)
+		check(hit and not game.pilot.out_of_bounds(point),title+" / "+stop.name)
+	for pad in a.custom.channels:
+		check(Arena.in_channel(pad+Vector3.UP,pad),title+" launch channel")
+	game.team_action("lobby")
+	for course in (3 if id==0 else 1):
+		game.team_action("select_room",{"mode":"trial","map":id,"course":course})
+		check(game.panel.lobby_arena.item_count==10,"ten arenas for trial")
+		game.team_action("launch_room")
+		await physics_frame
+		check(game.trial_index==course and game.pilot.spawn==a.start_point and a.spawn_cover.is_empty(),title+" race spawn")
+		var last := a.start_point
+		var floor_hit: Dictionary = game.pilot.ray(last,last-Vector3.UP)
+		check(floor_hit and not game.pilot.out_of_bounds(last),title+" race start floor")
+		for i in a.points.size():
+			var end: Vector3 = a.points[i]
+			var direction := last.direction_to(end)
+			check(not game.pilot.out_of_bounds(end) and a.crossed_gate(i,last,end+direction),title+" gate "+str(i))
+			clearance(last,end,title+" race")
+			last = end
+		game.team_action("lobby")
+	print("INK ARENA ",title,"  ",world.stops.size()," stops  ",world.parts," pieces")
+	return true
+
+func run():
+	game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.go_home()
+	check(check_hangar(),"hangar completed")
+	game.hangar.select_mode("explore")
+	game.hangar.deploy()
+	check(game.hangar.destinations.size()==10,"explore map picker")
+	game.hangar.choose_destination(2)
+	game.hangar.explore()
+	check(game.exploring and game.solo and not game.connected and game.arena_id==2,"solo Freefall")
+	check(not game.menu and not game.hangar.visible and not game.running,"no race on exploration")
+	for ring in game.arena.gates: check(not ring.visible,"gates hidden in exploration")
+	game.show_menu(true)
+	var panel = game.panel
+	check(panel.clue_button.visible and not panel.hint.visible,"clues optional")
+	for slug in Catalog.FOLDERS:
+		check(panel.Clues.BY_ARENA[slug].size()==10,slug+" ten clues")
+	for n in 10:
+		panel.clue_button.pressed.emit()
+		panel.refresh()
+		check(panel.hint.visible and panel.hint.text.contains(panel.Clues.BY_ARENA.freefall[n]),"read clue "+str(n))
+	panel.clue_button.pressed.emit()
+	panel.refresh()
+	check(not panel.hint.visible,"hide clues")
+	game.show_menu(false)
+	game.go_home()
+	check(not game.exploring and game.arena_id==0,"exit exploration")
+	game.hangar.select_mode("create")
+	game.hangar.deploy()
+	game.team_action("add_bot",{"team":1})
+	check(game.in_lobby and game.lobby_bots==1,"room with one bot")
+	check(not game.panel.clue_button.visible,"hide clues in lobby")
+	check(game.room_action("select_room",{"mode":"trial","map":10})!="","reject retired tracks")
+	for id in Catalog.NAMES.size():
+		check(await check_arena(id),"arena completed "+str(id))
+	game.queue_free()
+	await process_frame
+	await process_frame
+	print("INK COMPLETE ",passed," passed, ",failed," failed")
+	quit(int(failed>0))

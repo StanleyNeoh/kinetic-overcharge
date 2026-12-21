@@ -1,0 +1,151 @@
+extends "res://tests/arena_audit.gd"
+# Exercise real rules and physics. Report short scrimmages separately from
+# isolated decision assertions. An Elimination sample covers one round.
+func check(condition: bool, label: String):
+	if not condition:
+		printerr("FAIL ",label)
+		failed = true
+
+func decisions():
+	var roster: Array = teams.players.values()
+	var p: Dictionary = roster[0]
+	var enemy: Dictionary = roster[1]
+	var ally: Dictionary = roster[2]
+	var rival: Dictionary = roster[3]
+	var origin := Vector3(0,100,0)
+	for mode in teams.MODES:
+		action(1,"sandbox")
+		action(1,"settings",{"mode":mode})
+		action(1,"start")
+		var bot := Bot.new(true)
+		p.body.position = origin
+		enemy.body.position = origin+Vector3.BACK*35
+		rival.body.position = origin+Vector3.BACK*45
+		ally.body.position = origin+Vector3.RIGHT*18
+		match mode:
+			"lts","elimination":
+				p.body.hp = 25
+				for i in 6: bot.think(teams,p.id)
+				check(bot.goal == ally.body.position and bot.regrouping,mode+" wounded pilot regroups")
+				if mode == "lts": teams.phase = "sudden"
+				teams._death(ally)
+				for i in 6: bot.think(teams,p.id)
+				check(not bot.regrouping,mode+" no following fallen teammate")
+				teams.phase = "break"
+				var cmd: Array = bot.think(teams,p.id)
+				check(not cmd[3] and cmd[2] == Vector2.ZERO and not p.commands,mode+" break")
+			"deathmatch":
+				enemy.body.position = origin+Vector3.FORWARD*20
+				rival.body.position = origin+Vector3.FORWARD*25
+				rival.body.hp = 20
+				for i in 6: bot.think(teams,p.id)
+				check(bot.target == enemy.id,"no reading unearned enemy health")
+				p.focus[rival.id] = {"spawn":rival.spawn_id,"until":teams.combat.combat_tick+60}
+				for i in 6: bot.think(teams,p.id)
+				check(bot.target == rival.id and bot.seen < 6,"finish visible tagged rival with new reaction delay")
+				p.smoked = [rival.id]
+				for i in 6: bot.think(teams,p.id)
+				check(bot.target == enemy.id,"cannot finish through smoke")
+			"hill":
+				p.body.position = Vector3(0,1,32)
+				enemy.body.position = Vector3(0,1,15)
+				var guard := Bot.new(true)
+				bot.think(teams,p.id)
+				guard.think(teams,ally.id)
+				check(bot.lane != guard.lane,"split hill approaches")
+				var cmd: Array
+				for i in 6: cmd = bot.think(teams,p.id)
+				var movement := Vector3(cmd[2].x,0,cmd[2].y).rotated(Vector3.UP,cmd[0])
+				check(bot.target == enemy.id and movement.z < 0,"advance while tracking on hill")
+			"ctf":
+				teams.carriers[1] = ally.id
+				ally.body.position = Vector3(4,1,-30)
+				bot.think(teams,p.id)
+				check(bot.goal.is_equal_approx(ally.body.position.move_toward(teams.BASES[0],8.)),"screen friendly carrier")
+				teams.carriers[1] = p.id
+				teams.combat.equip_hammer(p)
+				p.body.position = Vector3(0,13,119)
+				enemy.body.position = p.body.position+Vector3.BACK*2
+				for i in 90: bot.think(teams,p.id)
+				check(not p.commands.has("fire") and not p.commands.has("super_jump"),"carrier ignores unseen pursuer")
+				check(bot.goal == teams.BASES[0],"carrier returns instead of hunting")
+				enemy.body.position = p.body.position+Vector3.FORWARD*2
+				for i in 48: bot.think(teams,p.id)
+				check(not p.commands.has("fire"),"carrier still reacting")
+				for i in 36: bot.think(teams,p.id)
+				check(p.commands.has("fire"),"carrier protects return route")
+
+func scrimmage(mode: String, map: int):
+	action(1,"sandbox")
+	var controllers := {}
+	var slot := 0
+	for id in teams.players:
+		var controller := Bot.new(true)
+		controller.seed_value = slot
+		controllers[id] = controller
+		action(id,"class",{"role":Teams.ROLES[(map+int(slot/2)+slot%2)%3]})
+		slot += 1
+	if mode != "sandbox":
+		action(1,"settings",{"mode":mode,"duration":60,"respawns":1})
+		action(1,"start")
+	teams.combat.combat_tick = 0
+	for player in teams.players.values(): player.shot_seq = 0
+	var elapsed := 0
+	var holds := 0
+	var contest := 0
+	var pickups := 0
+	var attempts := 0
+	var old := [0,0]
+	var first := 0
+	while elapsed < (3600 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
+		var cmd := {}
+		var host: Array = controllers[1].think(teams,1)
+		for id in game.bots: cmd[id] = controllers[id].think(teams,id)
+		game.step_roster(host,cmd)
+		elapsed += 1
+		for team in 2:
+			if not old[team] and teams.carriers[team]: pickups += 1
+			old[team] = teams.carriers[team]
+		if teams.hill_owner >= 0: holds += 1
+		if teams.hill_owner == -2: contest += 1
+		if not first and teams.wins.max(): first = elapsed
+	var kills := 0
+	var deaths := 0
+	for p in teams.players.values():
+		kills += p.kills
+		deaths += p.deaths
+		attempts += p.shot_seq
+	print("MODE,",map,",",mode,",",elapsed,",",teams.phase,",",kills,",",deaths,",",attempts,",",teams.wins[0],",",teams.wins[1],",",holds,",",contest,",",pickups,",",first)
+	if mode == "deathmatch" and kills != teams.wins[0]+teams.wins[1]: failed = true
+	if mode == "hill" and holds != teams.hill_ticks[0]+teams.hill_ticks[1]: failed = true
+	if mode == "sandbox" and (teams.phase != "sandbox" or teams.wins.max()): failed = true
+	if mode == "elimination" and teams.pool.max(): failed = true
+	if "--scrimmages-only" not in OS.get_cmdline_user_args():
+		if mode == "hill": check(holds >= 60 and attempts > 0,"fight for the hill on map %d"%map)
+		if mode == "ctf": check(pickups > 0,"reach a hammer on map %d"%map)
+		if mode in ["deathmatch","sandbox","lts","elimination"]:
+			check(kills > 0,"resolve contact in %s on map %d"%[mode,map])
+
+func _initialize():
+	await physics_frame
+	game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.create_lobby()
+	for side in [1,0,1]:
+		if game.add_bot(side): failed = true
+	teams = game.teams
+	var maps := range(game.Catalog.NAMES.size()) if "--all" in OS.get_cmdline_user_args() else [0,3]
+	for map in maps:
+		game.load_arena(map)
+		for body in game.roster.values(): game.configure_pilot(body)
+		await physics_frame
+		await physics_frame
+		for mode in game.BOT_MODES: scrimmage(mode,map)
+	# Allow the same observational run against older controllers which
+	# predate the new decision state checked by the regression cases.
+	if "--scrimmages-only" not in OS.get_cmdline_user_args(): decisions()
+	game.free()
+	await process_frame
+	print("BOT MODES COMPLETE failed=",failed)
+	quit(int(failed))

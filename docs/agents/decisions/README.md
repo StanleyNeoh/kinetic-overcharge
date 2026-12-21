@@ -12,4 +12,5 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0004](0004-studio.md) | V2.1 art | Studio deprecated by DR 0005 |
 | [DR 0005](0005-ink.md) | V2.2 art | Use Ink for pilots, hands and weapons |
 | [DR 0006](0006-field-kits.md) | Documentation | Separate game versions and concept rounds and connect their field kits |
-| [DR 0007](0007-arena-plans.md) | V2.2 arenas | Keep the ten compact site plans as the baseline and review district spacing by map |
+| [DR 0007](0007-arena-plans.md) | V2.2 arenas | Compact plans for the Blender study, superseded for play by DR 0008 |
+| [DR 0008](0008-ink-worlds.md) | V2.2 game | Keep V1 rules and design each of the ten arenas independently for play and exploration |

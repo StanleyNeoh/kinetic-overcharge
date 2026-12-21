@@ -7,11 +7,15 @@ A first-person movement game for up to eight players. Dive to build speed, skim 
 | Game | Source | Documentation |
 | --- | --- | --- |
 | V1 · Playable | [Godot project](v1/game/README.md) · [Build scripts](v1/scripts/) · [Test tools](v1/tooling/tests/README.md) | [V1.0 guide](v1/docs/README.md) · [Play](v1/docs/v1.0/PLAY.md) · [Setup](v1/docs/v1.0/SETUP.md) |
-| V2 · In development | [Art and generators](v2/concepts/README.md) · [Pilot models](v2/concepts/round-2/characters/README.md) | [Concept rounds](v2/docs/README.md) · [Current Ink field kit](v2/docs/round-2/field-kit/index.html) · [Comparisons](v2/docs/round-2/studies/build-process/index.html) |
+| V2.2 · Playable Ink | [Godot project](v2/game/README.md) · [Art and generators](v2/concepts/README.md) · [Pilot models](v2/concepts/round-2/characters/README.md) | [Concept rounds](v2/docs/README.md) · [Current Ink field kit](v2/docs/round-2/field-kit/index.html) · [Arena atlas](v2/docs/round-2/studies/arena-plans/index.html) |
 
 ![Sniper view across the arena](v1/docs/v1.0/field-kit/captures/sniper.png)
 
-## Play
+## Play Ink
+
+Open [Play Ink.cmd](v2/Play%20Ink.cmd) with the local editor installed or extract the Windows ZIP and run **KineticOverchargeInk.exe**. Choose **Explore** to visit the ten arenas alone. The [game guide](v2/game/README.md) covers lobbies, the art gallery and pilot showcase.
+
+## Play V1
 
 Extract the entire ZIP. Open **index.html** in desktop Chrome for the [browser build](v1/docs/v1.0/SETUP.md#browser-build-on-windows) or launch **KineticOvercharge** for a desktop build. Choose **Practice → First flight** to learn takeoff and landing. Open **Practice → School** for guided drills.
 

@@ -17,7 +17,7 @@ Open [Ready 1](index.html#trio/ready) and [Ready 2](index.html#trio/ready2) for 
 
 ## Review arena plans
 
-Open the [ten arena plans](../studies/arena-plans/index.html) or the [printable set](../studies/arena-plans/districts.pdf). Each painting in [Flight lines](gallery.html#arenas) links to its district. Select a numbered landmark to trace its connections. View the heights of the entrances below the map.
+Open the [ten arena plans](../studies/arena-plans/index.html) or the [printable set](../studies/arena-plans/atlas.pdf). Each painting in [Flight lines](gallery.html#arenas) links to its playable map. Use the cut height to see inside rooms. Select a course to trace its gates and altitude.
 
 ## Refresh the views
 

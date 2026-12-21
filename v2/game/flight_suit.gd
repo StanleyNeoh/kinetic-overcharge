@@ -1,0 +1,144 @@
+extends Node3D
+const InkPilot = preload("res://ink_pilot.gd")
+
+const Ink = preload("res://ink.gd")
+const COLORS = [Color("53e3ff"),Color("ff725e")]
+const DISC_LIGHT = Color("ffbf29")
+var role: String
+var team: int
+var outline := ShaderMaterial.new()
+var highlight := ShaderMaterial.new()
+var status := StandardMaterial3D.new()
+var overlay: Material
+var panels := []
+var pulse_seq := 0
+var redirect_seq := 0
+var flare := 0.
+var stride := 0.
+var spread := 0.
+var wall_lean := Vector3.ZERO
+var spine := Node3D.new()
+var actor: InkPilot
+var gear: Node3D
+var equipped := ""
+var grips := {}
+var pose_time := 0.
+
+func _init(data: Dictionary):
+	role = data.role
+	team = data.team
+	position = data.position
+	pulse_seq = data.pulse_seq
+	redirect_seq = data.redirect_seq
+	outline.shader = preload("res://rim.gdshader")
+	highlight.shader = preload("res://beacon_outline.gdshader")
+	status.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	status.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	status.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	outline.set_shader_parameter("team",COLORS[team])
+	add_child(spine)
+	actor = InkPilot.new(role,team)
+	actor.position.y = -.903
+	actor.rotation.y = PI
+	spine.add_child(actor)
+	panels = actor.find_children("*","MeshInstance3D",true,false)
+	for part in panels: part.extra_cull_margin = 2.
+
+func equip(key: String):
+	if equipped == key: return
+	equipped = key
+	if gear: gear.free()
+	grips.clear()
+	if key.is_empty(): return
+	gear = Ink.equipment(key)
+	spine.add_child(gear)
+	for side in ["R","L"]:
+		var grip := gear.find_child("Grip"+side,true,false)
+		if grip: grips[side] = grip.position
+
+# The trail runs from -axis to +axis. Reach full extension before recovering.
+static func blade_motion(b: Dictionary) -> Dictionary:
+	var phase := 1.-maxf(b.swing,b.dash)
+	var follow: float = b.get("follow",float(phase < 1.))
+	var link: float = b.get("link",0.)
+	var blend := smoothstep(0.,.18,phase)
+	var weight := lerpf(link,1.,blend)*follow
+	var release := lerpf(link,1.,smoothstep(0.,.14,phase))*follow
+	var axis := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut)
+	if link > 0. and blend < 1.:
+		var previous := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut-1)
+		axis = (-previous).slerp(axis,blend)
+	# Torso leads the sword through the cut, then drops the hand on recovery.
+	var settle := smoothstep(.69,1.,phase)
+	var turn := lerpf(-1.06+.40*link,1.06,smoothstep(.15,.65,phase))-.40*settle
+	var angle := lerpf(-1.+.32*link,1.,smoothstep(.20,.70,phase))-.32*settle
+	var orbit := axis*sin(turn)+Vector3.FORWARD*cos(turn)
+	return {"weight":weight,"release":release,"orbit":orbit,"turn":turn*axis,
+		"flip":(1.-blend) if link > 0 else 0.,"drop":4.*weight*(1.-weight) if phase >= .7 or link > 0 else 0.,"across":axis*sin(angle),"forward":cos(angle),
+		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
+
+func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
+	var paint: Material = highlight if amplified else (outline if show_outline else null)
+	flare = maxf(0,flare-dt)
+	# Leave through-wall visibility to V1's outline and scanner rules.
+	if not paint:
+		var tint := Color.TRANSPARENT
+		if p.get("armor",0)>0: tint = Color("fff45942") if p.armor>.5 else Color("ffa93342")
+		elif p.get("recovery",0)>0: tint = Color(Color("ff6621"),.09*p.recovery)
+		elif p.get("shield",0)>0: tint = Color("ffffff48")
+		if flare>0 and not reduced: tint = tint.lerp(Color.WHITE,flare*3.)
+		if tint.a>0:
+			status.albedo_color = tint
+			paint = status
+	if overlay != paint:
+		overlay = paint
+		for panel in panels: panel.material_overlay = overlay
+	if p.freeze > 0 or position.distance_to(p.position)>5: position = p.position
+	position = position.lerp(p.position,1-exp(-32*dt))
+	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
+	var frozen: bool = p.freeze>0
+	outline.set_shader_parameter("frozen",frozen)
+	if not frozen: spread = move_toward(spread,float(p.deployed),dt*6.)
+	actor.deploy(spread)
+	var wall: Vector3 = p.get("wall_normal",Vector3.ZERO)
+	var running: bool = not wall.is_zero_approx() and not p.deployed
+	var weight := minf(1.,p.velocity.length()/8.) if (p.ground or running) and not frozen else 0.
+	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*weight
+	var low: bool = p.get("crouched",false)
+	spine.position.y = sin(stride*2)*.03*weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
+	var tilt := asin(clampf(p.axis.y,-1,1))*signf(-p.axis.dot(transform.basis.z))
+	spine.rotation = Vector3((-.95+tilt)*spread-.12*weight,0,0)
+	wall_lean = wall_lean.move_toward(wall if running else Vector3.ZERO,dt*8.)
+	if not wall_lean.is_zero_approx():
+		var local_wall := transform.basis.inverse()*wall_lean
+		spine.quaternion = Quaternion(Vector3.UP,(Vector3.UP+local_wall*.65).normalized())*spine.quaternion
+	if not visible: return
+	pose_time -= dt
+	if pose_time > 0 and equipped == p.get("prop",""): return
+	pose_time = 1./24.
+	equip(p.get("prop",""))
+	if gear:
+		gear.position = Vector3(.14,.34,-.31)
+		gear.rotation = Vector3(0,-PI/2,0)
+		if equipped == "launcher": gear.position += Vector3(.15,.19,0)
+		if equipped == "minigun": gear.position += Vector3(0,-.32,-.09)
+		if equipped == "katana" and p.has("blade"):
+			gear.position = Vector3(0,.17,-.43)
+			gear.rotation = Vector3(.18,-PI/2,0)
+			if p.blade.guard: gear.rotation = Vector3(0,0,-.85)
+			if not reduced and p.blade.follow>0:
+				var motion := blade_motion(p.blade)
+				gear.position = gear.position.lerp(motion.orbit*.51+Vector3.UP*.24,motion.weight)
+				var direction: Vector3 = motion.across + Vector3.FORWARD*motion.forward
+				gear.quaternion = gear.quaternion.slerp(Quaternion(Vector3.LEFT,direction.normalized()),motion.weight)
+	for side in ["L","R"]:
+		var swing := sin(stride)*weight*(1. if side=="L" else -1.)
+		actor.bend("thigh."+side,-1.16 if low else swing*.62)
+		actor.bend("shin."+side,2.32 if low else maxf(0,swing)*.58)
+		actor.bend("foot."+side,-1.16 if low else 0.)
+		if side in grips:
+			var at: Vector3 = gear.transform*grips[side]
+			actor.reach(side,actor.transform.affine_inverse()*at)
+		else:
+			actor.bend("upperarm."+side,-swing*.42)
+			actor.bend("forearm."+side,-.2)

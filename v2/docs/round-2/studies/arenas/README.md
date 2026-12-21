@@ -4,7 +4,9 @@
 
 **[Compare all ten paintings and Godot captures](index.html)** · [Editable maps](../../../../concepts/round-2/maps/README.md) · [Source credits](../../../../concepts/round-2/maps/materials/README.md)
 
-The [selected plans](../arena-plans/index.html) drive 79 landmark collections and 94 connections. The V2 preview loads Blender exports with matching flight data. It supports free flight, walking and level selection. Combat, scoring and networking remain outside this preview.
+The [playable game](../../../../game/README.md) has [new arenas](../arena-plans/index.html). This page documents the earlier Blender preview.
+
+The [compact plans](../arena-plans/compact.html) drive 79 landmark collections and 94 connections. The V2 preview loads Blender exports with matching flight data. It supports free flight, walking and level selection. Combat, scoring and networking remain outside this preview.
 
 ## Explore the arenas
 

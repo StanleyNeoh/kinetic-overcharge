@@ -1,0 +1,194 @@
+extends SceneTree
+
+const Combat = preload("res://team_combat.gd")
+
+var game
+var checks := 0
+var failures := 0
+
+func check(ok: bool, label: String):
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL ",label)
+
+func advance(count: int):
+	for i in count:
+		game._physics_process(1.0/60)
+
+func _initialize():
+	await physics_frame
+	game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	await physics_frame
+	game.inventory.role = "Hacker"
+	game.offline("")
+	game.start_practice(false)
+	advance(10)
+	await process_frame
+	await process_frame
+	check(game.solo and not game.connected and game.team_view.suits.size() == 2,"two offline targets")
+	check(not game.arena.gates[0].visible,"gates hidden")
+	var target = game.teams.players[2]
+	var trigger := InputEventMouseButton.new()
+	trigger.button_index = MOUSE_BUTTON_LEFT
+	trigger.pressed = true
+	game.team_view._input(trigger)
+	trigger.pressed = false
+	game.team_view._input(trigger)
+	advance(1)
+	check(target.body.hp < 100 and game.team_state.me.ammo == 3,"quick mouse tap fires one sniper round")
+	game.team_view.select_slot(2)
+	advance(15)
+	game.team_action("charge")
+	advance(48)
+	game.team_action("release_charge")
+	advance(1)
+	check(game.teams.combat.orbs.size() == 10,"charged shotgun launches ten pellets")
+	game.start_practice(false)
+	advance(10)
+	target = game.teams.players[2]
+	target.body.hp = 20
+	var ability := InputEventAction.new()
+	ability.action = "ability"
+	ability.pressed = true
+	game.team_view._input(ability)
+	ability.pressed = false
+	game.team_view._input(ability)
+	advance(1)
+	check(game.team_state.me.beacon_loaded,"tap loads a beacon round")
+	var pitch: float = game.pitch
+	game.pitch = -.5
+	game.team_action("fire")
+	advance(2)
+	check(game.teams.combat.beacons.size() == 1 and 2 in game.team_state.contacts,"ground beacon scans target")
+	game.pitch = pitch
+	advance(48)
+	game.team_action("fire")
+	advance(1)
+	check(not target.alive and target.respawn > 0,"elimination")
+	advance(180)
+	check(target.alive and target.body.hp == 100 and game.pilot.hp == 100,"passive respawn")
+	game.team_action("class",{"role":"Operator"})
+	advance(13)
+	check(game.team_state.me.slot == 0 and game.equipped_slot == 1,"primary on class change")
+	game.team_action("ability")
+	advance(13)
+	check(game.teams.combat.orbs.size() == 1 and game.team_state.me.ammo == 5,"missile uses one rocket")
+	game.team_view.select_slot(2)
+	advance(13)
+	game.team_action("ability")
+	advance(2)
+	check(game.team_state.me.sentry and game.team_state.me.weapon == "Rocket launcher","sentry takes the minigun")
+	game.teams.combat.sentries[0].ammo = 0
+	advance(1)
+	check(game.message == "Sentry out of ammo" and game.team_state.me.pickup,"owner gets empty alert near sentry")
+	game.team_action("ability")
+	advance(1)
+	check(game.team_state.me.sentry,"E does not retrieve the sentry")
+	game.team_view.select_slot(2)
+	advance(2)
+	check(game.team_state.me.weapon == "Minigun" and game.team_state.me.ammo == 0,"slot two recovers empty gun")
+	game.team_action("class",{"role":"Hacker"})
+	game.team_view.select_slot(2)
+	advance(14)
+	game.team_action("ability")
+	advance(1)
+	check(game.team_state.clouds[0].has("decoy"),"shotgun smoke decoy")
+	advance(8)
+	await process_frame
+	await process_frame
+	var cloud: Dictionary = game.team_state.clouds[0]
+	check(not cloud.decoy.flying and cloud.position.distance_to(cloud.decoy.position)>1.,"ground decoy runs away")
+	check(cloud.decoy.velocity.normalized().is_equal_approx(Vector3.FORWARD.rotated(Vector3.UP,game.yaw)),"ground decoy runs along heading")
+	check(game.team_view.decoys.size() == 1,"decoy suit rendered")
+	advance(235)
+	await process_frame
+	await process_frame
+	check(game.team_view.decoys.is_empty() and game.team_state.clouds.size() == 1,"decoy expires independently")
+	game.restart_practice()
+	await process_frame
+	game.team_action("class",{"role":"Rogue"})
+	game.team_action("ability")
+	advance(1)
+	check(game.teams.players[1].dash > 0 and not game.team_state.players[1].get("hidden",0),"dash slash without concealment")
+	game.team_action("class",{"role":"Operator"})
+	game.team_view.select_slot(2)
+	advance(15)
+	check(game.team_state.me.weapon == "Minigun" and not game.team_view.overcharged(),"slot two minigun equipped")
+	var shots: int = game.teams.players[1].shot_seq
+	game.team_view.fire_held = true
+	Input.action_press("fire")
+	advance(60)
+	check(game.teams.players[1].shot_seq == shots+7 and not game.team_state.me.reload,"one second of sustained minigun")
+	Input.action_release("fire")
+	game.team_view.fire_held = false
+	advance(15)
+	check(game.teams.players[1].shot_seq == shots+7,"release stops minigun")
+	game.team_view.select_slot(1)
+	advance(15)
+	game.pilot.position = Vector3(0,100,0)
+	game.pilot.velocity = Vector3.ZERO
+	game.pitch = .45
+	Input.action_press("aim")
+	game.team_action("charge")
+	advance(25)
+	game.team_action("release_charge")
+	advance(9)
+	var parked: Vector3 = game.pilot.position
+	var facing: float = game.yaw
+	var mouse := InputEventMouseMotion.new()
+	mouse.screen_relative = Vector2(120,0)
+	game._unhandled_input(mouse)
+	advance(3)
+	check(game.pilot.controlling_rocket() and game.pilot.position == parked,"remote locks pilot in place")
+	check(game.camera.position.distance_to(game.pilot.rockets[game.pilot.remote_index][0]) < 6. and game.camera.position.distance_to(parked) > 8.,"chase camera follows rocket")
+	check(game.pilot.rockets[game.pilot.remote_index][1].x > 0 and game.yaw == facing,"mouse steers independently")
+	Input.action_release("aim")
+	advance(1)
+	check(not game.pilot.controlling_rocket() and game.camera.position.is_equal_approx(game.pilot.position+game.pilot.eye_offset),"release returns camera")
+	check(game.pilot.rockets.size() == 2 and game.pilot.hp == 100 and game.team_state.me.ammo == 4,"holding aim keeps both rockets in flight")
+	game.restart_practice()
+	check(not game.pilot.safe and game.teams.settings.impact,"restart preserves training impact preference")
+	check(game.team_state.clouds.is_empty() and game.pilot.hp == 100,"clean restart")
+	game.team_action("class",{"role":"Operator"})
+	game.team_view.select_slot(1)
+	game.yaw = 0.
+	game.pitch = -atan2(1.5,12.)
+	advance(16)
+	var dummy = game.teams.players[2]
+	game.team_action("charge")
+	game.team_action("release_charge")
+	advance(10)
+	check(game.team_state.me.ready_target == 2 and dummy.body.velocity.y > 15,"foot rocket opens practice airshot")
+	game.pitch = .25
+	game.team_action("ability")
+	advance(30)
+	check(dummy.body.hp == 10 and not game.team_state.me.airshot_hit and game.team_state.me.ammo == 4,"practice missile hits airborne pilot with two rounds")
+	game.offline("")
+	game.start_practice(true)
+	var enemy = game.teams.players[2]
+	var start: Vector3 = enemy.body.position
+	game.show_menu(true)
+	advance(12)
+	check(game.teams.timer == 7200 and start == enemy.body.position,"paused")
+	game.show_menu(false)
+	advance(30)
+	check(start.distance_to(enemy.body.position) > 1 and game.pilot.hp == 100,"advance before firing")
+	advance(100)
+	check(enemy.ammo[0] < 8,"bot fires")
+	for i in 9000:
+		if game.teams.phase == "result": break
+		advance(1)
+	check(game.teams.players[1].incoming_seq > 0,"bot hit")
+	print(game.teams.result," ",game.team_state.effective)
+	check(game.teams.phase == "result" and game.team_state.effective.min() == 0,"bot match finishes")
+	game.team_action("rematch")
+	check(game.teams.phase == "live" and game.teams.timer == 7200,"fresh match")
+	game.go_home()
+	await process_frame
+	await process_frame
+	check(game.roster.is_empty() and game.team_view.suits.is_empty() and not game.pilot.team_mode,"clean home")
+	print("OFFLINE COMPLETE %d checks, %d failures"%[checks,failures])
+	quit(1 if failures else 0)

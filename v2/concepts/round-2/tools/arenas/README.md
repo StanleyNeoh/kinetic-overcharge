@@ -1,8 +1,8 @@
 # District generator · V2.2
 
-[Site plans](../../../../docs/round-2/studies/arena-plans/index.html) · [Preview controls and tests](../../../../docs/round-2/studies/arenas/README.md) · [Materials](../../maps/materials/README.md)
+[Compact study](../../../../docs/round-2/studies/arena-plans/compact.html) · [Preview controls and tests](../../../../docs/round-2/studies/arenas/README.md) · [Materials](../../maps/materials/README.md)
 
-[build.py](build.py) reads the selected layouts from [plans.js](../../../../docs/round-2/studies/arena-plans/plans.js). Keep the array valid JSON after the assignment so Blender and the offline field kit share one source.
+[build.py](build.py) reads the archived compact layouts from [plans.js](../../../../docs/round-2/studies/arena-plans/plans.js). Keep the array valid JSON after the assignment so Blender and the offline field kit share one source.
 
 Run from the repository root. Substitute the installed Blender path if needed. The first command replaces the named assembly, both GLB exports and flight data. Omit the slug to rebuild all ten. Save any hand edits separately before regeneration.
 

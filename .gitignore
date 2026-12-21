@@ -4,3 +4,5 @@
 /v1/game/addons/webrtc_native/lib/~*.dll~*.TMP
 /build/
 /.tools/
+/v2/game/.godot/
+/v2/game/addons/webrtc_native/lib/~*

@@ -1,34 +1,59 @@
-# Flight lines · District plans
+# Ink · Ten playable arenas
 
-21 December 2026 · V2.2 · Selected layout · [Decision 0007](../../../../../docs/agents/decisions/0007-arena-plans.md) · [Study schema](../../../../../docs/agents/schemas/art-study.md)
+21 December 2026 · V2.2 · [Play Ink](../../../../game/README.md) · [Open the atlas](index.html) · [Print ten sheets](atlas.pdf) · [Concept paintings](../../field-kit/gallery.html#arenas) · [DR 0008](../../../../../docs/agents/decisions/0008-ink-worlds.md)
 
-[Explore the ten plans](index.html) · [Printable set](districts.pdf) · [Study-01 paintings](../../field-kit/gallery.html#arenas)
+## Start with a walk
 
-## Layout decisions
+Choose **Explore → Choose arena** from the home screen. Each world has a trail of ten physical details, including two concealed spaces. In the pause menu, **Show a clue** offers a single prompt. **Next clue** turns the page. Nothing is timed, counted or locked. The last prompt lets you hide the list again.
 
-The 79 sites and 94 links keep the same outer dimensions as the first compact sketches. Each map reserves a fast route through a populated district and a sheltered return through buildings or terrain. The owner chose the direction and delegated the individual spacing decisions. The original drawings remain in Git at `25c4f66`.
+For a first visit, look for a landmark you can recognise from the ground. Try getting underneath it. Stand in the water mill and follow the grain bags back to the weighing room. On the ship, look for the crew’s sleeping quarters, then head upstairs and compare the view from the helm with the view through the broken hull.
 
-| Arena | Footprint in metres | Landmarks | Strategic choice |
-| --- | ---: | ---: | --- |
-| [Overcharge](index.html#overcharge) | 880 × 720 | 8 | Keep the bunker west of the runway. A high blast wall screens the observers’ yard, with exits toward the launch hall and ring. |
-| [Vertigo](index.html#vertigo) | 720 × 680 | 8 | Join the hotel and lobby at +146 m. Keep the full 220 m cross-street gap beneath the executive bridge for vertical escapes. |
-| [Freefall](index.html#freefall) | 890 × 800 | 8 | Keep the bell shrine. Its lower steps give the harbour a concealed way back to the spring without crossing the central waterfall. |
-| [Velocity](index.html#velocity) | 880 × 570 | 8 | Recess the weigh station behind the lane. Mark the customs shortcut in blue, with yellow ribs pointing down the long run. |
-| [Rift](index.html#rift) | 820 × 920 | 8 | Use the fort for the protected high crossing and the arch for a low ambush. Leave the broken span open for a risky direct dash. |
-| [Reactor](index.html#reactor) | 620 × 660 | 7 | Keep the exchanger against the west wall. Route the fuel bridge above the return and leave open air south of the collar for banking. |
-| [Undertow](index.html#undertow) | 900 × 700 | 8 | Keep a single covered walk to the wharf. Give the slip a second escape through the open boat bay at wave height, away from the crane. |
-| [Avalanche](index.html#avalanche) | 820 × 880 | 8 | Join the lab and rescue hangar. Keep the winch and lift cables on opposing slopes so neither cuts across the valley. |
-| [Orbit](index.html#orbit) | 900 × 760 | 7 | Set the airlock below the customs sightline. Keep both hoop centres on one axis and the drydock outside the arrival lane. |
-| [Neon District](index.html#neon-district) | 740 × 660 | 9 | Keep the auction below the rooftop jump. Connect the kitchens to the ice hall so a pilot can flank the cinema from the delivery street. |
+## Choose a route
 
-## Using the plans
+The first column opens a playable plan. The last column links to the individual brief with room functions, movement choices, clues and optional answers. Stops are surveyed points on the ground. One walk is tested in both directions. Gate counts include all courses.
 
-Open the HTML file in a browser from the checkout. Use 1–0 or the arrows to change arenas. Select a landmark to isolate its links. Each grid square is 100 m. The chart below the plan unfolds the sites in numerical order. Each horizontal line joins two doors at its endpoint dots. Zero is a reference altitude. Gold roofs are above +195 m, teal are above +50 m through +195 m and lavender are lower.
+| Arena | What to follow | Stops | Walks | Gates | Design notes |
+| --- | --- | ---: | ---: | ---: | --- |
+| [Overcharge](index.html#overcharge) | The wreck interrupts a salt runway. Two wind tunnels cross underneath the test ring. Trace a cable through the brake house and look up at the cockpit. | 21 | 4 | 31 | [The aircraft in the ceiling](worlds/overcharge.md) |
+| [Vertigo](index.html#vertigo) | Descend through the open theatre, pass the dressing mirrors and cross the ravine by tram. Breakfast is laid out above the garden. | 19 | 8 | 11 | [A matinée above the clouds](worlds/vertigo.md) |
+| [Freefall](index.html#freefall) | Follow water from the broken crown to the wheel and mineral baths. The fern tunnel stays out of sight beneath the limestone. | 15 | 4 | 12 | [The hollow crown](worlds/freefall.md) |
+| [Velocity](index.html#velocity) | Walk the length of a working postal train. Follow a parcel from receiving to X-ray, then descend beneath the tracks into the axle pit. | 10 | 8 | 12 | [Last freight](worlds/velocity.md) |
+| [Rift](index.html#rift) | Leave the canyon river for an abandoned rail mine, a toll fort and the Copper Pan. Try flying below the fractured railway. | 13 | 4 | 12 | [Last water at Red Needle](worlds/rift.md) |
+| [Reactor](index.html#reactor) | Climb the continuous spiral inside the containment drum. Take a side slope to the pumps or follow the crew to Dispatch and the night mess. | 17 | 4 | 13 | [The midnight shift](worlds/reactor.md) |
+| [Undertow](index.html#undertow) | Enter the stranded Petrel through the breach, walk the cabin passage and find the way to the wheelhouse. Use the lighthouse to orient offshore. | 14 | 7 | 15 | [The last sounding](worlds/undertow.md) |
+| [Avalanche](index.html#avalanche) | Ski tracks meet on a frozen tarn. Head uphill beneath the chairlift or take the blue gallery through the glacier to the rescue station side. | 10 | 4 | 12 | [The last chair](worlds/avalanche.md) |
+| [Orbit](index.html#orbit) | Follow the survey probe through three decks of the Moth. The outward flight threads the hoops. The return skims the keel. | 18 | 11 | 12 | [The survey ship Moth](worlds/orbit.md) |
+| [Neon District](index.html#neon-district) | Follow the night delivery from the ice hall to the noodle counter. Cross Lantern Square into the cinema and find out who runs the projector. | 13 | 2 | 16 | [Last train to Lantern Square](worlds/neon-district.md) |
 
-The yellow trace suggests an approach. The optional A, B and C pins identify three candidate locations for a single moving hill. A first playtest could move the hill A → B → C → B to limit long resets. Check time to first contact, route diversity, escape options from each site and whether the B location dominates. No mode or scoring change is included.
+## Read the atlas
 
-## Source data and checks
+Open [index.html](index.html) locally with its folders in place. Switch between photographs and overhead plans. The number keys 1–0 select maps in the order above. Arrow keys switch maps. **Esc** returns to the collection.
 
-[plans.js](plans.js) stores a JSON array after the assignment. Site rows give name, east and south offsets from the northwest corner, width, depth, lowest accessible level, roof, symbol and purpose in metres. Links give one-based site numbers, level and use. The course lists the sites hosting the named stops in the detail record. The flight curves use the same horizontal coordinates as the drawing.
+- Drag the map to pan and use the wheel to zoom. Toggle objectives, walks, race gates and place numbers separately. **Fit map** returns to the initial view.
+- Lower **Cut height** to peel away roofs. **Inspect rooms & landmarks** includes spoilers. A stop name or **Show on plan** under an interior photograph centres the view near the floor and turns off the route overlays.
+- The chart below the plan shows the elevation at each gate and the distance between centres. Overcharge has three routes. **Sky Dive** is the default printed view. **Underpass** and **Hub Circuit** are selectable on screen.
+- Open a clue to reveal the answer. The print sheets show three prompts per arena. The game contains only the short prompts.
+- The [survey schema](schema.md) explains the cutaway approximations. Terrain, tapered objects, walls spanning multiple floors and overlapping roofs can obscure interior details. The game and the eye-level photos show their actual shapes.
 
-All footprints fit without interior overlaps. Each district is connected. Link levels lie inside both endpoints. These checks describe the plan. Playable flight clearance, grapple edges, team contrast, ability visibility and combat balance still require tests.
+## Shared rules
+
+The world origin is the centre of the 24 m hill. Volt and Ember start 96 m south and north of it, respectively, on floors 12 m up. Each arena has its own approaches and cover around these V1 coordinates. The team spawn screen is removed for races and solo exploration. Racers get a dedicated start and gate sequence. Training keeps the existing V1 drills and geometry.
+
+## Verification
+
+Godot 4.8 on Windows x64, 21 December 2026. [Run the game checks](../../../../game/README.md#verify) against a fresh profile. For the full bot run use `--script res://tests/bot_modes.gd -- --all` with the same project and editor.
+
+| Check | Observed result | Limit |
+| --- | --- | --- |
+| [Geometry](../../../../game/tests/world.gd) | All ten maps passed spawn, floor, launch, walking and gate centre checks. There are 22 launch channels. | Samples static collision. Small decorations may be visual only. |
+| [Walking](../../../../game/tests/walk.gd) | 56 routes in both directions, 112 successful runs in 99,272 controller ticks with a Power hammer. | Uses planned turns. A person can choose other routes. |
+| [Access](../../../../game/tests/access.gd) | A connected path from the hill to all 150 surveyed stops and a clear approach to all 146 gates using the upright 1.8 m pilot capsule. | Allows flight. Rises one metre at launch before following the gate centres. Checks geometry, without simulating acceleration or timing. |
+| [Bot matches](../../../../game/tests/bot_modes.gd) | Six modes across all ten maps passed. Bots use the ramp shoulders to avoid the open gaps in Reactor, Undertow and Orbit. | Short deterministic samples can end in a draw. A pickup does not guarantee a capture. |
+
+The first room check placed the Rift marker too close to the cistern pool. Moving it 0.8 m west put the marker on dry ground. The first full bot run missed hammer pickups on three maps and had no shots in the Reactor hill sample. Routing objective approaches onto the two ramps fixed these cases. For human review, check readability from the first spawn, unexpected collisions at speed, the time to find a concealed room and each team's return journey with the hammer.
+
+## Sources and earlier studies
+
+[World scripts](../../../../game/district/worlds/) · [Shared geometry and furniture](../../../../game/district/site.gd) · [Material sources and credits](../../../../concepts/round-2/maps/materials/README.md) · [Rebuild the atlas](schema.md#rebuild)
+
+The [compact plans](compact.html), [their original measurements](compact.md), [PDF](districts.pdf) and [Blender preview](../arenas/README.md) preserve the previous design. They still share [plans.js](plans.js). The new game builds its levels independently of those exports.
