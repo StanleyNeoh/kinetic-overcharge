@@ -52,8 +52,16 @@ func check_grip_mesh(emitter):
 		for index in data[Mesh.ARRAY_INDEX]: faces.append(points[index])
 	var hands := TriangleMesh.new()
 	hands.create_from_faces(faces)
-	check(clear_edges(faces,hilt.mesh.generate_triangle_mesh()),"glove edges clear the katana hilt")
+	var handle := hilt.mesh.generate_triangle_mesh()
+	check(clear_edges(faces,handle),"glove edges clear the katana hilt")
 	check(clear_edges(hilt.mesh.get_faces(),hands),"katana wrap and guard clear the gloves")
+	# A fingertip on the far side can still stick out past the edge of the hilt.
+	var eye := to_hilt.origin
+	for suffix in [".L",".R"]:
+		for digit in range(2,6):
+			var distal := rig.get_bone_global_pose(rig.find_bone("finger%d-3%s"%[digit,suffix]))
+			var nail := to_hilt*(distal.origin+distal.basis.y.normalized()*.014)
+			check(not handle.intersect_segment(eye,nail).is_empty(),"hilt hides fingertip %d%s"%[digit,suffix])
 
 func clear_edges(faces: PackedVector3Array, other: TriangleMesh) -> bool:
 	for i in range(0,faces.size(),3):
@@ -110,6 +118,13 @@ func check_hangar() -> bool:
 		for panel in ["Legs","Sleeves","Gloves"]:
 			var rig: Skeleton3D = legs.rig if panel=="Legs" else emitter.arms
 			check(rig.get_node(panel).mesh==source.find_child(panel,true,false).mesh,role+" first-person "+panel)
+		if role=="Rogue":
+			var jacket: MeshInstance3D = emitter.arms.get_node("Sleeves")
+			check(jacket.skin!=source.find_child("Sleeves",true,false).skin,"cuff fit is local to the first-person rig")
+			var light := false
+			for surface in jacket.mesh.get_surface_count():
+				if jacket.get_surface_override_material(surface)==emitter.core: light = true
+			check(light,"Rogue's cuff carries the status light")
 		source.free()
 	const hud = preload("res://hud.gd")
 	for row in [[Vector3.FORWARD,Vector2.UP],[Vector3.BACK,Vector2.DOWN],
@@ -136,9 +151,12 @@ func check_hangar() -> bool:
 				game.team_view.present_emitter(.5,info)
 				var hilt: Vector3 = emitter.hands[1].position.direction_to(emitter.hands[-1].position)
 				for side in [-1,1]:
-					check(emitter.hands[side].basis.y.dot(hilt)<-.999,pose+" index finger toward guard")
 					var suffix := ".L" if side<0 else ".R"
 					var rig: Skeleton3D = emitter.arms
+					var index := rig.get_bone_global_pose(rig.find_bone("finger2-1"+suffix)).origin
+					var pinky := rig.get_bone_global_pose(rig.find_bone("finger5-1"+suffix)).origin
+					check((pinky-index).dot(hilt)>0,pose+" index finger toward guard")
+					check(not emitter.sleeves[side].visible,pose+" no second wristband")
 					var grip_at: Vector3 = emitter.hands[side].position
 					var marker: Node3D = emitter.parts.GripL if side<0 else emitter.parts.GripR
 					check(grip_at.is_equal_approx(emitter.model.transform*marker.position),pose+" hand stays on handle")
@@ -146,12 +164,14 @@ func check_hangar() -> bool:
 					var thumb := rig.get_bone_global_pose(rig.find_bone("finger1-3"+suffix)).origin
 					check((thumb-grip_at).dot(near_side)>.02,pose+" thumb forward of handle")
 					for digit in range(2,6):
-						var knuckle := rig.get_bone_global_pose(rig.find_bone("finger%d-1%s"%[digit,suffix])).origin
-						check((knuckle-grip_at).dot(near_side)<0,pose+" knuckle behind grip")
 						var distal := rig.get_bone_global_pose(rig.find_bone("finger%d-3%s"%[digit,suffix]))
-						# The last joint sits around the side. Sample the nail along the tip.
 						var nail := distal.origin+distal.basis.y.normalized()*.014
-						check((nail-grip_at).dot(near_side)>0 and distal.basis.y.dot(emitter.model.basis.z)*side<0,pose+" fingertip curls across near side")
+						check((distal.origin-grip_at).dot(near_side)<0 and (nail-grip_at).dot(near_side)<0,pose+" fingertip behind handle")
+					if pose=="ready":
+						var wrist := rig.get_bone_global_pose(rig.find_bone("wrist"+suffix)).origin
+						var elbow := rig.get_bone_global_pose(rig.find_bone("forearm"+suffix)).origin
+						var middle := rig.get_bone_global_pose(rig.find_bone("finger3-1"+suffix)).origin
+						check(elbow.direction_to(wrist).dot(wrist.direction_to(middle))>.999,"straight ready wrist"+suffix)
 				if pose=="ready":
 					check_grip_mesh(emitter)
 					var tip: Vector3 = emitter.model.transform*(Vector3.LEFT*.78)
@@ -169,8 +189,6 @@ func check_hangar() -> bool:
 			var rig: Skeleton3D = emitter.arms
 			var thumb := rig.find_bone("finger1-1.R")
 			check(rig.get_bone_pose(thumb).is_equal_approx(rig.get_bone_rest(thumb)),"switching away from katana resets thumb")
-			var outer := rig.find_bone("metacarpal4.L")
-			check(rig.get_bone_pose(outer).is_equal_approx(rig.get_bone_rest(outer)),"switching away resets cupped palm")
 	game.active_role = previous_role
 	return true
 

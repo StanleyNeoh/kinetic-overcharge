@@ -66,6 +66,24 @@ func part(parent: Node3D, at: Vector3, size: Vector3, paint, bevel := .004) -> M
 	parent.add_child(item)
 	return item
 
+# Rogue's sleeve already has a cuff with a light. Fit it to the first-person
+# forearm and turn the display toward the camera. Leave the shared rig alone.
+func fit_rogue_cuffs():
+	var jacket: MeshInstance3D = arms.get_node("Sleeves")
+	for surface in jacket.mesh.get_surface_count():
+		if jacket.mesh.surface_get_material(surface).resource_name=="Warning yellow":
+			jacket.set_surface_override_material(surface,core)
+	var skin := jacket.skin.duplicate() as Skin
+	for i in skin.get_bind_count():
+		var bone := skin.get_bind_bone(i)
+		var key: StringName = arms.get_bone_name(bone) if bone>=0 else skin.get_bind_name(i)
+		if key not in [&"forearm.R",&"forearm.L"]: continue
+		var side := 1 if key==&"forearm.R" else -1
+		# Y is the forearm's long axis. Preserve the elbow-to-wrist length.
+		var fit := Basis(Vector3.UP,side*.9)*Basis.from_scale(Vector3(.75,1,.75))
+		skin.set_bind_pose(i,Transform3D(fit,Vector3.ZERO)*skin.get_bind_pose(i))
+	jacket.skin = skin
+
 # Orient the palm from the knuckles, then curl the fingers around the grip.
 func fit_glove(side: int, suffix: String):
 	var wrist := arms.get_bone_global_rest(arms.find_bone("wrist"+suffix))
@@ -75,7 +93,7 @@ func fit_glove(side: int, suffix: String):
 	var along := wrist.origin.direction_to(middle.origin)
 	var across := index.origin.direction_to(pinky.origin).slide(along).normalized()
 	var frame := Basis(across.cross(along),-across,-along)
-	var length := .099 if weapon=="katana" else .077
+	var length := SWORD_PALM_LENGTH if weapon=="katana" else .077
 	var palm := frame.inverse()*wrist.basis*(length/wrist.origin.distance_to(middle.origin))
 	if weapon=="katana":
 		fit_sword_grip(side,suffix,palm)
@@ -87,41 +105,35 @@ func fit_glove(side: int, suffix: String):
 			var axis := arms.get_bone_global_rest(bone).basis.inverse()*(across*-side)
 			arms.set_bone_pose_rotation(bone,arms.get_bone_pose_rotation(bone)*Quaternion(axis.normalized(),[.95,1.05,.65][link]))
 
-# Directions of the three links of each digit, thumb to little finger.
-# Angles run from +Y (toward the player) around the hilt's X axis. The
-# shorter fingers start farther back and need a shallower final bend.
+# In hilt space +X runs toward the pommel and +Y faces the player.
+# The thumb crosses the near side. The other four fingers curl behind it.
+const SWORD_PALM_LENGTH := .092
 const GRIP_ANGLES := [
-	Vector3i(-36,-10,49), Vector3i(-13,-34,-85), Vector3i(-14,-43,-96),
-	Vector3i(-7,-31,-80), Vector3i(21,-10,-55)
+	Vector3i(67,92,106), Vector3i(158,157,89), Vector3i(165,103,43),
+	Vector3i(144,96,26), Vector3i(117,89,38)
 ]
-# Bring the fingertips together slightly along the length of the handle.
-const GRIP_SLOPE := [
-	Vector3(-.07,-.065,.16), Vector3.ONE*.07, Vector3.ZERO,
-	Vector3.ZERO, Vector3.ONE*-.08
-]
-const THUMB_ROLL := deg_to_rad(35.)
+const GRIP_SLOPE := [-.265,-.22,.07,.305,.46]
 
 func sword_grip(side: int) -> Basis:
-	return Basis(Vector3.FORWARD,Vector3.LEFT,Vector3.UP)*Basis(Vector3.UP,side*(PI/2+.59))
+	# +Z runs from the middle knuckle through the wrist to the elbow.
+	var outward := Vector3(.8,.09,-.59*side).normalized()
+	var across := Vector3(1,-.65,0).slide(outward).normalized()
+	return Basis(outward.cross(across),-across,outward)
 
 func fit_sword_grip(side: int, suffix: String, palm: Basis):
 	# Pose in sword space once on equip. The wrist carries the entire grip
 	# through guard, charge and slash without stretching the finger bones.
 	var grip := sword_grip(side)
-	var offset := Vector3(0,-.077,-.041*side)
+	var knuckle := Vector3(-.014,-.002,-.037*side)
+	var offset := knuckle+grip.z*SWORD_PALM_LENGTH
 	wrist_poses[side] = Transform3D(palm,grip.inverse()*offset)
 	arms.set_bone_global_pose(arms.find_bone("wrist"+suffix),Transform3D(grip*palm,offset))
-	# Cup the outer edge of the palm so the little finger can reach around.
-	var outer := arms.find_bone("metacarpal4"+suffix)
-	var pose := arms.get_bone_global_pose(outer)
-	pose.basis = Basis(Vector3.RIGHT,-side*.07)*pose.basis
-	arms.set_bone_global_pose(outer,pose)
 	for digit in GRIP_ANGLES.size():
 		for link in 3:
 			var bone := arms.find_bone("finger%d-%d%s"%[digit+1,link+1,suffix])
-			pose = arms.get_bone_global_pose(bone)
+			var pose := arms.get_bone_global_pose(bone)
 			var angle := deg_to_rad(GRIP_ANGLES[digit][link])
-			var direction := Vector3(GRIP_SLOPE[digit][link],cos(angle),side*sin(angle))
+			var direction := Vector3(GRIP_SLOPE[digit],cos(angle),side*sin(angle))
 			var turn := Quaternion(pose.basis.y.normalized(),direction.normalized())
 			pose.basis = Basis(turn)*pose.basis
 			# Distribute opposition down the thumb so its pad rests on the wrap.
@@ -140,10 +152,12 @@ func pose_arm(side: int, hand: Node3D, sleeve: Node3D, centered: float):
 	var wrist_pose: Transform3D = hand.transform*wrist_poses[side]
 	var at := wrist_pose.origin
 	var elbow := Vector3(side*.53,-.46,-.11)
-	elbow = elbow.lerp(Vector3(side*(.31 if side>0 else .48),-.48,-.16),centered)
 	var outward := at.direction_to(elbow)
+	# Align the forearm with the back of the hand at rest. Let the elbow
+	# drop during cuts so the sleeve stays clear of the camera.
+	if weapon=="katana": outward = outward.slerp(hand.basis.z,lerpf(.4,1.,centered))
 	sleeve.transform = Transform3D(Basis.looking_at(-outward),at)
-	elbow = at+outward*lerpf(.31,.25,centered)
+	elbow = at+outward*(.25 if weapon=="katana" else .31)
 	InkPilot.fit_segment(arms,upper,forearm,elbow+outward*.31,elbow)
 	InkPilot.fit_segment(arms,forearm,wrist,elbow,at)
 	arms.set_bone_global_pose(wrist,wrist_pose)
@@ -157,6 +171,7 @@ func fit_weapon(key: String, pilot: String):
 		if arms: arms.free()
 		arms = InkPilot.limbs(role,["Gloves","Sleeves"])
 		add_child(arms)
+		if role=="Rogue": fit_rogue_cuffs()
 	arms.reset_bone_poses()
 	fit_glove(-1,".L")
 	fit_glove(1,".R")
@@ -270,7 +285,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var sleeve: Node3D = sleeves[side]
 		var marker := "GripR" if side==1 else "GripL"
 		hand.visible = marker in parts or (weapon=="revolver" and fan_weight>.01)
-		sleeve.visible = hand.visible
+		sleeve.visible = hand.visible and role!="Rogue"
 		if not hand.visible:
 			pose_arm(side,hand,sleeve,centered_grip)
 			continue
@@ -283,7 +298,5 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			if weapon=="revolver":
 				hand.position = model.position+Vector3(-.33,-.34,0).lerp(Vector3(-.04,.058-.06*slap,.025),fan_weight)
 				hand.rotation.z = -PI/2
-		if weapon=="katana":
-			# Roll each closed hand toward its thumb without changing the finger curl.
-			hand.basis = model.basis*Basis(Vector3.RIGHT,side*THUMB_ROLL)*sword_grip(side)
+		if weapon=="katana": hand.basis = model.basis*sword_grip(side)
 		pose_arm(side,hand,sleeve,centered_grip)
