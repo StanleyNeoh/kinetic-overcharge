@@ -7,6 +7,7 @@ Use this index for character studies, rendering comparisons, movement readabilit
 | Topic | Question | Main evidence |
 | --- | --- | --- |
 | [Multiplayer movement](multiplayer/README.md) | Can a host stall leave a guest stuck at spawn? | [WebRTC rooms](multiplayer/2026-12-21/rooms.txt) · [Simulated delays](multiplayer/2026-12-21/routes.txt) · [Schema](multiplayer/schema.md) |
+| [First-person legs](first-person/leg-clearance.md) | Why did part of the suit appear overhead? | [Before](first-person/up-before.png) · [After](first-person/up-after.png) |
 | [Windows performance](performance/README.md) | How much faster are arena changes, flight and 40-pilot training? | [Arena boundary comparison](performance/boundaries/README.md) · [Release measurements](performance/2026-12-21/) · [Data schema](performance/schema.md) |
 | [Free World hitboxes](pilot-hitboxes/README.md) | Do shots line up with the three pilots’ faces? | [Spawn lineup](pilot-hitboxes/free-world.png) · [Operator headshots](pilot-hitboxes/Operator-hitbox.png) |
 | [Arena plans](arena-plans/README.md) | Where do players meet and which flight lanes stay open? | [Ten playable maps](arena-plans/index.html) · [50 flight courses](arena-plans/index.html#flights) · [PDF](arena-plans/atlas.pdf) |

@@ -34,8 +34,33 @@ func blade_clear(emitter, fov: float) -> bool:
 		if point.z>=0 or point.y>point.z*margin: return false
 	return true
 
+# Evaluate the weighted mesh even with the headless renderer.
+func posed_vertices(data: Array, binds: Array[Transform3D]) -> PackedVector3Array:
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = data[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
+	var stride := weights.size()/points.size()
+	for i in points.size():
+		var p := Vector3.ZERO
+		for j in stride:
+			var k := i*stride+j
+			if weights[k]>0: p += (binds[bones[k]]*points[i])*weights[k]
+		points[i] = p
+	return points
+
+func legs_below_eye(rig: Skeleton3D) -> bool:
+	var part: MeshInstance3D = rig.get_node("Legs")
+	var binds: Array[Transform3D] = []
+	for i in part.skin.get_bind_count():
+		var bone := part.skin.get_bind_bone(i)
+		if bone<0: bone = rig.find_bone(part.skin.get_bind_name(i))
+		binds.append(rig.transform*rig.get_bone_global_pose(bone)*part.skin.get_bind_pose(i))
+	for surface in part.mesh.get_surface_count():
+		for point in posed_vertices(part.mesh.surface_get_arrays(surface),binds):
+			if point.y >= 0.: return false
+	return true
+
 # Bone centres can clear the handle even when the finger pads cut through it.
-# Skin the gloves in hilt space so this also works with the headless renderer.
 func check_grip_mesh(emitter):
 	var rig: Skeleton3D = emitter.arms
 	var gloves: MeshInstance3D = rig.get_node("Gloves")
@@ -53,16 +78,10 @@ func check_grip_mesh(emitter):
 	var exposed := {}
 	for surface in gloves.mesh.get_surface_count():
 		var data := gloves.mesh.surface_get_arrays(surface)
-		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var points := posed_vertices(data,binds)
 		var bones: PackedInt32Array = data[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
 		var stride := weights.size()/points.size()
-		for i in points.size():
-			var p := Vector3.ZERO
-			for j in stride:
-				var k := i*stride+j
-				if weights[k]>0: p += (binds[bones[k]]*points[i])*weights[k]
-			points[i] = p
 		var skin_surface := gloves.mesh.surface_get_material(surface).resource_name=="Ink | skin"
 		for index in data[Mesh.ARRAY_INDEX]:
 			faces.append(points[index])
@@ -129,6 +148,7 @@ func check_hangar() -> bool:
 	for role in Ink.ROLES:
 		legs.paint(role)
 		legs.present(.05,game.pilot,Vector3.ZERO,0.)
+		check(legs_below_eye(legs.rig),role+" first-person legs stay below eye level")
 		emitter.fit_weapon("grapple",role)
 		var source := Ink.model(Ink.rig_path(role,2))
 		for panel in ["Legs","Sleeves","Gloves"]:

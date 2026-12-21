@@ -3,6 +3,7 @@ extends Node3D
 # the pilot's collision radius so nearby walls cannot cut through the boots.
 const InkPilot = preload("res://ink_pilot.gd")
 const LENGTH = 0.516
+const HIP_CENTER := Vector3(0,-0.442,-0.411)
 var rig: Skeleton3D
 var role := ""
 var phase := 0.0
@@ -20,6 +21,14 @@ func paint(selected: String):
 	if rig: rig.free()
 	rig = InkPilot.limbs(role,["Legs"])
 	add_child(rig)
+	# The waist shares vertices with both thighs. Move their parent into
+	# eye-relative space too, preserving each class's pelvis-to-hip offset.
+	var pelvis := rig.find_bone("pelvis")
+	var left := rig.get_bone_global_rest(rig.find_bone("thigh.L")).origin
+	var right := rig.get_bone_global_rest(rig.find_bone("thigh.R")).origin
+	var pose := rig.get_bone_global_rest(pelvis)
+	pose.origin += HIP_CENTER - (left+right)*.5
+	rig.set_bone_global_pose(pelvis,pose)
 
 func present(dt: float, pilot, eye: Vector3, yaw: float):
 	position = eye
@@ -35,7 +44,7 @@ func present(dt: float, pilot, eye: Vector3, yaw: float):
 		phase += dt*pilot.motion_rate*minf(18,local.length()*1.9)
 	for i in 2:
 		var side := i*2-1
-		var hip := Vector3(side*0.185,-0.442,-0.411)
+		var hip := HIP_CENTER + Vector3.RIGHT*side*0.185
 		var step := sin(phase)*side*stride
 		step.x *= 0.058
 		step.z *= 0.31
