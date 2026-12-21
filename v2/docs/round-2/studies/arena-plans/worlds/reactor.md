@@ -123,8 +123,8 @@ These checks cover geometry. Flight timing, the view from inside each turn and t
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Core Spiral | Expert | 76.9 m | 13 | Fly the crane bend and bank past the turbine for the final turn. |
-| Busway | Medium | 149.0 m | 9 | Descend from the west busway and skim the transformers round to the north wall. |
-| Arc Flash | Hard | 106.9 m | 9 | Dive off the eastern balcony and bank back into the drum’s shadow. |
-| Lightning Rod | Easy | 315.9 m | 10 | Swing wide from the lightning collector and spiral down around the drum. |
-| Drum Roll | Expert | 147.9 m | 10 | Drop past the west yard and follow the curve of the pressure wall. |
+| [Core Spiral](../index.html#reactor/core-spiral) | Expert | 76.9 m | 13 | Fly the crane bend and bank past the turbine for the final turn. |
+| [Busway](../index.html#reactor/busway) | Medium | 149.0 m | 9 | Descend from the west busway and skim the transformers round to the north wall. |
+| [Arc Flash](../index.html#reactor/arc-flash) | Hard | 106.9 m | 9 | Dive off the eastern balcony and bank back into the drum’s shadow. |
+| [Lightning Rod](../index.html#reactor/lightning-rod) | Easy | 315.9 m | 10 | Swing wide from the lightning collector and spiral down around the drum. |
+| [Drum Roll](../index.html#reactor/drum-roll) | Expert | 147.9 m | 10 | Drop past the west yard and follow the curve of the pressure wall. |

@@ -110,8 +110,8 @@ Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File v2/tooling/check-wo
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| High Tide | Hard | 42.9 m | 15 | Race low along the hull before banking back toward the lighthouse. |
-| Siren Dive | Hard | 240.9 m | 10 | Dive along the storm station. Shave a deck off each turn and finish over the harbour. |
-| Under the Rig | Expert | 0.9 m | 10 | Fly the centre aisle under the storm station and circle back past the west market. |
-| Fish Road | Medium | 0.9 m | 12 | Cut east along the open fish road before a wide turn by the light tender. |
-| Sea Cliffs | Easy | 0.9 m | 11 | Follow the long outer headland. Come home low along the waterline. |
+| [High Tide](../index.html#undertow/high-tide) | Hard | 42.9 m | 15 | Race low along the hull before banking back toward the lighthouse. |
+| [Siren Dive](../index.html#undertow/siren-dive) | Hard | 240.9 m | 10 | Dive along the storm station. Shave a deck off each turn and finish over the harbour. |
+| [Under the Rig](../index.html#undertow/under-the-rig) | Expert | 0.9 m | 10 | Fly the centre aisle under the storm station and circle back past the west market. |
+| [Fish Road](../index.html#undertow/fish-road) | Medium | 0.9 m | 12 | Cut east along the open fish road before a wide turn by the light tender. |
+| [Sea Cliffs](../index.html#undertow/sea-cliffs) | Easy | 0.9 m | 11 | Follow the long outer headland. Come home low along the waterline. |

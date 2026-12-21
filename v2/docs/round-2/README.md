@@ -1,6 +1,6 @@
 # V2.2 · Round 2 · Ink
 
-[Play Ink](../../game/README.md) · [Arena atlas](studies/arena-plans/index.html) · [Design notes](studies/arena-plans/README.md)
+[Play Ink](../../game/README.md) · [Arena atlas](studies/arena-plans/index.html) · [50 flight courses](studies/arena-plans/index.html#flights) · [Design notes](studies/arena-plans/README.md)
 
 [Art direction](art-direction/README.md) · [Storyboard](storyboard/README.md) · [Studies](studies/README.md) · [Field kit](field-kit/index.html) · [All rounds](../README.md) · [Review guide](field-kit/README.md)
 
@@ -16,7 +16,7 @@ Use [Ink](../../../docs/agents/decisions/0005-ink.md) for the trio and first-per
 
 ## Ink 02 · Current model study
 
-[Compare the three rigs](field-kit/index.html#trio/front) on the same floor, then inspect the [revised eyes](field-kit/index.html#trio/eyes) and [Operator’s neck](field-kit/index.html#operator/nape). Hacker has a compact frame, Rogue a tapered jacket and staggered stance, and Operator a deep chest and broad stance. The [measurements](studies/ink-02/README.md#body-proportions) describe the art study. The playable version keeps V1 camera height, collision and reach for all three pilots.
+[Compare the three rigs](field-kit/index.html#trio/front) on the same floor, then inspect the [revised eyes](field-kit/index.html#trio/eyes) and [Operator’s neck](field-kit/index.html#operator/nape). Hacker has a compact frame, Rogue a tapered jacket and staggered stance, and Operator a deep chest and broad stance. The [measurements](studies/ink-02/README.md#body-proportions) describe the art study. The three pilots share a 1.8 m movement capsule. Each has a [headshot region](studies/pilot-hitboxes/README.md) fitted to the model. Use the [Free World lineup](field-kit/index.html#trio/hitbox) to compare them.
 
 ## Original order of study
 

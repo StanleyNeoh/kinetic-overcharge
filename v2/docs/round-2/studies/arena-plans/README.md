@@ -1,6 +1,6 @@
 # Ink · Ten playable arenas
 
-21 December 2026 · V2.2 · [Play Ink](../../../../game/README.md) · [Open the atlas](index.html) · [Print ten sheets](atlas.pdf) · [Concept paintings](../../field-kit/gallery.html#arenas) · [DR 0009](../../../../../docs/agents/decisions/0009-ink-flight-routes.md)
+21 December 2026 · V2.2 · [Play Ink](../../../../game/README.md) · [Open the atlas](index.html) · [Find a flight course](index.html#flights) · [Print ten sheets](atlas.pdf) · [Concept paintings](../../field-kit/gallery.html#arenas) · [DR 0009](../../../../../docs/agents/decisions/0009-ink-flight-routes.md)
 
 ## Start with a walk
 
@@ -10,7 +10,7 @@ For a first visit, look for a landmark you can recognise from the ground. Try ge
 
 ## Choose a route
 
-The first column opens a playable plan. The last column links to the individual brief with room functions, movement choices, clues and optional answers. Stops mark places to stand at every altitude. Walking routes are tested in both directions. Each row includes all five timed courses.
+The first column opens a playable plan. The last column links to the individual brief with room functions, movement choices, clues and optional answers. Stops mark places to stand at every altitude. Walking routes are tested in both directions. Each brief links to all five timed courses. In [Flight courses](index.html#flights), search by arena or route name and filter by difficulty. Select a race to inspect its gate sequence and altitude profile. Copy the address to share that race.
 
 | Arena | What to follow | Stops | Walks | Gates | Design notes |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -50,7 +50,7 @@ Open [index.html](index.html) locally with its folders in place. Switch between 
 
 - Drag the map to pan and use the wheel to zoom. Toggle objectives, walks, race gates and place numbers separately. **Fit map** returns to the initial view.
 - Choose **Ground**, **Highest stop** or **All levels** to change altitude quickly. Lower **Cut height** to peel away roofs. **Inspect rooms & landmarks** includes spoilers. A stop name or **Show on plan** under an interior photograph centres the view near the floor and turns off the route overlays.
-- The chart below the plan shows the elevation at each gate and the distance between centres. Select a race under **Time Trials** to show its line and elevation profile. The print sheet draws the first route in green and lists the gate count for all five.
+- The chart below the plan shows the elevation at each gate and the distance between centres. Select a race under **Time Trials** to show its line and elevation profile. Use **Print plans** while viewing a course to print its route in green on that arena’s sheet. The other sheets and the downloadable PDF show each arena’s first route. Every sheet lists all five gate counts.
 - Open a clue to reveal the answer. The game offers the short prompts one at a time. The atlas keeps the answers behind individual disclosures.
 - The [survey schema](schema.md) explains the cutaway approximations. Terrain, tapered objects, walls spanning multiple floors and overlapping roofs can obscure interior details. The game and the eye-level photos show their actual shapes.
 

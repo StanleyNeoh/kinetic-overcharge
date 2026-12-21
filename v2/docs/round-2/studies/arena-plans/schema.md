@@ -27,7 +27,7 @@ The atlas projects the dominant faces of boxes, uses simplified outlines for cur
 
 ## Rebuild
 
-Run from the repository root with the local Godot 4.8 Windows installation and Python 3.10 or later. Substitute your Python executable for `python` if needed. A complete rebuild checks each world, updates the surveys and refreshes the optional hints.
+Run from the repository root with the local Godot 4.8 Windows installation and Python 3.10 or later. Substitute your Python executable for `python` if needed. A complete rebuild checks each world, updates the surveys, rewrites the course tables in the ten briefs and refreshes the optional hints. Each course link uses `#arena/course-name` with lowercase letters, digits and hyphens. The converter rejects duplicate course keys within an arena. The first point sets the start altitude and the remaining points count as gates.
 
 ```powershell
 $plans = "$PWD/v2/docs/round-2/studies/arena-plans"
@@ -55,4 +55,4 @@ try {
 }
 ```
 
-Open [index.html](index.html), wait for all ten cards and select **Print plans**. Save as `atlas.pdf` with backgrounds on, A3 landscape, no headers or footers and no added margins. Check for ten pages and confirm that each sheet lists five flight routes.
+Open [All ten](index.html#all), wait for all ten cards and select **Print plans** to use the default route on each sheet. Save as `atlas.pdf` with backgrounds on, A3 landscape, no headers or footers and no added margins. Check for ten pages and confirm that each sheet lists five flight routes.

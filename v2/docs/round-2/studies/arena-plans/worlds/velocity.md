@@ -115,8 +115,8 @@ The isolated Godot 4.8 check on 21 December 2026 passed 54 segments across five 
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Freight Line | Easy | 38.9 m | 12 | Hold the straight approach between the cranes and turn wide around the tracks. |
-| Cable Drop | Hard | 204.9 m | 11 | Drop south off the cable railway and follow the switch curve back to the yard. |
-| Telegraph | Medium | 102.9 m | 10 | Bank around dispatch and take the west service straight toward the film stage. |
-| Drawbridge | Easy | 102.9 m | 10 | Glide northwest over the coach wash, then cross the yard toward the cable line. |
-| Footlights | Expert | 68.9 m | 11 | Dive from the sound stage through the west crane tunnel and accelerate along the tracks. |
+| [Freight Line](../index.html#velocity/freight-line) | Easy | 38.9 m | 12 | Hold the straight approach between the cranes and turn wide around the tracks. |
+| [Cable Drop](../index.html#velocity/cable-drop) | Hard | 204.9 m | 11 | Drop south off the cable railway and follow the switch curve back to the yard. |
+| [Telegraph](../index.html#velocity/telegraph) | Medium | 102.9 m | 10 | Bank around dispatch and take the west service straight toward the film stage. |
+| [Drawbridge](../index.html#velocity/drawbridge) | Easy | 102.9 m | 10 | Glide northwest over the coach wash, then cross the yard toward the cable line. |
+| [Footlights](../index.html#velocity/footlights) | Expert | 68.9 m | 11 | Dive from the sound stage through the west crane tunnel and accelerate along the tracks. |

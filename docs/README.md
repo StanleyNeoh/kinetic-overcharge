@@ -23,7 +23,7 @@ A single study can use all four. For example, the [web report](../v1/docs/v1.0/r
 
 | Version | Scope | Start here |
 | --- | --- | --- |
-| [V2.2 · Round 2](../v2/docs/round-2/README.md) | Ink, current | [Play](../v2/game/README.md) · [Arena atlas](../v2/docs/round-2/studies/arena-plans/index.html) · [Field kit](../v2/docs/round-2/field-kit/index.html) · [Pilots](../v2/concepts/round-2/characters/README.md) · [Maps](../v2/concepts/round-2/maps/README.md) · [Studies](../v2/docs/round-2/studies/README.md) |
+| [V2.2 · Round 2](../v2/docs/round-2/README.md) | Ink, current | [Play](../v2/game/README.md) · [Arena atlas](../v2/docs/round-2/studies/arena-plans/index.html) · [50 flight courses](../v2/docs/round-2/studies/arena-plans/index.html#flights) · [Field kit](../v2/docs/round-2/field-kit/index.html) · [Pilots](../v2/concepts/round-2/characters/README.md) · [Maps](../v2/concepts/round-2/maps/README.md) · [Studies](../v2/docs/round-2/studies/README.md) |
 | [V2.1 · Round 1](../v2/docs/round-1/README.md) | Studio, archived | [Field kit](../v2/docs/round-1/field-kit/index.html) · [Flight 01](../v2/concepts/round-1/characters/README.md) · [Studies](../v2/docs/round-1/studies/README.md) |
 | [V2.0 · Round 0](../v2/docs/round-0/README.md) | Original worlds, archived | [Field kit](../v2/docs/round-0/field-kit/index.html) · [Storyboard](../v2/docs/round-0/storyboard/README.md) |
 

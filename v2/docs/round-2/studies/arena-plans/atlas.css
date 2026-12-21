@@ -61,7 +61,20 @@ footer{justify-content:space-between;border-top:1px solid var(--line);padding-bl
   article .key{padding:0}
 }
 
-.styles{display:flex;gap:6px;margin-bottom:18px}
+.styles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.filters input,.filters select{background:var(--band);color:inherit;font:inherit;border:1px solid var(--line);padding:9px 12px}
+.filters input{width:min(320px,100%);cursor:text}
+#results{color:var(--gold);font-weight:650}
+#flightList{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(365px,100%),1fr));margin-bottom:40px}
+#flightList section{background:#201f30;border-top:3px solid var(--t)}
+#flightList section>div{display:flex;align-items:center;gap:16px;background:var(--band)}
+#flightList img{width:28%;height:68px;object-fit:cover}
+#flightList h2{font-size:22px;color:var(--t)}
+#flightList a{display:grid;align-items:baseline;grid-template-columns:1fr 58px 56px;gap:6px;padding:12px;border-top:1px solid var(--line)}
+#flightList a:hover,#flightList a:focus-visible{background:#37354b;color:var(--t)}
+#flightList span{font-size:14px;color:var(--muted)}
+#flightList span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .styles button{font-size:14px}
 .card img{width:100%;aspect-ratio:1.54;object-fit:cover}
 #collection:not(.plans) canvas,#collection.plans img{display:none}
@@ -79,4 +92,4 @@ footer{justify-content:space-between;border-top:1px solid var(--line);padding-bl
 @media(max-width:720px){#rooms{grid-template-columns:1fr}}
 
 .trails span{display:block}
-.trails span:first-child{color:#caff74;font-weight:700}
+.trails span.green{color:#caff74;font-weight:700}

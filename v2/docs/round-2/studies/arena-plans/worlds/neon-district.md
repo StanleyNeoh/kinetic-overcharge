@@ -108,8 +108,8 @@ Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File v2/tooling/check-wo
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Night Shift | Hard | 26.9 m | 16 | Follow the cinema signs over Lantern Square and turn back toward the market. |
-| Canal Lights | Medium | 26.9 m | 10 | Follow the western lantern workshops along the water and bank past Drum Court. |
-| Moon Drop | Expert | 188.9 m | 11 | Drop from the observatory, skim the bell pavilion and finish at the cinema. |
-| Last Coach | Easy | 12.9 m | 10 | Sweep along the baths and the capsule lodge to the northern terminus. |
-| Seed Runner | Hard | 36.9 m | 11 | Fly out of the orchid house, cross the sign canyon, then turn over the tram. |
+| [Night Shift](../index.html#neon-district/night-shift) | Hard | 26.9 m | 16 | Follow the cinema signs over Lantern Square and turn back toward the market. |
+| [Canal Lights](../index.html#neon-district/canal-lights) | Medium | 26.9 m | 10 | Follow the western lantern workshops along the water and bank past Drum Court. |
+| [Moon Drop](../index.html#neon-district/moon-drop) | Expert | 188.9 m | 11 | Drop from the observatory, skim the bell pavilion and finish at the cinema. |
+| [Last Coach](../index.html#neon-district/last-coach) | Easy | 12.9 m | 10 | Sweep along the baths and the capsule lodge to the northern terminus. |
+| [Seed Runner](../index.html#neon-district/seed-runner) | Hard | 36.9 m | 11 | Fly out of the orchid house, cross the sign canyon, then turn over the tram. |

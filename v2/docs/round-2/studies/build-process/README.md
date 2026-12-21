@@ -20,6 +20,9 @@ Which intermediate results explain how Studio became Ink? This catalogue links t
 
 | Local files in `build/` | Purpose and retained evidence |
 | --- | --- |
+| `ink/`, `KineticOverchargeInk-Windows.zip` | Current [Windows game and portable archive](../../../../game/README.md). Keep the library and notices with the executable. |
+| `ink-game/` | Temporary Godot imports, export staging, logs and [world surveys](../arena-plans/schema.md#rebuild). Refresh the atlas before clearing surveys. |
+| `checkpoints/` | Local backups, older packages and original material inputs. Review these individually before removing anything. |
 | `rogue-toss/`, `ink-turn/` | Raw Studio toss and first Ink turn frames. Keep the [toss](../../../../concepts/round-1/characters/rogue/studio-02-toss.webp) and [turn](../../../../concepts/round-2/characters/rogue/ink-01/turn.webp) for playback. |
 | `ink-archive-02/rogue-old-render.png`, `check-ear.png`, `napehair.png`, `napehair2.png` | Saved here as [Rogue’s early head](rogue-early.png), [Hacker’s ear test](hacker-ear.png) and the [earlier](lock-before.png) and [revised](lock-after.png) lock. The ear test exposed a second painted stud behind the separate earring. The lock test caught a striped edge against the neck. |
 | `accepted-hacker-2011/`, `accepted-operator-2009/`, `contours/`, `jaw-compare/`, `rogue-before-cheeks/` | Historical script snapshots and intermediate crops. [Cheeks](../ink-02/rogue-cheeks.png), [jaws](../ink-02/face-comparison.png) and [profile contours](../ink-02/side-comparison.png) preserve the comparisons. Use the versioned generators above for new builds. |
@@ -41,4 +44,4 @@ The default run uses only committed input images. It produces the earlier and cu
 
 ## Revision trail
 
-Before the split, both directions lived under `docs/v2.1/`. The Studio baseline was `9a65a8c`, the first full Ink 02 comparison was `4ab8abf`, and the body and facial revisions were `83c8f04`. These are historical locations and commits. Use the links above for current scripts. Game camera scale, collisions and performance are still untested for the art rigs.
+Before the split, both directions lived under `docs/v2.1/`. The Studio baseline was `9a65a8c`, the first full Ink 02 comparison was `4ab8abf`, and the body and facial revisions were `83c8f04`. These are historical locations and commits. Use the links above for current scripts. The original art comparison covered the rigs in isolation. See the later [pilot hitbox tests](../pilot-hitboxes/README.md) and [arena collision checks](../arena-plans/README.md) for evidence from the playable game.

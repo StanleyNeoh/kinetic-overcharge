@@ -132,8 +132,8 @@ A 10 m sphere cleared each gate and the straight segments between gates. The ini
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Broken Crossing | Hard | 95.9 m | 12 | Duck under the weathered railway and sweep around the sandstone cliffs. |
-| Apricot Express | Medium | 400.9 m | 11 | Follow the high railway, then turn and descend along the market terraces. |
-| Red Switchback | Hard | 400.9 m | 12 | Alternate the cliff face and orchard side of the great stair. |
-| Dry Lightning | Easy | 12.9 m | 10 | Climb from the north base around the rock crown and sweep over the saloon. |
-| River Teeth | Expert | 12.9 m | 10 | Fly low across the river and take a tight dogleg below the broken rail. |
+| [Broken Crossing](../index.html#rift/broken-crossing) | Hard | 95.9 m | 12 | Duck under the weathered railway and sweep around the sandstone cliffs. |
+| [Apricot Express](../index.html#rift/apricot-express) | Medium | 400.9 m | 11 | Follow the high railway, then turn and descend along the market terraces. |
+| [Red Switchback](../index.html#rift/red-switchback) | Hard | 400.9 m | 12 | Alternate the cliff face and orchard side of the great stair. |
+| [Dry Lightning](../index.html#rift/dry-lightning) | Easy | 12.9 m | 10 | Climb from the north base around the rock crown and sweep over the saloon. |
+| [River Teeth](../index.html#rift/river-teeth) | Expert | 12.9 m | 10 | Fly low across the river and take a tight dogleg below the broken rail. |

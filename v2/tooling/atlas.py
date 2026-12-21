@@ -23,10 +23,30 @@ def hints(notes):
     return entries
 
 
+def course_table(notes, slug, labels, paths):
+    """Refresh the table in place, leaving the authored arena notes intact."""
+    rows = []
+    keys = set()
+    for (name, rank, line, _), path in zip(labels, paths):
+        key = re.sub('[^a-z0-9]+', '-', name.lower()).strip('-')
+        if not key or key in keys:
+            raise ValueError(f'{slug}: ambiguous course link for {name}')
+        keys.add(key)
+        link = f'[{name}](../index.html#{slug}/{key})'
+        rows.append(f'| {link} | {rank} | {path[0][1]:.1f} m | {len(path)-1} | {line} |')
+    header = '| Course | Difficulty | Start altitude | Gates | Line |\n| --- | --- | ---: | ---: | --- |\n'
+    head, marker, table = notes.partition(header)
+    if not marker:
+        raise ValueError(f'{slug}: missing course table')
+    tail = re.sub(r'^(?:\|[^\n]*\|\n?)+', '', table)
+    return head + marker + '\n'.join(rows) + '\n' + tail
+
+
 def write(slug):
     path = ROOT / 'build/ink-game/worlds' / slug
     data = json.loads((path / 'drawing.json').read_text(encoding='utf8'))
-    notes = (PLANS / 'worlds' / (slug+'.md')).read_text(encoding='utf-8-sig')
+    note = PLANS / 'worlds' / (slug+'.md')
+    notes = note.read_text(encoding='utf-8-sig')
     assert data['id'] == slug
     data['clues'] = hints(notes)
     assert len(data['clues']) == 30, (slug, data['clues'])
@@ -36,6 +56,9 @@ def write(slug):
     assert len(data['stops']) >= 7 and len(data['channels']) >= 2
     assert len(set(row[0] for row in data['clues'])) == 30
     assert 'WORLD CHECK errors=0' in (path/'check.log').read_text(encoding='utf8')
+    updated = course_table(notes, slug, data['courses'], courses)
+    if updated != notes:
+        note.write_text(updated, encoding='utf8', newline='\n')
     print(slug, len(data['shapes']), 'pieces,', len(data['clues']), 'clues')
     text = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
     (PLANS / 'worlds' / (slug+'.js')).write_text(

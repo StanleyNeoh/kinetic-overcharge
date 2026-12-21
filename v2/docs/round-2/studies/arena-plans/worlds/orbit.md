@@ -97,8 +97,8 @@ The three high launch decks have broad cyan rims. Each step gains at most 79 m i
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Slingshot | Medium | 52.9 m | 12 | Skim the keel of the Moth after passing through the alignment rings. |
-| Cold Chain | Easy | 12.9 m | 11 | Cross the truss, follow the outer freight docks and return above the skiff cradles. |
-| Nadir | Expert | 3.2 m | 11 | Bank under the cargo berths and thread the gap under the central ship. |
-| Whale Song | Hard | 312.9 m | 11 | Leave the whale’s bow, turn by the mirror and dive beside the rescue hangar. |
-| Seed Arc | Medium | 76.9 m | 10 | Loop around the orchard then skim the planetarium on the way to the nose of the Moth. |
+| [Slingshot](../index.html#orbit/slingshot) | Medium | 52.9 m | 12 | Skim the keel of the Moth after passing through the alignment rings. |
+| [Cold Chain](../index.html#orbit/cold-chain) | Easy | 12.9 m | 11 | Cross the truss, follow the outer freight docks and return above the skiff cradles. |
+| [Nadir](../index.html#orbit/nadir) | Expert | 3.2 m | 11 | Bank under the cargo berths and thread the gap under the central ship. |
+| [Whale Song](../index.html#orbit/whale-song) | Hard | 312.9 m | 11 | Leave the whale’s bow, turn by the mirror and dive beside the rescue hangar. |
+| [Seed Arc](../index.html#orbit/seed-arc) | Medium | 76.9 m | 10 | Loop around the orchard then skim the planetarium on the way to the nose of the Moth. |

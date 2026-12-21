@@ -8,8 +8,10 @@ const pilots = {
 };
 const study = "../studies/ink-02/";
 const group = "../../../concepts/round-2/characters/trio/";
+const hitboxes = "../studies/pilot-hitboxes/";
 const trioViews = {
   front: ["Lineup", group + "ink-02.png", "From left to right, Hacker, Operator and Rogue. All three stand at their exported heights."],
+  hitbox: ["Free World", hitboxes + "free-world.png", "In Practice → Free World, enable Dummy and choose a nonzero population. The three pilots face you at spawn."],
   teams: ["Teams", study + "teams.png", "Red on the left, blue on the right. Compare the front and rear of each uniform with the wings folded."],
   red: ["Red team", group + "ink-02-red.png", "Hacker’s sleeves and split coat, Operator’s armour and Rogue’s jacket carry the red. Select a pilot for the red GLB."],
   blue: ["Blue team", group + "ink-02-blue.png", "Compare the blue uniforms at the same scale as the red team. Select a pilot for the blue GLB."],
@@ -44,6 +46,7 @@ function viewsFor(id) {
     blue: ["Blue team", rig + "blue.png", "Front, profile and rear in blue. Switch to red to compare the same rig and pose."],
     pose: ["Pose", rig + "pose.png", "The Portrait action rendered in Blender."],
     wings: ["Wings", rig + "flight.png", "Rear view at full deployment in Godot."],
+    hitbox: ["Hitbox", hitboxes + pilots[id][0] + "-hitbox.png", "The cyan outline marks where a shot counts as a headshot. All three pilots use the same 1.8 m capsule for movement. Switch pilots to compare their head heights."],
     face: ["Face", rig + "profiles.png", "Orthographic Godot views matched to the portrait reference."],
     drawing: ["Drawing", pilot + "references/turnaround.png", "Green turnaround used for facial proportions and hair shape."],
     gaze: ["Gaze", study + id + "-gaze.png", "Both eyes turn 9° in each direction. The middle column shows the front view."],
@@ -76,7 +79,9 @@ function showView() {
   const [label, src, caption] = views[view];
   document.title = title + " · " + label + " · V2.2 Field kit";
   document.querySelector("#title").textContent = title;
-  document.querySelector("#brief").textContent = brief;
+  document.querySelector("#brief").textContent = view !== "hitbox" ? brief :
+    id === "trio" ? "Select a pilot to see where a shot registers on the model." :
+    "Compare the headshot, body shot and miss at the marked heights above the floor.";
   for (const a of document.querySelectorAll("#pilots a")) {
     const target = a.hash.slice(1).split("/")[0];
     a.href = "#" + target + "/" + (Object.hasOwn(viewsFor(target), view) ? view : "front");
@@ -89,7 +94,10 @@ function showView() {
     link(item[0], "#" + id + "/" + k, k === view)));
   if (focused) buttons.querySelector("[aria-current]").focus({ preventScroll: true });
   const files = document.querySelector("#files");
-  if (id === "trio") {
+  if (view === "hitbox") {
+    files.replaceChildren(link("Hitbox checks", hitboxes + "README.md"),
+      link("Free World lineup", "#trio/hitbox"), link("Play Ink", "../../../game/README.md"));
+  } else if (id === "trio") {
     files.replaceChildren(link("Equipment gallery", "gallery.html#equipment"),
       link("Pilot files", "../../../concepts/round-2/characters/README.md"),
       link("All comparisons", "gallery.html#models"));

@@ -44,6 +44,7 @@ function register(data){
   const card=$("card"+n)
   paint(card,data,fit(data),{race:true,mini:true})
   if(active===n) openSheet()
+  if(sheets.size===maps.length && !$("directory").hidden) listFlights()
 }
 function fit(d){
   const [[x1,x2],[z1,z2]]=d.bounds
@@ -192,10 +193,17 @@ function inspect(i){
   Array.from($("stops").children).forEach((node,index)=>node.classList.toggle("active",index===i))
   redraw()
 }
+const courseKey = name => name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")
+function requestedCourse(d){
+  const key=location.hash.split("/")[1]
+  return Math.max(0,d.courses.findIndex(([name])=>courseKey(name)===key))
+}
 function route(i){
   const d=sheets.get(maps[active][0])
   trail=i
-  const [,rank,note]=d.courses[i]
+  const [name,rank,note]=d.courses[i]
+  document.title=name+" · "+d.title+" · Ink atlas"
+  $("edition").textContent=two(active+1)+"  /  "+maps[active][2].toUpperCase()+"  /  "+name.toUpperCase()
   $("air").textContent=rank+"   /   "+(course(d,i).length-1)+" gates. "+note
   if(selected!==-1)$("points").checked=false
   $("race").checked=true
@@ -207,15 +215,12 @@ function route(i){
   centre()
 }
 function openSheet(){
-  const [id,title,type,colour,about,ground,air]=maps[active]
+  const [id,title,,colour,about,ground]=maps[active]
   const d=sheets.get(id)
   if(!d)return
-  document.title=title+" · Ink atlas"
-  $("edition").textContent=two(active+1)+"  /  "+type.toUpperCase()
   $("title").textContent=title
   $("about").textContent=about
   $("ground").textContent=ground
-  $("air").textContent=air
   $("brief").href="worlds/"+id+".md"
   $("painting").href=art(id)
   $("vista").src=photo(id)
@@ -233,10 +238,17 @@ function openSheet(){
   $("cut").min=d.lo;$("cut").max=d.hi
   $("walk").checked=true;$("objectives").checked=true;$("points").checked=false
   document.documentElement.style.setProperty("--accent",colour)
-  route(0)
+  route(requestedCourse(d))
 }
 function show(){
-  active=maps.findIndex(row=>row[0]===location.hash.slice(1))
+  const page=location.hash.slice(1).split("/")[0]
+  const previous=active
+  active=maps.findIndex(row=>row[0]===page)
+  if(active>=0 && active===previous){
+    const d=sheets.get(page)
+    if(d)route(requestedCourse(d))
+    return
+  }
   Array.from(nav.children).forEach((a,i)=>a.classList.toggle("active",active+1===i))
   $("index").hidden=active>=0
   $("reader").hidden=active<0
@@ -244,7 +256,16 @@ function show(){
     nav.children[active+1].scrollIntoView({block:"nearest",inline:"nearest"})
     openSheet()
   }else{
-    document.title="Ink · Arena atlas"
+    const flights=page==="flights", plans=page==="plans"
+    document.title=flights ? "Flight courses · Ink atlas" : "Ink · Arena atlas"
+    $("collection").classList.toggle("plans",plans)
+    $("collection").hidden=flights
+    $("directory").hidden=!flights
+    for(const [id,current] of [["photoBtn",!flights&&!plans],["planBtn",plans],["flightBtn",flights]]){
+      $(id).classList.toggle("active",current)
+      $(id).setAttribute("aria-pressed",current)
+    }
+    if(flights)listFlights()
     document.documentElement.style.setProperty("--accent","#ffc449")
   }
   window.scrollTo(0,0)
@@ -280,7 +301,14 @@ $("summit").onclick=()=>{
 }
 $("above").onclick=()=>{$("cut").value=$("cut").max;redraw()}
 $("stops").onclick=e=>{const el=e.target.closest("button");if(el)inspect(+el.dataset.stop)}
-$("courses").onclick=e=>{if(e.target.dataset.trail)route(+e.target.dataset.trail)}
+$("courses").onclick=e=>{
+  const i=e.target.dataset.trail
+  if(i===undefined)return
+  const d=sheets.get(maps[active][0])
+  const link="#"+d.id+"/"+courseKey(d.courses[i][0])
+  if(location.hash===link)route(+i)
+  else location.hash=link
+}
 for(const input of document.querySelectorAll("input"))input.oninput=redraw
 $("map").addEventListener("wheel",e=>{
   e.preventDefault()
@@ -302,7 +330,7 @@ $("map").onlostpointercapture=()=>drag=null
 window.onresize=redraw
 window.onhashchange=show
 window.onkeydown=e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==="INPUT")return
+  if(e.ctrlKey||e.altKey||e.metaKey||["INPUT","SELECT"].includes(e.target.tagName))return
   const step=Number(e.key==="ArrowRight")-Number(e.key==="ArrowLeft")
   if(step)location.hash=maps[(Math.max(active,0)+step+maps.length)%maps.length][0]
   if(/^[0-9]$/.test(e.key)) location.hash=maps[(+e.key+9)%10][0]
@@ -314,16 +342,17 @@ function pages(){
   maps.forEach(([id,title,type,colour,about,ground,air],n)=>{
     const d=sheets.get(id)
     if(!d)return
+    const printed=n===active ? trail : 0
     const page=document.createElement("article")
     page.style.setProperty("--accent",colour)
-    page.innerHTML='<div class="intro"><div><small>INK &nbsp; / &nbsp; '+two(n+1)+' &nbsp; / &nbsp; '+type.toUpperCase()+'</small><h1>'+title+'</h1></div><p>'+about+'</p></div><div class="split"><canvas width="2400" height="1440"></canvas><aside class="guide"><img class="printPic" src="'+photo(id)+'" alt=""><small>ON THE GROUND</small><p>'+ground+'</p><small>TIME TRIALS &nbsp; / &nbsp; GATES</small><p class="trails">'+d.courses.map(([label],i)=>'<span>'+safe(label)+' &nbsp; '+(course(d,i).length-1)+'</span>').join("")+'</p><small>FIELD NOTES</small><p>'+d.stops.length+' surveyed locations<br>'+d.channels.length+' launch channels<br>'+d.clues.length+' hidden details</p></aside></div><div class="key">'+document.querySelector("#reader .key").innerHTML.replace(/<span>Drag.*$/,"")+'</div>'+altitude(d)
+    page.innerHTML='<div class="intro"><div><small>INK &nbsp; / &nbsp; '+two(n+1)+' &nbsp; / &nbsp; '+type.toUpperCase()+'</small><h1>'+title+'</h1></div><p>'+about+'</p></div><div class="split"><canvas width="2400" height="1440"></canvas><aside class="guide"><img class="printPic" src="'+photo(id)+'" alt=""><small>ON THE GROUND</small><p>'+ground+'</p><small>TIME TRIALS &nbsp; / &nbsp; GATES</small><p class="trails">'+d.courses.map(([label],i)=>'<span'+(i===printed?' class="green"':'')+'>'+safe(label)+' &nbsp; '+(course(d,i).length-1)+'</span>').join("")+'</p><small>FIELD NOTES</small><p>'+d.stops.length+' surveyed locations<br>'+d.channels.length+' launch channels<br>'+d.clues.length+' hidden details</p></aside></div><div class="key">'+document.querySelector("#reader .key").innerHTML.replace(/<span>Drag.*$/,"")+'</div>'+altitude(d,printed)
     $("paper").append(page)
     // Flatten the plan once. A print driver otherwise has to keep over
     // 120,000 individual surfaces in the vector description of the PDF.
     const target=page.querySelector("canvas")
     const flat=document.createElement("canvas")
     flat.width=target.width;flat.height=target.height
-    paint(flat,d,fit(d),{walk:true,race:true,bases:true,paper:true})
+    paint(flat,d,fit(d),{walk:true,race:true,bases:true,paper:true,trail:printed})
     const ctx=flat.getContext("2d")
     target.getContext("2d").putImageData(ctx.getImageData(0,0,flat.width,flat.height),0,0)
     flat.width=0
@@ -343,10 +372,27 @@ maps.forEach(([slug,title,type,tint],n)=>{
 })
 show()
 
-function setCards(plan){
-  $("collection").classList.toggle("plans",plan)
-  $("photoBtn").classList.toggle("active",!plan)
-  $("planBtn").classList.toggle("active",plan)
+function listFlights(){
+  if(sheets.size!==maps.length)return
+  const q=$("search").value.trim().toLowerCase(), rank=$("rank").value
+  let count=0, gates=0
+  $("flightList").innerHTML=maps.map(([id,title,type,tint])=>{
+    const d=sheets.get(id)
+    const rows=d.courses.map(([name,difficulty],i)=>{
+      if(rank && rank!==difficulty)return ""
+      if(!(title+" "+name).toLowerCase().includes(q))return ""
+      const n=course(d,i).length-1
+      count++
+      gates+=n
+      return '<a href="#'+id+'/'+courseKey(name)+'"><b>'+safe(name)+'</b><span>'+difficulty+'</span><span>'+n+' gates</span></a>'
+    }).join("")
+    if(!rows)return ""
+    return '<section style="--t:'+tint+'"><div><img alt="" src="'+photo(id)+'"><h2>'+safe(title)+'</h2></div>'+rows+'</section>'
+  }).join("")
+  $("results").textContent=count ? count+(count===1?" course":" courses")+"  ·  "+gates+" gates" : "No matches. Try another arena or difficulty."
 }
-$("photoBtn").onclick=()=>setCards(false)
-$("planBtn").onclick=()=>setCards(true)
+$("rank").onchange=listFlights
+$("search").oninput=listFlights
+$("photoBtn").onclick=()=>location.hash="all"
+$("planBtn").onclick=()=>location.hash="plans"
+$("flightBtn").onclick=()=>location.hash="flights"

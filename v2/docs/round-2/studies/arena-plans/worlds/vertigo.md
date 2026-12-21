@@ -122,8 +122,8 @@ Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File v2/tooling/check-wo
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Skyline Drop | Expert | 173.9 m | 11 | Drop from the summit past the high crossing and look below the hotel for the turn. |
-| String Section | Medium | 92.9 m | 10 | Bank north off the luthiers’ cliff and turn tight along the hotel gallery. |
-| Overture | Hard | 212.9 m | 11 | Take the south staircase in a single dive and turn above the opera stage. |
-| Organ Pipes | Expert | 372.9 m | 11 | Skirt the north face of the organ. Reverse over the terraces and drop to the eastern bridge. |
-| Carillon | Easy | 372.9 m | 11 | Glide off the south bell tower and take the long curve around the hanging gardens. |
+| [Skyline Drop](../index.html#vertigo/skyline-drop) | Expert | 173.9 m | 11 | Drop from the summit past the high crossing and look below the hotel for the turn. |
+| [String Section](../index.html#vertigo/string-section) | Medium | 92.9 m | 10 | Bank north off the luthiers’ cliff and turn tight along the hotel gallery. |
+| [Overture](../index.html#vertigo/overture) | Hard | 212.9 m | 11 | Take the south staircase in a single dive and turn above the opera stage. |
+| [Organ Pipes](../index.html#vertigo/organ-pipes) | Expert | 372.9 m | 11 | Skirt the north face of the organ. Reverse over the terraces and drop to the eastern bridge. |
+| [Carillon](../index.html#vertigo/carillon) | Easy | 372.9 m | 11 | Glide off the south bell tower and take the long curve around the hanging gardens. |

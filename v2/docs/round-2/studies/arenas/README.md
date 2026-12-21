@@ -2,6 +2,8 @@
 
 21 December 2026 · V2.2 · High and Low comparison · [Study schema](../../../../../docs/agents/schemas/art-study.md) · [Round 2 studies](../README.md)
 
+This study covers the compact previews. For the playable layouts and their collision checks, open the [current atlas](../arena-plans/README.md) or [browse all 50 courses](../arena-plans/index.html#flights).
+
 **[Compare all ten paintings and Godot captures](index.html)** · [Editable maps](../../../../concepts/round-2/maps/README.md) · [Source credits](../../../../concepts/round-2/maps/materials/README.md)
 
 The [playable game](../../../../game/README.md) has [new arenas](../arena-plans/index.html). This page documents the earlier Blender preview.

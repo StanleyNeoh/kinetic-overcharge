@@ -15,12 +15,23 @@
 <main>
   <section id="index">
     <div class="intro"><div><small>V2.2 &nbsp; / &nbsp; WORLD DESIGN</small><h1>Fifty ways to fly</h1></div><p>Pick one of five courses per arena to see its gates and altitude profile. Cut through the roofs to trace a walk, or fly up to the highest stop. Each world hides 30 discoveries in <b>Explore</b>.</p></div>
-    <div class="styles"><button id="photoBtn" class="active">In-game views</button><button id="planBtn">Top views</button></div>
+    <div class="styles"><button id="photoBtn" class="active">In-game views</button><button id="planBtn">Top views</button><button id="flightBtn">Flight courses</button></div>
     <div id="collection"></div>
+    <div id="directory" hidden>
+      <div class="filters">
+        <input type="search" id="search" aria-label="Search courses or arenas" placeholder="Find a course or arena">
+        <select id="rank" aria-label="Difficulty">
+          <option value="">All difficulties</option>
+          <option>Easy</option><option>Medium</option><option>Hard</option><option>Expert</option>
+        </select>
+        <output id="results" aria-live="polite">Loading flight plans…</output>
+      </div>
+      <div id="flightList"></div>
+    </div>
   </section>
   <section id="reader" hidden>
     <div class="intro"><div><small id="edition"></small><h1 id="title"></h1></div>
-      <p id="about"></p><div class="links"><a id="brief">Design notes</a><a id="painting">Concept art</a></div></div>
+      <p id="about"></p><div class="links"><a href="#flights">Flight courses</a><a id="brief">Design notes</a><a id="painting">Concept art</a></div></div>
     <div class="split">
       <div class="plot">
         <div class="tools">

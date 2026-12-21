@@ -125,8 +125,8 @@ Before collision applied to every prop, a sweep through the mill and bath expose
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Crown Dive | Hard | 179.9 m | 12 | Drop past the falls into the crown and bank around the bell island. |
-| Porcelain Rain | Expert | 400.9 m | 11 | Dive from the giant teapot, arc past the kilns and follow the steps down to the market. |
-| Cobalt Run | Hard | 200.9 m | 11 | Slip past the glaze gallery and bank over the aqueduct into the valley. |
-| Clay Slip | Medium | 0.9 m | 10 | Leave the mill road and climb above the bamboo around the baths. |
-| Spring Loop | Easy | 12.9 m | 11 | Take a wide turn beyond the header pond before gliding back across the forest. |
+| [Crown Dive](../index.html#freefall/crown-dive) | Hard | 179.9 m | 12 | Drop past the falls into the crown and bank around the bell island. |
+| [Porcelain Rain](../index.html#freefall/porcelain-rain) | Expert | 400.9 m | 11 | Dive from the giant teapot, arc past the kilns and follow the steps down to the market. |
+| [Cobalt Run](../index.html#freefall/cobalt-run) | Hard | 200.9 m | 11 | Slip past the glaze gallery and bank over the aqueduct into the valley. |
+| [Clay Slip](../index.html#freefall/clay-slip) | Medium | 0.9 m | 10 | Leave the mill road and climb above the bamboo around the baths. |
+| [Spring Loop](../index.html#freefall/spring-loop) | Easy | 12.9 m | 11 | Take a wide turn beyond the header pond before gliding back across the forest. |

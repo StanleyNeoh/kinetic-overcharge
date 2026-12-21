@@ -103,8 +103,8 @@ The expanded route spans X −138 to 534 and Z −168 to 174.3 across its marked
 
 | Course | Difficulty | Start altitude | Gates | Line |
 | --- | --- | ---: | ---: | --- |
-| Downhill | Hard | 44.9 m | 12 | Fly the blue gallery and arc back across the frozen tarn. |
-| Air Mail | Hard | 320.9 m | 11 | Dive from the last balloon and drop one shelf per turn toward the sorting shed. |
-| Whiteout | Expert | 240.9 m | 11 | Cut across the northern weather stations and swing around the glacial ridge. |
-| Chairlift Run | Easy | 12.9 m | 10 | Leave ski school and make a low figure eight over the frozen tarn. |
-| Snow Patrol | Medium | 44.9 m | 10 | Skim the glacier rim and turn back along the south face toward the rescue bay. |
+| [Downhill](../index.html#avalanche/downhill) | Hard | 44.9 m | 12 | Fly the blue gallery and arc back across the frozen tarn. |
+| [Air Mail](../index.html#avalanche/air-mail) | Hard | 320.9 m | 11 | Dive from the last balloon and drop one shelf per turn toward the sorting shed. |
+| [Whiteout](../index.html#avalanche/whiteout) | Expert | 240.9 m | 11 | Cut across the northern weather stations and swing around the glacial ridge. |
+| [Chairlift Run](../index.html#avalanche/chairlift-run) | Easy | 12.9 m | 10 | Leave ski school and make a low figure eight over the frozen tarn. |
+| [Snow Patrol](../index.html#avalanche/snow-patrol) | Medium | 44.9 m | 10 | Skim the glacier rim and turn back along the south face toward the rescue bay. |

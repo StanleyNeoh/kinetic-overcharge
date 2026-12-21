@@ -7,7 +7,7 @@ Use this index for character studies, rendering comparisons, movement readabilit
 | Topic | Question | Main evidence |
 | --- | --- | --- |
 | [Free World hitboxes](pilot-hitboxes/README.md) | Do shots line up with the three pilots’ faces? | [Spawn lineup](pilot-hitboxes/free-world.png) · [Operator headshots](pilot-hitboxes/Operator-hitbox.png) |
-| [Arena plans](arena-plans/README.md) | Where do players meet and which flight lanes stay open? | [Ten playable maps](arena-plans/index.html) · [PDF](arena-plans/atlas.pdf) |
+| [Arena plans](arena-plans/README.md) | Where do players meet and which flight lanes stay open? | [Ten playable maps](arena-plans/index.html) · [50 flight courses](arena-plans/index.html#flights) · [PDF](arena-plans/atlas.pdf) |
 | [Arena graphics](arenas/README.md) | How do the selected streets and flight routes read at pilot height? | [Godot views and models](arenas/index.html) · [Controls and checks](arenas/README.md) |
 | [Ink 02 team colours](ink-02/README.md#team-colours) | Can the same pilots wear red and blue while keeping their individual costume details? | [Front and rear](ink-02/teams.png) · [Wings](ink-02/team-flight.png) · [Six GLBs](../../../concepts/round-2/characters/README.md#team-uniforms) |
 | [Ink equipment](equipment/README.md) | How do the weapons point forward in play and turn for inspection? | [Hand poses](../field-kit/gallery.html#hands) · [Models and rotations](../field-kit/gallery.html#equipment) · [Camera checks](equipment/cameras.png) |

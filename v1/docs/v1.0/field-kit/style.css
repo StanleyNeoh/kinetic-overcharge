@@ -25,6 +25,9 @@ h1{font-size:clamp(40px,5vw,72px);margin:36px 0 12px}
 h2{font-size:32px;margin:38px 0 20px}
 p{color:#c2ced6;margin:0 0 22px}
 #intro p{margin:0}
+#intro .guide{margin-top:16px;font-size:15px;font-weight:650;line-height:2}
+#intro .guide a{color:var(--lime);white-space:nowrap}
+#intro .guide a:hover{text-decoration:underline}
 .grid,#clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:18px}
 .grid button{text-align:left;padding:0;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .grid button:hover{box-shadow:0 0 0 1px var(--lime)}

@@ -1,6 +1,6 @@
 # Game and concept documentation · V2
 
-[Play Ink](../game/README.md) · [Explore the ten playable arenas](round-2/studies/arena-plans/index.html) · [Level design notes](round-2/studies/arena-plans/README.md)
+[Play Ink](../game/README.md) · [Explore the ten playable arenas](round-2/studies/arena-plans/index.html) · [50 flight courses](round-2/studies/arena-plans/index.html#flights) · [Level design notes](round-2/studies/arena-plans/README.md)
 
 [All field kits](../../docs/index.html) · [Game documentation](../../v1/docs/README.md) · [Documentation home](../../docs/README.md)
 
@@ -8,7 +8,7 @@ Use the same round number under `docs/` for the guides and [`concepts/`](../conc
 
 | Round | Art direction | Storyboard | Studies | Field kit |
 | --- | --- | --- | --- | --- |
-| [Round 2 · V2.2](round-2/README.md) · Current | [Ink](round-2/art-direction/README.md) | [Early Start](round-2/storyboard/README.md) | [Pilot sculpts and comparisons](round-2/studies/README.md) | [Ink pilots](round-2/field-kit/index.html) · [Gallery](round-2/field-kit/gallery.html) |
+| [Round 2 · V2.2](round-2/README.md) · Current | [Ink](round-2/art-direction/README.md) | [Early Start](round-2/storyboard/README.md) | [Pilot sculpts and comparisons](round-2/studies/README.md) | [Ink pilots](round-2/field-kit/index.html) · [Free World](round-2/field-kit/index.html#trio/hitbox) · [Gallery](round-2/field-kit/gallery.html) |
 | [Round 1 · V2.1](round-1/README.md) · Archived | [Studio](round-1/art-direction/README.md) | [Coin toss](round-1/storyboard/README.md) | [Flight 01 and hands](round-1/studies/README.md) | [Studio](round-1/field-kit/index.html) |
 | [Round 0 · V2.0](round-0/README.md) · Archived | [Original worlds](round-0/art-direction/README.md) | [Campaign](round-0/storyboard/README.md) | [Art roster](round-0/studies/README.md) | [Fifteen worlds](round-0/field-kit/index.html) |
 
