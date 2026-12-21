@@ -785,14 +785,25 @@ func feedback(info: Dictionary, view):
 	elif view.injury>0 and info.loss <= 0:
 		caption(center+Vector2(0,112),"BLOCKED",A.ICE,14)
 	elif view.injury>0 and not info.incoming.is_zero_approx():
-		var local: Vector3 = game.camera.basis.inverse()*info.incoming
-		var ray := Vector2(local.x,local.z).normalized()
-		if ray.is_zero_approx(): ray = Vector2.UP
-		var hit := center+ray*86
+		var ray := damage_direction(info.incoming,game.camera.rotation.y)
+		var opacity := smoothstep(0.,.28,view.injury)
+		var tint := Color(HOT if view.options.dim else Color("ff613f"),opacity)
+		var outline := Color(A.INK,opacity)
+		var side := ray.orthogonal()*10
+		var arrow := PackedVector2Array([center+ray*29-side,center+ray*39,center+ray*29+side])
+		draw_polyline(arrow,outline,9,true)
+		draw_polyline(arrow,tint,5,true)
 		if not view.options.dim:
-			draw_arc(center,90,ray.angle()-0.25,ray.angle()+0.25,24,Color(HOT,view.injury),7,true)
+			draw_arc(center,46,ray.angle()-.32,ray.angle()+.32,16,tint,3,true)
 		var altitude := "ABOVE" if info.incoming.y>0.17 else ("BELOW" if info.incoming.y< -0.17 else "LEVEL")
-		var horizontal := ("LEFT" if local.x<0 else "RIGHT") if absf(local.x)>absf(local.z) else ("REAR" if local.z>0 else "FRONT")
+		var horizontal := ("LEFT" if ray.x<0 else "RIGHT") if absf(ray.x)>absf(ray.y) else ("REAR" if ray.y>0 else "FRONT")
+		if Vector2(info.incoming.x,info.incoming.z).is_zero_approx(): horizontal = "DIRECTLY"
 		var message := "%s    %s   /   %s"%[info.received,horizontal,altitude]
 		if view.options.numbers: message += "   −%d"%ceili(info.loss)
-		caption(hit+ray*32,message,HOT,14)
+		caption(center+Vector2(0,100),message,HOT,14)
+
+# A compass around the reticle should turn with yaw even when looking steeply up or down.
+static func damage_direction(incoming: Vector3, yaw: float) -> Vector2:
+	var bearing := Vector2(incoming.x,incoming.z)
+	if bearing.is_zero_approx(): return Vector2.UP if incoming.y > 0 else Vector2.DOWN
+	return bearing.normalized().rotated(yaw)

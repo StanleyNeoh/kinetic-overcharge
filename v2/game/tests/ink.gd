@@ -64,12 +64,38 @@ func check_hangar() -> bool:
 		check(not item.find_children("*","MeshInstance3D",true,false).is_empty(),key)
 		item.free()
 	var emitter = game.team_view.emitter
+	const hud = preload("res://hud.gd")
+	for row in [[Vector3.FORWARD,Vector2.UP],[Vector3.BACK,Vector2.DOWN],
+			[Vector3.LEFT,Vector2.LEFT],[Vector3.RIGHT,Vector2.RIGHT],
+			[Vector3.UP,Vector2.UP],[Vector3.DOWN,Vector2.DOWN]]:
+		check(hud.damage_direction(row[0],0.).is_equal_approx(row[1]),"damage bearing "+str(row[0]))
+	check(hud.damage_direction(Vector3.RIGHT,-PI/2).is_equal_approx(Vector2.UP),"turn toward attacker")
+	const Effects = preload("res://effects.gd")
+	var sound := Effects.cue(Effects.read_bank().damage)
+	check(sound.get_length()<.2 and sound.data.count(0)<sound.data.size(),"short audible damage cue")
 	for weapon in ["Power hammer","Katana","Sniper","Shotgun","Rocket launcher","Revolver","Minigun","Grapple"]:
 		var info := {"weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
 		if weapon=="Katana": info.blade = {"guard":false,"swing":.6,"follow":.8,"cut":0,"dash":0.}
 		for frame in 8: game.team_view.present_emitter(.05,info)
 		check(emitter.weapon==Ink.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
 		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
+		if weapon == "Katana":
+			info.blade.follow = 0.
+			for pose in ["ready","guard","charge"]:
+				info.blade.guard = pose=="guard"
+				info.charge = float(pose=="charge")
+				game.team_view.present_emitter(.5,info)
+				var hilt: Vector3 = emitter.hands[1].position.direction_to(emitter.hands[-1].position)
+				for side in [-1,1]:
+					check(emitter.hands[side].basis.y.dot(hilt)>.999,pose+" hand follows hilt")
+				if pose=="ready":
+					var tip: Vector3 = emitter.model.transform*(Vector3.LEFT*.78)
+					check(tip.x>0 and tip.x<emitter.model.position.x and tip.y>0 and tip.z< -1.,"katana points inward above reticle")
+					# Project the blade into the smallest preview at the reference FOV.
+					var grip: Vector3 = emitter.model.position
+					var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO,
+						Vector2(grip.x,grip.y)/-grip.z,Vector2(tip.x,tip.y)/-tip.z)
+					check(nearest.length()*225/tan(deg_to_rad(29.))>50,"blade clears damage indicator")
 	return true
 
 func clearance(start: Vector3, end: Vector3, label: String):

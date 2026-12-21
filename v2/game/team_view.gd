@@ -587,7 +587,8 @@ func refresh(dt: float):
 			game.sounds.play({"MINI CRIT":"CRITICAL","CRIT":"CRITICAL","SUPER CRIT":"CRITICAL","BURN":"HIT"}.get(info.hit,info.hit))
 			marker = 0.46
 		if info.incoming_seq > last.incoming_seq:
-			game.sounds.play("PROTECTED" if info.received=="PROTECTED" else "impact")
+			if info.received == "PROTECTED": game.sounds.play("PROTECTED")
+			elif info.loss > 0: game.sounds.play("damage")
 			injury = 0.85
 		if info.warning and last.warning != info.warning: game.sounds.play("alert")
 	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,

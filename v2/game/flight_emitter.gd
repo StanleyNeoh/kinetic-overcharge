@@ -10,7 +10,7 @@ const CARRY := {
 	"grapple":Vector3(.19,-.205,-.415), "launcher":Vector3(.235,-.15,-.37),
 	"sniper":Vector3(.18,-.175,-.39), "shotgun":Vector3(.16,-.14,-.32),
 	"minigun":Vector3(.185,-.275,-.58), "revolver":Vector3(.15,-.115,-.36),
-	"katana":Vector3(.12,-.152,-.58), "hammer":Vector3(.44,-.025,-.88)
+	"katana":Vector3(.18,-.152,-.58), "hammer":Vector3(.44,-.025,-.88)
 }
 const SIGHTS := {"shotgun":.069,"minigun":.21}
 const RUBBER := Color("231e30")
@@ -200,9 +200,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var b: Dictionary = info.get("blade",{})
 		guard_weight = move_toward(guard_weight,float(b.get("guard",false)),dt*13.)
 		draw_weight = move_toward(draw_weight,info.get("charge",0.),dt*7.)
-		model.position += Vector3(.21*draw_weight-.12*guard_weight,.06*draw_weight,0)
-		model.rotation = Vector3(.035,-PI/2-.35+1.2*guard_weight+.11*draw_weight,0)
-		model.rotate_object_local(Vector3.BACK,-.46-.42*maxf(guard_weight,draw_weight))
+		model.position += Vector3(.15*draw_weight-.18*guard_weight,.06*draw_weight,0)
+		# The blade runs along local -X. Bring the point in toward the sightline.
+		var yaw := lerpf(.08,.37,draw_weight)
+		model.rotation = Vector3(0,-PI/2+lerpf(yaw,.85,guard_weight),0)
+		model.rotate_object_local(Vector3.BACK,-lerpf(.42,.88,maxf(guard_weight,draw_weight)))
+		model.rotate_object_local(Vector3.RIGHT,.48)
 		if not reduced and b.get("follow",0)>0:
 			var motion := Suit.blade_motion(b)
 			var direction: Vector3 = (motion.across+Vector3(0,.36,-motion.forward)).normalized()
@@ -226,7 +229,8 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 				hand.position = model.position+Vector3(-.33,-.34,0).lerp(Vector3(-.04,.058-.06*slap,.025),fan_weight)
 				hand.rotation.z = -PI/2
 		if weapon=="katana":
-			hand.rotation.x = 1.57
+			# Keep the finger row parallel to the handle throughout the cut.
+			hand.quaternion = Quaternion(Vector3.BACK,model.basis.x.normalized()) * Quaternion(Vector3.RIGHT,PI/2)
 			if side<0: hand.position = hand.position.lerp(Vector3(-.32,-.23,-.41),release)
 		sleeve.position = hand.position + Vector3(.032*side,-.018,.017)
 		var elbow := Vector3(side*.53,-.46,-.11)

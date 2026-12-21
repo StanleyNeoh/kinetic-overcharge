@@ -4,7 +4,7 @@ const InkCache = preload("res://ink_cache.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
 const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact",
-	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver"]
+	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"]
 const BANK := "res://round-2/audio/cues.bin"
 const AMBIENCE := "res://round-2/audio/arena-%d.pcm"
 var ambience: AudioStreamPlayer
@@ -251,7 +251,7 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 	var bass := 0.0
 	var filtered := 0.
 	var click := key in ["accept","back","invalid"]
-	var samples := 1984 if click else 11025
+	var samples := 1984 if click else (3087 if key == "damage" else 11025)
 	data.resize(samples*2)
 	for i in samples:
 		var t := float(i)/22050.0
@@ -292,6 +292,9 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			"deploy","Sentry": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*.09+low*.81+sin(TAU*192*t)*.22)*exp(-18*t)
+			"damage":
+				var thud := sin(TAU*(265.-820.*t)*t)
+				value = (.44*thud+.54*low)*exp(-30*t)+.19*noise*exp(-90*t)
 			"landing": value = (sin(TAU*168*t)*.13+low*.68)*exp(-23*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
 			"Ricochet": value = (sin(TAU*1360*t)+.4*sin(TAU*3170*t))*exp(-14*t)*.55
