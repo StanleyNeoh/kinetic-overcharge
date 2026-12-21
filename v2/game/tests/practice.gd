@@ -102,8 +102,28 @@ func _initialize():
 	var cloud: Dictionary = game.team_state.clouds[0]
 	check(not cloud.decoy.flying and cloud.position.distance_to(cloud.decoy.position)>1.,"ground decoy runs away")
 	check(cloud.decoy.velocity.normalized().is_equal_approx(Vector3.FORWARD.rotated(Vector3.UP,game.yaw)),"ground decoy runs along heading")
-	check(game.team_view.decoys.size() == 1,"decoy suit rendered")
-	advance(235)
+	check(game.team_view.decoys.has(1),"decoy suit belongs to the pilot who deployed it")
+	var double = game.team_view.decoys[1]
+	var opponent: Dictionary = game.view_for(2)
+	game.camera.position = double.position+Vector3(0,2,4)
+	game.camera.look_at(double.position)
+	check(game.hud.decoy_tag(opponent,1,double).is_empty(),"opponent cannot see a tag through smoke")
+	advance(80)
+	await process_frame
+	await process_frame
+	opponent = game.view_for(2)
+	game.camera.position = double.position+Vector3(0,2,4)
+	game.camera.look_at(double.position)
+	game.assign_name(1,"Jet")
+	var tag: String = game.hud.decoy_tag(opponent,1,double)
+	check(1 in opponent.me.smoked and tag.strip_edges() == "Jet   /   Hacker","visible decoy carries hidden pilot's callsign and class")
+	check(tag == game.hud.pilot_tag(1,opponent.players[1].slot_id,"Hacker"),"decoy and pilot tags match")
+	var other_cloud: Dictionary = opponent.clouds[0].duplicate(true)
+	other_cloud.decoy.owner = 2
+	other_cloud.team = opponent.players[2].team
+	game.team_view.present_decoys([opponent.clouds[0],other_cloud],1./60.)
+	check(game.team_view.decoys.has(1) and game.team_view.decoys.has(2),"decoys deployed at the same point retain separate identities")
+	advance(155)
 	await process_frame
 	await process_frame
 	check(game.team_view.decoys.is_empty() and game.team_state.clouds.size() == 1,"decoy expires independently")

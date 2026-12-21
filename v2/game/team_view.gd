@@ -689,7 +689,8 @@ func present_decoys(smoke: Array, dt: float):
 	for cloud in smoke:
 		if not cloud.has("decoy"): continue
 		var d: Dictionary = cloud.decoy
-		var key: Vector3 = cloud.position
+		# Smoke cooldown outlasts the decoy. Two pilots can deploy at the same point.
+		var key = d.get("owner",cloud.position)
 		var axis: Vector3 = d.velocity.normalized()
 		var data := {"role":"Hacker","team":cloud.team,"position":d.position,"velocity":d.velocity,
 			"axis":axis,"yaw":atan2(-axis.x,-axis.z),"deployed":d.flying,"ground":not d.flying and not d.get("jumping",false),

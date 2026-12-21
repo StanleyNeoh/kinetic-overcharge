@@ -1932,6 +1932,7 @@ func decoy_takeoff() -> bool:
 	tick()
 	tick({},44)
 	var d: Dictionary = teams.state_for(2).clouds[0].decoy
+	check(d.get("owner",0) == 1,"opponent can identify the pilot who deployed the decoy")
 	check(not d.flying and not d.jumping and is_equal_approx(d.position.z,-44*Pilot.DT*Pilot.SPRINT_SPEED),"decoy sprints along heading")
 	tick({},6)
 	d = teams.state_for(2).clouds[0].decoy

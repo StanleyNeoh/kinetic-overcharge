@@ -695,7 +695,10 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 		if state.me.has("vision"):
 			var owner: Dictionary = players.get(cloud.get("owner",0),{})
 			if owner and owner.team == viewer.team: state.clouds.back().owner_slot = owner.slot_id
-		if cloud.has("decoy"): state.clouds.back().decoy = cloud.decoy.duplicate()
+		if cloud.has("decoy"):
+			var decoy: Dictionary = cloud.decoy.duplicate()
+			decoy.owner = cloud.owner
+			state.clouds.back().decoy = decoy
 
 	for orb in combat.orbs:
 

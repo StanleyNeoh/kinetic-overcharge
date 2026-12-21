@@ -297,7 +297,7 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
-func disc_visible(point: Vector3, clouds: Array, own := false) -> bool:
+func marker_visible(point: Vector3, clouds: Array, own := false) -> bool:
 	if not game.camera.is_position_in_frustum(point): return false
 	if own: return true
 	var eye: Vector3 = game.camera.global_position
@@ -310,7 +310,7 @@ func disc_visible(point: Vector3, clouds: Array, own := false) -> bool:
 
 func scan_markers(state: Dictionary, mine: Dictionary):
 	for orb in state.get("orbs",[]):
-		if orb.kind != "Disc" or orb.has("rest_normal") or not disc_visible(orb.position,state.clouds,orb.own): continue
+		if orb.kind != "Disc" or orb.has("rest_normal") or not marker_visible(orb.position,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(orb.position)
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
@@ -480,7 +480,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		var p = state.players[other]
 		if (p.team != mine.team or view.options.reduced) and game.pilot.ray(game.camera.position,suit.position): continue
 		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
-		if pos.y<114 or pos.y>y-120 or absf(pos.x-x)>x-84: continue
+		if not tag_on_screen(pos): continue
 		if incoming:
 			var radius := maxf(12.,pos.distance_to(game.camera.unproject_position(suit.position)))
 			pilots.append(Rect2(pos-Vector2(radius,0),Vector2(radius*2,radius*2)))
@@ -513,17 +513,6 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 				pos.y = center.y-radius
 				caption(pos-Vector2(0,17),key("ability")+"   /   "+skill+" READY",L,14)
 				pos.y -= 30
-		var tag := "      %s   /   %s"%[game.pilot_name(other,p.slot_id),p.role]
-		if game.practice_mode == "solo": tag += "  TARGET"
-		if p.armor>0: tag += "  ARMOR"
-		elif p.freeze>0: tag += "  FROZEN"
-		elif p.slow>0 and not winding: tag += "  STALL %d%%"%floori(p.slow*100)
-		elif p.shield>0: tag += "  SHIELD"
-		elif p.recovery>0: tag += "  VENT"
-		elif p.casting: tag += "  "+str(p.casting).to_upper()
-		pos.y -= 16
-		var width := bold.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
-		var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
 		var hp: Vector2 = info.health.get(other,Vector2.ZERO)
 		var show_health: bool = mine.alive and hp.y > 0 and game.pilot.ray(game.camera.position,suit.position).is_empty()
 		if game.training and not (ready or winding or show_health):
@@ -535,29 +524,24 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 					caption(plate.get_center(),p.role.to_upper(),W,12)
 			draw_colored_polygon(PackedVector2Array([center+Vector2(-5,-6),center+Vector2(5,-6),center]),HOT)
 			continue
-		if not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:
-			var group := distant.find_custom(func(item): return item.at.distance_to(pos)<55)
-			if group >= 0: distant[group].count += 1
-			else: distant.append({"at":pos,"count":1,"label":tag.strip_edges(),"team":p.team})
-			continue
-		if show_health:
-			bounds.position.y -= 20
-			bounds.size.y += 20
-		for previous in labels:
-			if bounds.intersects(previous):
-				bounds.position.y = previous.position.y - bounds.size.y - 2
-		labels.append(bounds)
-		pos = Vector2(bounds.get_center().x,bounds.end.y-14)
-		if show_health:
-			var at := bounds.position
-			var span := bounds.size.x-65.
-			var tint := Color("ff674e") if hp.x <= 30 else Color("ffbc62")
-			draw_rect(Rect2(at,Vector2(bounds.size.x,21)),Color(BG,hp.y*.94))
-			draw_rect(Rect2(at+Vector2(9,9),Vector2(span,5)),Color(DIM,hp.y*.32))
-			draw_rect(Rect2(at+Vector2(9,9),Vector2(span*hp.x/100.,5)),Color(tint,hp.y))
-			word(at+Vector2(span+16,15),"%d HP"%int(hp.x),12,Color(W,hp.y),true)
-		caption(pos,tag,SUIT.COLORS[p.team],13)
-		symbol(pos-Vector2(width/2-5,0),p.team)
+		var tag := pilot_tag(other,p.slot_id,p.role)
+		if game.practice_mode == "solo": tag += "  TARGET"
+		if p.armor>0: tag += "  ARMOR"
+		elif p.freeze>0: tag += "  FROZEN"
+		elif p.slow>0 and not winding: tag += "  STALL %d%%"%floori(p.slow*100)
+		elif p.shield>0: tag += "  SHIELD"
+		elif p.recovery>0: tag += "  VENT"
+		elif p.casting: tag += "  "+str(p.casting).to_upper()
+		var far: bool = not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position)>60
+		draw_pilot_tag(pos,tag,p.team,labels,distant,far,hp if show_health else Vector2.ZERO)
+	for owner in view.decoys:
+		var suit: SUIT = view.decoys[owner]
+		var tag := decoy_tag(state,owner,suit)
+		if tag.is_empty(): continue
+		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
+		if not tag_on_screen(pos): continue
+		var far: bool = suit.team != mine.team and game.camera.position.distance_to(suit.position)>60
+		draw_pilot_tag(pos,tag,suit.team,labels,distant,far)
 	for group in distant:
 		var text: String = group.label if group.count == 1 else "%d enemies"%group.count
 		var at: Vector2 = group.at
@@ -571,6 +555,45 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		var warning := "MISSILE INBOUND" if info.warning == "Missile" else "MISSILE LOCK"
 		caption(missile_anchor(warning,pilots),warning,Color("ff6248"),23)
 	feedback(info,view)
+
+func tag_on_screen(pos: Vector2) -> bool:
+	return pos.y>=114 and pos.y<=size.y-120 and pos.x>=84 and pos.x<=size.x-84
+
+func pilot_tag(id: int, slot: int, role: String) -> String:
+	return "      %s   /   %s"%[game.pilot_name(id,slot),role]
+
+func decoy_tag(state: Dictionary, owner, suit: SUIT) -> String:
+	# The pilot can stay hidden in smoke while their double is in clear view.
+	if owner not in state.players or not suit.visible or not marker_visible(suit.position,state.clouds): return ""
+	return pilot_tag(owner,state.players[owner].slot_id,suit.role)
+
+func draw_pilot_tag(pos: Vector2, tag: String, team: int, labels: Array[Rect2], distant: Array, far: bool, hp := Vector2.ZERO):
+	pos.y -= 16
+	if far:
+		var group := distant.find_custom(func(item): return item.at.distance_to(pos)<55)
+		if group >= 0: distant[group].count += 1
+		else: distant.append({"at":pos,"count":1,"label":tag.strip_edges(),"team":team})
+		return
+	var width := bold.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+	var bounds := Rect2(pos-Vector2(width/2+10,14),Vector2(width+20,28))
+	if hp.y > 0:
+		bounds.position.y -= 20
+		bounds.size.y += 20
+	for previous in labels:
+		if bounds.intersects(previous):
+			bounds.position.y = previous.position.y - bounds.size.y - 2
+	labels.append(bounds)
+	pos = Vector2(bounds.get_center().x,bounds.end.y-14)
+	if hp.y > 0:
+		var at := bounds.position
+		var span := bounds.size.x-65.
+		var tint := Color("ff674e") if hp.x <= 30 else Color("ffbc62")
+		draw_rect(Rect2(at,Vector2(bounds.size.x,21)),Color(BG,hp.y*.94))
+		draw_rect(Rect2(at+Vector2(9,9),Vector2(span,5)),Color(DIM,hp.y*.32))
+		draw_rect(Rect2(at+Vector2(9,9),Vector2(span*hp.x/100.,5)),Color(tint,hp.y))
+		word(at+Vector2(span+16,15),"%d HP"%int(hp.x),12,Color(W,hp.y),true)
+	caption(pos,tag,SUIT.COLORS[team],13)
+	symbol(pos-Vector2(width/2-5,0),team)
 
 func missile_anchor(warning: String, occupied: Array[Rect2]) -> Vector2:
 	var center := Vector2(size.x*.5,size.y*.37)
