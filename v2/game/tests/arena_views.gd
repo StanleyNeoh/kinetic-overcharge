@@ -3,16 +3,16 @@ extends SceneTree
 # Eye and aim points for the lobby photographs. Capture in a clean profile
 # at the same base size as the UI, with all HUD elements and race gates off.
 const VIEWS = {
-	"overcharge":[Vector3(96,74,142),Vector3(0,12,6)],
-	"vertigo":[Vector3(68,63,113),Vector3(1,20,-35)],
-	"freefall":[Vector3(81,75,117),Vector3(-18,26,0)],
-	"velocity":[Vector3(109,70,132),Vector3(-17,5,-9)],
-	"rift":[Vector3(70,66,117),Vector3(0,12,0)],
-	"reactor":[Vector3(64,47,81),Vector3(-7,14,-6)],
-	"undertow":[Vector3(105,82,143),Vector3(-15,7,0)],
-	"avalanche":[Vector3(104,82,148),Vector3(0,7,0)],
-	"orbit":[Vector3(93,69,118),Vector3(0,12,0)],
-	"neon-district":[Vector3(23,36,73),Vector3(-9,3,-9)]
+	"overcharge":[Vector3(374,333,410),Vector3(520,295,298)],
+	"vertigo":[Vector3(82,240,378),Vector3(252,146,0)],
+	"freefall":[Vector3(-277,436,-131),Vector3(-318,369,-229)],
+	"velocity":[Vector3(-113,148,-99),Vector3(79,106,-238)],
+	"rift":[Vector3(-40,465,237),Vector3(-242,368,391)],
+	"reactor":[Vector3(239,208,219),Vector3(12,162,0)],
+	"undertow":[Vector3(156,122,104),Vector3(-65,112,-177)],
+	"avalanche":[Vector3(99,246,225),Vector3(345,179,0)],
+	"orbit":[Vector3(45,196,355),Vector3(-157,210,152)],
+	"neon-district":[Vector3(88,169,23),Vector3(28,140,-73)]
 }
 # The two interior frames use a surveyed standing point and a yaw in degrees.
 const ROOMS = {

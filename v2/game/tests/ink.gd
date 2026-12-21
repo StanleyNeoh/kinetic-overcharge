@@ -3,6 +3,14 @@ extends SceneTree
 const Ink = preload("res://ink.gd")
 const Catalog = Ink.Catalog
 const Arena = preload("res://arena.gd")
+# Measured at e22796e. Width and depth enclose all stops, walks,
+# channel centres and race points. Terrain survey proxies are excluded.
+const BASELINES = {
+	"overcharge":[12044,542,346],"vertigo":[13481,251,303],"freefall":[11573,266,361],
+	"velocity":[12906,420,226],"rift":[13533,249,324],"reactor":[11106,197,226],
+	"undertow":[11555,351,254],"avalanche":[11023,214,342.3],
+	"orbit":[11573,158,380],"neon-district":[12401,208,214]
+}
 var game
 var passed := 0
 var failed := 0
@@ -89,6 +97,20 @@ func walk(start: Vector3, end: Vector3, label: String):
 			return
 	check(true,label+" footing")
 
+func check_expansion(id: int, arena: Arena):
+	var slug: String = Catalog.FOLDERS[id]
+	var base: Array = BASELINES[slug]
+	var world = arena.district.site
+	var area := Rect2(Vector2.ZERO,Vector2.ZERO)
+	for path in arena.custom.courses+world.walks+[world.channels]:
+		for point in path: area = area.expand(Vector2(point.x,point.z))
+	for stop in world.stops: area = area.expand(Vector2(stop.floor.x,stop.floor.z))
+	check(area.get_area()>=2.*base[1]*base[2],slug+" horizontal area")
+	check(world.parts>=3*base[0],slug+" placed pieces")
+	check(world.solids>=world.parts,slug+" collision coverage")
+	check(arena.custom.courses.size()==Catalog.tracks(id).size(),slug+" routes match picker")
+	print("EXTENT ",slug," ",area.size," top ",world.stops.map(func(s):return s.floor.y).max())
+
 func check_arena(id: int) -> bool:
 	var title: String = Catalog.NAMES[id]
 	game.team_action("select_room",{"mode":"hill","map":id})
@@ -97,7 +119,7 @@ func check_arena(id: int) -> bool:
 	await physics_frame
 	var a: Arena = game.arena
 	check(a.arena_id==id and a.district.site!=null and a.district.map_id==id,title+" district")
-	check(a.district.site.parts>100 and a.district.site.solids>10,title+" finishes")
+	check_expansion(id,a)
 	check(Ink.preview(id).resource_path=="res://previews/"+Catalog.FOLDERS[id]+".jpg",title+" in-game preview")
 	check(a.spawn_cover.size()==2 and game.teams.phase=="live",title+" team launch")
 	check(game.pilot.ray(Vector3(0,3,0),Vector3(0,-.1,0)).has("position"),title+" hill floor")
@@ -121,12 +143,18 @@ func check_arena(id: int) -> bool:
 	for pad in a.custom.channels:
 		check(Arena.in_channel(pad+Vector3.UP,pad),title+" launch channel")
 	game.team_action("lobby")
-	for course in (3 if id==0 else 1):
+	var tracks := Catalog.tracks(id)
+	check(tracks.size()>=5,title+" five flight routes")
+	check(game.room_action("select_room",{"mode":"trial","map":id,"course":tracks.size()})!="","reject invalid route")
+	for course in tracks.size():
 		game.team_action("select_room",{"mode":"trial","map":id,"course":course})
 		check(game.panel.lobby_arena.item_count==10,"ten arenas for trial")
+		check(game.panel.course_pick.item_count==tracks.size() and game.panel.course_pick.selected==course,title+" trial selector")
 		game.team_action("launch_room")
 		await physics_frame
 		check(game.trial_index==course and game.pilot.spawn==a.start_point and a.spawn_cover.is_empty(),title+" race spawn")
+		for tick in 10: game._physics_process(1./60.)
+		check(not game.running and game.gate==0,title+" idle timer "+tracks[course].name+" "+str(game.pilot.position))
 		var last := a.start_point
 		var floor_hit: Dictionary = game.pilot.ray(last,last-Vector3.UP)
 		check(floor_hit and not game.pilot.out_of_bounds(last),title+" race start floor")
@@ -157,9 +185,13 @@ func run():
 	game.show_menu(true)
 	var panel = game.panel
 	check(panel.clue_button.visible and not panel.hint.visible,"clues optional")
+	var titles := {}
 	for slug in Catalog.FOLDERS:
-		check(panel.Clues.BY_ARENA[slug].size()==10,slug+" ten clues")
-	for n in 10:
+		for track in Catalog.Flights.TRACKS[slug]:
+			check(not titles.has(track.name),"unique personal best key "+track.name)
+			titles[track.name] = true
+		check(panel.Clues.BY_ARENA[slug].size()==30,slug+" thirty clues")
+	for n in panel.Clues.BY_ARENA.freefall.size():
 		panel.clue_button.pressed.emit()
 		panel.refresh()
 		check(panel.hint.visible and panel.hint.text.contains(panel.Clues.BY_ARENA.freefall[n]),"read clue "+str(n))

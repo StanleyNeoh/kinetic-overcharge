@@ -134,7 +134,7 @@ func register(p: Dictionary):
 func full_ammo(role: String) -> Array:
 	return [KITS[role][0].capacity,KITS[role][1].capacity]
 
-# Sandbox only. Switching cancels the previous kit's actions without granting
+# Switching cancels the previous kit's actions without granting
 # a spawn, healing, clearing hostile effects or refilling spent magazines.
 func switch_role(p: Dictionary):
 
@@ -143,7 +143,7 @@ func switch_role(p: Dictionary):
 	_clear_deployables(p)
 	p.magazines[p.role] = p.ammo
 	p.role = p.next
-	p.body.is_operator = p.role == "Operator"
+	p.body.combat_role = p.role
 	p.ammo = p.magazines.get(p.role,full_ammo(p.role))
 	_reset_equipment(p)
 
@@ -224,8 +224,8 @@ func public_state(p: Dictionary) -> Dictionary:
 		"shield":p.shield/60.0,
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
-	if p.body and not p.body.hammer and p.body.team_mode:
-		state.prop = "grapple" if p.body.tool_equipped or p.body.utility_only else preload("res://ink.gd").weapon_key(KITS[p.role][p.slot].name)
+	if p.body and not p.body.hammer:
+		state.prop = "grapple" if p.body.tool_equipped else preload("res://ink.gd").weapon_key(KITS[p.role][p.slot].name)
 	if p.role == "Rogue" and p.slot == 0 and p.body and not p.body.hammer and not p.body.tool_equipped:
 		state.blade = blade_state(p)
 	if p.role == "Operator" and p.slot and p.charging:
@@ -301,7 +301,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"beacon_recharge":p.beacon_cd/60.}
 
 func _can_pickup(p: Dictionary, gun: Dictionary) -> bool:
-	return not gun.is_empty() and p.alive and p.body != null and not p.body.utility_only \
+	return not gun.is_empty() and p.alive and p.body != null \
 		and p.body.position.distance_to(gun.position) <= 3. and not p.body.ray(p.body.position,gun.position)
 
 func equip_hammer(p: Dictionary):
@@ -411,8 +411,6 @@ func queue(p: Dictionary, command: String) -> String:
 		p.commands[command] = p.look
 		return ""
 	if p.body and p.body.controlling_rocket(): return "Controlling rocket"
-	if p.body and p.body.utility_only and command not in ["melee","practice"]:
-		return "Utility only"
 	if command == "melee":
 		# Reliable presses can precede the matching slot flag in the movement stream.
 		# Timers decrement before the next step, including the initial buffer tick.
@@ -533,7 +531,7 @@ func before():
 		else: _equipment(p)
 		p.body.scoped = p.scoped and not p.reload
 		p.ready_target = 0
-		if settings.abilities and not p.body.hammer and not p.casting and not p.body.tool_equipped and not p.body.utility_only:
+		if settings.abilities and not p.body.hammer and not p.casting and not p.body.tool_equipped:
 			if _missile_ready(p):
 				p.ready_target = _target(p,"Lock",p.look)
 		p.commands.clear()
@@ -563,7 +561,7 @@ func after():
 			_pulse(p)
 		for blast in p.body.tool_blasts:
 			_tool_blast(p,blast)
-	if settings.contact:
+	if settings.contact and not live.is_empty() and live[0].body.team_mode:
 		for i in live.size():
 			for j in range(i+1,live.size()):
 				_contact(live[i],live[j])
@@ -814,7 +812,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true)
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
-		var critical := Pilot.Utility.head_hit(hit.point,q.start,q.body.stance_drop)
+		var critical := Pilot.Utility.head_hit(hit.point,q.start,q.body)
 		_damage(p,q,amount*scale,critical,false,false,kit.name,bounce.is_finite())
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
@@ -844,7 +842,7 @@ func _pellet(p: Dictionary, orb: Dictionary, hit: Dictionary, scale: float):
 	var power: float = KITS.Hacker[1].power
 	if hit.has("player"):
 		var q: Dictionary = hit.player
-		var head := Pilot.Utility.head_hit(hit.point,q.start,q.body.stance_drop)
+		var head := Pilot.Utility.head_hit(hit.point,q.start,q.body)
 		_damage(p,q,power*scale,head,false,false,"Shotgun")
 		hit.player.last_volley_charged = orb.volley.get("charged",false)
 		if p.has("range_stats") and not orb.volley.hit: p.range_stats.hits += 1
@@ -920,7 +918,7 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	var head := Vector3.ZERO
 	for q in live:
 		if q.team == p.team or q.body.hp <= 0: continue
-		var aim: Vector3 = q.start+Vector3.UP*(.76-q.body.stance_drop)
+		var aim: Vector3 = Pilot.Utility.head_center(q.start,q.body)
 		var distance := origin.distance_to(aim)
 		if distance > nearest or p.body.ray(origin,aim) or _smoke(p,origin,aim): continue
 		target = q
@@ -1041,7 +1039,7 @@ func _bullet_wall(body: Pilot, start: Vector3, motion: Vector3) -> Dictionary:
 	return body.ray(start,start+motion)
 
 func _deploy_sentry(p: Dictionary):
-	if p.sentry_cd or not p.slot or p.commands.get("slot",p.slot) != 1 or p.body.tool_equipped or p.body.utility_only or p.reload or not p.ammo[1] or _owned(p,"Sentry"): return
+	if p.sentry_cd or not p.slot or p.commands.get("slot",p.slot) != 1 or p.body.tool_equipped or p.reload or not p.ammo[1] or _owned(p,"Sentry"): return
 	var at: Vector3 = p.start+Vector3(p.look.x,0,p.look.z).normalized()*1.6
 	if p.body.ray(p.start,at): return
 	var floor_hit: Dictionary = p.body.ray(at,at+Vector3.DOWN*4.)
@@ -1173,7 +1171,7 @@ func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0., include_c
 		if p == q or (p.team == q.team and not settings.friendly):
 			continue
 		var contact := Pilot.Utility.pilot_contact(start,end,q.start,q.body,radius)
-		if contact.is_finite() and p.body.ray(start,q.start).is_empty():
+		if contact.is_finite() and Pilot.Utility.clear_shot(p.body,start,contact,q.start,q.body):
 			end = contact
 			hit = {"player":q,"point":end}
 	if not include_cores: return hit
@@ -1195,13 +1193,14 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 		if q == p or q.id in orb.struck or (q.team == p.team and not settings.friendly): continue
 		var center := Geometry3D.get_closest_point_to_segment(q.start,orb.position,end)
 		var contact := Pilot.Utility.pilot_contact(center-span,center+span,q.start,q.body,.18)
-		if not contact.is_finite() or p.body.ray(center,contact) or p.body.ray(center,q.start): continue
+		if not contact.is_finite() or p.body.ray(center,contact): continue
+		if not Pilot.Utility.clear_shot(p.body,center,contact,q.start,q.body): continue
 		orb.struck[q.id] = true
 		var scale := _guard(q,orb.velocity.normalized(),orb.get("reflected",false))
 		if not scale:
 			_reflect(orb,q)
 			return
-		var head := Pilot.Utility.head_hit(contact,q.start,q.body.stance_drop)
+		var head := Pilot.Utility.head_hit(contact,q.start,q.body)
 		_damage(p,q,WAVE_DAMAGE*scale,head,false,false,"Katana wave")
 		_burst(p,contact,"Slice")
 	# Project onto the traveled segment, then test the full width of the cut.
@@ -1346,7 +1345,7 @@ func _projectiles():
 			"Rocket":
 				var q = hit.get("player",{})
 				_tool_blast(p,{"at":orb.position,"tail":orb.trail[0],"target":q.get("body"),"beacon":hit.get("beacon"),
-					"critical":not q.is_empty() and Pilot.Utility.head_hit(hit.point,q.start,q.body.stance_drop),
+					"critical":not q.is_empty() and Pilot.Utility.head_hit(hit.point,q.start,q.body),
 					"direction":orb.velocity.normalized(),"push":orb.push,"reflected":true})
 			"Missile":
 				_burst(p,orb.position,orb.kind,orb.trail)
@@ -1540,7 +1539,7 @@ func _missile_ready(p: Dictionary) -> bool:
 	# Lock during primary recovery, but never spend ammunition promised to a salvo.
 	return p.role == "Operator" and p.slot == 0 and not p.armor and not p.missile \
 		and p.ammo[0] > 0 and not p.reload and not p.charging and not p.salvo \
-		and not p.body.tool_equipped and not p.body.utility_only and p.commands.get("slot",0) == 0 \
+		and not p.body.tool_equipped and p.commands.get("slot",0) == 0 \
 		and not p.commands.has("reload") and not p.commands.has("charge") and not p.commands.has("fire")
 
 func _acquire_missile(p: Dictionary, look: Vector3):

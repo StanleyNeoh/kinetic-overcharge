@@ -7,11 +7,10 @@ const NAMES = ["Overcharge", "Vertigo", "Freefall", "Velocity", "Rift", "Reactor
 	"Undertow", "Avalanche", "Orbit", "Neon District"]
 const FOLDERS = ["overcharge","vertigo","freefall","velocity","rift","reactor",
 	"undertow","avalanche","orbit","neon-district"]
-const TRIALS = [
-	["Hub Circuit","Hard"],["Skyline Drop","Expert"],["Crown Dive","Hard"],
-	["Freight Line","Easy"],["Broken Crossing","Hard"],["Core Spiral","Expert"],
-	["High Tide","Hard"],["Downhill","Hard"],["Slingshot","Medium"],["Night Shift","Hard"]
-]
+const Flights = preload("res://district/flights.gd")
+
+static func tracks(id: int) -> Array:
+	return Flights.TRACKS[FOLDERS[id]]
 
 static func climate(id: int) -> int:
 	return id
@@ -19,18 +18,20 @@ static func climate(id: int) -> int:
 static func title(id: int) -> String:
 	return NAMES[id]
 
-const LIMITS = [800,800,800,510,800,510,650,800,800,640]
+# Keep human scale. Each square flight boundary has twice its original area.
+const LIMITS = [800*sqrt(2.),800*sqrt(2.),800*sqrt(2.),510*sqrt(2.),800*sqrt(2.),
+	510*sqrt(2.),650*sqrt(2.),800*sqrt(2.),800*sqrt(2.),640*sqrt(2.)]
 const DESCRIPTIONS = [
-	"Trace the wreckage from the test ring to the wind tunnels under the salt flats.",
-	"Step backstage at the opera or take the tram route beneath the cliffside hotel.",
-	"Walk behind the falls, visit the water mill and follow the bamboo to the baths.",
-	"Search the postal train and climb down to the workshop under the rails.",
-	"Follow the river through the sandstone arch and explore the old mine.",
-	"Find a path through the service tunnels around the containment vessel.",
-	"Go below deck on a stranded research ship and fly past the lighthouse.",
-	"Follow the rescue trail through the snow and explore the glacier.",
-	"Leave the berth and explore the ship and its orbital dock.",
-	"Step behind the stalls and follow the delivery alleys through the night market."
+	"Follow the wind tunnels beneath the salt flats. Ride the launch sled or climb the service tower beside the orange rocket.",
+	"Step backstage at the opera and take the tram below the hotel. Cross the luthiers’ quarter to climb the giant organ.",
+	"Follow the mill stream through the falls to the baths. The potters’ stair leads to a porcelain teapot above the clouds.",
+	"Explore the postal train and its inspection pit. Ride the rack railway or head for the theatre and the raised drawbridge.",
+	"Follow the river through the sandstone arch. The old mine hides a vault and apricot markets climb the canyon wall.",
+	"Find the side tunnels beneath the containment drum. Climb past the roof to the lightning collector.",
+	"Go below deck on the stranded ship. Follow the fish road to a storm station tethering an enormous manta kite.",
+	"Walk the blue gallery through the glacier. Follow the mountain mail service up to the courier balloon.",
+	"Walk the Moth from bridge to engine room. Orbit an orchard, a rescue hangar and a listening station shaped like a whale.",
+	"Duck into the night market and the cinema. Follow the canal lights or climb past the bell pavilion to the moon observatory."
 ]
 const COLORS = [Color("ccff47"),Color("ffb47a"),Color("62ffda"),Color("ffdc54"),
 	Color("ff8765"),Color("5abcff"),Color("73e8ff"),Color("c1ebff"),Color("bcadff"),Color("ff73e4")]

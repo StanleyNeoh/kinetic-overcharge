@@ -24,7 +24,7 @@ Metres from the hill centre, with east along positive X and north along negative
 | Weather station | Walk east for the rescue bay. The upper watch has views across both approaches. Follow the bladed mast to get your bearings after a Glide. |
 | Blue gallery | Pass under the ice west of the lift and turn north or south. Both mouths open outside the moraine. Look back along the ceiling for the chandelier of ice teeth. |
 
-For the race, step off the starting lip above the south end of the glacier. Descend along the axis of the blue gallery and use the daylight at the north portal to start a wide right turn. Cross the chair line on the high side, bank south above the hill, then run past the station on the return. Cable seats are fixed scenery. Only the wind instruments move. No find changes the rules or locks a door.
+For the race, step off the starting lip above the south end of the glacier. Descend along the axis of the blue gallery and use the daylight at the north portal to start a wide right turn. Cross the chair line on the high side, bank south above the hill, then run past the station on the return. The cable seats and freight cars are stationary. The anemometer, helicopter rotor and airship propellers turn when motion is on. No find changes the rules or locks a door.
 
 ## Walk inside
 
@@ -36,8 +36,25 @@ For the race, step off the starting lip above the south end of the glacier. Desc
 | Listening room | Slip past the lockers in the sleeping quarters or use the service opening on the outside wall. There is room for one operator, the reel machines, storage and a small private celebration. |
 | Old camp | Two breaks in the west wall of the blue gallery lead around a dividing ice spur. Rope, canvas, sleeping rolls, a lamp and a makeshift survey table survive under the ice. |
 
+## The high mail run
+
+The east door of the rescue bay opens onto a postal route through the mountains. A parcel of birthday supplies is waiting to go out. Follow the gold wings on the snow up six rock shelves, then look for the same wings on the airship and the last mail balloon. Return in a single long Glide towards the orange watch and the two blue ice mouths. The lower valley, base routes and race retain their original coordinates.
+
+From the ski runs, look for the sloping cable with gold-roofed freight cars. The first Launch channel stands at X 118 on the valley floor. Head east towards the next snow lip, roughly 26 metres ahead and 40 metres up. The striped markings on each landing point to the next lift. For a slower ascent, head south at the dispatch sign and follow the maintenance trail. Its ramps run across the face of the rock, switching direction at each village street. The last two flights above the summit lead into suspended cabins.
+
+| Elevation | Where the mail goes |
+| --- | --- |
+| 0 m | Trailhead dispatch stands behind the rescue station. Look for sacks, the parcel cart and the route board. |
+| 40 m | The bakery serves breakfast under a deep pitched roof. Beyond the tables, inspect the bread racks, pastry counter and stove. |
+| 80 m | The woodworkers make sled runners and small wooden toys in a pine clearing. Look under the open roof for clamps, tool boards and a saw. |
+| 120 m | The sorting hall faces a narrow railway siding. Visit the mail counters, pigeonholes and the passenger compartments of the mountain train. |
+| 160 m | The air rescue crew loads supplies under the rotor. A field clinic nearby has stretchers, blankets, oxygen and a desk for the medic. |
+| 200 m | A split dome opens above the telescope. The sky charts and the brass model inside record an unusually close encounter. |
+| 240 m | The summit post handles the balloon moorings. Walk past the winches and freight for a clear look up into the airship. |
+| 280 m and 320 m | Board the airship's suspended passenger saloon, walk to its open nose and take the last lift into the basket of the striped courier balloon. |
+
 <details>
-<summary>Ten things the patrol left behind</summary>
+<summary>Thirty things the patrol and the post left behind</summary>
 
 1. **Who is licensed to drive?** Look into the cab of the southern snowcat. A marmot in an orange hat has the wheel.
 2. **A one-way walk.** Follow the boot prints behind north patrol. The two feet end at a snowman with stick arms.
@@ -49,6 +66,26 @@ For the race, step off the starting lip above the south end of the glacier. Desc
 8. **An unexpected catch.** In the blue gallery, look up at the suspended whale with its forked tail and pale belly.
 9. **A game cut short.** In the old camp, two colours of playing pieces are still on a chequered board.
 10. **Where did the other boot go?** Look for the second red boot by the camp bed under the ice.
+11. **The parcel that grew ears.** A white rabbit peeks out of a parcel on the trailhead cart.
+12. **Postage paid in carrots.** Behind the dispatch sign lies a bundle of carrots tied with a blue band.
+13. **A loaf with a tail.** Look on the bakery counter for a bread mouse with raisin eyes and a curling tail.
+14. **An anniversary breakfast.** A heart of red jam dots surrounds a single pastry on the bakery table.
+15. **The warmest seat.** A ginger cat has curled up beside the bakery stove.
+16. **A delivery before the railway opened.** A toy locomotive with tiny red wheels sits on the woodworker’s bench.
+17. **Counting winters.** A hatchet sticks out of a stump beside the stacked logs.
+18. **The mountain choir.** Look along the workshop roof for three carved birds with different coloured scarves.
+19. **Airmail indoors.** A paper aeroplane hangs from a thread above the sorting counter.
+20. **The only letter with a heart.** A red heart seals a cream envelope in the sorting hall's pigeonholes.
+21. **Seat reserved for the smallest traveller.** A brown bear with a yellow bow sits on a bench in the train.
+22. **The conductor’s lunch has escaped.** A wedge of cheese with round holes lies on the engine’s nose.
+23. **The shortest patient.** A snowman with one bandaged arm occupies a stretcher in the field clinic.
+24. **The pilot left in a hurry.** A flying helmet with blue goggles rests on a skid of the rescue helicopter.
+25. **A ring around the wrong planet.** The brass orrery in the observatory gives its smallest blue world a tilted gold ring.
+26. **Incoming visitor.** A green comet with three separate tails streaks across the star chart beside the telescope.
+27. **A letter from the sea.** A tiny sailing ship in a bottle waits with the cargo at the summit post.
+28. **Lost on the ascent.** A purple umbrella hangs upside down beside the summit winch.
+29. **Table service at altitude.** A miniature airship sits on the real airship’s dining table.
+30. **The birthday delivery.** A red gift box with a looped gold bow and a small pink cake waits inside the highest balloon basket.
 
 </details>
 
@@ -56,4 +93,18 @@ For the race, step off the starting lip above the south end of the glacier. Desc
 
 On 21 December the isolated Godot 4.8 check passed all four approaches, both Launch channels, ten stops and the twelve-gate flight. The additional clearance pass found a blocked approach to the old camp and a concrete rib across the easiest walk to the glacier. The revised route leaves the centre bay of the shed open and sets the tall ice fins back from both breaks in the cavern wall. The Upper watch stop is four metres west of the relief model.
 
-In the revised layout a 10 m sphere fits at every gate centre. Paired 0.42 m sphere sweeps at walking height clear the route from the tarn through the shed, both entrances into the old camp, the incline into the watch and a continuous path through the rescue bay, bunks, listening room and outside service opening. These checks cover static clearance. Match fairness, the difficulty of the turn above the lift and how easily a first-time visitor can follow the clues need human playtests.
+In the first layout a 10 m sphere fitted at every gate centre. Paired 0.42 m sphere sweeps at walking height cleared the route from the tarn through the shed, both entrances into the old camp, the incline into the watch and a continuous path through the rescue bay, bunks, listening room and outside service opening.
+
+The expanded route spans X −138 to 534 and Z −168 to 174.3 across its marked locations. This covers 3.14 times the original rectangle. The isolated Godot check passed with solid decorations at all 21 stops, ten Launch channels, twelve race gates and fourteen walking routes. The latter include the six-ramp ascent, eight side trips and the airship saloon. The first sweep found blocked street entrances. Breaks in the rope fences now lead through to the buildings. These checks cover static clearance. Flight timing, match fairness and how easily a first-time visitor can follow the clues still need human playtests.
+
+## Five timed routes
+
+[Open the flight plan](../index.html#avalanche) to switch courses and view their gate heights.
+
+| Course | Difficulty | Start altitude | Gates | Line |
+| --- | --- | ---: | ---: | --- |
+| Downhill | Hard | 44.9 m | 12 | Fly the blue gallery and arc back across the frozen tarn. |
+| Air Mail | Hard | 320.9 m | 11 | Dive from the last balloon and drop one shelf per turn toward the sorting shed. |
+| Whiteout | Expert | 240.9 m | 11 | Cut across the northern weather stations and swing around the glacial ridge. |
+| Chairlift Run | Easy | 12.9 m | 10 | Leave ski school and make a low figure eight over the frozen tarn. |
+| Snow Patrol | Medium | 44.9 m | 10 | Skim the glacier rim and turn back along the south face toward the rescue bay. |

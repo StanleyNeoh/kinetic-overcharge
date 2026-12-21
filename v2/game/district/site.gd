@@ -1,7 +1,9 @@
 extends Node3D
 
 # Map scripts use world metres. Group repeated pieces into cells and share
-# collision shapes. Movable set dressing belongs in a map's own child nodes.
+# collision shapes. Small props share body nodes with their neighbours.
+# "solid" distinguishes architectural pieces used by the minimap. Both
+# architecture and dressing obstruct the pilot, weapon rays and grapple.
 var gates: Array[Vector3] = []
 var alternatives := []
 var survey: Callable
@@ -34,7 +36,7 @@ func rotate_detail(centre: Vector3,angular_velocity: Vector3):
 func fixed_detail():
 	_wheel = null
 
-func _process(dt: float):
+func _physics_process(dt: float):
 	for component in _rotors:
 		component.rotation += _rotors[component]*dt
 
@@ -53,12 +55,13 @@ func stop_at(title: String, at: Vector3):
 func walk_line(points: Array):
 	walks.append(points)
 
-func _hit(at: Vector3, basis: Basis, size: Vector3, kind: String, mesh: Mesh = null):
-	var zone := (at/40.).floor()
+func _hit(at: Vector3, basis: Basis, size: Vector3, kind: String, mesh: Mesh, structure: bool):
+	var zone := [(at/32.).floor(),_wheel]
 	if not _bodies.has(zone):
 		var body := StaticBody3D.new()
 		_bodies[zone] = body
-		add_child(body)
+		if _wheel: _wheel.add_child(body)
+		else: add_child(body)
 	var key := [kind,size]
 	if not _shapes.has(key):
 		var shape: Shape3D
@@ -80,13 +83,13 @@ func _hit(at: Vector3, basis: Basis, size: Vector3, kind: String, mesh: Mesh = n
 					points.append(point*size)
 			shape.points = points
 		_shapes[key] = shape
-	var node := CollisionShape3D.new()
-	node.shape = _shapes[key]
-	node.transform = Transform3D(basis,at)
-	_bodies[zone].add_child(node)
+	var host: StaticBody3D = _bodies[zone]
+	var owner_id := host.create_shape_owner(host)
+	host.shape_owner_set_transform(owner_id,Transform3D(basis,at-_wheel.position if _wheel else at))
+	host.shape_owner_add_shape(owner_id,_shapes[key])
 	solids += 1
-	if size.y>=1. and maxf(size.x,size.z)>3 and maxf(size.x,size.z)<390.:
-		footprints.append(node.transform*AABB(-size*.5,size))
+	if structure and size.y>=1. and maxf(size.x,size.z)>3 and maxf(size.x,size.z)<390.:
+		footprints.append(Transform3D(basis,at)*AABB(-size*.5,size))
 
 func _model(kind: String, sides: int, ratio: float) -> Mesh:
 	var key := [kind,sides,ratio]
@@ -125,8 +128,13 @@ func _put(kind: String, at: Vector3, size: Vector3, paint: String, solid: bool, 
 	size = size.abs().max(Vector3.ONE*.002)
 	var mesh := _model(kind,sides,ratio)
 	if survey.is_valid(): survey.call(kind,at,size,paint,solid,basis)
-	if solid:
-		_hit(at,basis,size,"box" if kind=="box" else ("cyl" if kind=="cyl" and ratio==1. else str(mesh.get_instance_id())),mesh)
+	var shape_id := str(mesh.get_instance_id())
+	if kind=="box": shape_id = "box"
+	# Use the mesh silhouette where a round proxy could block empty space
+	# beside a faceted tower. Retain analytic sweeps on thin rods.
+	if kind=="cyl" and ratio==1. and size.x*(1.-cos(PI/maxi(3,sides)))<.04:
+		shape_id = "cyl"
+	_hit(at,basis,size,shape_id,mesh,solid)
 	parts += 1
 	if not _render: return
 	var tint := Color(paint.get_slice("@",0).trim_suffix("!"))
@@ -181,13 +189,12 @@ func assemble(render := true):
 		if key[3]: _fine.append(group)
 		if key[5]: key[5].add_child(group)
 		else: add_child(group)
-	set_process(false)
+	set_physics_process(not _rotors.is_empty())
 	_cells.clear()
 	_shapes.clear()
 	_bodies.clear()
 
 func quality(district, options: Dictionary):
-	set_process(not _rotors.is_empty() and options.motion)
 	for group in _fluids: group.material_override = district.finish("Waterfall")
 	for mat in _surfaces:
 		mat.albedo_texture = district.scan(_surfaces[mat]) if options.surfaces else null
@@ -226,7 +233,9 @@ func hoop(at: Vector3,radius: float,tube: float,paint: String,rot := Vector3.ZER
 	var a := at+basis.x*radius
 	for i in range(1,segments+1):
 		var b := at+basis*Vector3(cos(TAU*i/segments),sin(TAU*i/segments),0)*radius
-		beam(a,b,tube,paint,solid)
+		# Overlap the mitres so a ray cannot slip between adjacent flat caps.
+		var overlap := a.direction_to(b)*tube*tan(PI/segments)
+		beam(a-overlap,b+overlap,tube,paint,solid)
 		a = b
 
 func sign_text(at: Vector3, words: String, height: float, paint: String, yaw := 0.) -> Label3D:

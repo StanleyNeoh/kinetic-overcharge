@@ -90,6 +90,10 @@ func _draw():
 		match_info(game.team_state,view)
 	else:
 		course_info(minimal)
+		if game.team_state.get("armed",false):
+			var state: Dictionary = game.team_state
+			loadout(state.players[multiplayer.get_unique_id()],state.me,state.settings.abilities,minimal)
+			feedback(state.me,view)
 	var p = game.pilot
 	var base := Vector2(26,y-100)
 	draw_rect(Rect2(base,Vector2(267,74)),BG)
@@ -122,7 +126,7 @@ func _draw():
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
 	if p.outside > 0 and not p.boundary_expired(): caption(Vector2(x/2,149),"RETURN   /   %.1f"%tenths(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
-	if active and game.equipped_slot != 3 and not view.follow_slot:
+	if view.active and game.equipped_slot != 3 and not view.follow_slot:
 		var weapon: String = game.team_state.me.get("weapon","")
 		if weapon in Combat.MOVEMENT_CONES:
 			var draw: float = game.team_state.me.get("charge",0.)
@@ -167,7 +171,7 @@ func draw_scope(center: Vector2, zoom: int):
 	caption(center+Vector2(0,radius*.79),"%dx   /   WHEEL"%zoom,A.ICE,13)
 
 func tool_info(p):
-	var melee: bool = (game.solo and game.trial_index < 0) or game.team_state.get("active",false)
+	var melee: bool = game.team_state.get("armed",false)
 	var height := 68 if melee else 40
 	var at := size-Vector2(302,26+height)
 	var tint := Color("da9eff")
@@ -178,7 +182,7 @@ func tool_info(p):
 	word(at+Vector2(183,25),status,13,tint,true)
 	if melee:
 		var cd: float = game.team_view.melee_cooldown()
-		var label := "Practice melee" if not game.team_state.get("active",false) else "Melee"
+		var label := "Melee"
 		if game.team_view.overcharged():
 			label = "End armor"
 			cd = 0.
@@ -219,7 +223,7 @@ func course_info(minimal: bool):
 	draw_texture_rect(preload("res://kinetic.svg"),Rect2(43,39,34,34),false)
 	word(Vector2(88,50),"KINETIC   /   "+A.Catalog.title(game.arena_id).to_upper(),17,W,true)
 	if game.exploring:
-		word(Vector2(88,73),"EXPLORE    /    SOLO",13,Color("ffc536"),true)
+		word(Vector2(88,73),"EXPLORE    /    %d m    /    ↑ LIFT"%roundi(p.position.y-.9),13,Color("ffc536"),true)
 		return
 	var mode := "SOLO    /    " + str(p.tuning).to_upper() if game.solo else "FREE PURSUIT"
 	word(Vector2(88,73),mode,13,L,true)
@@ -261,7 +265,7 @@ func trial_info():
 	var assisted: bool = game.assisted or (not complete and game.pilot.safe)
 	draw_rect(Rect2(26,25,245,62),BG)
 	draw_rect(Rect2(26,25,5,62),L)
-	word(Vector2(45,50),game.trial_names[game.trial_index].to_upper(),17,W,true)
+	word(Vector2(45,50),game.Catalog.tracks(game.arena_id)[game.trial_index].name.to_upper(),17,W,true)
 	var progress := "GATES   %02d / %02d" % [game.gate,points.size()]
 	word(Vector2(45,73),progress,13,L,true)
 	if assisted: word(Vector2(164,73),"ASSISTED",13,HOT,true)
@@ -540,6 +544,11 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		var show_health: bool = mine.alive and hp.y > 0 and game.pilot.ray(game.camera.position,suit.position).is_empty()
 		if game.training and not (ready or winding or show_health):
 			var center: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP*1.5)
+			if p.get("lineup",false) and game.camera.position.distance_to(suit.position)<15:
+				var plate := Rect2(center-Vector2(44,32),Vector2(88,24))
+				if not labels.any(func(rect): return plate.intersects(rect)):
+					labels.append(plate)
+					caption(plate.get_center(),p.role.to_upper(),W,12)
 			draw_colored_polygon(PackedVector2Array([center+Vector2(-5,-6),center+Vector2(5,-6),center]),HOT)
 			continue
 		if not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position) > 60:

@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $check = "$root\build\ink-game\worlds\$Map"
 New-Item -Force -ItemType Directory -Path "$check\district\worlds","$check\profile" | Out-Null
-Copy-Item -LiteralPath "$root\v2\game\district\site.gd" -Destination "$check\district" -Force
+Copy-Item -LiteralPath "$root\v2\game\district\site.gd","$root\v2\game\district\flights.gd" -Destination "$check\district" -Force
 Copy-Item -LiteralPath "$root\v2\game\district\worlds\$Map.gd" -Destination "$check\district\worlds" -Force
 Copy-Item -LiteralPath "$root\v2\game\tests\world.gd" -Destination $check -Force
 Set-Content -Encoding Ascii -LiteralPath "$check\project.godot" -Value @('config_version=5','[physics]','3d/physics_engine="GodotPhysics3D"')

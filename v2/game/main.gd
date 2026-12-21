@@ -5,18 +5,16 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39125
-const VERSION = "ko-ink-1"
+const VERSION = "ko-ink-2"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
-var tools_live := false
 var arena := Arena.new()
 var pilot := Pilot.new()
 const Catalog = preload("res://arena_catalog.gd")
 var arena_id := 0
 var modifier_id := 0:
 	set(value):
-		if value < 0 or value > Pilot.MODIFIER_MASK: return
-		var was_locked := pilot.utility_only
+		if value < 0 or (value & ~Pilot.MODIFIER_MASK) != 0: return
 		teams.settings.friendly = bool(value & Pilot.Modifier.FRIENDLY_FIRE)
 		teams.settings.impact = not (value & Pilot.Modifier.NO_IMPACT)
 		pilot.safe = not teams.settings.impact
@@ -25,8 +23,6 @@ var modifier_id := 0:
 			body.safe = pilot.safe
 		modifier_id = value
 		pilot.modifier_id = value
-		if pilot.utility_only: equipped_slot = 3
-		elif was_locked and active_role: equipped_slot = 1
 var local_arena := -1
 var local_modifier := 0
 var camera := Camera3D.new()
@@ -36,12 +32,6 @@ var rocket_aim := Vector2.ZERO
 var rocket_spent := false
 var yaw := 0.0
 var pitch := -0.16
-const DEFAULT_NAMES = ["Underpass","Hub Circuit","Sky Dive"]
-var trial_names := DEFAULT_NAMES.duplicate()
-const DEFAULT_DIFFICULTIES = ["Easy","Hard","Expert"]
-var trial_difficulties := DEFAULT_DIFFICULTIES.duplicate()
-const DEFAULT_DESCRIPTIONS = ["Follow the twin intakes beneath the runway.", "Bank around the brake house and thread the ring.", "Dive from the crash ramp through the ring into the test tunnels."]
-var trial_descriptions := DEFAULT_DESCRIPTIONS.duplicate()
 var trial_index := -1
 var trial_record := false
 var trial_path := "user://trials_v1.cfg"
@@ -155,7 +145,7 @@ var round_tick := 0
 var active_role := ""
 
 func sync_spawn_cover(phase: String):
-	arena.set_spawn_cover(phase not in ["pursuit","trial"] and not training and not tutorial and not practice_mode)
+	arena.set_spawn_cover(phase not in ["pursuit","explore","trial"] and not training and not tutorial and not practice_mode)
 
 func _ready():
 	teams.phase_changed.connect(func(): sync_spawn_cover(teams.phase))
@@ -248,7 +238,7 @@ func go_home():
 
 func equip(role: String):
 	active_role = role
-	equipped_slot = 3 if pilot.utility_only else 1
+	equipped_slot = 1
 	pending_flight &= ~(Pilot.USE_TOOL | Pilot.RELEASE_TOOL)
 	if team_view:
 		team_view.aim_latched = false
@@ -519,9 +509,6 @@ func load_arena(id: int):
 	arena.arena_id = id
 	add_child(arena)
 	sync_spawn_cover(teams.phase)
-	trial_names = DEFAULT_NAMES.duplicate() if id == 0 else [arena.custom.name]
-	trial_difficulties = DEFAULT_DIFFICULTIES.duplicate() if id == 0 else [arena.custom.difficulty]
-	trial_descriptions = DEFAULT_DESCRIPTIONS.duplicate() if id == 0 else [arena.custom.description]
 	best = 0
 	configure_pilot(pilot)
 
@@ -534,7 +521,7 @@ func configure_pilot(body: Pilot):
 func trial_best(index: int) -> float:
 	var records := ConfigFile.new()
 	if records.load(trial_path) != OK: return 0
-	var time = records.get_value(practice_tuning, trial_names[index], 0.0)
+	var time = records.get_value(practice_tuning, Catalog.tracks(arena_id)[index].name, 0.0)
 	return time if time is float and is_finite(time) and time > 0 else 0.0
 
 func save_trial_best():
@@ -542,7 +529,7 @@ func save_trial_best():
 	if FileAccess.file_exists(trial_path) and records.load(trial_path) != OK:
 		tell("Could not read records")
 		return
-	records.set_value(practice_tuning, trial_names[trial_index], best)
+	records.set_value(practice_tuning, Catalog.tracks(arena_id)[trial_index].name, best)
 	var tmp := trial_path + ".tmp"
 	if records.save(tmp) != OK or DirAccess.rename_absolute(tmp,trial_path) != OK:
 		tell("Best time could not be saved")
@@ -550,6 +537,16 @@ func save_trial_best():
 	trial_record = true
 
 var exploring := false
+
+func solo_loadout():
+	if not roster.has(1):
+		roster[1] = pilot
+		pilot.tool_id = 1
+		teams.join(1,pilot,"")
+	teams.phase = "trial" if trial_index >= 0 else "explore"
+	teams.players[1].next = inventory.role
+	teams.ready_kit(teams.players[1])
+	apply_team_state(view_for(1))
 
 func explore(id: int):
 	offline("")
@@ -562,6 +559,7 @@ func explore(id: int):
 	pilot.reset()
 	yaw = 0.
 	pitch = -.12
+	solo_loadout()
 	reset_course()
 	show_menu(false)
 
@@ -571,11 +569,16 @@ func start_trial(index: int):
 	restart_trial()
 
 func restart_trial():
-	if trial_index >= 0: reset_course()
+	if trial_index >= 0:
+		reset_course()
+		if solo: solo_loadout()
+		elif local_room:
+			teams.ready_kit(teams.players[1])
+			apply_team_state(view_for(1))
 
 func reset_course():
-	var route := Arena.CLASSIC if trial_index < 0 else trial_index
-	arena.course(route if arena_id == 0 else 0)
+	var default_route := Arena.CLASSIC if arena_id == 0 else 0
+	arena.course(default_route if trial_index < 0 else trial_index)
 	trial_record = false
 	if trial_index >= 0:
 		pending_boosts.clear()
@@ -688,7 +691,8 @@ func _physics_process(_dt):
 		hud.queue_redraw()
 		return
 	if local_room and trial_index >= 0:
-		pilot.step(cmd)
+		step_roster(cmd)
+		apply_team_state(view_for(1))
 	elif practice_mode:
 		if menu or team_view.open or teams.phase == "result":
 			hud.queue_redraw()
@@ -703,8 +707,10 @@ func _physics_process(_dt):
 		apply_team_state(view_for(1))
 		if tutorial: tutorial.observe(cmd)
 	elif solo:
-		if not menu:
-			pilot.step(cmd)
+		if not menu and not team_view.open:
+			if not teams.armed: solo_loadout()
+			step_roster(cmd)
+			apply_team_state(view_for(1))
 	elif multiplayer.is_server() and connected:
 		var begin := Time.get_ticks_usec()
 		host_tick(cmd)
@@ -746,9 +752,9 @@ func _physics_process(_dt):
 		camera.position = pilot.position+pilot.eye_offset
 		camera.rotation = Vector3(pitch,yaw,0)
 		if pilot.controlling_rocket(): follow_rocket(1.)
-		opponent.visible = have_other
+		opponent.visible = have_other and not team_view.active
 		opponent.rotation.y = remote_yaw
-		if have_other: pose_chaser()
+		if opponent.visible: pose_chaser()
 		opponent.position = opponent.position.lerp(other_pos,0.32)
 		notice -= Pilot.DT
 		hud.queue_redraw()
@@ -815,7 +821,7 @@ func restart_practice():
 
 func step_roster(cmd: Array, commands := {}):
 	if 1 in roster and not cmd[3] & Pilot.GUIDE: teams.aim(1,cmd[0],cmd[1])
-	if teams.active and teams.phase != "trial":
+	if teams.armed:
 		# The initial press is reliable. Sustain the cadence on the host's physics clock.
 		for id in roster:
 			if id not in teams.players: continue
@@ -863,7 +869,7 @@ func step_roster(cmd: Array, commands := {}):
 			var endpoint: Pilot = roster[body.anchor_id]
 			body.anchor = endpoint.position
 			body.anchor_velocity = Vector3.ZERO if endpoint.frozen else endpoint.velocity
-	if teams.active and teams.phase != "trial": teams.after_tick()
+	if teams.armed: teams.after_tick()
 
 func race_tick(starts: Dictionary):
 	for id in roster:
@@ -890,11 +896,6 @@ func host_tick(cmd: Array):
 	for id in bots: commands[id] = bots[id].think(teams,id)
 	step_roster(cmd,commands)
 	if teams.phase == "trial": race_tick(starts)
-	var previous_tools := tools_live
-	tools_live = false
-	for body in roster.values():
-		if body.tethered or body.hook_flying or body.rockets:
-			tools_live = true
 	if not dedicated: apply_team_state(view_for(1))
 	var rows := {}
 	var confirm_roster := roster_pending and chase_ticks % 3 == 0 and teams.active and multiplayer.multiplayer_peer is ENetMultiplayerPeer
@@ -904,7 +905,7 @@ func host_tick(cmd: Array):
 			if id == 1 or not can_send(id): continue
 			if rows.is_empty(): rows = public_roster()
 			send_team_state(id,view_for(id,rows),confirm_roster)
-	if chase_ticks % (3 if teams.active or tools_live else 12) == 0 or (previous_tools and not tools_live):
+	if chase_ticks % 3 == 0:
 		for id in roster:
 			if id==1 or not can_send(id): continue
 			if rows.is_empty(): rows = public_roster()
@@ -918,18 +919,6 @@ func host_tick(cmd: Array):
 				team_bytes += var_to_bytes(state).size()
 				sync_pilot.rpc_id(id,inbox[id].tick,state)
 		return
-	# Pursuit has no team pulse sequence. Forward each live event only to the other pilot.
-	for id in roster:
-		if roster[id].tool_cue:
-			for viewer in roster:
-				if viewer == id: continue
-				if viewer == 1: chase_tool(roster[id].position,roster[id].tool_cue)
-				elif can_send(viewer): chase_tool.rpc_id(viewer,roster[id].position,roster[id].tool_cue)
-		if not roster[id].boosted: continue
-		for viewer in roster:
-			if viewer == id: continue
-			if viewer == 1: chase_pulse(roster[id].pulse_origin)
-			elif can_send(viewer): chase_pulse.rpc_id(viewer,roster[id].pulse_origin)
 	var interrupted := false
 	for id in roster:
 		if roster[id].step_event:
@@ -952,14 +941,6 @@ func host_tick(cmd: Array):
 			remote_wings = other(1).deployed
 			remote_crouched = other(1).crouched
 			remote_yaw = headings.get(roster.find_key(other(1)),0.0)
-
-@rpc("authority","call_remote","unreliable")
-func chase_tool(at: Vector3, kind: String):
-	if connected and not pilot.team_mode: sounds.ability(kind,at,false)
-
-@rpc("authority","call_remote","unreliable")
-func chase_pulse(at: Vector3):
-	if connected and not pilot.team_mode: team_view.pulse(at,Color("ff915d"))
 
 func return_to_menu(reason: String):
 	# A disconnect invalidates the settings opener. Closing a binding dialog
@@ -1065,7 +1046,6 @@ func offline(reason: String):
 	pilot.online = false
 	pilot.tool_id = 0
 	pilot.tool_targets.clear()
-	tools_live = false
 	if local_arena >= 0:
 		modifier_id = local_modifier
 		load_arena(local_arena)
@@ -1245,6 +1225,7 @@ func begin_host():
 		teams.join(1,pilot,"host")
 		assign_name(1,settings.callsign.text)
 		teams.players[1].next = inventory.role
+		teams.ready_kit(teams.players[1])
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
 
@@ -1322,6 +1303,9 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 			reject_join(id,error)
 			return
 		roster[id] = body
+		if teams.phase == "pursuit":
+			teams.players[id].next = role if role in TeamMatch.ROLES else "Hacker"
+			teams.ready_kit(teams.players[id])
 	body.tool_id = id
 	inbox[id] = Stream.new()
 	if id in roster and not hunter in roster: hunter = id
@@ -1338,7 +1322,7 @@ func rejected(reason: String):
 
 @rpc("authority","call_remote","reliable")
 func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int):
-	if modifier < 0 or modifier > Pilot.MODIFIER_MASK:
+	if modifier < 0 or (modifier & ~Pilot.MODIFIER_MASK) != 0:
 		offline("Unsupported modifier")
 		return
 	if map_id < 0 or map_id >= Catalog.NAMES.size():
@@ -1512,7 +1496,7 @@ func view_for(id: int, shared: Dictionary = {}) -> Dictionary:
 	state.spectating = id in spectators
 	if teams.phase == "trial":
 		state.active = false
-		state.race = race.duplicate(true)
+		if not local_room and not solo: state.race = race.duplicate(true)
 		state.course = lobby_course
 	for key in roster:
 		if key == id or not state.players.has(key): continue
@@ -1561,8 +1545,9 @@ func apply_team_state(state: Dictionary):
 	if state.active and current.get("alive",false) and (not team_state.get("active",false) or not old.get("alive",false) or old.get("team")!=current.team or (state.phase=="live" and team_state.get("phase")!="live")):
 		yaw = PI if current.team==1 else 0.0
 		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
-	if state.active and not current.is_empty():
-		pilot.is_operator = current.role == "Operator"
+	team_view.active = state.armed
+	if state.armed and not current.is_empty():
+		pilot.combat_role = current.role
 		if state.me.get("sentry_ammo",-1) == 0 and team_state.get("me",{}).get("sentry_ammo",-1) != 0:
 			tell("Sentry out of ammo")
 		var rebuilding: bool = current.role == "Operator" and state.me.cd2 > 0
@@ -1803,10 +1788,10 @@ func room_action(action: String, data: Dictionary) -> String:
 		if data.get("mode") not in ROOM_MODES or not data.get("map") is int or data.map < 0 or data.map >= Catalog.NAMES.size():
 			return "Invalid room selection"
 		var index = data.get("course",0)
-		if not index is int or index < 0 or index >= (3 if data.mode == "trial" and data.map == 0 else 1):
+		if not index is int or index < 0 or index >= (Catalog.tracks(data.map).size() if data.mode == "trial" else 1):
 			return "Invalid room selection"
 		var rule = data.get("modifier",modifier_id)
-		if not rule is int or rule < 0 or rule > Pilot.MODIFIER_MASK: return "Invalid modifier"
+		if not rule is int or rule < 0 or (rule & ~Pilot.MODIFIER_MASK) != 0: return "Invalid modifier"
 		modifier_id = rule
 		lobby_course = index
 		if data.mode not in BOT_MODES and not bots.is_empty():
@@ -1833,6 +1818,7 @@ func room_action(action: String, data: Dictionary) -> String:
 		trial_index = lobby_course
 		reset_course()
 		teams.phase = "trial"
+		teams.combat.reset()
 		for id in roster:
 			var body: Pilot = roster[id]
 			body.team_mode = false
@@ -1841,6 +1827,7 @@ func room_action(action: String, data: Dictionary) -> String:
 			body.spawn = arena.start_point
 			body.online = not local_room
 			body.reset()
+			teams.ready_kit(teams.players[id])
 			race[id] = {"gate":0,"ticks":0,"best":0}
 	elif lobby_mode in TeamMatch.MODES:
 		reason = teams.action(1,"settings",{"mode":lobby_mode})
@@ -1956,7 +1943,7 @@ func enter_room(map_id: int, tick: int, snapshot: Array, state: Dictionary):
 	show_menu(false)
 
 func team_action(action: String, data: Dictionary={}):
-	if practice_mode:
+	if practice_mode or (solo and teams.armed):
 		if action == "rematch" and teams.phase == "result":
 			restart_practice()
 		elif action not in TeamMatch.HOST_ACTIONS and action != "team":
@@ -2000,7 +1987,7 @@ func handle_action(id: int, action: String, data: Dictionary, view: Vector2):
 			else: reason = teams.action(id,action,data)
 		else: return
 		if not reason: publish_lobby()
-	elif id in spectators or teams.phase == "trial" or (bots.size() and action == "pursuit"):
+	elif id in spectators or (teams.phase == "trial" and action in TeamMatch.HOST_ACTIONS) or (bots.size() and action == "pursuit"):
 		return
 	elif action not in TeamMatch.HOST_ACTIONS or manages(id):
 		# A delayed reliable press can follow a shot already scheduled

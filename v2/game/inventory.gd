@@ -16,7 +16,7 @@ func choose(game, selected: String):
 	if role != selected:
 		role = selected
 		if save() != OK: game.tell("Inventory could not be saved")
-	if game.team_state.get("active",false):
+	if game.team_state.get("armed",false):
 		game.team_action("class",{"role":role})
 	else:
 		game.equip(role)

@@ -1,4 +1,5 @@
 extends Node3D
+const Utility = preload("res://movement_utility.gd")
 const InkPilot = preload("res://ink_pilot.gd")
 
 const Ink = preload("res://ink.gd")
@@ -38,7 +39,7 @@ func _init(data: Dictionary):
 	outline.set_shader_parameter("team",COLORS[team])
 	add_child(spine)
 	actor = InkPilot.new(role,team)
-	actor.position.y = -.903
+	actor.position.y = -Utility.FOOT_OFFSET
 	actor.rotation.y = PI
 	spine.add_child(actor)
 	panels = actor.find_children("*","MeshInstance3D",true,false)
@@ -106,12 +107,8 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*weight
 	var low: bool = p.get("crouched",false)
 	spine.position.y = sin(stride*2)*.03*weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
-	var tilt := asin(clampf(p.axis.y,-1,1))*signf(-p.axis.dot(transform.basis.z))
-	spine.rotation = Vector3((-.95+tilt)*spread-.12*weight,0,0)
 	wall_lean = wall_lean.move_toward(wall if running else Vector3.ZERO,dt*8.)
-	if not wall_lean.is_zero_approx():
-		var local_wall := transform.basis.inverse()*wall_lean
-		spine.quaternion = Quaternion(Vector3.UP,(Vector3.UP+local_wall*.65).normalized())*spine.quaternion
+	spine.basis = Utility.spine_basis(p.axis,transform.basis,spread,weight,wall_lean)
 	if not visible: return
 	pose_time -= dt
 	if pose_time > 0 and equipped == p.get("prop",""): return

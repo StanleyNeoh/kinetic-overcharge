@@ -57,6 +57,10 @@ func build():
 	walk_line([Vector3(37,0,54),Vector3(65,-6,54),Vector3(101,-6,54),Vector3(101,-6,44),Vector3(108.3,-6,44),
 		Vector3(108.3,-6,39),Vector3(111,-6,39),Vector3(111,-6,35),Vector3(122,-6,35),Vector3(122,-6,39),
 		Vector3(126,-6,39),Vector3(126,-6,54),Vector3(128,-6,54),Vector3(154,0,54)])
+	outer_yards()
+	rack_railway()
+	theatre()
+	pier_four()
 
 func strip(a: Vector3,b: Vector3,w: float,paint: String):
 	plank(a,b,w,.026,paint,false)
@@ -108,7 +112,7 @@ func groundworks():
 func turntable():
 	cyl(Vector3.ZERO,24.5,.1,STEEL,false,Vector3.ZERO,64)
 	for r in [7.,21.,23.,24.]:
-		hoop(Vector3(0,.09,0),r,.07,GOLD if r==24 else RUBBER,FLAT,false,72)
+		hoop(Vector3(0,.064,0),r,.038,GOLD if r==24 else RUBBER,FLAT,false,72)
 	for i in 72:
 		var yaw := TAU*i/72.
 		var dir := Vector3.BACK.rotated(Vector3.UP,yaw)
@@ -412,7 +416,8 @@ func mail_tools():
 		for j in 9: box(Vector3(x+1.6,2.76+.36*j,-32.9),Vector3(5,.045,.05),GREY,false)
 		box(Vector3(x,3.86,-32.95),Vector3(.3,.31,.22),GOLD,false)
 	for x in [-107.5,-78.5]:
-		box(Vector3(x,4.61,-35),Vector3(1,4.1,4.5),"222e4830",false)
+		for side in [-1,1]:
+			box(Vector3(x,4.61,-35+2.77*side),Vector3(1,4.1,1.74),"222e4830",false)
 		box(Vector3(x,6.7,-35),Vector3(.61,.81,4.5),RUBBER,false)
 
 func workshop():
@@ -577,10 +582,10 @@ func freight():
 				container_case(p+Vector3(0,6*j,0),[BLUE,GOLD,CORAL,MINT,IVORY][(i+j)%5])
 		for k in range(-9,10):
 			var xx := 27*k
-			var p := Vector3(xx,0,(167+(k%3)*9)*s)
+			var p := Vector3(xx,0,(366+(k%3)*9)*s)
 			rock(p,Vector3(49,29+20*(1+cos(k*1.2)),52),"847973@rock_face_03",false,Vector3(0,k*.8,0))
 			rock(p+Vector3(0,0,56*s),Vector3(94,114+31*sin(k*3.),87),"79818b@rock_face_03",false,Vector3(0,k,0))
-			tree(Vector3(xx+5,0,(142+2.2*(k%5))*s),10+5*cos(k+1.))
+			if k!=-1: tree(Vector3(xx+5,0,(142+2.2*(k%5))*s),10+5*cos(k+1.))
 			grass(Vector3(xx,0,145*s),1.5)
 			if k%2==0:
 				box(Vector3(xx,14,149*s),Vector3(.6,28,.6),DEEP)
@@ -718,3 +723,683 @@ func van_fittings():
 		box(Vector3(-111+.54*sin(angle),5.11+.54*cos(angle),-51.87),Vector3(.04,.114,.02),RUBBER,false,Vector3(0,0,-angle))
 	beam(Vector3(-111,5.11,-51.84),Vector3(-111.34,5.11,-51.84),.04,RUBBER)
 	beam(Vector3(-111,5.11,-51.83),Vector3(-111.23,5.54,-51.83),.024,CORAL)
+
+# Both freight spurs begin behind the original traction wires. They have
+# independent return ramps so a walker never has to climb over a wagon.
+func outer_yards():
+	for s in [-1,1]:
+		box(Vector3(0,-4,s*265),Vector3(540,8,190),TAR if s<0 else YARD)
+		plank(Vector3(-26,12,s*140),Vector3(-26,0,s*178),14,1.4,STEEL)
+		walk_line([Vector3(-26,12,s*123),Vector3(-26,12,s*140),Vector3(-26,0,s*178),Vector3(-26,0,s*195)])
+		for side in [-1,1]:
+			plank(Vector3(-26+side*6,12.04,s*140),Vector3(-26+side*6,.04,s*178),.72,.09,GOLD,false)
+			for n in 11:
+				var p := Vector3(side*(248+4*sin(n)),0,s*(162+n*16))
+				rock(p+Vector3(side*27,0,0),Vector3(42,43+24*cos(n),44),"847973@rock_face_03",false)
+				for k in 3:
+					var base := p+Vector3(4*sin(k+n),0,k*5)
+					tree(base,9+5*sin(n*4+k))
+					shrub(base+Vector3(-3*side,0,1),1.65)
+					grass(base+Vector3(-4*side,0,-3),1.21)
+			for n in 17:
+				var p := Vector3(side*(5+14*n),0,s*(333+3*cos(n)))
+				tree(p,14+7*sin(n*7))
+				shrub(p+Vector3(0,0,-3*s),2.+sin(n))
+				grass(p+Vector3(-3,0,-5*s),1.46)
+		# The night shift parks its trailers along the outer lane.
+		for x in [-201,-116,52,163]:
+			var p := Vector3(x,0,s*185)
+			container_case(p+Vector3(0,4.63,0),BLUE if x<0 else CORAL)
+			box(p+Vector3(3.5,1.38,0),Vector3(24,.5,6),DEEP)
+			box(p+Vector3(12,2.7,0),Vector3(6.3,3.6,5.8),GOLD)
+			box(p+Vector3(10.86,5.3,0),Vector3(4.03,2.58,5.7),GOLD)
+			box(p+Vector3(12.89,5.44,0),Vector3(.14,1.67,5.38),DEEP,false)
+			for k in 8: box(p+Vector3(15.22,2.5+.2*k,0),Vector3(.19,.09,3.15),RUBBER,false)
+			for side in [-1,1]:
+				box(p+Vector3(10.8,5.43,side*2.86),Vector3(3.45,1.74,.14),DEEP,false)
+				box(p+Vector3(13,5.57,side*3.22),Vector3(.33,1.19,.28),GREY,false)
+				box(p+Vector3(12.96,4.98,side*2.96),Vector3(.22,.18,.82),GREY,false)
+				box(p+Vector3(15.21,2.49,side*2.18),Vector3(.17,.7,1),WHITE,false)
+				for xx in [-5.7,-2.7,6.25,12.92]:
+					var hub := p+Vector3(xx,1.24,side*2.69)
+					cyl(hub,1.24,1.1,RUBBER,false,AXLE)
+					cyl(hub+Vector3(0,0,.56*side),.78,.21,GREY,false,AXLE)
+					for j in 6:
+						cyl(hub+Vector3(.45*sin(j*PI/3),.45*cos(j*PI/3),.7*side),.098,.16,DEEP,false,AXLE,6)
+		for x in range(-225,230,10):
+			box(Vector3(x,.016,194*s),Vector3(5,.03,.34),IVORY,false)
+		box(Vector3(-38,3.2,176*s),Vector3(10,6.4,1),DEEP)
+		sign_text(Vector3(-38,3.65,175.45*s),"QUARRY   /  22 45" if s<0 else "01 15   /   THEATRE",.91,HEAT,0. if s<0 else PI)
+		for j in 3:
+			box(Vector3(-41+j*3,1.58,175.45*s),Vector3(1.39,.26,.19),GOLD,false)
+	quarry()
+
+func quarry():
+	rails(Vector3(-236,0,-304),Vector3(238,0,-304))
+	for i in 16:
+		var p := Vector3(-210+28*i,0,-304)
+		bogies(p,11)
+		box(p+Vector3(0,2.12,0),Vector3(26.5,.8,6),RUBBER)
+		var paint := HONEY if i%3 else BLUE
+		for s in [-1,1]:
+			box(p+Vector3(12.38*s,4.85,0),Vector3(.5,5.55,7.85),paint)
+			box(p+Vector3(0,4.81,3.4*s),Vector3(25,5.6,.4),paint,true,Vector3(.21*s,0,0))
+			box(p+Vector3(0,7.55,4*s),Vector3(25.86,.36,.57),DEEP,false)
+			for k in 12:
+				var q := p+Vector3(-11.6+k*2.12,4.81,3.64*s)
+				box(q,Vector3(.26,5.56,.31),DEEP,false,Vector3(.21*s,0,0))
+				for h in [-1,1]:
+					cyl(q+Vector3(0,2.37*h,(.21+.504*h)*s),.11,.12,GREY,false,AXLE,8)
+				rock(p+Vector3(k*1.99-11,5.16+.56*sin(i+k),s*1.52),Vector3(3.62,5.9,3.9),GREY,false,Vector3(.1,k*.73,0))
+			box(p+Vector3(9.61,5.47,4.02*s),Vector3(1.71,1.22,.17),IVORY,false,Vector3(.21*s,0,0))
+	# An improbable load and a more believable geological find.
+	var egg := Vector3(-210,8.29,-304)
+	orb(egg,Vector3(6.5,.68,4.75),IVORY)
+	orb(egg+Vector3(.42,.32,0),Vector3(2.5,1.68,2.51),HEAT)
+	var bench := Vector3(-223,0,-274)
+	stop_at("Quarry",bench+Vector3(0,0,3))
+	for j in 4:
+		var at := bench+Vector3(j*2.2,0,0)
+		desk(at)
+		if j>0:
+			chair(at+Vector3(0,0,1.1))
+			for i in 5: rock(at+Vector3(-.66+i*.3,.93,0),Vector3(.28,.32,.47),GREY,false)
+	var gem := bench+Vector3(0,1.09,0)
+	rock(gem,Vector3(1.27,.72,.84),DEEP,false)
+	for k in 7:
+		cyl(gem+Vector3((k-3)*.127,.33,.086*sin(k)),.104,.82-.095*absf(k-3),SKY,false,Vector3(.1,k,-.14*(k-3)),5,.02)
+	# Transfer conveyor feeds the hopper siding over the sample station.
+	for k in 4:
+		var p := Vector3(-215+k*119,0,-319)
+		box(p+Vector3(0,6,0),Vector3(16,12,8),YARD)
+		for j in 4:
+			cyl(p+Vector3(j*3.9-5.8,16,0),1.25,8,HONEY,true,Vector3.ZERO,8,2.08)
+		plank(p+Vector3(0,14,2),p+Vector3(0,20,18),7.8,1.15,DEEP)
+		for j in 18:
+			var q := p+Vector3(0,14.38+j*.36,2+j*.945)
+			cyl(q,.36,7.5,GREY,false,RAIL,8)
+			if j%3==0: rock(q+Vector3(sin(j)*1.6,.79,0),Vector3(2,1.65,1.88),RUBBER,false)
+		for s in [-1,1]:
+			var post := p+Vector3(s*4.19,0,11)
+			box(post+Vector3(0,8.64,0),Vector3(.87,17.28,.87),GOLD)
+			beam(p+Vector3(4*s,14.65,2),p+Vector3(4*s,20.65,18),.4,GOLD)
+			beam(post+Vector3(0,10,0),post+Vector3(0,9,5),.46,GOLD)
+			for j in 8:
+				box(p+Vector3(s*7.43,1.19+j*1.38,4),Vector3(1,.43,.24),CORAL,false)
+
+
+# The railway climbs six simultaneous service ramps and rack sections.
+# Each side launch reaches a generous open corner on the uphill landing.
+func rack_railway():
+	var walk := [Vector3(-235,0,-246)]
+	for i in 6:
+		var p := Vector3(-165+i*78,34*(i+1),-252)
+		var nameplate: String = ["Screening shed","Brake house","Telegraph","Rope works","Time office","Summit"][i]
+		stop_at(nameplate,p+Vector3(0,0,-16))
+		trestle(p,12,18,i%2==0)
+		box(p-Vector3.UP,Vector3(32.16,2,56),STEEL)
+		for s in [-1,1]:
+			box(p+Vector3(0,-1,28*s),Vector3(32,1.87,.37),GOLD,false)
+			box(p+Vector3(0,-.43,28.21*s),Vector3(31,.17,.12),HEAT,false)
+		var a := p-Vector3(62,34,0)
+		var b := p-Vector3(16,0,0)
+		plank(a,b,20,1.42,STEEL)
+		# Sample just inside the flats. Exactly on a plank's cut end the
+		# engine can choose its vertical end face over the support below.
+		walk.append(a+Vector3(-.11,0,6))
+		walk.append(b+Vector3(.11,0,6))
+		rails(a,b)
+		rails(b,p+Vector3(16,0,0))
+		for s in [-1,1]:
+			var side := Vector3(0,-2.92,9.4*s)
+			plank(a+side,b+side,1.1,1.1,GOLD)
+			for j in 10:
+				var q := a.lerp(b,j*.1)+side
+				beam(q,q+Vector3(0,2.2,0),.23,HONEY)
+				beam(q,q+Vector3(4.6,5.6,0),.24,GOLD)
+				box(q+Vector3(0,3.28,0),Vector3(.35,.87,.58),HEAT,false)
+			var stripe := Vector3(0,.04,s*8.19)
+			strip(a+stripe,b+stripe,.39,GOLD)
+		for j in 66:
+			var q := a.lerp(b,j/66.)+Vector3(0,.22,0)
+			box(q,Vector3(.33,.29,.72),RUBBER,false,Vector3(0,0,.6365))
+		if i==0:
+			yard_launch(Vector3(-189,0,-233),Vector3.RIGHT)
+		else:
+			var pad := p-Vector3(35,34,-19)
+			box(pad+Vector3(-5,-.66,0),Vector3(44,1.32,15),STEEL)
+			for s in [-1,1]:
+				beam(pad+Vector3(-31,-18,s*5),pad+Vector3(6,-1,s*5),.79,GOLD)
+				box(pad+Vector3(-5,-1.4,s*6.9),Vector3(44,.85,.89),GOLD)
+			yard_launch(pad,Vector3.RIGHT)
+		winch_station(p,nameplate,i)
+		if i==5:
+			summit_signals(p)
+	walk.append(Vector3(225,204,-246))
+	walk_line(walk)
+
+func yard_launch(p: Vector3,dir: Vector3):
+	channel(p)
+	box(p+Vector3(0,.012,0),Vector3(10,.024,12),DEEP,false)
+	var side := dir.cross(Vector3.UP)
+	for s in [-1,1]:
+		for j in 4:
+			var q := p+dir*(j*2.23-2.22)+Vector3.UP*.044
+			strip(q-side*3.67*s-dir*1.61,q,.68,SKY)
+		box(p+Vector3(4.84*s,.033,0),Vector3(.21,.064,12),GOLD,false)
+		box(p+Vector3(0,.033,5.84*s),Vector3(10,.064,.21),GOLD,false)
+
+# Trestles have continuous edge chords, crossed ties, splice plates and
+# running lamps. Keep every diagonal on its own face for open service bays.
+func trestle(p: Vector3,dx: float,dz: float,red: bool):
+	var paint := CORAL if red else BLUE
+	var corners := [Vector3(-dx,0,-dz),Vector3(dx,0,-dz),Vector3(dx,0,dz),Vector3(-dx,0,dz)]
+	var courses := roundi(p.y/8.5)
+	for c in 4:
+		var toe: Vector3 = corners[c]+Vector3(p.x,0,p.z)
+		var run: Vector3 = corners[(c+1)%4]-corners[c]
+		var outside := Vector3.UP.cross(run.normalized())
+		box(toe+Vector3.UP*1.3,Vector3(5.8,2.6,5.8),YARD)
+		box(toe+Vector3.UP*(p.y*.5),Vector3(2.4,p.y,2.4),paint)
+		box(toe+Vector3.UP*(p.y*.5)+outside*1.19,Vector3(.58,p.y,.58),GOLD,false)
+		for i in courses:
+			var a := toe+Vector3.UP*(8.5*i)
+			var b := a+run
+			var rise := Vector3.UP*(7.25 if i==courses-1 else 8.5)
+			if i>0:
+				beam(a,b,.41,DEEP)
+				beam(a,b+rise,.32,paint)
+				beam(b,a+rise,.32,paint)
+				var tie := a+(run+rise)*.5
+				box(tie,Vector3(1.73,1.87,1.73),GOLD,false)
+				box(tie+outside*.9,Vector3(.39,.71,.39),HEAT,false)
+			box(a+Vector3.UP*.24,Vector3(2.76,1.63,2.76),DEEP,false)
+			for s in [-1,1]:
+				var bolt: Vector3 = a+outside*1.34+Vector3.UP*.24+run.normalized()*.83*s
+				beam(bolt,bolt+outside*.29,.22,GREY,false,6)
+
+func winch_station(p: Vector3,title: String,i: int):
+	var q := p+Vector3(0,0,-20)
+	var paint := CORAL if i%2==0 else BLUE
+	# Open-sided cabin with recessed window bays, a front counter and a
+	# machine bay. Throughway between brake wheels and the operating desks.
+	box(q+Vector3(0,3.31,-6),Vector3(31,6.62,.37),STEEL)
+	box(q+Vector3(0,6.82,0),Vector3(32,.41,14),paint)
+	for s in [-1,1]:
+		box(q+Vector3(s*11,1.23,5.6),Vector3(9,2.46,.38),paint)
+		for x in [6.42,10.95,15.51]:
+			box(q+Vector3(s*x,3.36,5.6),Vector3(.32,6.72,.4),GOLD)
+			box(q+Vector3(s*x,3.36,-5.78),Vector3(.32,6.72,.4),DEEP)
+		for n in 4:
+			box(q+Vector3(s*(7.5+2.17*n),5.67,5.65),Vector3(2.09,1.65,.54),IVORY,false)
+			lamp(q+Vector3(s*(2.43+n*3.61),6.53,-.8))
+	box(q+Vector3(0,5.58,5.6),Vector3(13,2.17,.62),DEEP)
+	sign_text(q+Vector3(0,5.58,5.97),"%02d   /   %s" % [i+1,title.to_upper()],.95,HEAT)
+	for j in 4: locker(q+Vector3(-14+j,0,-5.24),0.,paint)
+	for j in 3:
+		var seat := q+Vector3(1.84+j*2.31,0,-4.61)
+		console_panel(seat,0.,paint)
+		chair(seat+Vector3(0,0,1.18))
+	var desk_at := q+Vector3(-4,0,-4.63)
+	for j in [-1,0,1]: desk(desk_at+Vector3(j*1.85,0,0))
+	for j in [-1,1]:
+		chair(desk_at+Vector3(j*1.85,0,1.16),0.,paint)
+		for n in 5:
+			box(desk_at+Vector3(j*1.85+.147*n,.83+.009*n,0),Vector3(.34,.018,.47),IVORY,false,Vector3(0,n*.15,0))
+	for j in 4: crate(q+Vector3(9+j*1.7,0,-4.83),1.45,"ba8450")
+	var drum := q+Vector3(11,2.33,.87)
+	if i==0:
+		box(drum-Vector3.UP*1.27,Vector3(7.4,2.12,3.4),DEEP)
+		for j in 18:
+			cyl(drum+Vector3(-3.48+j*.4,0,0),.18,3.42,GOLD,false,AXLE,8)
+			if j%2==0: rock(drum+Vector3(-3.41+j*.4,.61,sin(j)),Vector3(.76,.91,.93),GREY,false)
+	else:
+		winch(drum,paint)
+	windings(q+Vector3(-10.83,0,.62),i)
+	shift_detail(desk_at+Vector3.UP*.81,i)
+
+func winch(q: Vector3,paint: String):
+	cyl(q,1.65,5.8,DEEP,true,RAIL)
+	for j in 21: cyl(q+Vector3(-2.61+j*.261,0,0),1.72,.215,HONEY,false,RAIL)
+	for s in [-1,1]:
+		cyl(q+Vector3(s*2.86,0,0),2.18,.28,paint,false,RAIL)
+		cyl(q+Vector3(s*3.13,0,0),1.37,.44,DEEP,false,RAIL)
+		box(q+Vector3(s*3.46,-1,0),Vector3(.48,2.66,2.9),GOLD)
+		for j in 12:
+			cyl(q+Vector3(s*3.04,1.81*sin(j*PI/6),1.81*cos(j*PI/6)),.14,.18,GREY,false,RAIL,6)
+
+func windings(q: Vector3,i: int):
+	# Different jobs share a spindle bed. The telegraph reels face forward.
+	box(q+Vector3.UP*.51,Vector3(7.28,1.02,3.24),STEEL)
+	for j in 3:
+		var hub := q+Vector3(-2.37+j*2.37,2.27,0)
+		box(hub+Vector3(0,-.62,-.65),Vector3(.48,2.41,.4),DEEP,false)
+		cyl(hub,.38,2.36,GREY,false,AXLE)
+		cyl(hub+Vector3(0,0,-.93),1.09,.19,BLUE,false,AXLE)
+		cyl(hub,.87,1.74,IVORY if i==2 else RUBBER,false,AXLE)
+		cyl(hub+Vector3(0,0,.93),1.09,.19,GOLD,false,AXLE)
+		for k in 8:
+			var yaw := TAU*k/8.
+			cyl(hub+Vector3(.74*sin(yaw),.74*cos(yaw),1.06),.16,.1,DEEP,false,AXLE,8)
+
+
+func shift_detail(p: Vector3,i: int):
+	match i:
+		0:
+			cyl(p+Vector3.UP*.23,.28,.46,BLUE,false,Vector3.ZERO,12,.39)
+			for j in 9: rock(p+Vector3(.2*cos(j),.48,.18*sin(j)),Vector3(.18,.21,.19),GREY,false)
+			beam(p+Vector3.UP*.39,p+Vector3(.31,1.14,0),.044,CORAL)
+			box(p+Vector3(.34,1.17,0),Vector3(.26,.071,.072),CORAL,false)
+		1:
+			box(p+Vector3.UP*.08,Vector3(.95,.16,.74),DEEP,false)
+			var rim := p+Vector3.UP*.65
+			cyl(rim,.56,.22,IVORY,false,AXLE)
+			hoop(rim,.54,.088,RUBBER)
+			for j in 12:
+				cyl(rim+Vector3(.43*cos(j*PI/6),.43*sin(j*PI/6),.12),.031,.03,GOLD,false,AXLE,8)
+			beam(rim+Vector3.BACK*.15,rim+Vector3(-.04,-.41,.15),.027,CORAL)
+			beam(rim+Vector3.BACK*.15,rim+Vector3(.063,-.27,.15),.033,DEEP)
+		2:
+			for j in 5:
+				box(p+Vector3(0,.052+j*.08,0),Vector3(.79,.083,.58),[IVORY,MINT,CORAL,GOLD,IVORY][j],false)
+			box(p+Vector3(0,.46,.15),Vector3(.8,.017,.17),RUBBER,false)
+			for j in 9:
+				box(p+Vector3(.082*(j-4),.473,.15),Vector3(.049,.01,.13 if j in [3,4,5] else .044),WHITE,false)
+			box(p+Vector3(-.67,.05,0),Vector3(.38,.1,.62),DEEP,false)
+			beam(p+Vector3(-.67,.12,-.2),p+Vector3(-.67,.24,.29),.036,GOLD)
+			cyl(p+Vector3(-.67,.24,.29),.12,.09,RUBBER)
+		3:
+			for j in 4: hoop(p+Vector3.UP*(.044+.084*j),.35+.022*j,.06,HONEY,FLAT,false,16)
+			for j in 3: orb(p+Vector3(.18*cos(j*2.1),.21,.18*sin(j*2.1)),Vector3(.24,.42,.25),SKY)
+		4:
+			for j in 9:
+				box(p+Vector3(.136*(j-4),.02+j*.012,0),Vector3(.31,.018,.49),IVORY,false)
+				box(p+Vector3(.136*(j-4),.033+j*.012,-.15),Vector3(.3,.009,.08),BLUE,false)
+			cyl(p+Vector3(.53,.134,.096),.07,.013,HONEY)
+			for j in 3: cyl(p+Vector3(.53+(j-1)*.074,.134,-.024),.031,.013,HONEY)
+		5:
+			cyl(p+Vector3.UP*.053,.42,.106,HONEY)
+			cyl(p+Vector3.UP*.36,.36,.55,GREY,false,Vector3.ZERO,7,0)
+			cyl(p+Vector3.UP*.54,.166,.226,WHITE,false,Vector3.ZERO,7,0)
+			orb(p+Vector3.UP*.42,Vector3(.91,.96,.91),"95eaff48")
+
+func summit_signals(p: Vector3):
+	for s in [-1,1]:
+		var hub := p+Vector3(s*7,16,-20)
+		for face in [-1,1]:
+			beam(hub,hub+Vector3(4*face,-9,0),.68,GOLD)
+			hoop(hub+Vector3(0,0,face*.67),6.47,.39,GOLD)
+		for j in 16:
+			var spoke := Vector3(6.47*cos(j*PI/8),6.47*sin(j*PI/8),0)
+			beam(hub,hub+spoke,.29,HONEY)
+			cyl(hub+spoke,.54,1.57,DEEP,false,AXLE,8)
+		cyl(hub,1.86,2.6,DEEP,false,AXLE)
+		cyl(hub,1.14,2.82,HEAT,false,AXLE)
+	var post := p+Vector3(11,0,14)
+	box(post+Vector3.UP*.61,Vector3(.19,1.22,.19),DEEP)
+	box(post+Vector3.UP*1.38,Vector3(.71,.62,.44),BLUE)
+	box(post+Vector3(0,1.46,.23),Vector3(.59,.086,.06),RUBBER,false)
+	box(post+Vector3(0,1.43,.38),Vector3(.4,.022,.32),IVORY,false,Vector3(.22,.29,0))
+	cyl(post+Vector3(.044,1.45,.43),.046,.014,CORAL)
+	var bike := Vector3(p.x-12,0,p.z+19.84)
+	for s in [-1,1]:
+		var hub := bike+Vector3(.62*s,.41,0)
+		hoop(hub,.41,.045,RUBBER)
+		for j in 10: beam(hub,hub+Vector3(.4*cos(j*PI/5),.4*sin(j*PI/5),0),.012,GREY)
+		beam(hub,bike+Vector3(.42*s,1.01,0),.037,CORAL)
+		beam(hub,bike+Vector3(0,.34,0),.039,CORAL)
+		beam(bike+Vector3(.42*s,1.01,0),bike+Vector3(0,.34,0),.033,CORAL)
+	box(bike+Vector3(-.42,1.03,0),Vector3(.39,.09,.18),DEEP,false)
+	beam(bike+Vector3(.42,1.01,-.33),bike+Vector3(.42,1.01,.33),.035,DEEP)
+	beam(bike+Vector3(.42,1,0),bike+Vector3(-.42,1,0),.042,CORAL)
+
+
+func theatre():
+	# A pair of freight cars carry a temporary stage. Keep both side stairs
+	# clear for the stagehands and leave the entire centre aisle open.
+	stop_at("Theatre",Vector3(-112,2.6,278))
+	rails(Vector3(-235,0,283),Vector3(-17,0,283))
+	for i in 2:
+		var p := Vector3(-125+i*26,0,283)
+		bogies(p,11.)
+		box(p+Vector3(0,2.03,0),Vector3(26,1.14,21),STEEL)
+		for j in 24:
+			box(p+Vector3(j*1.07-12.3,1.7,-10.48),Vector3(.51,1.76,.21),CORAL if j%2 else GOLD,false)
+	for s in [-1,1]:
+		var edge := Vector3(-112+s*26,2.6,282)
+		var toe := edge+Vector3(12*s,-2.6,0)
+		plank(edge,toe,7.8,.59,STEEL)
+		walk_line([toe,edge,Vector3(-112,2.6,282)])
+		var wing := Vector3(-112+20*s,2.6,287)
+		for j in 21:
+			cyl(wing+Vector3((j-10)*.51,9.5,.38*sin(j*2.2)),.49,19,CORAL,false,Vector3.ZERO,8)
+			cyl(wing+Vector3((j-10)*.51,.65,.38*sin(j*2.2)),.51,.64,GOLD,false,Vector3.ZERO,8)
+		for k in 5: flight_case(wing+Vector3(k*2-4,0,-2),k%2==1)
+		for xx in [3,7]:
+			var stack := Vector3(-112+(18+xx)*s,2.6,274)
+			for k in 3:
+				var unit := stack+Vector3(0,2.12+k*4.24,0)
+				box(unit,Vector3(3.74,4.24,2.83),DEEP)
+				cyl(unit+Vector3(0,-.39,-1.45),1.36,.32,RUBBER,false,AXLE)
+				cyl(unit+Vector3(0,-.39,-1.64),.57,.24,GREY,false,AXLE)
+				for side in [-1,1]: cyl(unit+Vector3(.87*side,1.46,-1.47),.39,.18,RUBBER,false,AXLE)
+			spill_light(stack+Vector3(0,13.32,0),HEAT)
+	# Painted flats make a mountain landscape. The eye lights are visible
+	# only from the narrow backstage strip behind the screen.
+	box(Vector3(-112,12.1,290),Vector3(37,19,.61),BLUE)
+	cyl(Vector3(-120,17,289.6),3.6,.24,HEAT,false,AXLE,32)
+	for i in 7:
+		var h := 7.+6*absf(cos(i*1.66))
+		var base := Vector3(-127+i*5,2.6,289.24-i*.22)
+		# Stepped paint flats leave the passage behind the scenery clear.
+		for k in 28:
+			var strip_y := h/28.
+			box(base+Vector3.UP*strip_y*(k+.5),Vector3(10.4*(1.-k/28.),strip_y,.14),IVORY if k>20 else "335468",false)
+	var door := Vector3(-119,2.6,290.37)
+	box(door+Vector3.UP*.48,Vector3(.93,.96,.08),RUBBER,false)
+	box(door+Vector3(.78,.48,.32),Vector3(.93,.96,.091),HONEY,false,Vector3(0,-.78,0))
+	for s in [-1,1]:
+		orb(door+Vector3(s*.13,.37,.058),Vector3(.11,.18,.04),SKY)
+		cyl(door+Vector3(.47,.48+s*.33,.082),.058,.17,GOLD)
+	for i in 26:
+		var p := Vector3(-137+2*i,2.6,272.86)
+		box(p+Vector3.UP*.3,Vector3(1.32,.6,.66),RUBBER,false)
+		box(p+Vector3.UP*.59,Vector3(1.04,.14,.52),HEAT,false)
+	# The end case has a stowaway.
+	var ghost := Vector3(-136,2.6,285)
+	cyl(ghost+Vector3.UP*1.18,.45,.97,IVORY)
+	orb(ghost+Vector3.UP*1.62,Vector3(.91,.88,.91),IVORY)
+	for s in [-1,1]: orb(ghost+Vector3(.18*s,1.66,-.416),Vector3(.11,.24,.08),RUBBER)
+	bleachers()
+	light_towers()
+	high_line()
+
+func flight_case(p: Vector3,closed: bool):
+	box(p+Vector3.UP*.24,Vector3(1.81,.21,1.24),RUBBER)
+	for s in [-1,1]:
+		box(p+Vector3(.87*s,.67,0),Vector3(.07,.91,1.25),DEEP)
+		box(p+Vector3(0,.67,s*.58),Vector3(1.78,.91,.07),DEEP)
+		for side in [-1,1]:
+			cyl(p+Vector3(.74*s,.126,.48*side),.126,.13,RUBBER,false,AXLE,8)
+			box(p+Vector3(.88*s,.67,.59*side),Vector3(.11,.89,.11),GREY,false)
+			box(p+Vector3(.56*s,.98,.63*side),Vector3(.12,.21,.05),GOLD,false)
+	if closed: box(p+Vector3.UP*1.16,Vector3(1.82,.081,1.26),GREY,false)
+	else: box(p+Vector3(0,1.72,.58),Vector3(1.82,1.26,.081),DEEP,false)
+
+func bleachers():
+	for row in 12:
+		var y := .26*(row+1)
+		var z := 263.-row*1.54
+		for s in [-1,1]:
+			box(Vector3(-112+7*s,y*.5,z),Vector3(10.27,y,1.54),STEEL)
+			box(Vector3(-112+7*s,y-.09,z+.76),Vector3(10.27,.081,.075),GOLD,false)
+			for n in 10:
+				var seat := Vector3(-112+(2.65+n*.95)*s,y,z)
+				chair(seat,PI,CORAL if row%3==0 else BLUE)
+				if row==0 and n==1 and s==-1:
+					cyl(seat+Vector3.UP*.61,.21,.14,GOLD)
+					for j in 7:
+						var angle := j*TAU/7
+						cyl(seat+Vector3(.17*sin(angle),.76,.17*cos(angle)),.081,.22,GOLD,false,Vector3.ZERO,5,.01)
+	for i in 7:
+		var p := Vector3(-218+i*9,0,297)
+		for j in 2: flight_case(p+Vector3(2.2*j,0,0),true)
+		for j in 3: locker(p+Vector3(j,0,2.6),PI,CORAL)
+		desk(p+Vector3(0,0,-3))
+		chair(p+Vector3(0,0,-2))
+		box(p+Vector3(0,1.47,-3.39),Vector3(1.53,1.28,.11),DEEP,false)
+		box(p+Vector3(0,1.47,-3.32),Vector3(1.16,1.04,.06),"9accdc",false)
+		for s in [-1,1]:
+			for k in 4: orb(p+Vector3(s*.68,1.05+k*.29,-3.3),Vector3.ONE*.136,WHITE)
+			for j in 4: cyl(p+Vector3(.36*s+.083*j,.903,-2.84),.04,.18,CORAL if j%2 else BLUE,false,Vector3.ZERO,8)
+		box(p+Vector3(0,4.32,-.34),Vector3(9,.44,9.5),CORAL if i%2 else IVORY)
+		for s in [-1,1]:
+			box(p+Vector3(-4.15,2,s*4),Vector3(.34,4.2,.34),DEEP)
+			box(p+Vector3(4.15,2,s*4),Vector3(.34,4.2,.34),DEEP)
+		lamp(p+Vector3(0,4,-1))
+
+func spill_light(q: Vector3,paint: String):
+	cyl(q,.54,1.6,DEEP,false,AXLE)
+	cyl(q+Vector3(0,0,.68),.65,.23,GREY,false,AXLE)
+	cyl(q+Vector3(0,0,.85),.51,.18,paint,false,AXLE)
+	for s in [-1,1]:
+		box(q+Vector3(.61*s,-.36,0),Vector3(.17,.97,.24),GOLD,false)
+		cyl(q+Vector3(.61*s,0,0),.21,.28,RUBBER,false,RAIL,8)
+		box(q+Vector3(.68*s,0,1.12),Vector3(.083,.92,.68),RUBBER,false,Vector3(0,.3*s,0))
+
+func light_towers():
+	var booth := Vector3(-150,34,248)
+	stop_at("Projection",booth)
+	yard_launch(Vector3(-179,0,248),Vector3.RIGHT)
+	trestle(booth,11,12,true)
+	box(booth-Vector3.UP,Vector3(34,2,34),STEEL)
+	yard_launch(booth+Vector3(8,0,-7),Vector3.RIGHT)
+	for k in 3:
+		var p := booth+Vector3(-9+k*8,0,10)
+		box(p+Vector3.UP*.53,Vector3(3,1.06,2),DEEP)
+		box(p+Vector3.UP*1.53,Vector3(1.42,1.06,2.42),BLUE)
+		for s in [-1,1]:
+			cyl(p+Vector3(0,2.53,.74*s),.74,.64,GREY,false,RAIL)
+			for j in 6:
+				cyl(p+Vector3(0,2.53+.46*sin(j*PI/3),.74*s+.46*cos(j*PI/3)),.15,.71,RUBBER,false,RAIL,8)
+		cyl(p+Vector3(0,1.55,1.73),.42,1.14,RUBBER,false,AXLE)
+		cyl(p+Vector3(0,1.55,2.36),.36,.15,WHITE,false,AXLE)
+		chair(p+Vector3(0,0,-1.88),PI)
+		flight_case(p+Vector3(2.6,0,0),true)
+	var reel := booth+Vector3(-10,0,3)
+	cyl(reel+Vector3.UP*.13,.61,.26,GREY)
+	cyl(reel+Vector3.UP*.27,.26,.04,DEEP)
+	box(reel+Vector3(1.58,.023,.56),Vector3(3.16,.039,.37),RUBBER,false)
+	for i in 22:
+		for s in [-1,1]: box(reel+Vector3(.14*i,.05,.56+.13*s),Vector3(.058,.016,.044),IVORY,false)
+	var grid := Vector3(-112,68,238)
+	stop_at("Footlights",grid)
+	trestle(grid,16,9,false)
+	box(grid-Vector3.UP,Vector3(40,2,28),STEEL)
+	for j in 16:
+		var p := grid+Vector3(j*2.43-18.2,1.27,12)
+		box(p+Vector3(0,-.87,0),Vector3(.45,.81,.45),DEEP,false)
+		spill_light(p,[SKY,CORAL,HEAT,WHITE][j%4])
+	for j in 5:
+		var p := grid+Vector3(j*3.-6.,0,7)
+		console_panel(p,PI)
+		chair(p+Vector3(0,0,-1.2),PI)
+	var mug := grid+Vector3(.32,1.064,6.68)
+	cyl(mug+Vector3.UP*.16,.142,.32,RUBBER)
+	cyl(mug+Vector3.UP*.32,.128,.01,"7e563e")
+	hoop(mug+Vector3(.14,.17,0),.094,.024,GOLD,Vector3.ZERO,false,12)
+
+func high_line():
+	box(Vector3(-8,67.25,238),Vector3(168,1.5,14),STEEL)
+	rails(Vector3(-92,68,238),Vector3(76,68,238))
+	walk_line([Vector3(-112,68,234),Vector3(94,68,234)])
+	for x in [-52,31]: trestle(Vector3(x,68,238),5,4,false)
+	for s in [-1,1]:
+		box(Vector3(-8,58,238+s*6),Vector3(168,1.22,1.24),GOLD)
+		for j in 28:
+			var p := Vector3(-92+j*6,58,238+s*6)
+			beam(p,p+Vector3(6,8.6,0),.44,GOLD)
+			beam(p,p+Vector3(0,8.6,0),.32,HONEY)
+			box(p+Vector3(0,8.59,0),Vector3(1.33,1,.98),DEEP,false)
+			box(p+Vector3(0,8.59,.56*s),Vector3(.92,.42,.15),HEAT,false)
+			box(p+Vector3(3,10.03,0),Vector3(5,.053,.36),GOLD,false)
+	var mouse := Vector3(-8,68,241.5)
+	orb(mouse+Vector3.UP*.38,Vector3(1.29,.79,.83),GREY)
+	for s in [-1,1]:
+		orb(mouse+Vector3(.22,.72,.31*s),Vector3(.35,.48,.37),CORAL)
+		orb(mouse+Vector3(.46,.49,.25*s),Vector3.ONE*.13,RUBBER)
+		hoop(mouse+Vector3(.17*s,1.22,0),.17,.036,GOLD,Vector3.ZERO,false,12)
+	cyl(mouse+Vector3.UP*.92,.052,.62,GOLD)
+	beam(mouse+Vector3(-.61,.23,0),mouse+Vector3(-1.77,.08,.37),.052,CORAL)
+
+
+func pier_four():
+	# The bridge is up for a dry test. Its paired pinions, balance cables
+	# and counterweights all stay connected to the fixed end of the line.
+	stop_at("Pier 4",Vector3(126,0,291))
+	stop_at("Cable store",Vector3(52,34,254))
+	stop_at("Riggers",Vector3(94,68,248))
+	stop_at("Drawbridge",Vector3(134,102,242))
+	yard_launch(Vector3(24,0,263),Vector3.RIGHT)
+	yard_launch(Vector3(60,34,259),Vector3.RIGHT)
+	yard_launch(Vector3(102,68,247),Vector3.RIGHT)
+	for j in 3:
+		var p := Vector3([52,94,134][j],(j+1)*34,[263,248,244][j])
+		var depth: float = [34.,36.,40.][j]
+		trestle(p,12,depth*.5-4,j==0)
+		box(p-Vector3.UP,Vector3(36,2,depth),STEEL)
+		for s in [-1,1]:
+			box(p+Vector3(17.7*s,-.95,0),Vector3(.75,1.71,depth),GOLD,false)
+			box(p+Vector3(17.7*s,-.63,0),Vector3(.78,.26,depth),HEAT,false)
+		if j==0:
+			for k in 3: winch(p+Vector3(k*10-10,2.33,9),BLUE)
+			var spool := p+Vector3(-8,0,-6)
+			cyl(spool+Vector3.UP*.52,.56,1,CORAL)
+			for y in [.06,1.06]: cyl(spool+Vector3.UP*y,.71,.116,HONEY)
+			var last := spool+Vector3(.52,.067,.36)
+			for n in 37:
+				var t := TAU*n/36.
+				var end := spool+Vector3(2.42+1.28*pow(sin(t),3),.067,.08*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)))
+				beam(last,end,.046,CORAL,false,8)
+				last=end
+		elif j==1:
+			for k in 5: flight_case(p+Vector3(-14+k*2.1,0,12),k%2==1)
+			for k in 6: locker(p+Vector3(-13+k,0,15),PI,BLUE)
+			var desk_at := p+Vector3(-5,0,-4)
+			desk(desk_at)
+			chair(desk_at+Vector3(0,0,1.2))
+			for s in [-1,1]:
+				box(desk_at+Vector3(0,.97,.16*s),Vector3(1.16,.46,.035),IVORY,false,Vector3(.0,0,0))
+				box(desk_at+Vector3(.64*s,1.08,0),Vector3(.31,.037,.35),IVORY,false,Vector3(0,0,s*.75))
+			cyl(desk_at+Vector3(0,1.21,0),.32,.033,GOLD)
+			orb(desk_at+Vector3(0,1.3,0),Vector3(.49,.38,.49),GOLD)
+		else:
+			dock_office(p+Vector3(0,0,11),true)
+	# Offload train and tethered ramp.
+	rails(Vector3(-7,0,307),Vector3(225,0,307))
+	for k in 5:
+		var p := Vector3(9+k*24,0,307)
+		bogies(p,9.56)
+		box(p+Vector3.UP*2.25,Vector3(23,.76,7.9),DEEP)
+		for s in [-1,1]:
+			var drum := p+Vector3(5.37*s,5.94,0)
+			box(drum-Vector3.UP*2.83,Vector3(8.28,.96,7.9),HONEY)
+			cyl(drum,3.18,7.23,DEEP,true,AXLE)
+			for i in 18:
+				cyl(drum+Vector3(0,0,i*.37-3.14),3.22,.22,GREY,false,AXLE)
+			for face in [-1,1]:
+				cyl(drum+Vector3(0,0,face*3.47),3.48,.33,GOLD,false,AXLE)
+				cyl(drum+Vector3(0,0,face*3.63),1.28,.32,RUBBER,false,AXLE)
+				for i in 8:
+					var theta := i*PI/4.
+					cyl(drum+Vector3(2.74*sin(theta),2.74*cos(theta),face*3.66),.17,.16,HONEY,false,AXLE,8)
+	dock_office(Vector3(126,0,294),false)
+	draw_arm()
+	for k in 4:
+		var p := Vector3(180+k*16.9,0,259)
+		work_cradle(p)
+		if k%2==0: container_case(p+Vector3(0,3,12),BLUE)
+		for j in 3:
+			container_case(p+Vector3(0,3+j*6,-14),[IVORY,GOLD,CORAL][(k+j)%3])
+
+func work_cradle(p: Vector3):
+	# Wheel dollies nested in the repair bays next to Pier 4.
+	box(p+Vector3.UP*5.56,Vector3(16.9,.61,14),BLUE)
+	for s in [-1,1]:
+		for side in [-1,1]:
+			box(p+Vector3(7.87*s,2.61,6*side),Vector3(.52,5.22,.52),GOLD)
+			lamp(p+Vector3(4.6*s,5.17,4*side))
+		console_panel(p+Vector3(s*2.8,0,-5.6))
+		chair(p+Vector3(s*2.8,0,-4.25))
+		for j in 3: crate(p+Vector3(6.51*s,0,j*1.57-2),1.45)
+	for j in 3:
+		var dolly := p+Vector3(-3.8+j*3.8,0,.85)
+		box(dolly+Vector3.UP*.58,Vector3(3,.41,5.16),HONEY)
+		cyl(dolly+Vector3.UP*2,.36,5.38,DEEP,false,AXLE)
+		for s in [-1,1]:
+			for side in [-1,1]:
+				cyl(dolly+Vector3(1.22*s,.24,2.2*side),.24,.32,RUBBER,false,AXLE,8)
+			var wheel := dolly+Vector3(0,2,1.89*s)
+			cyl(wheel,1.27,.64,GREY,false,AXLE)
+			cyl(wheel+Vector3(0,0,s*.32),.98,.14,BLUE,false,AXLE)
+			for k in 10:
+				cyl(wheel+Vector3(.69*cos(k*PI/5),.69*sin(k*PI/5),s*.46),.1,.18,DEEP,false,AXLE,6)
+
+func dock_office(p: Vector3,top: bool):
+	box(p+Vector3.UP*5.4,Vector3(26,.65,9),GOLD)
+	if top:
+		for s in [-1,1]:
+			box(p+Vector3(7.97*s,2.51,4.37),Vector3(9.94,5.12,.26),BLUE)
+		box(p+Vector3(0,4.43,4.37),Vector3(6,1.28,.26),BLUE)
+	else:
+		box(p+Vector3(0,2.51,4.37),Vector3(25.88,5.12,.26),BLUE)
+	for s in [-1,1]:
+		for x in [4.,8.,12.]:
+			box(p+Vector3(s*x,2.56,-4.23),Vector3(.44,5.12,.39),GOLD)
+			lamp(p+Vector3(s*x,4.98,-.67))
+		box(p+Vector3(s*8,.65,-4.23),Vector3(8,1.3,.31),DEEP)
+		for i in 3:
+			var at := p+Vector3(s*(4+2.43*i),0,2.82)
+			console_panel(at,PI)
+			chair(at+Vector3(0,0,-1.2),PI)
+	box(p+Vector3(0,4.38,-4.27),Vector3(10,1.43,.62),DEEP)
+	sign_text(p+Vector3(0,4.38,-4.62),"LIFT  /  102" if top else "PIER  04",.99,HEAT,PI)
+	if top:
+		var shelf := p+Vector3(-9,0,-2.79)
+		console_panel(shelf,PI)
+		for s in [-1,1]:
+			desk(shelf+Vector3(1.86*s,0,0))
+			var toy := shelf+Vector3(.84*s,1.18,-.36)
+			for j in 3:
+				var car := toy+Vector3(-s*(.61-.21*j),0,0)
+				box(car,Vector3(.19,.1,.12),BLUE if s==1 else CORAL,false)
+				cyl(car+Vector3(0,-.078,0),.035,.14,RUBBER,false,AXLE,8)
+				if j==0: cyl(car+Vector3(-.058*s,.09,0),.024,.086,DEEP,false,Vector3.ZERO,8)
+		box(shelf+Vector3(0,1.067,-.36),Vector3(1.82,.02,.14),IVORY,false)
+	else:
+		for s in [-1,1]:
+			var boot := p+Vector3(.21*s,0,2.55)
+			cyl(boot+Vector3.UP*.36,.16,.72,CORAL)
+			cyl(boot+Vector3.UP*.72,.136,.018,DEEP)
+			orb(boot+Vector3(0,.12,-.12),Vector3(.34,.26,.55),CORAL)
+		var fish := p+Vector3(.21,.76,2.55)
+		orb(fish,Vector3(.57,.26,.14),SKY)
+		cyl(fish+Vector3(-.22,0,0),.21,.086,BLUE,false,AXLE,3)
+		orb(fish+Vector3(.146,.033,-.065),Vector3.ONE*.061,RUBBER)
+
+func draw_arm():
+	var pivot := Vector3(136,3,307)
+	var tip := pivot+Vector3(65,91,0)
+	plank(pivot,tip,18,2.8,STEEL)
+	rails(pivot,tip)
+	cyl(pivot,3.3,26,DEEP,true,AXLE,24)
+	for s in [-1,1]:
+		var side := Vector3(0,0,9*s)
+		var chord := Vector3(-8,6,0)
+		var foot := pivot+side
+		var end := tip+side
+		beam(foot,end,.85,HONEY)
+		beam(foot+chord,end+chord,.85,GOLD)
+		beam(foot,end+Vector3(-65,10,0),1.54,GOLD)
+		var pin := Vector3(136,104,307+9*s)
+		cyl(pin,6.6,2.92,DEEP,true,AXLE,32)
+		cyl(pin+Vector3(0,0,1.58*s),5.37,.59,GOLD,false,AXLE,32)
+		beam(pin+Vector3(0,6,0),end,.37,RUBBER)
+		beam(pin+Vector3(0,6,0),Vector3(112,75,pin.z),.37,DEEP)
+		beam(pin+Vector3(-5,-3,0),Vector3(129,100,264),1.4,HONEY)
+		beam(pin,Vector3(136,0,324),1.8,GOLD)
+		for j in 24:
+			var a := foot.lerp(end,j/24.)
+			var b := foot.lerp(end,(j+1)/24.)
+			beam(a,b+chord,.37,GOLD)
+			beam(a+chord,b,.37,HONEY)
+			box(a+chord,Vector3(1.6,1.6,1.6),DEEP,false)
+			box(a+chord+Vector3(0,0,.89*s),Vector3(.68,.68,.33),HEAT,false)
+			var angle := j*TAU/24
+			box(pin+Vector3(6.63*sin(angle),6.63*cos(angle),0),Vector3(1,.91,3),HONEY,false,Vector3(0,0,-angle))
+			cyl(pin+Vector3(4.75*sin(angle),4.75*cos(angle),1.98*s),.23,.33,DEEP,false,AXLE,6)
+		for j in 8: box(Vector3(112,75-j*1.5,pin.z),Vector3(8,1.47,8),GREY if j%2 else DEEP)
+	box(Vector3(140,101,307),Vector3(20,2,22),HONEY)
+	plank(Vector3(146,102,263.92),Vector3(146,102,307),6,.88,STEEL)
+	stop_at("Balance beam",Vector3(146,102,286))
+	walk_line([Vector3(134,102,242),Vector3(134,102,262),Vector3(146,102,262),Vector3(146,102,307)])

@@ -144,7 +144,7 @@ func setup(owner_view):
 	button(footer,"Back",view.toggle,back).name = "Back"
 	button(footer,"Options",toggle_options,result_options)
 	button(footer,"Return to lobby",func(): game.panel.request_exit(return_lobby,true),return_lobby)
-	button(footer,"Unarmed pursuit",game.team_action.bind("pursuit",{}),pursuit)
+	button(footer,"Pursuit",game.team_action.bind("pursuit",{}),pursuit)
 	button(footer,"Team sandbox",game.team_action.bind("sandbox",{}),sandbox)
 	button(footer,"Start match",start_match,start)
 	start.add_theme_color_override("font_color",GOLD)
@@ -263,13 +263,13 @@ func refresh():
 		if state.winning_team >= 0:
 			outcome = state.result if game.spectating or mine.is_empty() else ("Victory" if state.winning_team == mine.team else "Defeat")
 		title.text = "%s    /    Volt %d–%d Ember    /    %s" % [outcome,state.final_score[0],state.final_score[1],state.end_reason]
-	switch_class.visible = not mine.is_empty() and not game.spectating and state.get("active",false)
+	switch_class.visible = not mine.is_empty() and not game.spectating and state.get("armed",false)
 	switch_class.text = "Hide classes" if picking else "Switch characters"
 	for b in pilot_buttons: b.visible = switch_class.visible and picking
 	draw_teams(players,id,finished and state.final_mode == "ctf")
 	if mine and mine.next != mine.role: hint.text = "Next class    /    "+mine.next
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox" or game.practice_mode != ""
-	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("active",false)
+	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("armed",false)
 	for b in host: b.disabled = not editable
 	settings = state.get("settings",{})
 	for key in ["mode","size","respawns","duration"] + OPTIONS.keys():

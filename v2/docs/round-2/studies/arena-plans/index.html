@@ -8,13 +8,13 @@
 </head>
 <body>
 <header>
-  <div class="mast"><a class="mark" href="#all"><svg width="37" height="32" viewBox="0 0 37 32" aria-hidden="true"><path fill="#ffc449" d="M16 2 9 15H0L4 8h7L14 2zm6 0h13L24 15h13L11 31l5-12H7L22 2Z"/></svg>Kinetic Overcharge</a><small>INK &nbsp; / &nbsp; ARENA ATLAS &nbsp; 04</small>
+  <div class="mast"><a class="mark" href="#all"><svg width="37" height="32" viewBox="0 0 37 32" aria-hidden="true"><path fill="#ffc449" d="M16 2 9 15H0L4 8h7L14 2zm6 0h13L24 15h13L11 31l5-12H7L22 2Z"/></svg>Kinetic Overcharge</a><small>INK &nbsp; / &nbsp; ARENA ATLAS &nbsp; 05</small>
   <div class="links"><a href="../../field-kit/gallery.html#arenas">Field kit</a><a href="atlas.pdf">PDF</a><a href="README.md">Notes</a><button id="print">Print plans</button></div></div>
   <nav aria-label="Arenas"></nav>
 </header>
 <main>
   <section id="index">
-    <div class="intro"><div><small>V2.2 &nbsp; / &nbsp; WORLD DESIGN</small><h1>Ten ways to fly</h1></div><p>Pick a plan to follow a race, cut through a roof or trace a route on foot. Visit the same arena in <b>Explore</b> to hunt for hidden details on your own.</p></div>
+    <div class="intro"><div><small>V2.2 &nbsp; / &nbsp; WORLD DESIGN</small><h1>Fifty ways to fly</h1></div><p>Pick one of five courses per arena to see its gates and altitude profile. Cut through the roofs to trace a walk, or fly up to the highest stop. Each world hides 30 discoveries in <b>Explore</b>.</p></div>
     <div class="styles"><button id="photoBtn" class="active">In-game views</button><button id="planBtn">Top views</button></div>
     <div id="collection"></div>
   </section>
@@ -31,12 +31,12 @@
           <label><input id="points" type="checkbox"> Places</label>
         </div>
         <canvas id="map" tabindex="0" aria-label="Top view. Drag to move, use the wheel to zoom or select a place from the list."></canvas>
-        <div class="height"><label for="cut">Cut height</label><input type="range" id="cut"><output id="metres"></output><button id="above">Roofs</button></div>
+        <div class="height"><label for="cut">Cut height</label><input type="range" id="cut"><output id="metres"></output><button id="street">Ground</button><button id="summit">Highest stop</button><button id="above">All levels</button></div>
       </div>
       <aside>
         <img id="vista" alt="">
         <div class="guide"><small>ON THE GROUND</small><p id="ground"></p>
-          <small>IN THE AIR</small><p id="air"></p><div id="courses"></div>
+          <small>TIME TRIALS</small><div id="courses"></div><p id="air"></p>
         </div>
         <details id="places"><summary>Inspect rooms &amp; landmarks</summary>
           <p>Includes hidden locations. Select a name to lower the cut plane and zoom in.</p>

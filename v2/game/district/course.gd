@@ -11,6 +11,5 @@ static func build(a, district: District) -> Dictionary:
 	var id: int = a.arena_id
 	var site := district.site
 	a.footprints.append_array(site.footprints)
-	return {"name":Catalog.TRIALS[id][0],"difficulty":Catalog.TRIALS[id][1],
-		"description":Catalog.DESCRIPTIONS[id], "start":site.gates[0],"points":site.gates.slice(1),"radius":10.,
-		"floor":site.floor_limit, "channels":site.channels, "alternatives":site.alternatives}
+	return {"courses":Catalog.Flights.lines(Catalog.FOLDERS[id],site),
+		"floor":site.floor_limit, "channels":site.channels}

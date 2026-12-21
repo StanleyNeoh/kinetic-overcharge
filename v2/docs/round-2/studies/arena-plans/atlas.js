@@ -1,15 +1,15 @@
 // The survey stores positions in Godot metres with Y up. The plan looks north.
 const maps = [
- ["overcharge","Overcharge","Flight test grounds","#ffc650","An aircraft has punched through a test tunnel. See the wings from the runway, then find the cockpit from underneath.","Walk around the bearings to the centre. Look for the low passages beneath the bright apron.","Dive from the crash ramp through the ring, bank over the salt and duck below the runway."],
- ["vertigo","Vertigo","Cliffside opera","#ffa589","A funicular climbs above the opera. The hotel and its hanging garden face the ticket court across a ravine.","Descend the seating tiers or step into the backstage spaces. The tram gives a sheltered return below the plaza.","Drop from the summit past the high crossing. Look below the hotel for the next turn."],
- ["freefall","Freefall","Hanging forest","#90e69b","A river spills through a broken crown of limestone. A mill and a spring sanctuary cling to opposite sides of the island.","Walk the fern shelves beneath the water. The mill wheel announces the west side and bamboo frames the east.","Launch above the falls, drop into the crown and bank around the bell island."],
- ["velocity","Velocity","Freight yard","#ffcf65","A freight consist stretches through the yard. Walk into a postal wagon, cross the rails and drop into an inspection pit.","Take the short way past the central turntable or follow the gangway between carriages.","Hold a long approach between the cranes. Watch for the sweeping return bend."],
- ["rift","Rift","River canyon","#ef9964","The river has cut the valley in two, leaving a stone arch and abandoned ore workings.","The riverbed gives a low approach. Look for a route carved into the red cliffs.","Drop between the weathered walls and take the bend under the arch."],
- ["reactor","Reactor","Containment works","#6bddf5","A spiral road climbs the walls of a containment drum. Look up from the hill into the heart of the column.","Take a side slope to the pump floor. The amber work lights lead up the spiral to the inspection lip.","Slip under the crane after the first bend. The turbine marks the final turn. The plan cuts the drum at 15 m."],
- ["undertow","Undertow","Tidal harbour","#56c4d9","The harbour is built around the hull of a stranded ship. Saltwater stains mark the former waterline.","Use the sheltered ship spaces and slipways to approach the waterfront.","Follow the coastline and bank past the masts into open water."],
- ["avalanche","Avalanche","Glacial valley","#bddff8","A chairlift has stopped over the ski run. Across the frozen tarn, orange walls mark the rescue station.","Follow the sheltered path through ice, then use the tree line for cover on the way out.","Fly through the glacier. Bank right at the north portal and clear the chairlift before turning back."],
- ["orbit","Orbit","Orbital shipyard","#bda0ff","The survey ship Moth is in drydock for a new solar wing. Its open flank reveals three decks of working and living quarters.","Cross the inhabited ship and inspect the maintenance spaces beyond the pressure doors.","Thread the three hoops, turn around the prow and dive through the repair collars below the keel."],
- ["neon-district","Neon District","After-hours market","#ff83cb","At Lantern Square the cooks have left the soup to cool. Across the street the cinema is still showing the midnight film.","Look behind the public shopfronts. Delivery passages link the service entrances.","Use the market lights to judge the turn over the rooftops."]
+ ["overcharge","Overcharge","Flight test grounds","#ffc650","Follow the wind tunnels beneath the salt flats. Ride the launch sled or climb the service tower beside the orange rocket.","Walk around the bearings to the centre. Look for the low passages beneath the bright apron.","Follow the twin intakes beneath the runway."],
+ ["vertigo","Vertigo","Cliffside opera","#ffa589","Step backstage at the opera and take the tram below the hotel. Cross the luthiers’ quarter to climb the giant organ.","Descend the seating tiers or step into the backstage spaces. The tram gives a sheltered return below the plaza.","Drop from the summit past the high crossing and look below the hotel for the turn."],
+ ["freefall","Freefall","Hanging forest","#90e69b","Follow the mill stream through the falls to the baths. The potters’ stair leads to a porcelain teapot above the clouds.","Walk the fern shelves beneath the water. The mill wheel announces the west side and bamboo frames the east.","Drop past the falls into the crown and bank around the bell island."],
+ ["velocity","Velocity","Freight yard","#ffcf65","Explore the postal train and its inspection pit. Ride the rack railway or head for the theatre and the raised drawbridge.","Take the short way past the central turntable or follow the gangway between carriages.","Hold the straight approach between the cranes and turn wide around the tracks."],
+ ["rift","Rift","River canyon","#ef9964","Follow the river through the sandstone arch. The old mine hides a vault and apricot markets climb the canyon wall.","The riverbed gives a low approach. Look for a route carved into the red cliffs.","Duck under the weathered railway and sweep around the sandstone cliffs."],
+ ["reactor","Reactor","Containment works","#6bddf5","Find the side tunnels beneath the containment drum. Climb past the roof to the lightning collector.","Take a side slope to the pump floor. The amber work lights lead up the spiral to the inspection lip.","Fly the crane bend and bank past the turbine for the final turn."],
+ ["undertow","Undertow","Tidal harbour","#56c4d9","Go below deck on the stranded ship. Follow the fish road to a storm station tethering an enormous manta kite.","Use the sheltered ship spaces and slipways to approach the waterfront.","Race low along the hull before banking back toward the lighthouse."],
+ ["avalanche","Avalanche","Glacial valley","#bddff8","Walk the blue gallery through the glacier. Follow the mountain mail service up to the courier balloon.","Follow the sheltered path through ice, then use the tree line for cover on the way out.","Fly the blue gallery and arc back across the frozen tarn."],
+ ["orbit","Orbit","Orbital shipyard","#bda0ff","Walk the Moth from bridge to engine room. Orbit an orchard, a rescue hangar and a listening station shaped like a whale.","Cross the inhabited ship and inspect the maintenance spaces beyond the pressure doors.","Skim the keel of the Moth after passing through the alignment rings."],
+ ["neon-district","Neon District","After-hours market","#ff83cb","Duck into the night market and the cinema. Follow the canal lights or climb past the bell pavilion to the moon observatory.","Look behind the public shopfronts. Delivery passages link the service entrances.","Follow the cinema signs over Lantern Square and turn back toward the market."]
 ]
 const $ = id => document.getElementById(id)
 const two = i => String(i).padStart(2,"0")
@@ -31,7 +31,7 @@ function register(data){
   data.index=n
   data.title=maps[n][1]
   data.colour=maps[n][3]
-  const marks=[...data.gates,...data.alternatives.flat(),...data.stops.map(s=>s.slice(1)),...data.channels]
+  const marks=[...data.gates,...data.alternatives.flat(),...data.stops.map(s=>s.slice(1)),...data.channels,...data.walks.flat()]
   const bounds = i => [Math.min(-130,...marks.map(p=>p[i]))-32,Math.max(130,...marks.map(p=>p[i]))+32]
   data.bounds=[bounds(0),bounds(2)]
   data.lo=Math.floor(Math.min(-5,...marks.map(p=>p[1]))-8)
@@ -64,7 +64,7 @@ function paint(canvas,d,v,opt){
   const [k,ox,oz]=axes(canvas,d,v)
   const u=opt.mini ? w/490 : w/(opt.paper ? 1040 : Math.max(510,canvas.clientWidth))
   const px=x=>ox+x*k, pz=z=>oz+z*k
-  const cut=opt.cut ?? (d.id==="reactor" ? 15 : Infinity)
+  const cut=opt.cut ?? Infinity
   const dark="#111320",green=swatch[3]
   const begin=()=>ctx.beginPath(),circle=(x,y,r)=>{begin();ctx.arc(x,y,r,0,Math.PI*2)}
   ctx.fillStyle=dark
@@ -175,7 +175,7 @@ function centre(){
   if(!d)return
   view=fit(d)
   selected=-1
-  $("cut").value=d.id==="reactor"?15:d.hi
+  $("cut").value=d.hi
   for(const el of $("stops").children)el.classList.remove("active")
   redraw()
 }
@@ -195,10 +195,16 @@ function inspect(i){
 function route(i){
   const d=sheets.get(maps[active][0])
   trail=i
+  const [,rank,note]=d.courses[i]
+  $("air").textContent=rank+"   /   "+(course(d,i).length-1)+" gates. "+note
+  if(selected!==-1)$("points").checked=false
   $("race").checked=true
   $("profile").innerHTML=altitude(d,i)
-  Array.from($("courses").children).forEach((b,n)=>b.classList.toggle("active",n===i))
-  redraw()
+  Array.from($("courses").children).forEach((b,n)=>{
+    b.classList.toggle("active",n===i)
+    b.setAttribute("aria-pressed",String(n===i))
+  })
+  centre()
 }
 function openSheet(){
   const [id,title,type,colour,about,ground,air]=maps[active]
@@ -223,11 +229,11 @@ function openSheet(){
   $("discover").open=false
   $("stops").innerHTML=d.stops.map(([name,x,y],i)=>'<button data-stop="'+i+'">'+two(i+1)+' &nbsp;'+safe(name)+'<span>'+y+' m</span></button>').join("")
   $("clues").innerHTML=d.clues.map(([hint,answer],i)=>'<details><summary>'+two(i+1)+' &nbsp;'+safe(hint)+'</summary><p>'+safe(answer)+'</p></details>').join("")
-  $("courses").innerHTML=d.alternatives.length?["Sky Dive","Underpass","Hub Circuit"].map((label,i)=>'<button data-trail="'+i+'">'+label+'</button>').join(""):""
+  $("courses").innerHTML=d.courses.map(([label],i)=>'<button data-trail="'+i+'">'+safe(label)+'</button>').join("")
   $("cut").min=d.lo;$("cut").max=d.hi
   $("walk").checked=true;$("objectives").checked=true;$("points").checked=false
   document.documentElement.style.setProperty("--accent",colour)
-  route(0);centre()
+  route(0)
 }
 function show(){
   active=maps.findIndex(row=>row[0]===location.hash.slice(1))
@@ -265,6 +271,13 @@ $("rooms").onclick=e=>{
 $("plus").onclick=()=>zoom(1.5)
 $("minus").onclick=()=>zoom(1/1.5)
 $("overview").onclick=()=>{centre();$("walk").checked=$("objectives").checked=$("race").checked=true;$("points").checked=false}
+$("street").onclick=()=>{centre();$("cut").value=15;redraw()}
+$("summit").onclick=()=>{
+  const d=sheets.get(maps[active][0])
+  const highest=d.stops.reduce((best,spot)=>spot[2]>best[2]?spot:best)
+  inspect(d.stops.indexOf(highest))
+  $("places").open=true
+}
 $("above").onclick=()=>{$("cut").value=$("cut").max;redraw()}
 $("stops").onclick=e=>{const el=e.target.closest("button");if(el)inspect(+el.dataset.stop)}
 $("courses").onclick=e=>{if(e.target.dataset.trail)route(+e.target.dataset.trail)}
@@ -303,7 +316,7 @@ function pages(){
     if(!d)return
     const page=document.createElement("article")
     page.style.setProperty("--accent",colour)
-    page.innerHTML='<div class="intro"><div><small>INK &nbsp; / &nbsp; '+two(n+1)+' &nbsp; / &nbsp; '+type.toUpperCase()+'</small><h1>'+title+'</h1></div><p>'+about+'</p></div><div class="split"><canvas width="2400" height="1440"></canvas><aside class="guide"><img class="printPic" src="'+photo(id)+'" alt=""><small>ON THE GROUND</small><p>'+ground+'</p><small>IN THE AIR</small><p>'+air+'</p><small>DISCOVERY CLUES</small><p>'+d.clues.slice(0,3).map(a=>safe(a[0])).join("<br>")+'</p><small>FIELD NOTES</small><p>'+d.stops.length+' surveyed locations<br>'+(d.gates.length-1)+' gates on the main line<br>'+d.clues.length+' hidden details</p></aside></div><div class="key">'+document.querySelector("#reader .key").innerHTML.replace(/<span>Drag.*$/,"")+'</div>'+altitude(d)
+    page.innerHTML='<div class="intro"><div><small>INK &nbsp; / &nbsp; '+two(n+1)+' &nbsp; / &nbsp; '+type.toUpperCase()+'</small><h1>'+title+'</h1></div><p>'+about+'</p></div><div class="split"><canvas width="2400" height="1440"></canvas><aside class="guide"><img class="printPic" src="'+photo(id)+'" alt=""><small>ON THE GROUND</small><p>'+ground+'</p><small>TIME TRIALS &nbsp; / &nbsp; GATES</small><p class="trails">'+d.courses.map(([label],i)=>'<span>'+safe(label)+' &nbsp; '+(course(d,i).length-1)+'</span>').join("")+'</p><small>FIELD NOTES</small><p>'+d.stops.length+' surveyed locations<br>'+d.channels.length+' launch channels<br>'+d.clues.length+' hidden details</p></aside></div><div class="key">'+document.querySelector("#reader .key").innerHTML.replace(/<span>Drag.*$/,"")+'</div>'+altitude(d)
     $("paper").append(page)
     // Flatten the plan once. A print driver otherwise has to keep over
     // 120,000 individual surfaces in the vector description of the PDF.

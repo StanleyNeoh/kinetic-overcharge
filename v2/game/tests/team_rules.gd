@@ -802,7 +802,7 @@ func coin_range() -> bool:
 		# The in-range head is further than 25 m from the shooter. The
 		# out-of-range head is closer to the shooter than to the coin.
 		var direction := Vector3.FORWARD if distance < 25. else Vector3.BACK
-		q.start = disc.position + direction*distance - Vector3.UP*.76
+		q.start = disc.position + direction*distance - Pilot.Utility.head_center(Vector3.ZERO,q.body)
 		var hit: Dictionary = combat._ricochet(p,disc,disc.position)
 		check(hit.has("player") == (distance < 25.),"coin radius at %.2f m"%distance)
 		combat.clear_coins(p)
@@ -966,7 +966,7 @@ func blade_wave() -> bool:
 	var owner: Dictionary = teams.players[2]
 	teams.combat.beacons.append({"owner":2,"team":owner.team,"hp":45,"position":wave.position+Vector3.FORWARD*15,
 		"created":teams.combat.combat_tick,"discovery":{}})
-	var height: float = wave.position.y-.6
+	var height: float = wave.position.y-.25 # Chest level, below Hacker’s visible jaw.
 	for i in 60:
 		bodies[2].position.y = height
 		bodies[2].velocity = Vector3.ZERO
@@ -1599,7 +1599,7 @@ func pursuit_reset() -> bool:
 	root.add_child(predicted)
 	predicted.restore(bodies[2].snapshot())
 	teams.action(1,"pursuit",{})
-	check(teams.action(1,"melee",{}) != "","Pursuit stays unarmed")
+	check(teams.action(1,"melee",{}) == "","Pursuit accepts a grapple strike")
 	var stream := preload("res://movement_stream.gd").new()
 	stream.predict(predicted,[0.0,0.0,Vector2.ZERO,Pilot.RESET])
 	stream.reconcile(predicted,0,bodies[2].snapshot())

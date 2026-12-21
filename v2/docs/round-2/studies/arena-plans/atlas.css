@@ -37,7 +37,8 @@ details details{font-size:14px;padding:12px 0}
 details details summary{color:#f8efd9}
 #stops button{display:flex;justify-content:space-between;text-align:left;width:100%;gap:6px;margin-top:4px;font-size:14px}
 #stops span{opacity:.8}
-#courses{gap:4px}#courses button{font-size:13px;margin-top:10px;padding:7px 9px}
+#courses{margin-top:8px;gap:5px}
+#courses button{font-size:14px;margin-top:10px;padding:8px 10px}
 .key{color:#c3c4ce;gap:14px 22px}.key span:last-child{margin-left:auto}
 .cyan{color:#68dffa}.red{color:#ff8a77}.gold{color:var(--gold)}.green{color:#cef577}
 #profile{margin:10px 0 28px}
@@ -76,3 +77,6 @@ footer{justify-content:space-between;border-top:1px solid var(--line);padding-bl
 #rooms figcaption{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:bold}
 #rooms button{font-size:14px}
 @media(max-width:720px){#rooms{grid-template-columns:1fr}}
+
+.trails span{display:block}
+.trails span:first-child{color:#caff74;font-weight:700}

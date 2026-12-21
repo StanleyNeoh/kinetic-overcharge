@@ -16,7 +16,11 @@ var hill_owner := -1
 const ROLES := ["Hacker","Operator","Rogue"]
 
 var settings := DEFAULTS.duplicate()
+# Team rules and the loadout have separate lifetimes. Keep the race clock
+# and Pursuit catch counter independent of team eliminations.
 var active := false
+var armed: bool:
+	get: return active or not players.is_empty() and phase in ["pursuit","explore","trial"]
 signal phase_changed
 var phase := "pursuit":
 	set(value):
@@ -110,7 +114,7 @@ func join(id: int, body: Pilot, token: String, practice_target := false) -> Stri
 			p.id = id
 			p.grace = 0
 			body.restore(p.saved)
-			body.is_operator = p.role == "Operator"
+			body.combat_role = p.role
 			if p.due:
 				_spawn(p)
 			if phase == "break":
@@ -234,6 +238,12 @@ func _sheltered_return(p: Dictionary, fallback: Vector3) -> Vector3:
 			best = at
 	return best
 
+func ready_kit(p: Dictionary):
+	p.spawn_id = p.get("spawn_id",0)+1
+	p.role = p.next
+	combat.spawn(p)
+	p.body.combat_role = p.role
+
 func _spawn(p: Dictionary):
 	var body: Pilot = p.body
 	p.alive = true
@@ -241,10 +251,7 @@ func _spawn(p: Dictionary):
 	p.due = body == null
 	if p.due:
 		return
-	p.spawn_id = p.get("spawn_id",0)+1
-	p.role = p.next
-	combat.spawn(p)
-	body.is_operator = p.role == "Operator"
+	ready_kit(p)
 	body.team_mode = true
 	body.disabled = false
 	body.safe = not settings.impact
@@ -261,7 +268,7 @@ func aim(id: int, yaw: float, pitch: float):
 func action(id: int, command: String, data: Dictionary) -> String:
 	if command in HOST_ACTIONS:
 		return _host_action(command,data)
-	if not active or not id in players:
+	if not armed or not id in players:
 		return "Enter team sandbox first"
 	var p: Dictionary = players[id]
 	match command:
@@ -277,7 +284,7 @@ func action(id: int, command: String, data: Dictionary) -> String:
 			if data.get("role") not in ROLES:
 				return "Unknown class"
 			p.next = data.role
-			if phase == "sandbox" and p.alive and p.role != p.next:
+			if phase in ["sandbox","pursuit","explore","trial"] and p.alive and p.role != p.next:
 				combat.switch_role(p)
 		_:
 			if phase in ["break","result"] or not p.alive or not p.body:
@@ -317,7 +324,11 @@ func _host_action(command: String, data: Dictionary) -> String:
 		for p in players.values():
 			if not p.body:
 				return "Waiting for reconnect"
+		combat.reset()
+		sightings.clear()
+		carriers = [0,0]
 		for p in players.values():
+			p.team = i
 			p.alive = true
 			p.respawn = 0
 			p.body.hammer = false
@@ -329,8 +340,9 @@ func _host_action(command: String, data: Dictionary) -> String:
 			p.body.armored = false
 			p.body.healing_blocked = false
 			p.body.continuous = false
-			p.body.safe = false
+			p.body.safe = not settings.impact
 			p.body.reset()
+			ready_kit(p)
 			i += 1
 		phase = "pursuit"
 		result = ""
@@ -545,7 +557,7 @@ func _resolve():
 			players.erase(p.id)
 
 func before_tick():
-	if not active or phase == "result":
+	if not armed or phase == "result":
 		return
 	for p in players.values():
 		if not p.body:
@@ -601,9 +613,19 @@ func share_sightings(state: Dictionary, id: int):
 				state.sightings[target] = {"position":contact.at,"alpha":alpha}
 
 func after_tick():
-	if not active or phase in ["result","break"]:
+	if not armed or phase in ["result","break"]:
 		return
 	combat.after()
+	if phase in ["pursuit","explore","trial"]:
+		for p in players.values():
+			if not p.body: continue
+			# The movement step already resets falls and impact deaths.
+			if p.body.hp <= 0:
+				p.body.deaths += 1
+				p.body.reset()
+				p.body.step_event = "death"
+			if p.body.step_event in ["reset","death"]: ready_kit(p)
+		return
 	# Allocate the last return by stable slot, independent of reconnect order.
 	var fallen := []
 	for id in players:
@@ -644,7 +666,7 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 	share_sightings(state,id)
 	state.merge(combat.scan_state(players.get(id,{})))
 	for target in state.contacts: state.outlines[target] = 1.0
-	state.merge({"active":active,"phase":phase,"settings":settings.duplicate(),
+	state.merge({"active":active,"armed":armed,"phase":phase,"settings":settings.duplicate(),
 		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,"end_reason":end_reason,"winning_team":winning_team,
 		"players":rows if rows else public_roster(),"me":{},"clouds":[],"orbs":[]})
 	if players.has(id):

@@ -34,6 +34,9 @@ func build():
 	_rail()
 	_crew_wing()
 	_guest_wing()
+	_promenade()
+	_pipe_ascent()
+	_windchest()
 	flight([Vector3(-141,173.903,-138.05),Vector3(-119,138,-109),
 		Vector3(-92,84,-74),Vector3(-56,59,-28),Vector3(-6,31,14),
 		Vector3(44,21,33),Vector3(89,24,12),Vector3(98,34,-28),
@@ -104,7 +107,8 @@ func _auditorium():
 		for x in [-14,0,14]:
 			var carpet := WINE if s>0 else GLASS
 			plank(Vector3(x,.022,42*z),Vector3(x,12.022,84*z),8,.04,carpet,false)
-			box(Vector3(x,12.02,95*z),Vector3(8,.04,22),carpet,false)
+			box(Vector3(x,11.972,94.95*z),Vector3(8,.06,22.1),carpet,false)
+			box(Vector3(x,12.008,84*z),Vector3(8,.07,.42),BRASS,false)
 			for edge in [-1,1]:
 				var f: float = x+edge*3.92
 				plank(Vector3(f,.052,42*z),Vector3(f,12.052,84*z),.15,.08,BRASS,false)
@@ -300,12 +304,12 @@ func _hotel():
 			beam(Vector3(side*16,27,z),Vector3(side*11,44,z),.43,BRASS)
 		for n in 4:
 			var x: float = side*(11.+n*1.5)
-			box(Vector3(x,12.015,-128),Vector3(.18,.03,80),BRASS,false)
-		for n in 6:
-			var p := Vector3(-25,12,-108-7*n)
-			orb(p+Vector3.UP*.41,Vector3(4.2,.83,3.4),WINE)
-			cyl(p+Vector3.UP*.74,.86,1.45,TIMBER)
-			shrub(p+Vector3.UP*1.48,1.04)
+			box(Vector3(x,11.989,-128),Vector3(.18,.03,80),BRASS,false)
+	for n in 6:
+		var p := Vector3(-25,12,-108-7*n)
+		orb(p+Vector3.UP*.41,Vector3(4.2,.83,3.4),WINE)
+		cyl(p+Vector3.UP*.74,.86,1.45,TIMBER)
+		shrub(p+Vector3.UP*1.48,1.04)
 	box(Vector3(0,45,-132),Vector3(38,2,69),SKY)
 	for z in [-104.,-132.,-159.]:
 		_fan(Vector3(0,43,z),18,13)
@@ -731,7 +735,7 @@ func _guest_wing():
 	for j in 6:
 		box(Vector3(40.8,12.91,-141.16+j*.056),Vector3(.25,.01,.015),GLASS,false)
 	_bird(Vector3(41.2,12.91,-141),.42)
-	_cafe_table(Vector3(48,12,-133))
+	_cafe_table(Vector3(46,12,-133))
 	stop_at("Suite 909",Vector3(44,12,-138))
 
 
@@ -797,3 +801,606 @@ func _forecourt():
 		_fan(Vector3(0,21,85.5*s),8.4,5.2)
 		box(Vector3(0,20.5,85.5*s),Vector3(14.55,1.16,.49),RAIL)
 		sign_text(Vector3(0,20.5,85.91*s),"G R A N D   S T A G E" if s>0 else "S K Y   L O B B Y",.79,GOLD,0. if s>0 else PI)
+
+# The musicians' district occupies a separate spur. Two open viaducts tie
+# its continuous promenade to the original stage and conservatory.
+const JADE := "227b79"
+const PATINA := "479f94"
+const PLUM := "563958"
+const RUST := "c46947"
+const PIPES := "bfcadb"
+const CLOTH := [RUBY,JADE,SKY,GLASS,BRASS,SILK]
+
+func _promenade():
+	for z in [-65.,98.]:
+		var start := 85.5 if z<0 else 61.
+		var span := 128.-start
+		box(Vector3(start+span*.5,11,z),Vector3(span,2,13),CREAM)
+		var way := Vector3(start+4,17,z)
+		box(way,Vector3(.34,1.65,12),PLUM)
+		sign_text(way-Vector3.RIGHT*.21,"REED WALK" if z<0 else "RIBBON WALK",.93,GOLD,-PI/2)
+		for edge in [-1.,1.]:
+			beam(way+Vector3(0,-5,edge*5.8),way+Vector3(0,1,edge*5.8),.18,BRASS)
+		for edge in [-1.,1.]:
+			var near := Vector3(start,12,z+edge*6.3)
+			var far := Vector3(128,12,near.z)
+			beam(near-Vector3.UP,far-Vector3.UP,.34,BRASS)
+			for y in [.42,1.04]:
+				beam(near+Vector3.UP*y,far+Vector3.UP*y,.056,BRASS)
+			for i in 13:
+				var p := near.lerp(far,i/12.)
+				beam(p,p+Vector3.UP*1.1,.11,SLATE)
+				orb(p+Vector3.UP*1.18,Vector3.ONE*.28,GOLD)
+				if i==0: continue
+				var prior := near.lerp(far,(i-1)/12.)
+				var low := p.lerp(prior,.5)-Vector3.UP*(3+6*sin((i-.5)*PI/12.))
+				for q in [p,prior]:
+					beam(q,low,.29,BRASS)
+					beam(low,q-Vector3.UP*(3+6*sin((q.x-start)*PI/span)),.37,SLATE)
+	# Stone fingers hold the marble quay over the cut, with deep daylight slots between.
+	box(Vector3(159,10.5,0),Vector3(62,3,320),VEIN)
+	for j in 15:
+		var z := (j-7)*21.
+		var p := Vector3(159+5*sin(j),-64,z)
+		rock(p,Vector3(65,137,36),SHALE,true,Vector3(0,j,.09))
+		box(Vector3(159,-15,z),Vector3(49,48,16),SMOKE)
+		for s in [-1.,1.]:
+			var q := Vector3(159+28*s,9,z)
+			cyl(q-Vector3.UP*29,2.6,58,GLASS,true,Vector3.ZERO,8,4.)
+			cyl(q-Vector3.UP*2,4.25,2,BRASS)
+			cyl(q-Vector3.UP*4,4.16,.24,GOLD)
+			for dz in [-9.,9.]:
+				beam(q-Vector3.UP*19,q+Vector3(0,0,dz),.66,BRASS)
+				beam(q-Vector3.UP*31,q+Vector3(0,0,dz),.29,BRASS)
+			var x: float = 159+s*29.6
+			if (s<0 and (absf(z+65)<14 or absf(z-98)<18)) or (s>0 and j==7): continue
+			_rose_bed(Vector3(x,12,z),j)
+	for i in 6:
+		var z: float = [-138,-102,-36,36,66,129][i]
+		for side in 2:
+			var shop := Vector3(138+42*side,12,z)
+			_arcade(shop,i*2+side)
+			_rose_bed(Vector3(152+14*side,12,z),i+side)
+	for s in [-1.,1.]:
+		var p := Vector3(159,12,s*155)
+		_fan(p+Vector3.UP*6,11,8)
+		for side in [-1.,1.]:
+			_pillar(p+Vector3(11*side,0,0),6)
+			_cafe_table(p+Vector3(7*side,0,-3*s))
+			for i in 4: _seat(p+Vector3((3+i)*side,0,1*s),PI if s<0 else 0.)
+			# Tree courts face the approaches, leaving the cross streets open.
+			for z in [-65.,98.]:
+				var at := Vector3(159+side*12,12,z+s*9.)
+				cyl(at+Vector3.UP*.45,3,.9,TILE,true)
+				cyl(at+Vector3.UP*.95,2.9,.14,SOIL)
+				tree(at+Vector3.UP,9,"broadleaf")
+				for j in 8:
+					shrub(at+Vector3(cos(j*PI/4)*2,1,sin(j*PI/4)*2),.78)
+	# A gold two-pronged fork reads all the way from the ticket court.
+	for side in [-1.,1.]:
+		var p := Vector3(140,12,side*13)
+		_pillar(p,16.)
+		beam(p+Vector3.UP*16,p+Vector3.UP*35,1.15,BRASS)
+		beam(p+Vector3.UP*35,p+Vector3.UP*44,.83,GOLD)
+		beam(p+Vector3.UP*14,Vector3(140,23,0),1.32,BRASS)
+		box(p+Vector3(-.81,8,0),Vector3(.18,13,1.6),WINE,false)
+		sign_text(p+Vector3(-.94,8,0),"O\nR\nG\nA\nN",1.45,GOLD,-PI/2)
+	for z in [-65.,98.]:
+		box(Vector3(124,16,z+5),Vector3(7,1.4,.28),SLATE)
+		for x in [121.,127.]: beam(Vector3(x,12,z+5),Vector3(x,16,z+5),.12,BRASS)
+		sign_text(Vector3(124,16,z+4.82),"CITRUS" if z<0 else "STAGE",.75,GOLD,PI)
+	stop_at("Reed Walk",Vector3(159,12,-155))
+	stop_at("Ribbon Walk",Vector3(159,12,155))
+	stop_at("Tuning fork",Vector3(140,12,0))
+	walk_line([Vector3(62,12,-65),Vector3(159,12,-65),Vector3(159,12,98),Vector3(53,12,98)])
+	walk_line([Vector3(159,12,-155),Vector3(159,12,155)])
+
+func _rose_bed(at: Vector3, index: int):
+	box(at+Vector3.UP*.42,Vector3(2.42,.84,11),TILE)
+	box(at+Vector3.UP*.81,Vector3(2.52,.16,11.12),BRASS,false)
+	box(at+Vector3.UP*.9,Vector3(2.28,.09,10.84),SOIL,false)
+	for k in 8:
+		var p := at+Vector3(.38*sin(k*4.),.95,k*1.33-4.65)
+		shrub(p,.81)
+		for s in [-1.,1.]:
+			var bud := p+Vector3(.42*s,.83+.2*cos(k*2.+index*s),.2*s)
+			beam(p,bud,.035,"41634c",false,6)
+			var tint: String = [RUBY,SILK,IVORY][(index+k/3)%3]
+			for j in 4:
+				orb(bud+Vector3(.1*cos(j*PI/2),0,.1*sin(j*PI/2)),Vector3(.19,.21,.19),tint)
+			orb(bud+Vector3.UP*.07,Vector3.ONE*.15,BRASS)
+	for side in [-1.,1.]:
+		var p := at+Vector3(0,0,5.25*side)
+		cyl(p+Vector3.UP*1.72,.13,3.44,SLATE)
+		cyl(p+Vector3.UP*3.45,.42,.3,BRASS,false,Vector3.ZERO,8,.31)
+		orb(p+Vector3.UP*3.88,Vector3(.65,.79,.65),GOLD)
+		cyl(p+Vector3.UP*4.29,.37,.43,BRASS,false,Vector3.ZERO,8,.03)
+
+func _arcade(at: Vector3, id: int):
+	var trade: String = ["LUTHIER","FLUTES","DRUMS","PIANOS","HORNS","VIOLAS","RIBBONS","SILKS","LINEN","FELT","HATS","CAKES"][id]
+	var shade: String = CLOTH[id%6]
+	var h := 6.+(id%3)*.82
+	# Two open fronts, transoms and pleated metal sunshades.
+	for side in [-1.,1.]:
+		for z in [-9.,0.,9.]:
+			_pillar(at+Vector3(7.5*side,0,z),h)
+		for z in [-4.5,4.5]:
+			var p := at+Vector3(7.5*side,h-.3,z)
+			box(p,Vector3(.6,1.7,8.5),PLUM)
+			sign_text(p-Vector3(.35*side,0,0),trade,.86,GOLD,-PI/2*side)
+			for k in 10:
+				var q := p+Vector3(-1.3*side,.88,(k-4.5)*.8)
+				var tint := IVORY if k%2 else shade
+				box(q,Vector3(3,.15,.8),tint,false,Vector3(0,0,.2*side))
+				cyl(q-Vector3(1.44*side,.33,0),.38,.16,tint,false,Vector3(0,0,PI/2))
+		var back := at+Vector3(0,0,9.1*side)
+		box(back+Vector3.UP*h*.5,Vector3(14,h,.35),TIMBER)
+		for i in range(-3,4):
+			var q := back+Vector3(1.84*i,h*.61,-.19*side)
+			box(q,Vector3(1.68,h*.62,.12),SKY if i%2 else GLASS,false)
+			box(q+Vector3(0,0,-.07*side),Vector3(.051,h*.62,.1),BRASS,false)
+			box(q+Vector3(0,0,-.08*side),Vector3(1.68,.048,.1),BRASS,false)
+		for k in 4:
+			var q := at+Vector3(0,h+(.45+k*.62),side*(8.75-2.5*k))
+			box(q,Vector3(17.4,.31,2.66),shade,false,Vector3(.24*side,0,0))
+			box(q+Vector3(0,-.12,side*1.23),Vector3(17.56,.19,.18),BRASS,false)
+		for x in [-4.,0.,4.]:
+			var q := at+Vector3(x,0,5.8*side)
+			lamp(q+Vector3.UP*(h-.54))
+			beam(q+Vector3.UP*(h-.5),q+Vector3.UP*(h+1.4),.058,BRASS)
+			box(q+Vector3.UP*.51,Vector3(3.95,1.02,1.61),TIMBER)
+			box(q+Vector3.UP*1.04,Vector3(4,.09,1.77),CREAM,false)
+			for i in 4:
+				var drawer := q+Vector3((i-1.5)*.96,.52,-.82*side)
+				box(drawer,Vector3(.88,.79,.062),shade,false)
+				beam(drawer+Vector3(-.17,.19,-.05*side),drawer+Vector3(.17,.19,-.05*side),.046,BRASS)
+			_showcase(q+Vector3.UP*1.09,id,x==0 and side<0,shade,side)
+		chair(at+Vector3(-4,0,7.4*side),PI if side<0 else 0.,shade)
+		crate(at+Vector3(5,0,7.66*side),1.2,TIMBER)
+		crate(at+Vector3(3.66,0,7.66*side),.81,shade)
+	_fan(at+Vector3(0,h+.15,9.34),7,3.1)
+	beam(at+Vector3(-9,h+2.74,0),at+Vector3(9,h+2.74,0),.28,BRASS)
+	if id in [0,3,6,11]: stop_at(trade.capitalize()+" arcade",at)
+
+func _showcase(at: Vector3, id: int, secret: bool, shade: String, side: float):
+	if secret and id in [0,1,2,6,7,10,11]:
+		match id:
+			0:
+				_violin(at-Vector3.RIGHT*.3,.44,RUBY)
+				_bird(at+Vector3.RIGHT*.31,1.)
+			1:
+				box(at+Vector3.UP*.09,Vector3(2.7,.18,.82),WINE,false)
+				box(at+Vector3(0,.41,-.36),Vector3(2.7,.78,.1),RAIL,false)
+				_flute(at+Vector3.UP*.3,BRASS)
+			2:
+				_drum(at,.72,JADE)
+				cyl(at+Vector3.UP*.76,.68,.03,WATER)
+				orb(at+Vector3.UP*.93,Vector3(.67,.38,.39),"ffce36")
+				orb(at+Vector3(.19,1.18,0),Vector3.ONE*.35,"ffce36")
+				orb(at+Vector3(.36,1.14,0),Vector3(.28,.069,.19),RUST)
+				for s in [-1.,1.]: orb(at+Vector3(.25,1.21,.15*s),Vector3.ONE*.054,RAIL)
+			6:
+				box(at+Vector3.UP*.11,Vector3(2,.22,1.1),WINE,false)
+				cyl(at+Vector3.UP*.37,.42,.3,BRASS,false,Vector3.ZERO,12,.54)
+				for k in 8:
+					var p := at+Vector3(.47*cos(k*PI/4),.63,.47*sin(k*PI/4))
+					cyl(p,.087,.48,BRASS,false,Vector3.ZERO,8,.02)
+					orb(p+Vector3.UP*.25,Vector3.ONE*.16,RUBY)
+			7:
+				beam(at,at+Vector3(.38,1.48,0),.047,PIPES)
+				hoop(at+Vector3(.41,1.55,0),.12,.032,PIPES,Vector3.ZERO,false,12)
+				hoop(at+Vector3(.91,1.04,0),.69,.039,RUBY,Vector3(0,.18,0),false,20)
+				beam(at+Vector3(1.58,1.01,-.13),at+Vector3(1.66,0,0),.039,RUBY)
+			10:
+				cyl(at+Vector3.UP*.3,.34,.6,RAIL)
+				cyl(at+Vector3.UP*.49,.35,.12,RUBY)
+				cyl(at+Vector3.UP*.62,.56,.05,RAIL)
+				for s in [-1.,1.]:
+					var ear := at+Vector3(s*.14,.98,0)
+					orb(ear,Vector3(.16,.91,.15),IVORY,false,Vector3(0,0,-s*.14))
+					orb(ear+Vector3.BACK*.05,Vector3(.09,.72,.09),SKY,false,Vector3(0,0,-s*.14))
+			11:
+				cyl(at+Vector3.UP*.08,.77,.16,BRASS)
+				for i in 5: cyl(at+Vector3.UP*(.19+.068*i),.35,.07,SKY if i%2 else IVORY,false,Vector3.ZERO,3)
+				cyl(at+Vector3.UP*.64,.028,.36,IVORY)
+				orb(at+Vector3.UP*.86,Vector3(.086,.19,.086),GOLD)
+				for i in 6:
+					var ray := Vector3(cos(i*PI/3),0,sin(i*PI/3))
+					var top := at+Vector3.UP*1.14
+					var rim := at+ray*.73+Vector3.UP*.74
+					beam(top,rim,.023,BRASS)
+					beam(rim,at+ray*.73+Vector3.UP*.15,.023,BRASS)
+		return
+	match id:
+		0,5:
+			for i in 4:
+				_violin(at+Vector3(i-1.5,0,.12*side),1. if id==0 else 1.13,RUST if i%2 else TIMBER)
+		1:
+			for i in 4: _flute(at+Vector3(0,.13,.37*i-.56),PIPES)
+		2:
+			for i in 3: _drum(at+Vector3((i-1)*1.24,0,0),.56-.09*i,CLOTH[i])
+		3:
+			box(at+Vector3(0,.67,.41*side),Vector3(3.6,1.34,.65),RAIL,false)
+			box(at+Vector3(0,.8,.019*side),Vector3(3.38,.83,.11),TIMBER,false)
+			_keyboard(at+Vector3(0,.19,-.34*side),.113,side,secret)
+		4:
+			for i in 3:
+				var p := at+Vector3((i-1)*1.2,.39,0)
+				for k in 3: hoop(p+Vector3(0,0,k*.094),.38,.052,BRASS,Vector3.ZERO,false,12)
+				cyl(p+Vector3(.34,.54,0),.088,.67,BRASS,false,Vector3.ZERO,12,.28)
+				cyl(p+Vector3(.34,.88,0),.25,.021,RAIL)
+				for k in 3: cyl(p+Vector3(-.22+.13*k,.32,.12),.042,.32,PIPES)
+		6,7,8:
+			for i in 5:
+				var q := at+Vector3((i-2)*.68,0,.46*side)
+				var h := .98+.16*sin(i*2.)
+				var tint: String = CLOTH[(i+id)%6]
+				cyl(q+Vector3.UP*h*.5,.29,h,tint)
+				cyl(q+Vector3.UP*h,.12,.12,TIMBER)
+				for k in 3: cyl(q+Vector3.UP*(.12+.34*k),.297,.045,IVORY)
+				for k in 3:
+					var fold := q+Vector3(0,.066+.13*k,-.76*side)
+					box(fold,Vector3(.61,.13,.79),shade if k==1 else tint,false)
+					box(fold+Vector3(0,0,-.35*side),Vector3(.62,.14,.034),GOLD,false)
+		9,10:
+			for i in 4:
+				var p := at+Vector3((i-1.5)*.93,0,0)
+				cyl(p+Vector3.UP*.3,.057,.6,BRASS)
+				cyl(p+Vector3.UP*.035,.26,.07,RAIL)
+				cyl(p+Vector3.UP*.6,.44,.055,CLOTH[i])
+				cyl(p+Vector3.UP*.78,.27,.35,CLOTH[i],false,Vector3.ZERO,12,.22)
+				cyl(p+Vector3.UP*.69,.269,.087,BRASS)
+				beam(p+Vector3(.17,.68,.16),p+Vector3(.34,1.29,.19),.034,IVORY)
+				orb(p+Vector3(.32,1.18,.19),Vector3(.12,.34,.06),SILK)
+		11:
+			for i in 4:
+				for j in 2:
+					var p := at+Vector3((i-1.5)*.94,0,j*.74-.37)
+					cyl(p+Vector3.UP*.031,.35,.062,IVORY)
+					cyl(p+Vector3.UP*.17,.23,.24,SKY if j==0 else TIMBER)
+					orb(p+Vector3.UP*.32,Vector3(.43,.15,.43),IVORY)
+					orb(p+Vector3.UP*.43,Vector3.ONE*.17,RUBY)
+
+func _violin(at: Vector3, k: float, stain: String):
+	for i in 2:
+		var p := at+Vector3.UP*(.32+.42*i)*k
+		orb(p,Vector3(.67-.13*i,.64,.24)*k,stain)
+		orb(p+Vector3.BACK*.057*k,Vector3(.63-.13*i,.62,.19)*k,BRASS)
+	box(at+Vector3.UP*1.05*k,Vector3(.12,1.13,.14)*k,RAIL,false)
+	orb(at+Vector3.UP*1.67*k,Vector3(.2,.25,.22)*k,TIMBER)
+	for s in [-1.,1.]:
+		orb(at+Vector3(.14*s,1.43+.09*s,0)*k,Vector3(.19,.064,.086)*k,RAIL)
+		orb(at+Vector3(.16*s,.48,.14)*k,Vector3(.046,.18,.029)*k,RAIL)
+	for i in 4:
+		var p := at+Vector3(.027*(i-1.5),.3,.155)*k
+		beam(p,p+Vector3(0,1.14,-.072)*k,.008*k,IVORY,false,5)
+	beam(at+Vector3(.34,0,0)*k,at+Vector3(.22,1.55,0)*k,.021*k,TIMBER)
+
+func _flute(at: Vector3, tint: String):
+	beam(at-Vector3.RIGHT*1.12,at+Vector3.RIGHT*1.12,.081,tint)
+	for i in 8:
+		var p := at+Vector3(-.76+i*.18,.086,0)
+		cyl(p,.053,.031,RAIL,false,Vector3.ZERO,8)
+		cyl(p+Vector3.BACK*.071,.048,.062,tint,false,Vector3.ZERO,8)
+	for x in [-1.,.81,.99]:
+		cyl(at+Vector3.RIGHT*x,.097,.041,BRASS,false,Vector3(0,0,PI/2))
+
+func _drum(at: Vector3, r: float, tint: String):
+	cyl(at+Vector3.UP*.37,r,.74,tint)
+	for y in [.04,.71]: cyl(at+Vector3.UP*y,r+.03,.078,BRASS)
+	cyl(at+Vector3.UP*.75,r-.03,.015,IVORY)
+	for k in 12:
+		var p := Vector3(cos(k*PI/6),0,sin(k*PI/6))*(r+.026)
+		beam(at+p+Vector3.UP*.07,at+p.rotated(Vector3.UP,PI/6)+Vector3.UP*.69,.019,IVORY,false,6)
+
+func _keyboard(at: Vector3, pitch: float, side: float, reverse := false):
+	for i in 30:
+		var p := at+Vector3.RIGHT*pitch*(i-14.5)
+		box(p,Vector3(.95,.55,4.6)*pitch,RAIL if reverse else IVORY,false)
+		if i%7 not in [2,6] and i<29:
+			box(p+Vector3(.5,.44,.86*side)*pitch,Vector3(.5,.44,2.8)*pitch,IVORY if reverse else RAIL,false)
+
+func _launch_key(at: Vector3):
+	channel(at)
+	box(at-Vector3.UP*.036,Vector3(10,.084,12),SLATE,false)
+	for s in [-1.,1.]:
+		box(at+Vector3.RIGHT*4.89*s,Vector3(.22,.061,12),WATER,false)
+		for i in 4:
+			var p := at+Vector3(i*2.21-4,.043,0)
+			plank(p+Vector3(0,0,4*s),p+Vector3(1.66,0,0),.51,.054,WATER,false)
+
+func _pipe(at: Vector3, h: float, r: float, tint: String):
+	cyl(at+Vector3.UP*h*.5,r,h,tint,true,Vector3.ZERO,12)
+	for y in [1.,h-1.,h-4.]:
+		cyl(at+Vector3.UP*y,r*1.07,.66,BRASS)
+		cyl(at+Vector3.UP*(y-.35),r*1.08,.09,GOLD)
+	for s in [-1.,1.]:
+		box(at+Vector3(-r,h-2.6,.24*s*r),Vector3(.12,2.15,.49*r),PLUM,false)
+		beam(at+Vector3(-.9*r,h-1.54,.47*s*r),at+Vector3(-.9*r,h-3.7,.47*s*r),.11,BRASS)
+		beam(at+Vector3(0,0,s*r),at+Vector3(0,h,s*r),.13,BRASS)
+
+func _pipe_ascent():
+	_launch_key(Vector3(169,12,0))
+	var ranks := ["Bass gauge","Taxi rank","Locksmith","Middle C","Tempo bench","Listening post","Moon rest","Wind vane"]
+	for i in range(1,9):
+		var at := Vector3(169+32*i,12+40*i,0)
+		var shade: String = CLOTH[i%6]
+		var width := 23.+i%4*1.5
+		box(at-Vector3.UP*1.5,Vector3(width,3,48),CREAM)
+		box(at-Vector3.UP*3,Vector3(width+.5,.66,48),BRASS)
+		# Each bank belongs to the same rising wind line. Blue east, gold west.
+		for k in 7:
+			var p := at+Vector3(0,-at.y-65,(k-3)*6.26)
+			_pipe(p,at.y+62.,3.,PIPES if k%2 else GLASS)
+			for s in [-1.,1.]:
+				var q := p+Vector3(6*s,0,0)
+				_pipe(q,at.y+62.,2.76,PLUM if k%2 else JADE)
+				beam(q+Vector3.UP*(at.y+34),at+Vector3((width*.5-1)*s,-3,p.z),.57,BRASS)
+			if i>1:
+				beam(at+Vector3(-6,-42,p.z),at+Vector3(-26,-49,p.z),.96,SLATE)
+		_launch_key(at)
+		stop_at(ranks[i-1],at-Vector3.RIGHT*8)
+		# Alternate the projecting wind vanes and pipe shades along the climb.
+		# Leave the centre of both race lips open all the way to the drop.
+		var fin := at+Vector3(-8,0,21 if i%2 else -21)
+		if i in [1,4,7]:
+			cyl(fin-Vector3.UP*1.47,6.,2.94,VEIN,true,Vector3.ZERO,24)
+			cyl(fin-Vector3.UP*3,6.25,.17,BRASS,false,Vector3.ZERO,24)
+			_cafe_table(fin+Vector3(0,0,3.36 if i%2 else -3.36))
+		elif i in [3,6]:
+			for n in 5:
+				var tip := fin+Vector3(n*1.6,0,2.1 if i%2 else -2.1)
+				_pipe(tip,21.-n*3,.74,shade)
+		else:
+			var pennant := fin+Vector3(0,0,2.6 if i%2 else -2.6)
+			beam(pennant,pennant+Vector3.UP*16,.13,BRASS)
+			beam(pennant+Vector3.UP*15,pennant+Vector3(6,15,0),.1,GOLD)
+			for j in 9:
+				var length := 7.+1.6*cos(j*PI/2)
+				box(pennant+Vector3(.32+.64*j,15-length*.5,0),Vector3(.65,length,.09),shade if j%2 else IVORY,false)
+		for s in [-1.,1.]:
+			var bay := at+Vector3(0,0,s*15.5)
+			var accent := shade if s>0 else GLASS
+			var h := 6.+(i%4)*1.46
+			var wing := bay+Vector3(6,0,0)
+			# Recessed work bay on the east half, instrument racks on the west.
+			for dz in [-5.,5.]:
+				_pillar(wing+Vector3(3,0,dz),h)
+				beam(wing+Vector3(3,h,dz),wing+Vector3(-3,h-1.,dz),.29,BRASS)
+				beam(wing+Vector3(3,h-3,dz),wing+Vector3(-3,h-1.,dz),.18,BRASS)
+				for x in [-9.,-6.,-3.]:
+					var base := bay+Vector3(x,0,dz)
+					var rise: float = 6.+absf(x)*(.67+sin(i)*.29)+s*dz*.38
+					_pipe(base,rise,1.22,BRASS if x==-6 else PIPES)
+					cyl(base+Vector3.UP*rise,1.04,.024,SLATE)
+			box(wing+Vector3(0,h-.4,0),Vector3(7.5,.43,11.55),accent,true,Vector3(0,0,.16))
+			box(wing+Vector3(-3.71,h-.92,0),Vector3(.25,.2,11.55),GOLD,false)
+			box(wing+Vector3(3,2.05,0),Vector3(.3,4.1,9.9),TIMBER)
+			sign_text(wing+Vector3(2.8,3.11,0),"%s   /   %d m" % [ranks[i-1],int(at.y)],.57,GOLD,-PI/2)
+			for dz in [-2.86,2.86]:
+				console_panel(wing+Vector3(2.12,0,dz),-PI/2,accent)
+				chair(wing+Vector3(.88,0,dz),-PI/2,WINE)
+				lamp(wing+Vector3(0,h-.93,dz))
+			desk(wing+Vector3.RIGHT*1.95,-PI/2,TIMBER)
+			if (i%2==1 and s>0) or (i%2==0 and s<0):
+				_rank_secret(wing+Vector3(1.95,.81,0),i)
+			else:
+				for k in 4:
+					var knob := wing+Vector3(2.12,.81,.42*k-.6)
+					beam(knob,knob+Vector3(-.21,.51,0),.039,BRASS)
+					orb(knob+Vector3(-.21,.51,0),Vector3.ONE*.155,accent)
+			# Instruments face the technician. Tubing returns below the lip.
+			for x in [-9.,-6.,-3.]:
+				var p := bay+Vector3(x,0,0)
+				box(p+Vector3.UP*.74,Vector3(1.92,1.48,1.14),accent)
+				beam(p+Vector3.UP*1.5,p+Vector3.UP*2.6,.18,BRASS)
+				for side in [-1.,1.]:
+					beam(p+Vector3(0,.83,.5*side),p+Vector3(0,.83,4.1*side),.25,PIPES)
+					_gauge(p+Vector3(0,2.16,.18*side),side,x+.43*i)
+				if x!= -3.: crate(p+Vector3(0,0,2.77),1.12,TIMBER)
+			walk_line([at+Vector3(1.07,0,7*s),at+Vector3(1.07,0,23.5*s)])
+
+func _gauge(at: Vector3, side: float, angle: float):
+	cyl(at,.84,.24,BRASS,false,Vector3(PI/2,0,0))
+	cyl(at+Vector3.BACK*.13*side,.74,.04,IVORY,false,Vector3(PI/2,0,0))
+	var p := at+Vector3.BACK*.16*side
+	for k in 13:
+		var axis := Vector3(cos(k*PI/12),sin(k*PI/12),0)
+		beam(p+axis*.57,p+axis*.7,.023,RUBY if k<3 else RAIL,false,6)
+	beam(p,p+Vector3(.54*cos(angle),.54*absf(sin(angle)),0),.041,RUBY)
+	orb(p,Vector3.ONE*.17,RAIL)
+
+func _rank_secret(at: Vector3, i: int):
+	match i:
+		1:
+			for k in 15:
+				var a := k*2.4
+				var p := at+Vector3(.3*sin(a),.056+.008*k,.3*cos(a))
+				var edge := Vector3(cos(a),0,-sin(a))*.26
+				beam(p-edge,p+edge,.047,TIMBER,false,6)
+			for k in 3: orb(at+Vector3(.12*cos(k*2.1),.17,.12*sin(k*2.1)),Vector3(.19,.26,.19),IVORY)
+		2:
+			box(at+Vector3.UP*.17,Vector3(.56,.23,1.18),"ff9d39",false)
+			box(at+Vector3.UP*.36,Vector3(.49,.19,.69),SLATE,false)
+			box(at+Vector3.UP*.47,Vector3(.53,.05,.73),"ff9d39",false)
+			box(at+Vector3.UP*.55,Vector3(.22,.11,.12),GOLD,false)
+			for x in [-.27,.27]:
+				for z in [-.35,.35]: cyl(at+Vector3(x,.12,z),.12,.086,RAIL,false,Vector3(0,0,PI/2))
+		3:
+			hoop(at+Vector3.UP*1.42,.32,.076,BRASS,Vector3(0,PI/2,0),false,16)
+			beam(at,at+Vector3.UP*1.11,.086,BRASS)
+			for k in 2: box(at+Vector3(0,.13+.26*k,.16),Vector3(.11,.14,.46-k*.17),BRASS,false)
+		4:
+			var p := at+Vector3(-.51,1.32,0)
+			beam(p+Vector3.UP*.56,p+Vector3(.64,2.,0),.029,BRASS)
+			beam(p+Vector3(.64,2.,0),p+Vector3(1.46,2.,0),.029,BRASS)
+			for k in 12:
+				var a := PI*(.25+.125*k)
+				var b := a+PI*.125
+				beam(p+Vector3(0,sin(a),cos(a))*.56,p+Vector3(0,sin(b),cos(b))*.56,.093,GOLD)
+		5:
+			cyl(at+Vector3.UP*.51,.49,1.02,RUBY,false,Vector3(0,PI/4,0),4,.14)
+			beam(at+Vector3(-.34,.24,0),at+Vector3(-.34,1.09,.38),.026,BRASS)
+			box(at+Vector3(-.34,.75,.23),Vector3(.13,.084,.22),GOLD,false)
+		6:
+			box(at+Vector3.UP*.13,Vector3(.64,.26,.9),TIMBER,false)
+			cyl(at+Vector3.UP*.28,.29,.064,RAIL)
+			cyl(at+Vector3.UP*.32,.096,.031,RUBY)
+			beam(at+Vector3(0,.22,.35),at+Vector3(0,.81,.35),.055,BRASS)
+			cyl(at+Vector3(-.2,.94,.35),.056,.62,BRASS,false,Vector3(0,0,1.09),12,.44)
+		7:
+			orb(at+Vector3.UP*.13,Vector3(.85,.27,1.47),WINE)
+			var p := at+Vector3.UP*.62
+			cyl(p,.47,.16,GOLD,false,Vector3(0,0,PI/2),24)
+			cyl(p+Vector3(-.08,.1,.14),.41,.12,PLUM,false,Vector3(0,0,PI/2),24)
+			for k in 2: box(p+Vector3(-.16,.2,.46),Vector3(.045,.21,.21),GOLD,false,Vector3(k*PI/4,0,0))
+		8:
+			cyl(at+Vector3.UP*.19,.25,.38,RUBY)
+			beam(at,at+Vector3.UP, .032,TIMBER)
+			for k in 4:
+				var p := at+Vector3.UP+Vector3(0,.19,.09).rotated(Vector3.RIGHT,k*PI/2)
+				box(p,Vector3(.054,.39,.2),CLOTH[k],false,Vector3(k*PI/2,.34,0))
+			orb(at+Vector3.UP,Vector3.ONE*.14,BRASS)
+
+func _windchest():
+	# The outer pipes reach the valley. Their mouths and the bronze vanes
+	# over the chancel pick up the same stepped outline as the climb.
+	box(Vector3(476,369,0),Vector3(66,6,196),VEIN)
+	box(Vector3(476,365,0),Vector3(65,2,195),BRASS)
+	for k in range(-12,13):
+		var p := Vector3(502,372,k*7.6)
+		var h := 27.+(1.+cos(k*.93))*21.+50.*exp(-k*k*.18)
+		_pipe(p-Vector3.UP*448,448+h,3.66,GLASS if k%2 else PIPES)
+		cyl(p+Vector3.UP*h,3.25,.09,SLATE)
+		beam(p+Vector3(-3.66,0,0),p+Vector3(-3.66,h-5,0),.152,GOLD)
+		if k%2: continue
+		_pipe(p+Vector3(-33,-448,0),440.,6.94,JADE)
+		for s in [-1.,1.]:
+			var q := p+Vector3(-33,-57,0)
+			beam(q,q+Vector3(28*s,49,0),1.48,BRASS)
+			beam(q-Vector3.UP*8,q+Vector3(28*s,49,0),.36,GOLD)
+			beam(q-Vector3.UP*97,q+Vector3(30,0,s*15.2),1.14,SLATE)
+	for s in [-1.,1.]:
+		for i in 6:
+			var p := Vector3(448,372,s*(13+14*i))
+			_pillar(p,10.)
+			var prev := p+Vector3.UP*10
+			for k in range(1,17):
+				var a := k*PI/16.
+				var q := p+Vector3(25-25*cos(a),10+20*sin(a),0)
+				beam(prev,q,.51,BRASS)
+				beam(prev+Vector3.UP*.93,q+Vector3.UP*.93,.11,GOLD)
+				if k%2==0: beam(q,q+Vector3.UP, .14,BRASS)
+				prev = q
+			_cafe_table(p+Vector3(0,0,s*6.4))
+			_cafe_table(p+Vector3(5,0,s*6.4))
+		var edge := Vector3(474,372,94*s)
+		for k in 4: _rose_bed(edge+Vector3(k*6,0,0),k)
+	# A playable terrace at the foot of the large keys. The console and bench
+	# are real pilot scale, offset from the ornamental octave on the facade.
+	box(Vector3(483,374,-7),Vector3(29,4,4),TIMBER)
+	box(Vector3(483,372.9,-4),Vector3(29,1.8,4),WINE)
+	_keyboard(Vector3(483,373.97,-3.9),.87,-1.)
+	for i in range(-9,10):
+		var q := Vector3(483+i*1.42,376,-7)
+		var h := 6.+9.*(1.+cos(i*.7))
+		_pipe(q,h,.68,BRASS if i%3 else PIPES)
+		cyl(q+Vector3.UP*h,.56,.04,RAIL)
+	for s in [-1.,1.]:
+		for row in 4:
+			for i in 8:
+				_seat(Vector3(483+s*(2+i*1.25),372,7+row*2),s*.16)
+			desk(Vector3(490+s*3,372,19+row*2.68))
+			chair(Vector3(490+s*3,372,20+row*2.68))
+		desk(Vector3(483+2.58*s,372,0))
+		chair(Vector3(483+2.58*s,372,1.26),0,GLASS)
+	desk(Vector3(483,372,0),0,TIMBER)
+	_keyboard(Vector3(483,372.85,.26),.058,-1.)
+	for i in range(-5,6):
+		box(Vector3(483+i*.15,372.054,.69),Vector3(.124,.108,.66),BRASS,false)
+	var boot := Vector3(483.3,372.108,.7)
+	cyl(boot+Vector3.UP*.19,.084,.34,RUBY)
+	cyl(boot+Vector3.UP*.34,.093,.063,IVORY)
+	orb(boot+Vector3(0,.071,-.075),Vector3(.19,.163,.34),RUBY)
+	box(boot+Vector3(0,.013,-.074),Vector3(.184,.026,.33),RAIL,false)
+	_score_library()
+	_carillon()
+	stop_at("Windchest",Vector3(457,372,0))
+	stop_at("Console",Vector3(483,372,3))
+	walk_line([Vector3(457,372,-97.75),Vector3(457,372,97.75)])
+	walk_line([Vector3(457,372,3),Vector3(483,372,3),Vector3(483,372,26)])
+
+func _score_library():
+	var at := Vector3(481,372,-61)
+	box(at+Vector3.UP*8,Vector3(31,.78,47),TIMBER)
+	for side in [-1.,1.]:
+		for z in [-22.,-11.,0.,11.,22.]:
+			var p := at+Vector3(14*side,0,z)
+			_pillar(p,7.7)
+			beam(p+Vector3.UP*5,p+Vector3(-3*side,7.7,0),.26,BRASS)
+		for z in [-16.,-6.,6.,16.]:
+			var p := at+Vector3(side*7.8,0,z)
+			box(p+Vector3.UP*1.84,Vector3(8,3.68,.3),TIMBER)
+			for j in 5:
+				box(p+Vector3.UP*(.13+.67*j),Vector3(8,.12,1.32),RAIL,false)
+				for k in 23:
+					var h := .41+.12*sin(k*1.83+j*2.11+z)
+					var q := p+Vector3((k-11)*.34,.19+.67*j+h*.5,.39)
+					box(q,Vector3(.313,h,.48),CLOTH[(k+j*3)%6],false)
+					box(q+Vector3(0,h*.22,.246),Vector3(.293,.041,.024),BRASS,false)
+			lamp(p+Vector3.UP*7.25)
+	for x in [-11.,11.]:
+		for z in [-20.,-10.,10.,20.]:
+			desk(at+Vector3(x,0,z))
+			chair(at+Vector3(x,0,z+1),0,GLASS)
+			_violin(at+Vector3(x,.81,z),.84,TIMBER)
+	# The master copy is open on a large lectern. Two wire frames cross the gutter.
+	var book := at+Vector3(6,1.,0)
+	box(book-Vector3.UP*.5,Vector3(4,1,2.38),TIMBER)
+	for side in [-1.,1.]:
+		var page := book+Vector3(.82*side,.112,0)
+		box(page,Vector3(1.64,.224,1.88),IVORY,false)
+		for j in 15:
+			box(page+Vector3(0,.115,-.79+j*.11),Vector3(1.32,.006,.014),RAIL,false)
+			orb(page+Vector3(.48*sin(j),.13,-.79+j*.11),Vector3(.088,.025,.061),RAIL)
+		hoop(book+Vector3(side*.28,.27,.47),.236,.024,BRASS,Vector3(PI/2,0,0),false,20)
+		beam(book+Vector3(.52*side,.27,.47),book+Vector3(.53*side,.29,-.45),.025,BRASS)
+	beam(book+Vector3(-.055,.27,.47),book+Vector3(.055,.27,.47),.027,BRASS)
+	var train := at+Vector3(-11,.46,4)
+	for i in 3: box(train+Vector3(-i,-.37+i*.18,0),Vector3(1.01,.18,4),CREAM)
+	train += Vector3(-2,.08,0)
+	box(train+Vector3.UP*.29,Vector3(.68,.34,1.89),RUBY,false)
+	box(train+Vector3.UP*.73,Vector3(.74,.063,1.93),RAIL,false)
+	for s in [-1.,1.]:
+		for k in 6: beam(train+Vector3(.31*s,.42,k*.36-.9),train+Vector3(.31*s,.74,k*.36-.9),.021,BRASS)
+		for z in [-.66,.66]: cyl(train+Vector3(.31*s,.127,z),.13,.1,BRASS,false,Vector3(0,0,PI/2))
+	stop_at("Score library",at)
+	walk_line([at-Vector3.BACK*22,at+Vector3.BACK*22])
+
+func _carillon():
+	for i in range(-2,3):
+		var at := Vector3(480,372,62+i*12)
+		var h := 14.-2.*i
+		for s in [-1.,1.]:
+			_pillar(at+Vector3(12*s,0,0),h)
+			beam(at+Vector3(12*s,h-6,0),at+Vector3(6*s,h,0),.61,BRASS)
+			console_panel(at+Vector3(10*s,0,2),-s*PI/2)
+			chair(at+Vector3(8.8*s,0,2),-s*PI/2,WINE)
+		beam(at+Vector3(-12,h,0),at+Vector3(12,h,0),.91,TIMBER)
+		_fan(at+Vector3.UP*h,12,5)
+		for k in range(-1,2):
+			var p := at+Vector3(k*6,0,0)
+			var r := 2.52-absf(k)*.64
+			var bottom := 2.4 if i==2 and k==0 else h-6.-k*.79
+			beam(p+Vector3.UP*bottom,p+Vector3.UP*h,.21,RAIL)
+			# Bell segments leave the mouth open to see the clapper from below.
+			var foot := p+Vector3.UP*bottom
+			hoop(foot,r,.16,GOLD,Vector3(PI/2,0,0),false,20)
+			for n in 20:
+				var a := n*TAU/20
+				var axis := Vector3(sin(a),0,cos(a))
+				box(foot+axis*r*.78+Vector3.UP,Vector3(r*.318,2.3,.22),BRASS,false,Vector3(-.43,a,0))
+			cyl(foot+Vector3.UP*2.44,r*.624,1.22,BRASS,false,Vector3.ZERO,20,r*.31)
+			if i==2 and k==0: _bird(foot-Vector3.UP*1.25,2.)
+			else: orb(foot-Vector3.UP*.34,Vector3.ONE*.99,PLUM)
+	stop_at("Carillon",Vector3(475,372,64))

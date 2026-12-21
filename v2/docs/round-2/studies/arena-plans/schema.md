@@ -12,15 +12,16 @@ The isolated check writes `drawing.json` under `build/ink-game/worlds/<slug>/`. 
 | --- | --- |
 | `id` | Folder name used by the game and by the atlas URL fragment. |
 | `paints` | Colour keys. A hexadecimal tint can include an alpha channel, end with `!` for an unshaded finish or include `@scan` for a material scan. |
-| `shapes` | Rows of paint index, kind, solid flag, centre XYZ and full local size XYZ. Nonzero rotations append XYZ Euler angles in degrees, using Godot’s YXZ order. Kinds 0–3 represent a box, cylinder, sphere and rock. A flag of 1 means a collision shape or a terrain proxy. |
-| `gates` | The pilot centre at launch followed by the main course’s gate centres in order. The first point is 0.903 m above the floor. |
-| `alternatives` | Additional courses in the same format. On Overcharge the main survey is Sky Dive. The alternatives are Underpass and Hub Circuit, which appear first and second in the game. |
+| `shapes` | Rows of paint index, kind, structure flag, centre XYZ and full local size XYZ. Nonzero rotations append XYZ Euler angles in degrees, using Godot’s YXZ order. Kinds 0–3 represent a box, cylinder, sphere and rock. A flag of 1 identifies structure or a terrain proxy. Both structure and dressing have collision. |
+| `gates` | The pilot centre at launch followed by the first listed course’s gate centres in order. The first point is 0.903 m above the floor. |
+| `alternatives` | Additional courses in the same format. Courses follow the same order as the in-game selector. |
+| `courses` | Rows of name, difficulty, description and radius in metres. The first row describes `gates`. The following rows describe `alternatives` in order. |
 | `walks` | Arrays of connected floor points including changes in slope. The controller test runs each in both directions. |
 | `channels` | Launch channel centres on the floor. |
 | `stops` | Rows of name, X, Y and Z at walkable floor level. Use a unique name per location. |
-| `clues` | Ten prompt and answer pairs from the map’s Markdown notes. Inside the disclosure section use a numbered list with the prompt in bold and answer in plain text, or a two-column table. Only prompts enter [the game](../../../../game/district/clues.gd). |
+| `clues` | Thirty prompt and answer pairs from the map’s Markdown notes. Inside the disclosure section use a numbered list with the prompt in bold and answer in plain text, or a two-column table. Only prompts enter [the game](../../../../game/district/clues.gd). |
 
-The atlas projects the dominant faces of boxes, uses simplified outlines for curved surfaces and omits labels, water shaders, sky and moving effects. Rift submits extra survey samples for the sculpted ground and arches. Shape counts differ from game piece counts there. A cut filters surfaces by altitude and shows a band 24 m below it, extended to 40 m in the reactor shaft. It does not clip individual triangles. **Roofs** restores the entire vertical range.
+The atlas projects the dominant faces of boxes, uses simplified outlines for curved surfaces and omits labels, water shaders, sky and moving effects. Rift submits extra survey samples for the sculpted ground and arches. Shape counts differ from game piece counts there. A cut filters surfaces by altitude and shows a band 24 m below it, extended to 40 m in the reactor shaft. It does not clip individual triangles. **All levels** restores the entire vertical range.
 
 [Interior captions](interiors/photos.js) map each slug to two zero-based stop indices. The [photography script](../../../../game/tests/arena_views.gd) looks up these locations by name, takes a view 1.56 m above the floor and writes `interiors/<slug>-<index>.jpg`. Rerun it when the stop order changes. The [exterior views](../../../../game/previews/) are also used in Explore and the lobby.
 
@@ -54,4 +55,4 @@ try {
 }
 ```
 
-Open [index.html](index.html), wait for all ten cards and select **Print plans**. Save as `atlas.pdf` with backgrounds on, A3 landscape, no headers or footers and no added margins. Check for ten pages and confirm that Reactor shows the open shaft.
+Open [index.html](index.html), wait for all ten cards and select **Print plans**. Save as `atlas.pdf` with backgrounds on, A3 landscape, no headers or footers and no added margins. Check for ten pages and confirm that each sheet lists five flight routes.

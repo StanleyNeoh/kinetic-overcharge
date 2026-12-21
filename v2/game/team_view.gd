@@ -201,7 +201,6 @@ func rebuilding_minigun() -> bool:
 func select_slot(slot: int):
 	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
-	if game.pilot.utility_only: slot = 3
 	game.equipped_slot = slot
 	aim_latched = false
 	fire_held = false
@@ -212,8 +211,9 @@ func melee_cooldown() -> float:
 	return maxf(melee_delay,game.team_state.get("me",{}).get("melee_cd",0))
 
 func strike():
+	if not game.solo and not game.connected: return
 	var state: Dictionary = game.team_state
-	if state.get("active",false):
+	if active:
 		var mine: Dictionary = state.players.get(multiplayer.get_unique_id(),{})
 		if not mine.get("alive",false) or state.phase in ["result","break"]: return
 		if melee_cooldown() > 0: return
@@ -520,11 +520,11 @@ func refresh(dt: float):
 	thrust = maxf(0,thrust-dt*4)
 	impulse = maxf(0,impulse-dt)
 	game.camera.v_offset = 0 if options.steady or options.reduced else 0.18*impulse*sin(impulse*41)
-	if active and not state.get("active",false):
+	if active and not state.get("armed",false):
 		var keep_open := open
 		clear()
 		if keep_open: toggle()
-	active = state.get("active",false)
+	active = state.get("armed",false)
 	present_hill(state)
 	present_flags(state,dt)
 	if game.in_lobby: return
@@ -536,7 +536,6 @@ func refresh(dt: float):
 		# Spectators use the scoreboard colors for teams 1 and 2.
 		present_beacons(state.get("beacons",[]),0)
 		return
-	if state.has("race"): present_observed_pilots(state,dt)
 	var utility: bool = game.equipped_slot == 3
 	if paused or utility or follow_slot:
 		cancel_charge()

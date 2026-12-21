@@ -5,7 +5,6 @@ const LABELS := {
 	Pilot.Modifier.LOW_GRAVITY:"Low gravity",
 	Pilot.Modifier.UNLIMITED_BOOST:"Unlimited boost",
 	Pilot.Modifier.PERMANENT_WINGS:"Permanent wings",
-	Pilot.Modifier.GRAPPLE_ONLY:"Grapple only",
 	Pilot.Modifier.FRIENDLY_FIRE:"Friendly fire",
 	Pilot.Modifier.NO_IMPACT:"No impact damage",
 }

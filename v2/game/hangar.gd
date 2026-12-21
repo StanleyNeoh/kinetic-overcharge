@@ -14,8 +14,8 @@ const MODES := {
 	"ctf":["Capture the hammer","Carry or throw their hammer into your home ring to score. If locked, recover your hammer first. First to 3 or most at time wins."],
 	"deathmatch":["Deathmatch","Most enemy kills when time runs out wins. Respawn after 3 seconds."],
 	"hill":["King of the Hill","Hold the center alone as a team to score a point per second. Contested time scores nothing. Most points at time wins."],
-	"trial":["Time trial","Follow the lime gates in order. Move to start the clock."],
-	"pursuit":["Pursuit","Two pilots, grapples only. Each catch scores. The host can swap roles and reset the count."],
+	"trial":["Time trial","Choose one of five routes on each map. Move to start the clock and follow the lime gates."],
+	"pursuit":["Pursuit","Two pilots with full loadouts. Only catches score. The host can swap roles and reset the count."],
 	"sandbox":["Team sandbox","Try both teams and class abilities. Use Esc to open Match rules."],
 	"lts":["Last team standing","Share respawns. Set the pool to zero for elimination. Eliminate the other team to win."],
 	"elimination":["Elimination series","One life per round. First to five rounds wins."],
@@ -420,17 +420,6 @@ func _process(_dt):
 		ready_to_play("Connected    /    Host rules apply.")
 
 func ready_to_play(note: String):
-	if game.pilot.utility_only or mode == "pursuit":
-		ability_heading.text = "MOVEMENT TOOL"
-		for line in abilities: line.text = ""
-		abilities[0].text = "Grapple"
-		abilities[1].text = "Hold %s to reel. Long lines pull harder. The reel stops at 4 m."%key("aim")
-		if mode == "pursuit":
-			abilities[2].text = "Pursuit"
-			abilities[3].text = MODES.pursuit[1]
-		else:
-			abilities[2].text = "Slot 3 locked"
-			abilities[3].text = "Host rules override your inventory. Use %s to strike a nearby rival."%key("ability")
 	update_room_code(note)
 	enter.disabled = false
 	enter.grab_focus()

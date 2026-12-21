@@ -102,6 +102,17 @@ func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Tr
 		model.visibility_range_end_margin = 6.
 		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
 	parent.add_child(model)
+	if parent != basic_blocks:
+		# Trim batches have independent placements, including window frames and
+		# cover vents. Use the displayed scale for each physical shape.
+		var body := StaticBody3D.new()
+		for pose in transforms:
+			var owner_id := body.create_shape_owner(body)
+			body.shape_owner_set_transform(owner_id,pose.orthonormalized())
+			var shape := BoxShape3D.new()
+			shape.size = pose.basis.get_scale().abs()*size
+			body.shape_owner_add_shape(owner_id,shape)
+		parent.add_child(body)
 
 # Basic detail replaces the bevels and concrete shader with flat boxes. Keep
 # physics on the originals, and split the visuals into cells for frustum culling.
@@ -146,13 +157,13 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		var bounds := model.transform*AABB(-size*.5,size)
 		if bounds.size.y >= 1. and maxf(bounds.size.x,bounds.size.z) < 450.:
 			footprints.append(bounds)
-		var block := StaticBody3D.new()
-		var hit := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = size
-		hit.shape = shape
-		block.add_child(hit)
-		model.add_child(block)
+	var block := StaticBody3D.new()
+	var hit := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	hit.shape = shape
+	block.add_child(hit)
+	model.add_child(block)
 	return model
 
 func label(at: Vector3, words: String, color: Color, scale_px: float, yaw := 0.0):
@@ -192,14 +203,15 @@ func course(course_id := CLASSIC):
 		gate.queue_free()
 	gates.clear()
 	route = course_id
-	var classic := arena_id == Catalog.OVERCHARGE and (training_world or route < 2)
-	points = ROUTES[route] if classic else custom.points
-	start_point = STARTS[route] if classic else custom.start
-	radius = RADII[route] if classic else custom.radius
-	if classic and not training_world and custom.has("alternatives"):
-		var line: Array = custom.alternatives[route]
+	if training_world:
+		points = ROUTES[route]
+		start_point = STARTS[route]
+		radius = RADII[route]
+	else:
+		var line: Array = custom.courses[route]
 		start_point = line[0]
 		points = line.slice(1)
+		radius = Catalog.tracks(arena_id)[route].radius
 	var last := start_point
 	for center in points:
 		var node := MeshInstance3D.new()
@@ -362,6 +374,9 @@ func build_arena():
 		preload("res://range_map.gd").build(self)
 		return
 	custom = {"channels": CHANNELS}
+	# The bridge casts a shadow across the Free World firing line.
+	for x in [-3.,0.,3.]:
+		fixture(Vector3(x,3.5,33),Color("fff2dd"),6.,1.35)
 	collecting = true
 	underpass()
 	# A static capture gives the central district local reflections on metal.
@@ -377,9 +392,9 @@ func build_arena():
 	var cross_lines: Array[Transform3D] = []
 	for i in range(-120,121,12):
 		for side in [-1,1]:
-			lines.append(Transform3D(Basis.IDENTITY,Vector3(i,0.008,70*side)))
+			lines.append(Transform3D(Basis.IDENTITY,Vector3(i,-.004,70*side)))
 		if i != 0:
-			cross_lines.append(Transform3D(Basis.IDENTITY,Vector3(0,0.008,i)))
+			cross_lines.append(Transform3D(Basis.IDENTITY,Vector3(0,-.004,i)))
 	trim_batch(self,Vector3(.09,.01,128),WHITE,lines)
 	trim_batch(self,Vector3(268,.01,.09),WHITE,cross_lines)
 	ring(Vector3(0,24,0),23,4,13,WHITE)
@@ -503,10 +518,10 @@ func sector(s: int):
 	for j in 5:
 		box(Vector3(s*(21+j*7),0.53,s*43),Vector3(3,1.06,1.2),accent)
 
-static func in_channel(at: Vector3, pad: Vector3) -> bool:
+static func in_channel(at: Vector3, pad: Vector3, training := false) -> bool:
 	var delta := at - pad
-	if pad.y == 0 and maxf(absf(pad.x),absf(pad.z)) < 134:
-		return absf(delta.x)<5 and absf(delta.z)<6 and at.y>=0 and at.y<26
+	if not training or (pad.y == 0 and maxf(absf(pad.x),absf(pad.z)) < 134):
+		return absf(delta.x)<5 and absf(delta.z)<6 and delta.y>=0 and delta.y<26
 	return absf(delta.x)<16 and absf(delta.z)<16 and delta.y>=0 and delta.y<48
 
 func launch_pad(pad: Vector3):
@@ -568,8 +583,8 @@ func outer_district(s: int):
 		box(Vector3(600*s,245,426*side),Vector3(30,8,302),DARK)
 		box(Vector3(600*s,249,426*side),Vector3(9,0.15,302),accent,false)
 		for lane in [0,460,-460]:
-			box(Vector3(lane+24*side,0.04,469*s),Vector3(1,0.08,660),accent,false)
-			box(Vector3(469*s,0.04,lane+24*side),Vector3(660,0.08,1),accent,false)
+			box(Vector3(lane+24*side,-.039,469*s),Vector3(1,0.08,660),accent,false)
+			box(Vector3(469*s,-.039,lane+24*side),Vector3(660,0.08,1),accent,false)
 	# Perimeter banks lead back into free flight. Striped beacons mark
 	# the corners at altitude without closing off the recovery space.
 	for yaw in [0.0,PI/2]:

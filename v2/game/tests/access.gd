@@ -27,6 +27,24 @@ func clear_at(at: Vector3) -> bool:
 	query.motion = Vector3.ZERO
 	return space.intersect_shape(query,1).is_empty()
 
+# The marked floor is architectural datum. Find the actual standing height
+# on a rug, tile or tread and still require the full capsule to fit there.
+func standing(floor_at: Vector3) -> Vector3:
+	var ray := PhysicsRayQueryParameters3D.create(floor_at+Vector3.UP*.24,floor_at-Vector3.UP*.24,1)
+	var hit := space.intersect_ray(ray)
+	if hit and hit.normal.y>.68: return hit.position+EYE
+	return floor_at+EYE
+
+func report_obstruction(at: Vector3):
+	query.transform.origin = at
+	query.motion = Vector3.ZERO
+	for hit in space.intersect_shape(query,3):
+		var body: StaticBody3D = hit.collider
+		var owner := body.shape_find_owner(hit.shape)
+		var pose := body.global_transform*body.shape_owner_get_transform(owner)
+		var shape := body.shape_owner_get_shape(owner,0)
+		print("  blocked at ",at," by ",pose.origin," ",shape.get_class()," ",shape.get_debug_mesh().get_aabb().size)
+
 func passage(a: Vector3,b: Vector3) -> bool:
 	if a.is_equal_approx(b): return true
 	query.transform.origin = a
@@ -76,21 +94,26 @@ func run():
 		await physics_frame
 		space = site.get_world_3d().direct_space_state
 		known.clear()
-		if not clear_at(EYE):
+		var hill := standing(Vector3.ZERO)
+		if not clear_at(hill):
+			report_obstruction(hill)
 			printerr("FAIL ",slug," hill blocked")
 			failed += 1
 			site.free()
 			continue
-		known.append(EYE)
+		known.append(hill)
 		for height in [5,15,35,60,120]:
 			var p: Vector3 = Vector3.UP*height
-			if clear_at(p) and passage(EYE,p): known.append(p)
-		for course in [site.gates]+site.alternatives:
+			if clear_at(p) and passage(hill,p): known.append(p)
+		var routes := Catalog.Flights.lines(slug,site)
+		for course in routes:
 			# Take off before descending. A straight dive from a standing
 			# start would send the pilot's feet into the launch surface.
 			var last: Vector3 = course[0]
 			var takeoff := last+Vector3.UP
 			if not clear_at(last) or not clear_at(takeoff) or not passage(last,takeoff):
+				report_obstruction(last)
+				report_obstruction(takeoff)
 				printerr("FAIL ",slug," takeoff at ",last)
 				failed += 1
 			last = takeoff
@@ -98,6 +121,12 @@ func run():
 				if not clear_at(course[i]) or not passage(last,course[i]):
 					printerr("FAIL ",slug," flight into gate ",i," at ",course[i])
 					failed += 1
+				if routes.find(course)>site.alternatives.size():
+					for pad in site.channels:
+						var volume := AABB(pad-Vector3(5,0,6),Vector3(10,26,12))
+						if volume.intersects_segment(last,course[i])!=null:
+							printerr("FAIL ",slug," gate approach crosses launch at ",pad)
+							failed += 1
 				last = course[i]
 				gates_checked += 1
 		for gate in site.gates:
@@ -109,11 +138,12 @@ func run():
 		var remaining := site.stops.duplicate()
 		for sweep in [[2.,650],[1.,5500],[.72,26000]]:
 			for stop in remaining.duplicate():
-				var at: Vector3 = stop.floor+EYE
+				var at := standing(stop.floor)
 				if clear_at(at) and find_passage(at,sweep[0],sweep[1]):
 					remaining.erase(stop)
 					passed += 1
 		for stop in remaining:
+			report_obstruction(standing(stop.floor))
 			printerr("FAIL ",slug," no passage found for ",stop.name," at ",stop.floor)
 			failed += 1
 		print("ACCESS ",slug," ",site.stops.size()-remaining.size(),"/",site.stops.size())

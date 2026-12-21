@@ -19,7 +19,7 @@ const HOOK_SPEED := 540.0
 const HOOK_TICKS := 28
 
 static func step(p, flags: int, look: Vector3):
-	p.tool_equipped = p.utility_only or bool(flags & p.UTILITY)
+	p.tool_equipped = bool(flags & p.UTILITY)
 	if p.tool_equipped:
 		if flags & p.USE_TOOL:
 			if p.tethered or p.hook_flying:
@@ -82,7 +82,7 @@ static func advance_hook(p):
 	for target in p.tool_targets:
 		if target == p or target.disabled or not target.tool_id or target.hp <= 0:
 			continue
-		var hit := capsule_contact(origin, end, target.position,target.stance_drop)
+		var hit := body_contact(origin,end,target.position,target)
 		if hit.is_finite() and not p.ray(origin, target.position):
 			end = hit
 			p.anchor_id = target.tool_id
@@ -116,11 +116,82 @@ static func follow_target(p):
 	p.reel_speed = 0.0
 	return null
 
-static func capsule_contact(start: Vector3, end: Vector3, center: Vector3, drop := 0., projectile_radius := 0.) -> Vector3:
-	var half_axis := Vector3.UP * 0.52
-	var pair := Geometry3D.get_closest_points_between_segments(start, end,
-		center - half_axis, center + half_axis - Vector3.UP*drop)
-	return pair[0] if pair[0].distance_to(pair[1]) <= 0.38 + projectile_radius else Vector3.INF
+# Model-space measurements in metres, taken from the Ink 02 jaw, temples,
+# face and crown. The GLBs face +Z, but the suit turns them towards -Z.
+# Keep these independent of the common 1.8 m movement capsule.
+const HEAD = {
+	"Hacker":[{"centre":Vector3(0,1.56,-.04),"radii":Vector3(.105,.139,.14)}],
+	# The Operator's swept crown is much wider than his jaw. A single
+	# volume wide enough for the temples also catches shots beside the neck.
+	"Operator":[
+		{"centre":Vector3(0,1.88,-.064),"radii":Vector3(.11,.124,.14)},
+		{"centre":Vector3(0,1.952,-.025),"radii":Vector3(.154,.107,.16)}
+	],
+	"Rogue":[{"centre":Vector3(0,1.723,-.03),"radii":Vector3(.14,.148,.162)}]
+}
+const FOOT_OFFSET := .903
+const TORSO_RADIUS := .38
+const JAW_OVERLAP := .04
+
+# Shared with the rendered suit. The host can reconstruct its pose without
+# loading skeletons or depending on interpolation between network frames.
+static func spine_basis(axis: Vector3, facing: Basis, spread: float, stride: float, wall: Vector3) -> Basis:
+	var tilt := asin(clampf(axis.y,-1,1))*signf(-axis.dot(facing.z))
+	var lean := Basis(Vector3.RIGHT,(-.95+tilt)*spread-.12*stride)
+	if wall.is_zero_approx(): return lean
+	var local_wall := wall*facing
+	return Basis(Quaternion(Vector3.UP,(Vector3.UP+local_wall*.65).normalized()))*lean
+
+static func suit_frame(center: Vector3, target) -> Transform3D:
+	var right: Vector3 = target.wing_right
+	var facing := Basis(right,Vector3.UP,right.cross(Vector3.UP))
+	var wall: Vector3 = target.wall_normal if target.wall_running and not target.deployed else Vector3.ZERO
+	var moving: bool = (target.ground or not wall.is_zero_approx()) and not target.frozen
+	var stride := minf(1.,target.velocity.length()/8.) if moving else 0.
+	var spine := spine_basis(target.axis,facing,float(target.deployed),stride,wall)
+	return Transform3D(facing*spine,center-Vector3.UP*target.stance_drop)
+
+static func head_center(center: Vector3, target) -> Vector3:
+	return suit_frame(center,target)*(HEAD[target.combat_role][0].centre-Vector3.UP*FOOT_OFFSET)
+
+# Extra airborne or projectile clearance must never award a headshot.
+static func head_hit(point: Vector3, center: Vector3, target) -> bool:
+	var local := point*suit_frame(center,target)+Vector3.UP*FOOT_OFFSET
+	for shape in HEAD[target.combat_role]:
+		if ((local-shape.centre)/shape.radii).length_squared() <= 1.00001: return true
+	return false
+
+static func body_contact(start: Vector3, end: Vector3, center: Vector3, target, margin := 0.) -> Vector3:
+	var pose := suit_frame(center,target)
+	var shapes: Array = HEAD[target.combat_role]
+	# The first volume defines the jaw line and the upper limit of the torso.
+	var jaw: float = shapes[0].centre.y-shapes[0].radii.y-FOOT_OFFSET
+	var shoulder := pose*(Vector3.UP*(jaw+JAW_OVERLAP-TORSO_RADIUS))
+	var feet: Vector3 = pose*(Vector3.DOWN*(.52-target.stance_drop))
+	var pair := Geometry3D.get_closest_points_between_segments(start,end,feet,shoulder)
+	var torso := pair[0] if pair[0].distance_to(pair[1]) <= TORSO_RADIUS+margin else Vector3.INF
+	# Sweep the segment in unit-sphere space, keeping the closest point
+	# on the actual shot line for hit feedback and damage classification.
+	var a := start*pose+Vector3.UP*FOOT_OFFSET
+	var b := end*pose+Vector3.UP*FOOT_OFFSET
+	var hit := torso
+	for shape in shapes:
+		var scale: Vector3 = shape.radii+Vector3.ONE*margin
+		var nearest := Geometry3D.get_closest_point_to_segment(Vector3.ZERO,
+			(a-shape.centre)/scale,(b-shape.centre)/scale)
+		if nearest.length_squared()>1.: continue
+		var local: Vector3 = shape.centre+nearest*scale
+		var point := pose*(local-Vector3.UP*FOOT_OFFSET)
+		if hit.is_finite() and start.distance_squared_to(hit)<start.distance_squared_to(point):
+			if (hit*pose).y<jaw or ((local-shape.centre)/shape.radii).length_squared()>1.: continue
+		hit = point
+	return hit
+
+# A pilot may be peeking over cover. Check the actual head for a headshot,
+# while keeping the centre test for splash margins and wings behind a wall.
+static func clear_shot(shooter, origin: Vector3, point: Vector3, center: Vector3, target) -> bool:
+	var aim := point if head_hit(point,center,target) else center
+	return shooter.ray(origin,aim).is_empty()
 
 # Combat only. The movement capsule and grapple attachment stay unchanged.
 static func air_margin(target) -> float:
@@ -128,7 +199,7 @@ static func air_margin(target) -> float:
 	return .16 if target.deployed else .08
 
 static func pilot_contact(start: Vector3, end: Vector3, center: Vector3, target, radius := 0.) -> Vector3:
-	var hit := capsule_contact(start,end,center,target.stance_drop,radius+air_margin(target))
+	var hit := body_contact(start,end,center,target,radius+air_margin(target))
 	if hit.is_finite() or target.ground or not target.deployed: return hit
 	# Test each wing along its span so side-on gliders stay narrow.
 	var right: Vector3 = target.wing_right
@@ -141,10 +212,6 @@ static func pilot_contact(start: Vector3, end: Vector3, center: Vector3, target,
 			hit = pair[0]
 			end = hit
 	return hit
-
-# A high wing or the extra airborne margin can never award a headshot.
-static func head_hit(point: Vector3, center: Vector3, drop: float) -> bool:
-	return point.y > center.y+.64-drop and point.distance_to(center+Vector3.UP*(.52-drop)) <= .38
 
 static func rocket_tail(at: Vector3, velocity: Vector3, ticks_left: int) -> Vector3:
 	return at-velocity*(mini(20,PULSE_TICKS-ticks_left)/60.)
@@ -178,7 +245,7 @@ static func advance_pulses(p):
 			if target == p or target.disabled:
 				continue
 			var contact := pilot_contact(start,end,target.position,target,ROCKET_RADIUS)
-			if contact.is_finite() and not p.ray(start,target.position):
+			if contact.is_finite() and clear_shot(p,start,contact,target.position,target):
 				end = contact
 				direct = target
 				collided = true
@@ -192,7 +259,7 @@ static func advance_pulses(p):
 				collided = true
 		p.rocket_ticks[i] -= 1
 		if collided:
-			var critical: bool = direct != null and head_hit(end,direct.position,direct.stance_drop)
+			var critical: bool = direct != null and head_hit(end,direct.position,direct)
 			p.tool_blasts.append(explode(p,pulse,p.rocket_ticks[i]+1,end,direct,critical))
 			if beacon: p.tool_blasts.back().beacon = beacon
 		if collided or p.rocket_ticks[i] <= 0:

@@ -29,8 +29,12 @@ def write(slug):
     notes = (PLANS / 'worlds' / (slug+'.md')).read_text(encoding='utf-8-sig')
     assert data['id'] == slug
     data['clues'] = hints(notes)
-    assert len(data['clues']) >= 10, (slug, data['clues'])
-    assert len(data['gates']) >= 8 and len(data['stops']) >= 7 and len(data['channels']) >= 2
+    assert len(data['clues']) == 30, (slug, data['clues'])
+    courses = [data['gates'], *data['alternatives']]
+    assert len(courses) == len(data['courses']) >= 5
+    assert all(len(path) >= 8 for path in courses)
+    assert len(data['stops']) >= 7 and len(data['channels']) >= 2
+    assert len(set(row[0] for row in data['clues'])) == 30
     assert 'WORLD CHECK errors=0' in (path/'check.log').read_text(encoding='utf8')
     print(slug, len(data['shapes']), 'pieces,', len(data['clues']), 'clues')
     text = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
@@ -44,7 +48,7 @@ def write_clues():
     sets = {}
     for note in sorted((PLANS / 'worlds').glob('*.md')):
         rows = hints(note.read_text(encoding='utf-8-sig'))
-        assert len(rows) == 10 and all(a and b for a, b in rows), note
+        assert len(rows) == 30 and all(a and b for a, b in rows), note
         sets[note.stem] = [a for a, _ in rows]
     assert len(sets) == 10
     path = ROOT / 'v2/game/district/clues.gd'

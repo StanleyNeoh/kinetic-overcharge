@@ -112,7 +112,15 @@ func _draw():
 					var up := Vector2.UP*signf(at.y-origin.y)
 					draw_line(point+up*6,point+up*10,Color(FOE,alpha),2.)
 	else:
-		if not game.exploring and game.gate < game.arena.points.size():
+		if game.exploring:
+			# Show nearby lifts, leaving discoveries for the pilot to find.
+			for pad in game.pilot.channels:
+				var at := project(pad)
+				if not bounds.grow(-7.).has_point(at): continue
+				var color := ALLY if pad.y>=origin.y-26 else Color(ALLY,.45)
+				draw_circle(at,6.,INK)
+				draw_polyline(PackedVector2Array([at+Vector2(-4,2),at+Vector2(0,-3),at+Vector2(4,2)]),color,2.,true)
+		elif game.gate < game.arena.points.size():
 			draw_arc(pin(game.arena.points[game.gate]),6,0,TAU,24,SELF,2.,true)
 		if game.have_other: draw_circle(pin(game.opponent.position),4.,FOE)
 	arrow(center,0.,SELF,10)

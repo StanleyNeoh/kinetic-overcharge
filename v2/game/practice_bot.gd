@@ -265,7 +265,7 @@ func consider_equipment(teams, p: Dictionary, holder: int):
 	var pilot_range := eye.distance_to(goal) if target else INF
 	# Defend against a close rush or intercept a hammer thief first.
 	var urgent_pilot := pilot_range <= 10. or (holder != 0 and target == holder)
-	if not urgent_pilot and not p.blind and not p.body.hammer and not p.body.utility_only:
+	if not urgent_pilot and not p.blind and not p.body.hammer:
 		next = teams.combat.select_core(p,eye,75.,true,core)
 		if next and target:
 			var kind: String = next.get("kind","Beacon")
@@ -279,7 +279,7 @@ func consider_equipment(teams, p: Dictionary, holder: int):
 	if core: core_point = core.position
 
 func still_visible(teams, p: Dictionary) -> bool:
-	if p.blind or p.body.hammer or p.body.utility_only or not core.hp: return false
+	if p.blind or p.body.hammer or not core.hp: return false
 	# A newly placed replacement must be spotted and aimed at from scratch.
 	var owner: Dictionary = teams.players.get(core.owner,{})
 	if not owner or not is_same(teams.combat._owned(owner,core.get("kind","Beacon")),core): return false
@@ -580,7 +580,7 @@ func think(teams, id: int) -> Array:
 				settling = p.cooldown < 12
 			if settling: move = Vector2.ZERO
 		if seen < react_at: count("blocked_reaction")
-		elif p.blind or p.body.utility_only: count("blocked_status")
+		elif p.blind: count("blocked_status")
 		elif p.look.dot(aim.normalized()) <= 0.999: count("blocked_turn")
 		else:
 			escaping = not p.armor and p.body.hp < 30 and distance < 24 and not (p.role == "Hacker" and p.slot and distance <= 20 and p.body.boost_lethal)
@@ -589,7 +589,7 @@ func think(teams, id: int) -> Array:
 	else:
 		if p.guard_held: teams.action(id,"unguard",{})
 		if p.scoped: teams.action(id,"unscope",{})
-		if last_contact and tick-last_contact == 30 and not carrying and not p.reload and not p.body.utility_only:
+		if last_contact and tick-last_contact == 30 and not carrying and not p.reload:
 			var kit: Dictionary = teams.combat.KITS[p.role][p.slot]
 			if p.ammo[p.slot]*2 <= kit.capacity and kit.reload:
 				request(teams,p,"reload","reload")

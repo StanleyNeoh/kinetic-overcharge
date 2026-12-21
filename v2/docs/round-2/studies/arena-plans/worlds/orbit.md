@@ -40,8 +40,22 @@ The central passage passes through each pressure bulkhead. It stays level from t
 | Propellant gallery, height −4.53 | Fly into the narrow exposed strip below the orange deck edge. Valve wheels and cyan lamps repeat along the tank feeds. |
 | Solar workshop, east truss | Replacement cells, folded gold backing film, diagnostics and tracking motor assemblies facing the paired arrays. |
 
+## The return convoy
+
+The crew have one night ashore before the next survey. Follow their luggage east or look up to the west to follow a distress call. The original Slingshot course and the docking day route stay open beneath the convoy.
+
+| Place | Approach | Explore |
+| --- | --- | --- |
+| Parcel exchange, deck level | Walk out of the sail shop to the east. Follow the service lane between the two solar banks. | Watch the belt thread two scanner arches. Cross the marshalling floor to the baggage counter, courier skiffs and cold freight racks. |
+| Orchard wheel, 76 m | Use the cyan launch at the west side of the hill. Rise clear of Moth and steer west to the near rim. | Walk around the planting beds or take a spoke to the watering hub. Find the seed library, juice counter and apiary. The next launch is on the far rim. |
+| Pelican, 155 m | From the west rim head southwest to the white wing with the red medical cross. | Inspect the rescue craft in the open hangar, visit the practice ward, then step into the dispatch cabin. Return to the aft launch. |
+| Polaris, 234 m | Head southeast from the stern towards the hexagonal gold mirror. | Cross the alignment deck between the mirror plant and tracking room. Look up through the telescope supports. The east end carries the last launch. |
+| Baleen, 312 m | From Polaris turn slightly north of east towards the blue fins. | Walk through a whale-shaped listening ship. Trace the receiver cables from the recording racks to the listening seats and organ. Look down from the bow to line up a Glide back through the transfer rings. |
+
+The three high launch decks have broad cyan rims. Each step gains at most 79 m in the local half gravity. Sprint onto a launch facing the next deck. Let the channel carry you above its lip before steering towards the first yellow lights. The intervening arms and hulls give a Grapple a purchase if you miss.
+
 <details>
-<summary>Ten clues and answers, including both secret rooms</summary>
+<summary>Thirty clues and answers, including both secret rooms</summary>
 
 1. **A manifest with ears.** Look inside the open carrier by the southern berth. A white rabbit has been packed with the cargo.
 2. **A dish too small for signals.** Look on the northern customs console for a second, cup-sized replica of the antenna on the rail.
@@ -54,4 +68,37 @@ The central passage passes through each pressure bulkhead. It stays level from t
 9. **Undeliverable.** Follow the port service passage from sickbay or power to a second hidden room beside the probe shop. Look among the pigeonholes and sealed envelopes for a red heart on a letter addressed to home.
 10. **The spare constellation.** Inspect the replacement cells in the solar workshop. Seven white studs trace the outline of a ladle.
 
+11. **A very long delivery.** Walk beneath the first scanner east of the sail shop. A toy dachshund has gone through ahead of its lead.
+12. **This way up.** A customs officer drew an upside-down smiling face on one parcel at the baggage counter.
+13. **Frozen in transit.** Behind the cold freight racks a little penguin is guarding a blue egg.
+14. **Too small for a pilot.** A toy courier with orange wings rides on top of the southern skiff controls.
+15. **A letter for the stars.** Read the oversized airmail envelope behind the east sorting desk. The stamp pictures Moth.
+16. **How does a bee get home?** A striped bee carries a tiny white jet pack at the orchard apiary.
+17. **A precise harvest.** Inspect the fruit at the juice counter. One is a gold cube with a leaf.
+18. **The library has a borrower.** A violet snail with two eyestalks is climbing the seed drawers.
+19. **An impossible garden.** A blue mushroom with white spots is growing in the hub pump.
+20. **Follow the prints.** Follow the paw marks on the orchard spoke to a terracotta cat curled beside the irrigation pipe.
+21. **Still on duty.** A teddy in a rescue helmet occupies the stretcher inside Pelican.
+22. **The medic has a joke.** One of the teaching X-rays in the practice ward shows a swallowed wrench.
+23. **A difficult call.** A dispatch headset has been fitted to a pineapple.
+24. **A survivor at sea.** A tiny yellow duck sits in a life ring at the back of the rescue hangar.
+25. **The lens grinder has a hobby.** A miniature gold telescope is trained on a marble at the mirror plant.
+26. **A familiar shape.** See the constellation drawn in the Polaris tracking room. Its stars trace a fish.
+27. **The night watch.** Find the silver owl perched on the calibration rail below the gold mirror.
+28. **Who left the tape rolling?** The tape between two reels in the recording racks of Baleen loops into a heart.
+29. **The quietest audience.** A pair of coral headphones rests on a little black whale in the listening cabin.
+30. **A final chord.** One golden key of the radio organ has a tiny star standing on it.
+
 </details>
+
+## Five timed routes
+
+[Open the flight plan](../index.html#orbit) to switch courses and view their gate heights.
+
+| Course | Difficulty | Start altitude | Gates | Line |
+| --- | --- | ---: | ---: | --- |
+| Slingshot | Medium | 52.9 m | 12 | Skim the keel of the Moth after passing through the alignment rings. |
+| Cold Chain | Easy | 12.9 m | 11 | Cross the truss, follow the outer freight docks and return above the skiff cradles. |
+| Nadir | Expert | 3.2 m | 11 | Bank under the cargo berths and thread the gap under the central ship. |
+| Whale Song | Hard | 312.9 m | 11 | Leave the whale’s bow, turn by the mirror and dive beside the rescue hangar. |
+| Seed Arc | Medium | 76.9 m | 10 | Loop around the orchard then skim the planetarium on the way to the nose of the Moth. |

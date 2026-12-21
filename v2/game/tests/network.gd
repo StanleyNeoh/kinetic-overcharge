@@ -23,6 +23,7 @@ func _initialize():
 		return
 	var frames := 0
 	var motion := false
+	var fired := false
 	var host := "--host" in OS.get_cmdline_user_args()
 	if host: session.tag = true
 	for i in 480:
@@ -34,12 +35,21 @@ func _initialize():
 				session.yaw = atan2(3.0,4.0)
 				Input.parse_input_event(key(true))
 			if frames==32: Input.parse_input_event(key(false))
+		# Both pilots shoot into clear sky after the catch. The guest must see
+		# authoritative ammo consumption without changing the pursuit score.
+		if frames==36: session.team_action("class",{"role":"Hacker"})
+		if frames==48: session.team_view.select_slot(1)
+		if frames==68:
+			session.pitch = 1.3
+			session.team_action("fire")
+		var kit: Dictionary = session.team_state.get("me",{})
+		if kit.get("weapon")=="Sniper" and kit.ammo<kit.capacity: fired = true
 		if session.opponent.position.distance_to(session.pilot.position)<1.9 and frames>19:
 			motion = true
 		frames += 1
 		if frames>=100:
 			break
-	var success: bool = frames >= 100 and motion and session.count == 1
+	var success: bool = frames >= 100 and fired and motion and session.count == 1
 	print("Room tuning ", session.pilot.tuning)
 	if "--expect-quick" in OS.get_cmdline_user_args():
 		success = success and session.pilot.tuning == "quick"
@@ -86,7 +96,7 @@ func _initialize():
 		session.change_mode(true)
 		for i in 5: await physics_frame
 		success = success and session.count == 0
-		a.position = Vector3(820,90,0)
+		a.position = Vector3(session.Catalog.LIMITS[session.arena_id]+20,90,0)
 		a.outside = 3
 		await physics_frame
 		success = success and a.position == a.spawn
@@ -122,7 +132,7 @@ func _initialize():
 			await physics_frame
 			if not session.have_other:
 				break
-	print("NETWORK frames=",frames," motion=",motion," catches=",catches)
+	print("NETWORK frames=",frames," motion=",motion," armed=",fired," catches=",catches)
 	quit(0 if success else 1)
 
 func key(down: bool) -> InputEventKey:

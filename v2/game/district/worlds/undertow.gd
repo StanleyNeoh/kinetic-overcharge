@@ -47,6 +47,10 @@ func build():
 	gantry()
 	keeper()
 	bearing()
+	fish_road()
+	packet_landing()
+	glassworks()
+	storm_station()
 
 func bearing():
 	flight([v(-149.35,42.903,0),v(-100,22,0),v(-53,14,0),v(0,12,0),
@@ -94,8 +98,7 @@ func dock():
 		var pad := v(28,0,s*15)
 		channel(pad)
 		cyl(pad,5.9,.07,INK,false,Vector3.ZERO,32)
-		for h in [0,3,7]:
-			hoop(pad+v(0,h+.1,0),6,.09,SKY,FLAT)
+		hoop(pad,5.86,.036,SKY,FLAT)
 		for k: int in [-1,1]:
 			var leg := pad+v(6*k,0,0)
 			cyl(leg+v(0,4,0),.46,8,TEAL,true)
@@ -307,8 +310,10 @@ func pier_kit(s: int):
 		lifeboat(boat,2.25,TEAL if s>0 else EMBER)
 		beam(boat+v(0,1,9*s),v(30*k,11,84*s),.1,TAN)
 	# A low breakwater behind each start.
-	box(v(0,13,115.5*s),v(65,2,1),TEAL)
-	box(v(0,14.1,115.5*s),v(65,.25,1.1),stripe,false)
+	for k: int in [-1,1]:
+		var gap := 7 if s<0 else 0
+		box(v((16.25+gap*.5)*k,13,115.5*s),v(32.5-gap,2,1),TEAL)
+		box(v((16.25+gap*.5)*k,14.1,115.5*s),v(32.5-gap,.25,1.1),stripe,false)
 	mast(v(-11,12,111*s),15)
 	if s<0: gull(v(-21,13.35,-89),true)
 	else:
@@ -742,7 +747,10 @@ func gantry():
 		for j in 3:
 			drum(v(-100,0,s*(21+j*5)),2)
 			crate(v(-28,0,s*(22+j*4)),3,TEAL if j%2 else BRASS)
-		rail(v(-103,0,35*s),v(-25,0,35*s))
+		if s<0:
+			rail(v(-103,0,-35),v(-96,0,-35))
+			rail(v(-84,0,-35),v(-25,0,-35))
+		else: rail(v(-103,0,35),v(-25,0,35))
 	# Diver No. 4 is lifted just off the water, to one side of the race line.
 	var bell := v(-63,1,-9)
 	box(bell+v(0,43,0),v(16,3,9),COPPER)
@@ -845,8 +853,8 @@ func keeper():
 		box(v(-152,42.04,s*3.6),v(6,.08,.25),SUN,false)
 		beam(v(-157,35,s*3.6),v(-149.3,41.18,s*3.6),.34,RED)
 
-# Keep the swell between the boat keels and the slipways. The wave profile
-# is shallowest in the inner harbour and grows towards the outer buoys.
+# The offshore swell uses moving normals. Keep the silhouette and collision
+# at the same height on all graphics settings.
 var tide: MeshInstance3D
 var water_paint: ShaderMaterial
 var ocean_lod := -1
@@ -870,6 +878,17 @@ func make_surface(density: int):
 	tide.custom_aabb = AABB(v(-2700,-3,-2700),v(5400,6,5400))
 
 func soundings():
+	# Fix the contact plane at the waterline for every graphics preset.
+	# Moving normals and whitecaps give the sea motion without moving the floor.
+	var water_body := StaticBody3D.new()
+	var surface := CollisionShape3D.new()
+	var plane := BoxShape3D.new()
+	plane.size = v(5100,1.,5100)
+	surface.shape = plane
+	water_body.position.y = -5.5
+	water_body.add_child(surface)
+	add_child(water_body)
+	solids += 1
 	if _render:
 		tide = MeshInstance3D.new()
 		tide.name = "Standing waves"
@@ -904,7 +923,7 @@ void vertex() {
 	vec3 scale = vec3(1.09,.62,.34);
 	float height = dot(sin(a),scale);
 	vec3 slope = cos(a)*scale*weight;
-	VERTEX = vec3(p.x,height*weight,p.y);
+	VERTEX = vec3(p.x,0.,p.y);
 	NORMAL = normalize(vec3(-dot(slope,vec3(.17,-.077,.27)),1.,-dot(slope,vec3(.067,.211,.22))));
 	surf = vec3(p,height);
 }
@@ -944,6 +963,7 @@ func coast():
 		if j in [11,12,13,14,15,18,19,52,53]: continue
 		var axis := Vector3.BACK.rotated(Vector3.UP,angle)
 		var d := 318.+55.*sin(angle*6)+rng.randf_range(-13,13)
+		if axis.z<-.1: d += 149. # Sheltered anchorage beyond the fish road.
 		var height := 18.+rng.randf_range(22,97)*(.63+.33*sin(angle*5))
 		var p := axis*d-v(0,9,0)
 		rock(p,v(100,height*2,74),GRANITE,true,v(.1,angle,.13))
@@ -1107,3 +1127,762 @@ func bulkheads():
 	sign_text(v(73.26,2.39,30.5),"06   PORRIDGE\n12   CHOWDER\n18   SURPRISE",.27,PEARL,PI)
 	box(v(73.26,1.22,30.53),v(4.85,.1,.24),OAK,false)
 	for i in 3: cyl(v(72.47+i*.32,1.31,30.48),.035,.23,PEARL if i<2 else SKY,false,ACROSS)
+
+# North anchorage. At each end of the road a broad stairless slip reaches
+# the water. A second, raised route back enters the north team's dry dock.
+func fish_road():
+	box(v(0,-1,-130),v(520,2,20),DECK)
+	box(v(-90,-.8,-78),v(16,1.6,84),OAK)
+	for j in 84:
+		box(v(-90,-.04,-36.5-j),v(15.9,.12,.972),TAN if j%4 else OAK,false)
+	for k: int in [-1,1]:
+		var x := -90+7.5*k
+		rail(v(x,0,-36),v(x,0,-119))
+		for i in 9:
+			var p := v(x,0,-38-i*10)
+			dock_pile(p)
+			if i%2==0:
+				cyl(p+v(0,2.3,0),.2,2.5,NAVY)
+				cyl(p+v(0,3.5,0),.39,.9,SKY)
+				cyl(p+v(0,4,0),.48,.16,BRASS)
+		# Timber wings behind the road and recovery slips on its south face.
+		box(v(k*196,-.8,-151),v(128,1.6,22),OAK)
+		for i in 128:
+			box(v(k*(132.5+i),-.047,-151),v(.966,.12,22),OAK if i%5==0 else TAN,false)
+		plank(v(k*250,0,-120),v(k*250,-5,-98),12,.68,GUN)
+		walk_line([v(k*250,-5,-98),v(k*250,0,-120),v(k*250,0,-130),v(k*250,0,-153)])
+		for j in range(8,260,8):
+			for z in [-120.5,-161.5 if j>=136 else -139.5]:
+				if z==-120.5 and (j==248 or j==256 or (k<0 and abs(j-90)<11)): continue
+				if z==-139.5 and ((k<0 and abs(j-90)<16) or j<26): continue
+				var p := v(k*j,0,z)
+				dock_pile(p)
+				if j%24==0:
+					bitt(p+v(0,0,-2 if z==-120.5 else 2))
+				if j%32==0:
+					beam(p,p+v(0,7.6,0),.15,NAVY)
+					var arm := p+v(-2*k,7,0)
+					beam(p+v(0,7,0),arm,.13,COPPER)
+					beam(p+v(0,5,0),arm,.075,COPPER)
+					lamp(arm)
+		for j in range(16,245,4):
+			if k<0 and abs(j-90)<10: continue
+			for z in [-127,-133]:
+				box(v(k*j,.002,z),v(2.55,.01,.1),PEARL,false)
+	for i in range(-228,235,34):
+		if abs(i+90)<26 or abs(i)<41 or abs(i-94)<26: continue
+		trawler(v(i,-4.8,-105),i)
+		beam(v(i,-3,-117),v(i,0,-120),.11,TAN)
+	box(v(8,-.75,-150),v(34,1.5,20),DECK)
+	plank(v(0,12,-116),v(0,0,-149),13,.8,IRON)
+	for k: int in [-1,1]:
+		plank(v(k*6.1,12.012,-116),v(k*6.1,.012,-149),.36,.03,SUN,false)
+		rail(v(k*6.4,12,-116),v(k*6.4,0,-149))
+		var signpost := v(k*11.5,15.03,-115.46)
+		box(signpost,v(8.32,1.86,.39),INK)
+		sign_text(signpost+v(0,0,.235),"MARKET" if k<0 else "GLASSWORKS",.93,PEARL)
+	# A second marker above the south cable yard points out the west turn.
+	box(v(-22,14.89,85),v(7.94,1.57,.23),NAVY)
+	sign_text(v(-22,14.89,85.15),"HIGH POST",.9,SUN)
+	for k: int in [-1,1]:
+		beam(v(-22+k*3,11.95,85),v(-22+k*3,14.89,85),.116,BRASS)
+		beam(v(-25.46,14.89,85.16),v(-24.92,14.89+k*.41,85.16),.08,SKY)
+	walk_line([v(0,12,-96),v(0,12,-116),v(0,0,-149),v(0,0,-154),v(18,0,-154),
+		v(18,0,-130),v(250,0,-130)])
+	walk_line([v(-90,0,0),v(-90,0,-117)])
+	walk_line([v(-90,0,-117),v(-90,0,-122),v(-104,0,-122),v(-104,0,-130),v(-250,0,-130)])
+	walk_line([v(-90,0,-122),v(-76,0,-122),v(-76,0,-130),v(18,0,-130)])
+	for x in [-55,-34,34,55,76,97,118]:
+		net_rack(v(x,0,-136),x)
+	stop_at("Fish road",v(-90,0,-118))
+	stop_at("Packet landing",v(-250,0,-153))
+	stop_at("Fish auction",v(-177,0,-133))
+	stop_at("Glassworks",v(161,0,-140))
+	stop_at("Light tender",v(250,0,-153))
+
+func dock_pile(p: Vector3):
+	cyl(p-v(0,2.4,0),.54,7,OAK,true,Vector3.ZERO,8)
+	for h in [-4,-1,.21,.84]:
+		cyl(p+v(0,h,0),.58,.2,NAVY,false,Vector3.ZERO,8)
+	cyl(p+v(0,1.12,0),.52,.09,PEARL,false,Vector3.ZERO,8)
+	for j in 4:
+		var a := j*PI/2.
+		orb(p+v(.55*cos(a),.83,.55*sin(a)),Vector3.ONE*.15,BRASS)
+
+func trawler(p: Vector3,lot: int):
+	var paint: String = [RED,TEAL,BRASS,NAVY,COPPER][posmod(lot,5)]
+	orb(p,v(9,6,27),paint,true)
+	orb(p+v(0,1,0),v(9.28,4.42,27.4),INK)
+	box(p+v(0,2.33,0),v(7,.78,18),OAK)
+	box(p+v(0,2.91,0),v(6,.38,16),TAN)
+	for s: int in [-1,1]:
+		for i in 13:
+			var a := PI*(i+.5)/13.
+			var lip := p+v(4.16*s*sin(a),2.41,11.9*cos(a))
+			box(lip,v(.56,1.4,3.15*maxf(.4,sin(a))),paint,false,v(0,-s*atan2(.35*cos(a),sin(a)),0))
+			if i in [4,6,8]:
+				hoop(lip+v(s*.51,-.59,0),.71,.225,INK,SIDE,false,12)
+				beam(lip+v(0,.54,0),lip+v(s*.51,.22,0),.081,TAN)
+		box(p+v(s*2.53,4.1,3),v(.32,2,6),PEARL)
+		box(p+v(s*2.53,6.62,3),v(.32,.66,6),paint)
+		for j in 4: box(p+v(s*2.53,5.59,.11+j*1.9),v(.23,1.6,.23),NAVY,false)
+		for j in 3:
+			box(p+v(j*1.68-1.68,3.88,3+s*2.91),v(1.68,1.56,.22),PEARL,false)
+			if j==1: continue
+			box(p+v(j*1.68-1.68,5.5,3+s*2.91),v(.17,2,.22),NAVY,false)
+		crate(p+v(s*1.94,3.1,-4.3),1.72,TEAL)
+		for j in 3: cyl(p+v(s*1.91,3.81,-6.6+j*.63),.3,1.4,BRASS)
+	box(p+v(0,7,3),v(6.32,.52,7),paint)
+	chair(p+v(0,3.1,3))
+	wheel(p+v(0,4.2,1.86),.57,BRASS)
+	beam(p+v(0,3.1,1.84),p+v(0,4.2,1.84),.15,NAVY)
+	mast(p+v(0,7.26,3),10+posmod(lot,6))
+
+# Open-sided timber sheds. Central aisle through both gables. Bench at back.
+func shed(p: Vector3,title: String,paint: String):
+	for s: int in [-1,1]:
+		for k: int in [-1,1]:
+			var leg := p+v(k*6,0,s*5)
+			box(leg+v(0,2.32,0),v(.42,4.64,.42),OAK)
+			for h in [.41,3.91]: box(leg+v(0,h,0),v(.53,.37,.53),BRASS,false)
+			beam(leg+v(0,2.96,0),leg+v(-k*1.65,4.51,0),.12,OAK)
+			beam(leg+v(0,2.96,0),leg+v(0,4.51,-1.65*s),.12,OAK)
+		box(p+v(0,4.51,5*s),v(12.8,.39,.36),OAK)
+		for i in 14:
+			var a := p+v(i-6.5,6.52,0)
+			plank(a,a+v(0,-1.95,s*6.5),1,.16,paint if i%2==0 else PEARL,false)
+			box(a+v(0,-2.24,s*6.5),v(.998,.62,.13),paint if i%2==0 else PEARL,false)
+		lamp(p+v(3.3*s,4.38,0))
+	box(p+v(0,4.43,6.63),v(9,1.27,.24),NAVY)
+	sign_text(p+v(0,4.43,6.79),title,.85,PEARL)
+	box(p+v(0,2.12,-4.93),v(12,4.24,.32),TEAL)
+	for i in 11:
+		box(p+v(i-5,2,-4.71),v(.083,4,.13),NAVY,false)
+	box(p+v(0,.88,-3),v(10,.24,1.71),OAK)
+	for j in 5:
+		for s: int in [-1,1]:
+			box(p+v(j*2-4,.43,-3+s*.61),v(.15,.86,.18),OAK,false)
+		box(p+v(j*2-4,2.9,-4.53),v(1.78,.86,.23),INK,false)
+		box(p+v(j*2-4,2.9,-4.38),v(1.52,.67,.11),SKY if j==0 else FOAM,false)
+
+
+func market_cart(p: Vector3,paint: String):
+	box(p+v(0,.81,0),v(3.4,.3,2.1),OAK)
+	for s: int in [-1,1]:
+		box(p+v(0,1.17,s),v(3.4,.42,.1),paint,false)
+		beam(p+v(-1,.74,s*.82),p+v(3.53,1.18,s*.82),.069,OAK)
+		box(p+v(s*1.66,1.17,0),v(.09,.42,1.98),paint,false)
+		for k: int in [-1,1]:
+			var axle := p+v(.99*k,.61,1.12*s)
+			hoop(axle,.53,.08,INK,Vector3.ZERO,false,12)
+			cyl(axle,.13,.39,BRASS,false,FLAT,8)
+			for i in 4: box(axle,v(1.06,.062,.082),TAN,false,v(0,0,i*.7854))
+
+func herrings(p: Vector3,prize := false):
+	box(p+v(0,.07,0),v(2.82,.14,1.28),FOAM,false)
+	for k: int in [-1,1]:
+		box(p+v(0,.13,.67*k),v(2.88,.29,.08),TEAL,false)
+		box(p+v(1.42*k,.13,0),v(.08,.29,1.34),TEAL,false)
+		for i in 4:
+			var q := p+v(k*.69,.26,i*.31-.46)
+			var blue := prize and k==1 and i==2
+			orb(q,v(1.04,.36,.292),"2560a4" if blue else (GUN if i%2 else TEAL))
+			orb(q+v(.02,-.06,.041),v(.91,.25,.29),PEARL)
+			orb(q+v(.33,.086,.092),Vector3.ONE*.092,INK)
+			for s: int in [-1,1]:
+				orb(q+v(-.48,.08*s,0),v(.31,.13,.115),COPPER,false,v(0,0,-.48*s))
+			if blue:
+				cyl(q+v(.24,.22,0),.19,.14,SUN,false,Vector3.ZERO,8)
+				for j in 6:
+					var a := j*PI/3
+					cyl(q+v(.24+.15*cos(a),.34,.15*sin(a)),.072,.17,BRASS,false,Vector3.ZERO,6,.01)
+
+func parcel(p: Vector3,paint: String):
+	box(p+v(0,.26,0),v(.91,.52,.73),paint,false)
+	box(p+v(0,.26,0),v(.06,.54,.751),TAN,false)
+	box(p+v(0,.26,0),v(.93,.54,.06),TAN,false)
+	box(p+v(.22,.54,0),v(.27,.02,.32),PEARL,false)
+	for j in 3: box(p+v(.22,.553,.065*j),v(.21,.01,.018),INK,false)
+
+func packet_landing():
+	var signs := ["ICE FISH","OYSTERS","AUCTION","HIGH TEA","POT REPAIR","PACKET POST"]
+	for i in 6:
+		var p := v(-142-i*19,0,-153)
+		shed(p,signs[i],[TEAL,RED,BRASS,LIME,COPPER,RED][i])
+		walk_line([p+v(0,0,23),p,p+v(0,0,-1.55)])
+		var cart := p+v(5,0,16)
+		market_cart(cart,TEAL if i%2 else RED)
+		if i<3: herrings(cart+v(0,.96,0))
+		else:
+			for j in 3: parcel(cart+v(j-1,.96,0),RED if j==0 else OAK)
+		for s: int in [-1,1]:
+			var side := p+v(s*5,0,2)
+			if i==3:
+				desk(side)
+				chair(side-v(0,0,.9),PI)
+				chair(side+v(0,0,.9))
+			else:
+				for j in 3:
+					crate(side+v(0,0,(j-1)*1.55),1.42,[TEAL,COPPER,OAK][j])
+				crate(side+v(0,1.42,0),1.24,TAN)
+		var q := p+v(0,1,-3)
+		match i:
+			0:
+				for j in 3: herrings(q+v(j*3-3,0,0),j==1)
+			1:
+				for j in 8:
+					var tray := q+v(j*1.19-4.16,0,0)
+					box(tray+v(0,.06,0),v(1.05,.12,1.41),NAVY,false)
+					for k in 9:
+						var shell := tray+v((k%3)*.34-.34,.14,floorf(k/3.)*.4-.4)
+						orb(shell,v(.28,.18,.38),FOAM)
+						orb(shell+v(0,.1,-.09),v(.28,.1,.37),GUN,false,v(.74,0,0))
+						orb(shell+v(0,.071,.042),Vector3.ONE*.11,PEARL)
+			2:
+				for s: int in [-1,1]:
+					herrings(q+v(s*3.1,0,0))
+					var tray := q+v(s,0,0)
+					cyl(tray+v(0,.06,0),.62,.12,BRASS)
+					for j in 3:
+						var arm := v(cos(j*TAU/3),0,sin(j*TAU/3))
+						beam(tray+arm*.57,tray+v(0,1.3,0),.024,INK)
+					beam(tray+v(0,1.3,0),q+v(0,1.5,0),.06,COPPER)
+					if s>0:
+						orb(tray+v(0,.38,0),v(.64,.52,.64),RED)
+						hoop(tray+v(-.3,.45,0),.18,.046,RED,Vector3.ZERO,false,12)
+						beam(tray+v(.22,.34,0),tray+v(.52,.61,0),.073,RED)
+						cyl(tray+v(0,.67,0),.21,.08,SUN)
+					else: cyl(tray+v(0,.29,0),.16,.36,GUN)
+				beam(q,q+v(0,1.66,0),.081,BRASS)
+			3:
+				for j in 13:
+					var cup := q+v((j-6)*.69,0,.21)
+					cyl(cup+v(0,.039,0),.29,.07,PEARL)
+					cyl(cup+v(0,.2,0),.151,.26,TEAL)
+					cyl(cup+v(0,.332,0),.13,.009,OAK)
+					if j==5: wheel(cup+v(.225,.2,0),.168,BRASS)
+					else: hoop(cup+v(.17,.18,0),.084,.029,TEAL,Vector3.ZERO,false,8)
+			4:
+				for j in 5:
+					var pot := q+v((j-2)*1.92,.63,0)
+					for n in 5: hoop(pot+v(n*.36-.72,0,0),.62,.026,OAK,SIDE,false,12)
+					for n in 14:
+						var bar := pot+v(0,sin(n*PI/7),cos(n*PI/7))*.62
+						beam(bar-v(.74,0,0),bar+v(.74,0,0),.033,TAN)
+					if j==3: orb(pot-v(0,.33,0),Vector3.ONE*.53,LEMON)
+			5:
+				for j in 9:
+					for n in (j%3)+1: parcel(q+v(j-4,.54*n,0),RED if j%2==0 else TEAL)
+				gull(q+v(0,1.08,0))
+				box(q+v(0,1.62,.694),v(.56,.33,.034),PEARL,false)
+				cyl(q+v(0,1.62,.73),.084,.04,RED,false,FLAT,8)
+
+func flask(p: Vector3,paint: String):
+	cyl(p+v(0,.31,0),.17,.62,paint,false,Vector3.ZERO,8)
+	cyl(p+v(0,.68,0),.17,.12,paint,false,Vector3.ZERO,8,.074)
+	cyl(p+v(0,.84,0),.073,.23,paint,false,Vector3.ZERO,8)
+	cyl(p+v(0,.94,0),.1,.067,TAN,false,Vector3.ZERO,8)
+	cyl(p+v(0,.29,0),.175,.18,PEARL,false,Vector3.ZERO,8)
+
+func glassworks():
+	var signs := ["SALT","ANNEAL","COOLING","PRISMS","SPARES","LIGHT TENDER"]
+	for i in 6:
+		var p := v(142+i*19,0,-153)
+		if i==1 or i==2: p.z -= 2
+		if i<4:
+			shed(p,signs[i],[TEAL,COPPER,GUN,BRASS][i])
+		else:
+			mast(p+v(0,0,-6),19+6*(i-4))
+			for s: int in [-1,1]:
+				for j in 3: buoy(p+v(s*4,-1.13,j*6-4))
+		walk_line([v(p.x,0,-130),v(p.x,0,-153),v(p.x,0,-154.51)])
+		var cart := p+v(-5,0,16)
+		market_cart(cart,COPPER)
+		for j in 3:
+			orb(cart+v(j-1,1.42,0),v(.99,1.25,1.7),PEARL)
+			cyl(cart+v(j-1,1.96,0),.19,.19,TAN)
+		var q := p+v(0,1,-3)
+		match i:
+			0:
+				var star := cart+v(1,2.02,.29)
+				for n in 5:
+					var a := PI*.4*n
+					beam(star,star+v(sin(a),.08*cos(a),cos(a))*.45,.093,COPPER)
+				for n in 8:
+					var sack := q+v((n-3.5)*1.2,.6,0)
+					orb(sack,v(1.1,1.49,1.32),TAN)
+					cyl(sack+v(0,.5,0),.48,.17,PEARL)
+					rock(sack+v(0,.59,0),v(.9,.57,.87),PEARL,false)
+			1:
+				for j in 3:
+					var oven := q+v((j-1)*3,0,0)
+					cyl(oven+v(0,1,0),1.29,2,COPPER)
+					orb(oven+v(0,1.84,0),v(2.57,1.82,2.57),RED)
+					cyl(oven+v(0,7,0),.68,9,NAVY,true)
+					for n in 9: cyl(oven+v(0,3+n,0),.71,.16,BRASS)
+					cyl(oven+v(0,.91,1.27),.67,.42,INK,false,FLAT)
+					cyl(oven+v(0,.91,1.49),.56,.09,LEMON,false,FLAT)
+					for n in 4:
+						beam(oven+v(n*.25-.4,.91,1.52),oven+v(n*.28-.42,.54,2.88),.041,GUN)
+			2:
+				for j in 22:
+					for n in 3:
+						flask(q+v((j-10.5)*.43,0,n*.49-.49),[LIME,TEAL,BRASS,RED][(j+n)%4])
+				var storm := q+v(0,0,1.07)
+				cyl(storm+v(0,.54,0),.42,1.08,NAVY)
+				cyl(storm+v(0,1.23,0),.21,.31,NAVY)
+				cyl(storm+v(0,1.42,0),.27,.13,BRASS)
+				var last := storm+v(.13,.96,.43)
+				for a: Vector3 in [v(-.16,.49,.43),v(.13,.52,.43),v(-.12,.12,.43)]:
+					beam(last,storm+a,.043,LEMON)
+					last = storm+a
+			3:
+				for j in 7:
+					var lens := q+v(j*1.31-3.93,1,0)
+					var tint: String = [RED,EMBER,SUN,LIME,SKY,"5186ee","9255ac"][j]
+					beam(lens-v(0,1,0),lens,.13,BRASS)
+					cyl(lens,.61,.28,BRASS,false,FLAT)
+					cyl(lens+v(0,0,.15),.54,.14,tint,false,FLAT)
+					box(lens+v(0,-.987,.54),v(1.21,.027,.6),tint,false)
+			4:
+				var house := p+v(4,0,9.8)
+				box(house+v(0,.49,-.23),v(.61,.98,.61),OAK)
+				orb(house+v(.19,.43,.088),Vector3.ONE*.12,BRASS)
+				cyl(house+v(.61,1.5,-.56),.17,1.7,INK)
+				for j in 4: orb(house+v(.6+.12*j,2.39+.21*j,-.54),Vector3.ONE*(.23+.054*j),FOAM)
+			5:
+				var key := p+v(4,1.61,8)
+				cyl(key,.89,3.32,TEAL)
+				beam(key,key+v(0,0,1.92),.15,BRASS)
+				for s: int in [-1,1]: hoop(key+v(s*.43,0,1.92),.45,.095,BRASS)
+
+
+func storm_station():
+	for i in 7:
+		var p := v(-90,i*40,-130-i*25)
+		if i<6: updraft(p,i)
+		if i==0: continue
+		var tier: String = ["","Freight scale","Pressure bank","Wireless watch","Kite loft","Fog station","High post"][i]
+		var span: int = [0,34,42,27,37,29,48][i]
+		var paint: String = [NAVY,BRASS,TEAL,PEARL,COPPER,RED,GUN][i]
+		box(p-v(0,1.24,0),v(2*span,2.48,21),DECK)
+		for s: int in [-1,1]:
+			for k: int in [-1,1]:
+				pier_leg(p+v(s*15,0,k*7),i,paint)
+				var arm := p+v(15*s,-12,k*7)
+				beam(arm,p+v(s*(span-2),-2,k*7),.71,paint,true,8)
+				beam(arm,p+v(s*2,-2,k*7),.63,NAVY,true,8)
+				rail(p+v(9*s,0,k*10),p+v(s*span,0,k*10))
+			box(p+v(0,-1.4,s*10.56),v(2*span,.91,.25),paint,false)
+			for j in range(-span+2,span-1,4):
+				box(p+v(j,-1.4,s*10.72),v(2.8,.32,.17),LEMON if abs(j)<8 else INK,false)
+			rail(p+v(s*span,0,-10),p+v(s*span,0,10))
+			box(p+v(s*10,-2.83,10.8),v(9.5,4.9,.48),NAVY)
+			sign_text(p+v(s*10,-2.83,11.08),"%02d"%i,3.84,SUN)
+		stop_at(tier,p+v(10,0,2))
+		# Walk around the field on its southern side to avoid the upward impulse.
+		walk_line([p+v(-span+3,0,2),p+v(-8,0,2),p+v(-8,0,8.61),
+			p+v(8,0,8.61),p+v(8,0,2),p+v(span-3,0,2)])
+		match i:
+			1: freight(p)
+			2: pressure(p)
+			3: wireless(p)
+			4: kite_loft(p)
+			5: fog_station(p)
+			6: high_post(p)
+
+func updraft(p: Vector3,i: int):
+	channel(p)
+	box(p-v(0,.038,0),v(10,.088,12),INK,false)
+	for s: int in [-1,1]:
+		box(p+v(5*s,.005,0),v(.23,.024,12),SKY,false)
+		for j in 3:
+			plank(p+v(s*4,.023,j*3-.7),p+v(0,.023,j*3-3.2),.54,.021,SKY,false)
+		for k: int in [-1,1]:
+			var post := p+v(6.5*s,0,7*k)
+			cyl(post+v(0,2,0),.29,4,TEAL)
+			cyl(post+v(0,4,0),.42,1.3,SKY)
+			cyl(post+v(0,4.71,0),.47,.16,INK)
+		if i==0:
+			box(p+v(s*11,2,6),v(.34,4,.42),BRASS)
+			box(p+v(s*11,4,6),v(8.55,2,.42),NAVY)
+			sign_text(p+v(s*11,4,6.25),"HIGH POST",1.21,SUN)
+
+func pier_leg(p: Vector3,level: int,paint: String):
+	var depth := level*40.+6
+	cyl(p-v(0,depth*.5,0),2.49,depth,NAVY,true,Vector3.ZERO,12)
+	for i in level:
+		var q := p-v(0,40*i,0)
+		cyl(q-v(0,20,0),2.58,37.5,IRON,false,Vector3.ZERO,12)
+		for n in 4:
+			cyl(q-v(0,6+10*n,0),2.68,1.49,paint,false,Vector3.ZERO,12)
+		for s: int in [-1,1]:
+			var pipe := q+v(3*s,0,0)
+			beam(pipe-v(0,2.5,0),pipe-v(0,40,0),.51,COPPER,false,8)
+			for j in 5:
+				cyl(pipe-v(0,5+8*j,0),.65,.43,NAVY,false,Vector3.ZERO,8)
+
+
+# First lift. A timber loading jib with a chain hoist over a bank of parcels.
+func freight(p: Vector3):
+	var turn := p+v(-28,0,-5)
+	cyl(turn+v(0,.64,0),3.43,1.28,INK,true)
+	cyl(turn+v(0,1.57,0),3.22,.58,BRASS)
+	for j in 24:
+		var d := Vector3.BACK.rotated(Vector3.UP,j*PI/12)
+		cyl(turn+d*2.88+v(0,1.91,0),.126,.19,INK,false,Vector3.ZERO,8)
+	var hook := turn+v(12,15,0)
+	for s: int in [-1,1]:
+		var leg := turn+v(0,0,s*1.67)
+		var top := leg+v(0,16,0)
+		beam(leg,top,.51,BRASS,true,8)
+		beam(leg+v(-1.5,0,0),top,.32,COPPER,false,8)
+		var end := hook+v(0,0,s*1.67)
+		beam(leg+v(0,10,0),end,.41,BRASS,true,8)
+		beam(leg+v(0,7,0),end,.41,BRASS,true,8)
+		beam(top,end,.064,INK)
+		for j in 8:
+			var one := (leg+v(0,7,0)).lerp(end,j/8.)
+			var two := (leg+v(0,10,0)).lerp(end,(j+.5)/8.)
+			beam(one,two,.14,BRASS)
+			beam(two,(leg+v(0,7,0)).lerp(end,(j+1)/8.),.14,BRASS)
+		box(leg+v(-2.25,6,0),v(3,4,2.25),GUN)
+		beam(leg+v(-2.25,8,0),top,.17,INK)
+	console_panel(turn+v(3.45,0,0))
+	chair(turn+v(3.45,0,.94))
+	cyl(hook,.86,4.2,INK,false,FLAT)
+	for s: int in [-1,1]:
+		wheel(hook+v(0,0,2.11*s),.79,BRASS)
+		for j in 28:
+			hoop(hook+v(.6*s,-.34*j,0),.202,.049,INK,SIDE if j%2 else Vector3.ZERO,false,8)
+		for k: int in [-1,1]:
+			beam(hook+v(.6*s,-9.3,0),hook+v(s*2,-11,k*1.53),.084,COPPER)
+	box(hook-v(0,11.12,0),v(4.7,.34,3.74),OAK)
+	for k in 3:
+		for j in 2:
+			crate(hook+v(1.41*k-1.41,-10.94,1.42*j-.71),1.38,TEAL if j else RED)
+	# The timepiece faces the aisle below the basket.
+	var clock := p+v(-16,0,-4.79)
+	crate(clock,1.8,RED)
+	cyl(clock+v(0,.96,.92),.67,.14,BRASS,false,FLAT)
+	cyl(clock+v(0,.96,1),.58,.06,PEARL,false,FLAT)
+	for i in 12:
+		var a := i*PI/6
+		beam(clock+v(.43*sin(a),.96+.43*cos(a),1.04),clock+v(.52*sin(a),.96+.52*cos(a),1.04),.024,INK)
+	box(clock+v(0,1.21,1.065),v(.067,.5,.046),INK,false)
+	box(clock+v(0,1.1,1.094),v(.096,.28,.046),RED,false)
+	# The weighing pan and counterweight are linked by an overhead beam.
+	var pan := p+v(18,0,-4)
+	for j in 3:
+		cyl(pan+v(0,.18+.31*j,0),2.48-j*.14,.3,[NAVY,BRASS,TEAL][j])
+	for j in 12:
+		var a := j*PI/6
+		var nest := pan+v(.69*cos(a),1.03,.69*sin(a))
+		for n in 4:
+			box(nest+v(0,n*.061,0),v(.125,.086,.79),OAK if n%2 else TAN,false,v(.1,-a,.061*n))
+	orb(pan+v(0,1.5,0),v(.84,1.19,.84),PEARL)
+	beam(pan+v(0,0,-2.6),pan+v(0,5,-2.6),.35,BRASS)
+	wheel(pan+v(0,4,-2.2),1.12,RED)
+	for j in 4:
+		for k in 3:
+			var box_at := p+v(23+j*2.46,0,-6+k*2.37)
+			crate(box_at,2.24,[GUN,TEAL,BRASS][k])
+			for n in (j+k)%3+1:
+				parcel(box_at+v(0,2.24+n*.54,0),RED)
+	for s: int in [-1,1]: market_cart(p+v(s*18,0,6),RED)
+
+func pressure(p: Vector3):
+	for s: int in [-1,1]:
+		for i in 5:
+			var tank := p+v(s*(12+i*6.34),0,-5.39)
+			var h := 12.-1.42*i if s>0 else 6.+i
+			cyl(tank+v(0,h*.5,0),2.61,h,TEAL,true)
+			orb(tank+v(0,h,0),v(5.22,3.8,5.22),TEAL)
+			cyl(tank+v(0,h+1.78,0),1.01,.46,BRASS)
+			beam(tank+v(0,h+1.78,0),tank+v(0,15,0),.44,COPPER)
+			for j in 4:
+				cyl(tank+v(0,h*(j+.45)/4.,0),2.73,.28,PEARL)
+			for k: int in [-1,1]:
+				var tube := tank+v(1.71*k,0,2.28)
+				beam(tube,tube+v(0,h,0),.21,INK)
+				beam(tube,tube+v(0,h*.54,0),.23,SKY)
+				for j in 12:
+					box(tube+v(0,h*(.05+.075*j),.23),v(.52 if j%3 else .84,.065,.11),BRASS,false)
+			cyl(tank+v(0,3.86,2.6),1,.34,NAVY,false,FLAT)
+			cyl(tank+v(0,3.86,2.78),.88,.084,PEARL,false,FLAT)
+			for n in 13:
+				var a := (n-6)*.32
+				box(tank+v(.73*sin(a),3.86+.73*cos(a),2.84),v(.041,.16,.024),RED if n>9 else INK,false,v(0,0,-a))
+			beam(tank+v(0,3.86,2.88),tank+v(.69*sin(i),3.86+.69*cos(i),2.88),.043,RED)
+			wheel(tank+v(0,1.53,2.94),.84,COPPER if i%2 else SUN)
+			beam(tank+v(0,1.53,2),tank+v(0,1.53,2.94),.18,BRASS)
+		beam(p+v(12*s,15,-5.39),p+v(38*s,15,-5.39),.61,COPPER)
+		var bench := p+v(s*21,0,5)
+		desk(bench)
+		for j in 4:
+			console_panel(bench+v(s*(3+j*2.27),0,0))
+			chair(bench+v(s*(3+j*2.27),0,1))
+		for j in 3:
+			drum(p+v(s*(34+2.47*j),0,6.2),1.18)
+			hoop(p+v(s*(15+j*1.6),.17,6.2),.68,.14,INK,FLAT,false,16)
+		if s<0:
+			cyl(bench+v(-.38,.86,0),.4,.09,INK)
+			cyl(bench+v(-.38,1.19,0),.29,.62,INK)
+			cyl(bench+v(-.38,1,0),.3,.14,RED)
+			beam(bench+v(.31,.85,-.22),bench+v(.82,.85,.29),.041,INK)
+			orb(bench+v(.82,.89,.29),Vector3.ONE*.18,RED)
+		else:
+			orb(bench+v(0,1.06,0),v(.61,.49,.84),SUN)
+			orb(bench+v(0,1.4,.24),Vector3.ONE*.49,SUN)
+			orb(bench+v(0,1.38,.47),v(.31,.12,.26),EMBER)
+			for k: int in [-1,1]: orb(bench+v(k*.121,1.47,.416),Vector3.ONE*.067,INK)
+
+func wireless(p: Vector3):
+	for s: int in [-1,1]:
+		var room := p+v(18*s,0,0)
+		shed(room,"WIRELESS" if s<0 else "RECORDS",GUN if s<0 else TEAL)
+		for i in 4:
+			var q := room+v(i*2.46-3.69,0,5.46)
+			console_panel(q,PI)
+			chair(q-v(0,0,1),PI)
+			locker(room+v(s*5.33,0,-1.92+i*.89),-s*PI/2,GUN)
+		for j in 2:
+			var m := room+v((j*2-1)*4,0,-7)
+			var h := 14+j*6
+			beam(m,m+v(0,h,0),.27,NAVY)
+			for n in 6:
+				var aerial := m+v(0,h-1.25*n,0)
+				beam(aerial-v(1+n*.37,0,0),aerial+v(1+n*.37,0,0),.11,PEARL)
+			cyl(m+v(0,h,0),.45,1,EMBER)
+		for j in 6:
+			var set_at := room+v((j-3 if j<3 else j-2)*1.39,1,-3)
+			box(set_at+v(0,.74,0),v(1.28,1.48,1.01),OAK)
+			for k: int in [-1,1]:
+				cyl(set_at+v(k*.31,1,.52),.256,.15,INK,false,FLAT)
+				for n in 3:
+					box(set_at+v(.31*k,1,.601),v(.45,.051,.03),BRASS,false,v(0,0,PI*n/3))
+				cyl(set_at+v(k*.31,.21,.54),.092,.17,BRASS,false,FLAT,8)
+			for n in 9:
+				box(set_at+v(n*.116-.464,.51,.52),v(.06,.08+.21*abs(sin(n+j)),.04),SKY,false)
+		var relic := room+v(0,1,-3)
+		if s<0:
+			box(relic+v(0,.12,0),v(1.51,.24,1.24),OAK)
+			cyl(relic+v(0,.55,.22),.24,.66,TAN,false,ACROSS)
+			for n in 13: cyl(relic+v(n*.042-.25,.55,.22),.242,.015,OAK,false,ACROSS)
+			for k: int in [-1,1]: beam(relic+v(k*.41,.24,.22),relic+v(k*.41,.57,.22),.06,BRASS)
+			beam(relic+v(-.58,.24,-.44),relic+v(-.58,1.39,-.44),.085,BRASS)
+			cyl(relic+v(-.58,1.39,.17),.08,1.21,BRASS,false,FLAT,16,.68)
+			cyl(relic+v(-.58,1.39,.782),.59,.019,OAK,false,FLAT)
+			hoop(relic+v(-.58,1.39,.79),.68,.049,SUN)
+		else:
+			box(relic+v(0,.81,0),v(1.42,1.62,1.02),INK)
+			orb(relic+v(0,.79,.55),v(.94,.76,.11),LIME)
+			for k: int in [-1,1]:
+				cyl(relic+v(.29*k,1.17,.55),.21,.46,LIME,false,Vector3.ZERO,6,.012)
+				orb(relic+v(.19*k,.82,.61),v(.081,.16,.05),INK)
+				for n in 3: beam(relic+v(k*.26,.59,.63),relic+v(k*.61,.51+n*.081,.63),.019,SKY)
+
+
+func kite_loft(p: Vector3):
+	for s: int in [-1,1]:
+		var loft := p+v(s*23,0,-2)
+		shed(loft,"SAIL LOFT" if s<0 else "KITE REPAIR",COPPER)
+		for n in 2:
+			var q := p+v(s*(12+21*n),0,-5)
+			for j in 7:
+				var a := q+v(j*.73-2.19,0,0)
+				beam(a,a+v(.32,8.4+sin(j),.64),.21,OAK)
+				for k in 3:
+					cyl(a+v(.03+.066*k,1+2*k,.06+.15*k),.24,.17,BRASS,false,Vector3.ZERO,8)
+		for j in 4:
+			drum(p+v(s*(16+j*3.3),0,6.83),1.44)
+		for j in 3:
+			var anchor := p+v(s*(12+j*10),0,-8)
+			var kite := anchor+v(s*(5+3*j),16+9*j,-4)
+			beam(anchor,kite,.074,OAK)
+			beam(kite-v(0,5.5,0),kite+v(0,5.5,0),.14,OAK)
+			beam(kite-v(4.91,0,0),kite+v(4.91,0,0),.15,OAK)
+			var owl := s<0 and j==1
+			for n in 18:
+				var y := n*.58-4.93
+				box(kite+v(0,y,.19),v(9.59-abs(y)*1.79,.581,.099),OAK if owl else [RED,SUN,TEAL,PEARL][(n/3+j)%4],false)
+			if owl:
+				for k: int in [-1,1]:
+					cyl(kite+v(1.51*k,.52,.27),1.31,.22,SUN,false,FLAT)
+					cyl(kite+v(1.51*k,.52,.41),.74,.17,INK,false,FLAT)
+					orb(kite+v(1.51*k-.21,.77,.52),Vector3.ONE*.35,PEARL)
+					beam(kite+v(1.47*k,1.74,.39),kite+v(2.66*k,2.94,.38),.38,OAK)
+				cyl(kite+v(0,-.83,.48),.019,1.51,EMBER,false,Vector3.ZERO,6,.65)
+			var tail := kite-v(0,5.29,0)
+			for n in 9:
+				var next := tail+v(s*sin(n*.61),-.88,-.77)
+				beam(tail,next,.058,TAN)
+				for k: int in [-1,1]: box(next+v(k*.39,0,0),v(.84,.38,.12),PEARL if n%2 else BRASS,false,v(0,0,k*.36))
+				tail = next
+		var bench := loft+v(0,1,-3)
+		for j in 15:
+			if j in [5,6,7,8,9]: continue
+			var spindle := bench+v((j-7)*.65,0,0)
+			cyl(spindle+v(0,.51,0),.23,1,[TEAL,TAN,SUN,RED][j%4])
+			for n in 2: cyl(spindle+v(0,.067+.939*n,0),.3,.12,OAK)
+		if s>0:
+			var spool := bench+v(-1,0,0)
+			cyl(spool+v(0,.4,0),.25,.8,RED)
+			box(bench+v(.41,.035,0),v(1.61,.068,1.36),PEARL,false)
+			var last := spool+v(.15,.51,.11)
+			for n in 33:
+				var a := n*TAU/32
+				var next := bench+v(.38+.58*pow(sin(a),3),.09,-.43*cos(a)+.17*cos(a*2)+.069*cos(a*3))
+				beam(last,next,.028,RED)
+				last = next
+
+func fog_station(p: Vector3):
+	for s: int in [-1,1]:
+		for j in 4:
+			var pipe := p+v(s*(11+j*4.86),0,-6.42)
+			var h := 8+j*2.36
+			cyl(pipe+v(0,h*.5,0),1.27,h,COPPER,true)
+			for n in 6:
+				cyl(pipe+v(0,h*(.05+n*.172),0),1.38,.34,BRASS)
+			var mouth := pipe+v(0,h,0)
+			orb(mouth,v(2.6,2.6,2.6),COPPER)
+			cyl(mouth+v(0,0,2),.97,4,BRASS,false,FLAT)
+			cyl(mouth+v(0,0,5.5),.97,3,BRASS,false,FLAT,16,2.32)
+			cyl(mouth+v(0,0,7.02),2.08,.13,OAK,false,FLAT)
+			cyl(mouth+v(0,0,7.11),1.51,.1,INK,false,FLAT)
+			hoop(mouth+v(0,0,7),2.28,.14,SUN,Vector3.ZERO,false,20)
+			wheel(pipe+v(0,1.64,1.47),.91,RED)
+			beam(pipe+v(0,1.64,0),pipe+v(0,1.64,1.49),.16,GUN)
+			var stool := p+v(s*(11+j*4.86),0,6.61)
+			desk(stool,PI)
+			chair(stool-v(0,0,1),PI)
+			for n in 5:
+				cyl(stool+v(n*.28-.55,1.19,0),.097,.76+.11*n,BRASS)
+				cyl(stool+v(n*.28-.55,1.57+.055*n,0),.13,.084,INK)
+	var piano := p+v(-18,0,-2.4)
+	box(piano+v(0,.75,0),v(2,1.5,.67),INK)
+	box(piano+v(0,.73,.52),v(2,.17,.53),OAK)
+	for n in 28:
+		var key := piano+v(.067*n-.9,.84,.52)
+		box(key,v(.064,.054,.49),PEARL,false)
+		if n%7 in [0,1,3,4,5]: box(key+v(.033,.043,-.094),v(.045,.06,.28),INK,false)
+	box(piano+v(0,1.18,.37),v(.82,.52,.055),PEARL,false)
+	for n in 5: box(piano+v(0,1.34-.042*n,.41),v(.71,.014,.013),INK,false)
+	for n in 9: orb(piano+v(n*.073-.31,1.26+.056*sin(n),.431),v(.036,.06,.018),INK)
+	for n in 3: beam(piano+v(.23,1,.416),piano+v(.23+(n-1)*.095,1.12,.416),.016,RED)
+	gull(piano+v(-.68,1.5,0))
+
+func high_post(p: Vector3):
+	shed(p-v(0,0,4),"HIGH POST",RED)
+	var mail := p+v(0,1,-7)
+	for s: int in [-1,1]:
+		for j in 4:
+			for k in 3:
+				parcel(mail+v(s*(1.25+j),k*.54,0),RED if (j+k)%3==0 else TEAL)
+		for j in 5:
+			desk(p+v(s*(12+j*2.04),0,-5))
+			chair(p+v(s*(12+j*2.04),0,-4))
+			parcel(p+v(s*(12+j*2.04),.81,-5),RED)
+			locker(p+v(s*(12+j),0,-8),0,TEAL)
+		for j in 3:
+			market_cart(p+v(s*(28+j*6),0,6),RED)
+			drum(p+v(s*(28+j*6),0,-5),2.51)
+		var stanchion := p+v(43*s,0,-4)
+		cyl(stanchion+v(0,4,0),1.38,8,BRASS,true)
+		cyl(stanchion+v(0,8,0),1.7,.74,INK)
+		beam(stanchion+v(0,8,0),ray_spar(p,51*s,.32),.21,NAVY)
+		beam(stanchion+v(0,8,0),ray_spar(p,21*s,.64),.21,NAVY)
+	orb(mail+v(0,.51,0),v(1.13,1.16,.76),RED)
+	cyl(mail+v(0,1,0),.23,.18,TAN)
+	beam(mail+v(0,1,0),mail+v(.27,2.57,0),.021,SUN)
+	orb(mail+v(.27,2.94,0),v(.67,.82,.67),EMBER)
+	orb(mail+v(.39,3.12,.28),Vector3.ONE*.095,PEARL)
+	manta(p)
+
+
+# The manta's canvas is cut in tapered gores. Fit every stay, spar and
+# coloured leading edge to the same chord, including the tow points.
+func ray_spar(p: Vector3,x: float,t: float) -> Vector3:
+	var u := absf(x)/84.
+	var front := -43.+34.*pow(u,1.3)
+	var rear := 35.-42.*pow(u,.76)
+	return p+v(x,71+sin(PI*u)*9+22*pow(u,4),-7)+v(0,-.8,.6)*lerpf(front,rear,t)
+
+func manta(p: Vector3):
+	for s: int in [-1,1]:
+		for i in 56:
+			var x := (i+.5)*1.5*s
+			var front := ray_spar(p,x,0)
+			var edge := ray_spar(p,x,.094)
+			var rear := ray_spar(p,x,1)
+			var stripe := ray_spar(p,x,.71)
+			plank(front,edge,1.56,.52,BRASS if i%7 else LEMON,false)
+			plank(edge,stripe,1.56,.51,TEAL if i%4 else GUN,false)
+			plank(stripe,rear,1.56,.51,INK if i%8 else PEARL,false)
+			beam(front,ray_spar(p,x-.75*s,0),.41,COPPER)
+			beam(front,ray_spar(p,x+.75*s,0),.41,COPPER)
+			beam(rear,ray_spar(p,x-.75*s,1),.27,NAVY)
+			beam(rear,ray_spar(p,x+.75*s,1),.27,NAVY)
+			if i%4==0:
+				beam(front,rear,.46,PEARL)
+				for j in 3:
+					orb(ray_spar(p,x,.19+.24*j)+v(0,.42,.56),Vector3.ONE*1.64,SKY if j==0 else BRASS)
+			if i%8==6:
+				var stay := ray_spar(p,0,.6)+v(0,-19,0)
+				beam(stay,ray_spar(p,x,.51),.12,NAVY)
+		var eye := ray_spar(p,12*s,.26)
+		for n in 3:
+			cyl(eye+v(0,.6,.8)*(.7+n*.64),[6.4,5.3,2.88][n],1.21,[INK,SUN,NAVY][n],false,v(.9273,0,0),24)
+		orb(eye+v(1.08,1.94,1.91),Vector3.ONE*1.73,PEARL)
+		var horn := ray_spar(p,9*s,0)
+		for j in 14:
+			var next := horn+v(-.81*cos(.25*j)*s,1.25,-.81)
+			beam(horn,next,2.83-.147*j,BRASS if j%4 else COPPER)
+			horn = next
+		for n in 3:
+			var ribbon := ray_spar(p,s*(n*7+4),1)
+			for i in 17:
+				var next := ribbon+v(1.4*s*cos(i*.48+n),-1.95,.91)
+				beam(ribbon,next,.29,[RED,BRASS,TEAL][n])
+				for k: int in [-1,1]:
+					beam(next,next+v(1.5*k,-.78,.13),.33,PEARL if i%2 else SUN)
+				ribbon = next
+	beam(ray_spar(p,0,0),ray_spar(p,0,1),1.36,INK,true)
+	beam(ray_spar(p,0,.6),ray_spar(p,0,.6)-v(0,19,0),.81,COPPER)
+	var spine := ray_spar(p,0,1)
+	for i in 34:
+		var next := spine+v(sin(i*.41),-.63,2.03)
+		beam(spine,next,1.11-.028*i,TEAL if i%5 else BRASS)
+		spine = next
+
+func net_rack(p: Vector3,lot: int):
+	# Dry the net in shallow scallops with a weighted foot rope. Each
+	# fishing crew keeps a different colour of float on the top rope.
+	var paint: String = [RED,BRASS,TEAL,SUN][posmod(lot,4)]
+	for s: int in [-1,1]:
+		var leg := p+v(5*s,0,0)
+		beam(leg,leg+v(0,4.63,0),.16,OAK)
+		for k: int in [-1,1]:
+			beam(leg+v(0,0,1.2*k),leg+v(0,2.4,0),.089,TAN)
+		for j in 3: cyl(leg+v(0,3.87+.17*j,0),.2,.115,INK)
+		if s>0:
+			market_cart(leg+v(3,0,0),paint)
+			herrings(leg+v(3,.96,0))
+		else:
+			crate(leg-v(2,0,0),1.81,paint)
+			gull(leg+v(-2,1.82,0))
+	var prev := p+v(-5,4,0)
+	for i in 20:
+		var next := p+v(-4.5+i*.5,4-.48*sin(PI*(i+1)/20.),0)
+		beam(prev,next,.062,TAN)
+		beam(prev-v(0,3,0),next-v(0,3,0),.052,INK)
+		if i%2==0:
+			orb(next,v(.4,.55,.38),paint)
+			cyl(next,.207,.13,PEARL,false,Vector3.ZERO,8)
+			orb(next-v(0,3,0),Vector3.ONE*.23,GUN)
+		for j in 4:
+			var a := prev-v(0,.75*j,0)
+			var b := next-v(0,.75*j,0)
+			beam(a,b-v(0,.75,0),.018,FOAM,false,5)
+			beam(b,a-v(0,.75,0),.018,FOAM,false,5)
+		prev = next

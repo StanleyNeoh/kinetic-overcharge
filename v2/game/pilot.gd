@@ -88,8 +88,8 @@ var forward_blast := false
 var floor_axis := Vector3.UP
 var arena_id := 0
 enum Modifier { STANDARD = 0, LOW_GRAVITY = 1, UNLIMITED_BOOST = 2, PERMANENT_WINGS = 4,
-	GRAPPLE_ONLY = 8, FRIENDLY_FIRE = 16, NO_IMPACT = 32 }
-const MODIFIER_MASK := 63
+	FRIENDLY_FIRE = 16, NO_IMPACT = 32 }
+const MODIFIER_MASK := 55  # Bit 8 previously locked the loadout.
 var modifier_id: int = Modifier.STANDARD
 var gravity: float:
 	get: return GRAVITY * 0.5 if arena_id == Arena.Catalog.ORBIT or bool(modifier_id & Modifier.LOW_GRAVITY) else GRAVITY
@@ -97,8 +97,6 @@ var boost_cost: float:
 	get: return 0.0 if bool(modifier_id & Modifier.UNLIMITED_BOOST) else snappedf(damage_taken(BOOST_COST),.01)
 var boost_lethal: bool:
 	get: return boost_cost > 0. and hp <= boost_cost
-var utility_only: bool:
-	get: return not hammer and bool(modifier_id & Modifier.GRAPPLE_ONLY)
 var channels: Array = Arena.CHANNELS
 var lower_limit := -1.0
 var spawn := Arena.START
@@ -147,7 +145,9 @@ var tool_targets := []
 var rocket_beacons := []
 var tool_cue := ""
 var tool_blasts := []
-var is_operator := false
+var combat_role := "Hacker"
+var is_operator: bool:
+	get: return combat_role == "Operator"
 
 func apply_tool_blast(origin: Vector3, push := 1.0):
 	if disabled or frozen:
@@ -440,7 +440,7 @@ func step(cmd: Array):
 	Utility.step(self, flags, look)
 	if not hammer and launch<=0:
 		for p in channels:
-			if Arena.in_channel(position,p):
+			if Arena.in_channel(position,p,lower_limit == -1.):
 				if velocity.y < 60.: disrupt_aim()
 				velocity.y = maxf(velocity.y,60)
 				launch = 1.8

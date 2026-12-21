@@ -4,7 +4,7 @@ const Record = preload("res://practice_record.gd")
 const DIFFICULTIES := ["Easy","Normal","Expert"]
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
-	"Warm up on the dummies ahead, then cross the ramp for moving targets. Change class from the pause menu.",
+	"With Dummy on, practise against Hacker, Operator and Rogue at spawn. Cross the ramp for moving targets.",
 	"Aim at the pilot or open wings. Lead rockets and pellets. Aim directly with the sniper, minigun or revolver.",
 	"Turn, track and switch targets in a 360-degree chamber. Eliminate as many as possible before the clock expires.",
 	"Survive incoming rockets and missile locks. Use cover to break sightlines. Hacker smoke breaks guidance and beacons slow missiles.",

@@ -3,6 +3,8 @@ extends RefCounted
 const Combat = preload("res://team_combat.gd")
 const Pilot = preload("res://pilot.gd")
 const Menu = preload("res://practice_menu.gd")
+# Centre lane stays on the starting crosshair. The side targets face the same firing point.
+const LINEUP = [["Operator",0.],["Hacker",-3.0],["Rogue",3.0]]
 var game
 var paths := {}
 var speed := 1.
@@ -37,15 +39,29 @@ func free_world(options: Dictionary):
 	if not enabled: return
 	var count: int = [0,16,32,40][options.count]
 	var a = game.arena
-	var fixed := 2 if 0 in enabled else 0
+	var fixed := LINEUP.size() if 0 in enabled else 0
+	var roles: Array = game.inventory.ROLES
 	for i in count:
 		var id := i+2
-		add(id,["Hacker","Rogue","Operator"][i%3])
 		if i < fixed:
-			place(id,0,Vector3(0,.903,30) if i==0 else Vector3(6,.903,26))
+			var role: String = LINEUP[i][0]
+			var at := Vector3(LINEUP[i][1],.903,30)
+			add(id,role)
+			place(id,0,at)
+			var facing := at.direction_to(game.pilot.spawn)
+			var yaw := atan2(-facing.x,-facing.z)
+			game.headings[id] = yaw
+			game.teams.aim(id,yaw,0.)
+			paths[id].lineup = true
 			continue
+		# The lineup already fills the first Dummy slot. Offset each repeat
+		# so even a single enabled pattern cycles through all three pilots.
 		var n := i-fixed
-		var kind: int = enabled[n%enabled.size()]
+		var pattern := n+int(fixed>0)
+		var index := pattern%enabled.size()
+		var kind: int = enabled[index]
+		var cycle := int(pattern/enabled.size())
+		add(id,roles[(index+cycle)%roles.size()])
 		var lane := n%9
 		var row := int(n/9)
 		var x := (lane-4)*21.
@@ -66,7 +82,7 @@ func free_world(options: Dictionary):
 		a.label(base+Vector3.UP*4,Menu.TYPES[kind].to_upper(),a.ICE,.007,0. if n<4 else PI)
 	if count==0: return
 	for side in [-1,1]:
-		var sign := Vector3(6*side,3,30)
+		var sign := Vector3(8*side,3,30)
 		a.box(sign,Vector3(5.8,.94,.08),a.DARK,false)
 		var words := "<  TURN LEFT    /    TARGET FIELD" if side < 0 else "TARGET FIELD    /    TURN RIGHT  >"
 		a.label(sign+Vector3.BACK*.055,words,a.WHITE,.0027)
@@ -157,6 +173,7 @@ func move(id: int,path: Dictionary,dt: float):
 
 func describe(id: int,state: Dictionary):
 	var path: Dictionary = paths[id]
+	if path.has("lineup"): state.lineup = true
 	if path.has("pivot") and state.alive and not path.physics and not path.returning:
 		state.anchor = path.pivot
 

@@ -103,6 +103,25 @@ func check_marker_accuracy():
 	step(11)
 	check(stats.shots == 4 and game.team_state.me.ammo == 2,"release fires three rounds")
 
+func check_lineup():
+	var roles_by_kind := {}
+	var lineup := []
+	for id in game.training.targets.paths:
+		var path: Dictionary = game.training.targets.paths[id]
+		var p: Dictionary = game.teams.players[id]
+		if not roles_by_kind.has(path.kind): roles_by_kind[path.kind] = {}
+		roles_by_kind[path.kind][p.role] = true
+		if not path.get("lineup",false): continue
+		lineup.append(p.role)
+		var eyes: Vector3 = game.Pilot.Utility.head_center(p.body.position,p.body)
+		check(game.camera.is_position_in_frustum(eyes),"visible at spawn "+p.role)
+		check(game.pilot.ray(game.camera.position,eyes).is_empty(),"clear firing lane "+p.role)
+		check(p.look.dot(p.body.position.direction_to(game.pilot.spawn))>.99,"faces spawn "+p.role)
+	check(lineup==["Operator","Hacker","Rogue"],"three distinct pilots at spawn")
+	check(roles_by_kind.size()==9,"all Free World patterns")
+	for kind in roles_by_kind:
+		check(roles_by_kind[kind].size()==3,"all three pilots in pattern "+str(kind))
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -123,6 +142,7 @@ func _initialize():
 	await physics_frame
 	step(4)
 	check(game.bots.size()==32 and game.teams.players[2].alive,"target population")
+	check_lineup()
 	# Check the full capsule sweep, including the apex and both ends of each jump.
 	var space = game.pilot.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -183,6 +203,26 @@ func _initialize():
 	check(absf(runner.position.z-lane)<.1 and before.distance_to(runner.position)>.1,"runner resumes its route")
 	game.restart_practice()
 	check(not game.pilot.safe,"impact on by default")
+	step(2)
+	check_lineup()
+	game.training_menu()
+	ui.config.count = 1
+	ui.config.disabled = [0,2,3,4,5,6,7,8]
+	ui.start()
+	step(2)
+	check(game.bots.size()==16,"population with Dummy disabled")
+	var runners := {}
+	for id in game.training.targets.paths:
+		check(game.training.targets.paths[id].kind==1,"only runners enabled")
+		runners[game.teams.players[id].role] = true
+	check(runners.size()==3,"single pattern still uses all pilots")
+	game.training_menu()
+	ui.config.count = 3
+	ui.config.disabled = []
+	ui.start()
+	step(2)
+	check(game.bots.size()==40,"maximum population includes the lineup")
+	check_lineup()
 	game.training_menu()
 	ui.config.count = 0
 	ui.modifiers.toggle_rule(game.Pilot.Modifier.NO_IMPACT)

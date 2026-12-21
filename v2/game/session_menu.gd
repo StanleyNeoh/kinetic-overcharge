@@ -261,8 +261,10 @@ func setup(main):
 	side_buttons.append(watch)
 	var course := card(session,"COURSE",WHITE)
 	trial_card = course.get_parent()
+	trial_card.custom_minimum_size.x = 434
 	route = text(course,"",20,LIME)
 	route_note = text(course,"",16,WHITE)
+	route_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	record = text(course,"",17,ICE)
 	text(course,"Return to the lobby to switch courses.")
 	text(body,"",16,LIME,status)
@@ -353,7 +355,7 @@ func select_room(_index: int):
 	var mode: String = game.ROOM_MODES[lobby_mode.selected]
 	var map := lobby_arena.selected
 	if mode != "trial" and map >= Hangar.Catalog.NAMES.size(): map = 0
-	var index := course_pick.selected if mode == "trial" and map == 0 and course_pick.visible else 0
+	var index := course_pick.selected if mode == "trial" and map == game.lobby_map and course_pick.visible else 0
 	game.team_action("select_room",{"mode":mode,"map":map,"course":index,"modifier":modifier.mask})
 
 func reset_clues():
@@ -486,8 +488,9 @@ func refresh():
 	if host and game.rtc and game.rtc.broker and game.rtc.broker.offline and not status.text:
 		status.text = game.rtc.OFFLINE_NOTICE
 	match_rules.visible = teams.visible and game.can_manage() and not game.spectating and not trial
-	change_class.visible = not game.in_lobby and not trial and not game.spectating
+	change_class.visible = not game.in_lobby and not game.spectating
 	class_card.visible = game.in_lobby or change_class.visible
+	class_card.custom_minimum_size.x = 455 if trial else 666
 	picks.visible = game.in_lobby or picking
 	observer_row.visible = game.in_lobby
 	kit_heading.text = "SELECT YOUR CLASS" if game.in_lobby else ("CHANGE CLASS" if picking else "LOADOUT")
@@ -512,11 +515,9 @@ func refresh():
 			if preview.visible: preview.texture = preload("res://ink.gd").preview(game.lobby_map)
 			preview.set_meta("arena",game.lobby_map)
 			course_pick.clear()
-			if game.lobby_map == 0:
-				for title in game.DEFAULT_NAMES: course_pick.add_item(title)
-			else:
-				var track: Array = Hangar.Catalog.TRIALS[game.lobby_map]
-				course_pick.add_item(track[0]+"   /   "+track[1])
+			for track in Hangar.Catalog.tracks(game.lobby_map):
+				course_pick.add_item(track.name+"   /   "+track.difficulty)
+				course_pick.set_item_tooltip(course_pick.item_count-1,track.description)
 		course_pick.visible = racing
 		course_pick.disabled = not game.lobby_manager or course_pick.item_count < 2
 		course_pick.select(game.lobby_course)
@@ -553,11 +554,11 @@ func refresh():
 		active = false
 	if trial:
 		var i: int = game.trial_index
-		route.text = "%s    /    %s"%[game.trial_names[i],game.trial_difficulties[i]]
-		route_note.text = game.trial_descriptions[i]
+		var track: Dictionary = Hangar.Catalog.tracks(game.arena_id)[i]
+		route.text = "%s    /    %s"%[track.name,track.difficulty]
+		route_note.text = track.description
 		record.text = "Personal best    /    "+Hangar.record_text(game.best)
 		status.text = "Assisted runs cannot set a personal best." if game.pilot.safe or game.assisted else Hangar.MODES.trial[1]
-		return
 	var inventory = game.inventory
 	var mine: Dictionary = state.get("players",{}).get(multiplayer.get_unique_id(),{})
 	var role: String = mine.next if active and mine else inventory.role
@@ -572,13 +573,10 @@ func refresh():
 	description.text = profile[0]
 	equipment.text = "%s    /    %s"%[inventory.equipment(1,role),profile[1]]
 	abilities.text = "%s    /    %s"%[inventory.equipment(2,role),profile[3]]
-	if game.pilot.utility_only:
-		equipment.text = "Slot 3 locked    /    Grapple only"
-		abilities.text = "Host rules override your inventory."
 	if not status.text:
-		status.text = "Esc    Resume     /     Class abilities are available in team modes."
+		status.text = "Esc    Resume     /     Choose a class to switch immediately."
 		if game.exploring:
-			status.text = "Esc    Resume     /     Look for ten hidden details. No timer or score."
+			status.text = "Esc    Resume     /     Look for 30 hidden details. No timer or score."
 		elif game.practice_mode == "solo":
 			status.text = "Choose a class to switch immediately. Resume to test your abilities."
 		elif active:

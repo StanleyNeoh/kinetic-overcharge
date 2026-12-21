@@ -1,5 +1,6 @@
 extends SceneTree
 const Site = preload("res://district/site.gd")
+const Flights = preload("res://district/flights.gd")
 var world: Site
 var errors := 0
 var space: PhysicsDirectSpaceState3D
@@ -21,11 +22,14 @@ func path_points(line: Array) -> Array:
 	return points
 
 func save_plan(slug: String):
-	var data := {"id":slug,"paints":paints,"shapes":drawing,"gates":path_points(world.gates),
+	var lines := Flights.lines(slug,world)
+	var data := {"id":slug,"paints":paints,"shapes":drawing,"gates":path_points(lines[0]),"courses":[],
 		"channels":path_points(world.channels),"walks":[],"stops":[],"alternatives":[]}
 	for stop in world.stops: data.stops.append([stop.name]+vertex(stop.floor))
 	for walk in world.walks: data.walks.append(path_points(walk))
-	for route in world.alternatives: data.alternatives.append(path_points(route))
+	for route in lines.slice(1): data.alternatives.append(path_points(route))
+	for track in Flights.TRACKS[slug]:
+		data.courses.append([track.name,track.difficulty,track.description,track.radius])
 	var f := FileAccess.open("res://drawing.json",FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
@@ -69,8 +73,13 @@ func run():
 	if world.survey.is_valid(): save_plan(arg)
 	await physics_frame
 	space = world.get_world_3d().direct_space_state
-	print(arg,"  parts=",world.parts,"  colliders=",world.solids,"  stops=",world.stops.size(),"  gates=",world.gates.size()-1)
+	var paths := Flights.lines(arg,world)
+	var gates := 0
+	for path in paths: gates += path.size()-1
+	print(arg,"  parts=",world.parts,"  colliders=",world.solids,"  stops=",world.stops.size(),"  courses=",paths.size(),"  gates=",gates)
+	check(paths.size()>=5 and paths.size()==Flights.TRACKS[arg].size(),"flight routes")
 	check(world.gates.size()>=8,"flight")
+	check(world.solids>=world.parts,"all placed surfaces have collision")
 	check(world.stops.size()>=7,"stops")
 	check(world.walks.size()>=2,"walks")
 	check(world.channels.size()>=2,"channels")
@@ -79,6 +88,10 @@ func run():
 			var spawn := Vector3(x,12,96*s)
 			floor_test(spawn,"base")
 			line(spawn+Vector3.UP*.8,spawn+Vector3.UP*1.48,"spawn")
+		for slot in 8:
+			var base := Vector3((slot-3.5)*3.,12.903,96*s)
+			var support := space.intersect_ray(PhysicsRayQueryParameters3D.create(base,base-Vector3.UP))
+			check(support and absf(support.position.y-12.)<.01,"level spawn deck at "+str(base))
 	floor_test(Vector3.ZERO,"hill")
 	for pad in world.channels: line(pad+Vector3.UP*.91,pad+Vector3.UP*26.,"launch")
 	for stop in world.stops:
@@ -92,7 +105,7 @@ func run():
 			var count := maxi(1,ceili(a.distance_to(b)))
 			for i in count+1:
 				if not floor_test(a.lerp(b,float(i)/count),"walk"): break
-	for route in [world.gates]+world.alternatives:
+	for route in paths:
 		for i in route.size():
 			if i==0: floor_test(route[0]-Vector3.UP*.903,"start")
 			else: line(route[i-1],route[i],"gate "+str(i))

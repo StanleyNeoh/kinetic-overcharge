@@ -43,7 +43,30 @@ The longer ground flank descends from the west ends of both foyers to the tram s
 | Guest wing | Numbered keys hang behind the desk. A breakfast room overlooks citrus trees. The suite has a bed, reading chair and writing table. Linen cupboards and hampers occupy the housekeeping bay. | Walk the staff aisle back from the suite or leave through the service door. |
 | Winter garden | Brass ribs spring above citrus groves, irrigation and café tables. | Return on foot to the taxis or dive along the balcony. |
 
-## Ten discoveries
+## East cliff and the great organ
+
+The opera’s musicians live and work along a second cliff beyond the citrus trees. Leave the stage at the east end of the forecourt or cross from the conservatory. The two ways meet on a marble promenade. Follow it north to the instrument makers, south to the festival tailors, or turn east at the central tuning fork for the climb. Both cliff crossings are level with the hotel and stage. Return by the other crossing to complete a circuit on foot.
+
+| Place | What to look for | How to move on |
+| --- | --- | --- |
+| Reed Walk | Open shops face one another across gardens. Luthiers shape the backs of violins. Players audition strings, winds and percussion. Look for marked cases and loose bows. | Turn back at the north overlook, or leave the arcade through the back of a shop. |
+| Ribbon Walk | Under the southern arcades, follow the production of a costume from a bolt of fabric to a trim sample and a hat ready to wear. The café tables face the theatre. | The south overlook faces the opera. Head west at the stage sign or north to the fork. |
+| The pipe ascent | Individual ranks of fluted organ pipes support nine successive landings. Maintenance crews tune reeds, regulate the air and copy parts on the way up. The lowest landing is at 52 m. | Start on the blue Launch channel at 12 m. Drift east onto the west lip of each new rank. Every rise is 40 m, with 32 m between pad centres. Straight ahead leads up, the side bays offer shelter and a look back. |
+| Windchest | A high organ gallery crowns the last pipes at 372 m. The northern end holds the score library. Great keys face the performance floor, with tuning bells suspended in the south. | Drop west past the steps, or launch into open air from either end of the gallery. Look down the spine of the instrument toward the hotel and stage. |
+
+The launch impulse is 60 m/s and normal gravity is 30 m/s². Each 40 m step leaves room below the roughly 60 m apex for steering. Keep the first part of each launch upright until above the next lip. Aim for the marble strip before the blue arrows to pause.
+
+## Timed flights
+
+| Course | Start | Line |
+| --- | --- | --- |
+| Skyline Drop | Upper funicular | Dive under the crossing and leave through the hotel. |
+| String Section | North lip of Taxi rank, 92 m | Round the instrument shops and cut back through the hotel toward the rack railway. |
+| Overture | South lip of Tempo bench, 212 m | Descend across Ribbon Walk, bank above the opera and finish over the compass. |
+| Organ Pipes | North end of the Windchest, 372 m | Reverse above the steps, then drop across the rooftops to the citrus trees. |
+| Carillon | South end of the Windchest, 372 m | Swing wide around the bells and the back of the stage. Finish along the mountainside. |
+
+## Thirty discoveries
 
 All are physical set dressing or passages. No inventory, reward or partner is required. Follow this circuit at walking speed before trying to spot them from the air.
 
@@ -60,6 +83,26 @@ All are physical set dressing or passages. No inventory, reward or partner is re
 8. **The lost luggage room.** Follow the bell cord behind reception. A concealed sorting table, postcards and hatboxes lead back through hanging laundry.
 9. **The missing passenger.** A miniature bird perched on the suite's open diary matches the conductor.
 10. **An odd lemon.** Search the low bough above a watering can in the winter garden. One fruit has a brass clapper.
+11. **Who commissioned the smallest violin?** A miniature red violin and a capped pigeon share the northwestern luthier’s bench.
+12. **The flautist left in a hurry.** Find the single gold flute lying in a long open case in the northeast wind shop.
+13. **A drum that cannot hold a beat.** A yellow duck bathes in a blue drum on the west side of Reed Walk.
+14. **Encore in the wrong key.** Find the black and white keys with their colours reversed on an upright piano in the eastern arcade.
+15. **The measure of a monarch.** A crown of brass and rubies rests on the western tailor’s cloth near the centre of Ribbon Walk.
+16. **A needle with a climbing rope.** Spot the oversized needle and loop of red thread beside the eastern textile stall.
+17. **Which hat still has an occupant?** A pair of rabbit ears protrudes from an upturned black top hat on the southwest milliner’s counter.
+18. **Dessert for the diva.** The south café serves a slice of pink cake with a tiny burning candle under a brass cover.
+19. **A nest among the bass notes.** At 52 m look for three pale eggs tucked into a stick nest opposite the southern air gauges.
+20. **The engineer’s prediction.** At 92 m a tiny model of the hotel taxi sits on the north side of the second rank.
+21. **Too large for any door.** At 132 m search the southern bench for a brass key with two different teeth.
+22. **Take the high C literally.** A gold C hangs from the north service arch at 172 m.
+23. **Halfway through rehearsal.** A red metronome has stopped at an angle on the fifth landing at 212 m.
+24. **A flower that listens.** A small brass gramophone sprouts from the north worktop at 252 m.
+25. **The missing night shift.** Someone left a crescent moon and a star on a velvet cushion in the southern bay at 292 m.
+26. **No wind up here.** A striped paper pinwheel stands in a spool of thread on the north bench at 332 m.
+27. **A shelf reserved for one reader.** In the northern library look for the open giant book carrying a pair of round spectacles.
+28. **The last instrument to arrive.** A toy scarlet funicular with brass wheels sits by the library steps at the top.
+29. **The organist keeps a spare foot.** A single red boot waits on a gold pedal at the Windchest console.
+30. **When the bells fall quiet.** Inspect the middle bell in the southernmost row. A little bird hangs in place of the clapper.
 
 </details>
 
@@ -69,6 +112,18 @@ Check the crest of each ramp with the Power hammer. Enter both hidden rooms from
 
 ### Geometry check · 21 December 2026
 
-The isolated Godot check passed for both bases, the compass, two launch channels, 19 stops and 11 gate segments. The walking samples include both main aisles, the tram ramps and a through route for each hidden room. The check used the collision shapes and a 0.42 m sweep. Timing, combat balance and uncoached discovery remain open.
+The isolated Godot check passed for both bases, the compass, 11 Launch channels, 38 stops and 54 flight segments across five courses. It counted 48,145 parts with matching collision shapes. The walking samples include both main aisles, the tram ramps, a through route for each hidden room, both viaducts, the market, the tuning bays and the organ gallery. The check uses a 0.42 m sphere sweep. Launch timing, combat balance and uncoached discovery still need human review.
 
 Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File v2/tooling/check-world.ps1 vertigo` from the repository root.
+
+## Five timed routes
+
+[Open the flight plan](../index.html#vertigo) to switch courses and view their gate heights.
+
+| Course | Difficulty | Start altitude | Gates | Line |
+| --- | --- | ---: | ---: | --- |
+| Skyline Drop | Expert | 173.9 m | 11 | Drop from the summit past the high crossing and look below the hotel for the turn. |
+| String Section | Medium | 92.9 m | 10 | Bank north off the luthiers’ cliff and turn tight along the hotel gallery. |
+| Overture | Hard | 212.9 m | 11 | Take the south staircase in a single dive and turn above the opera stage. |
+| Organ Pipes | Expert | 372.9 m | 11 | Skirt the north face of the organ. Reverse over the terraces and drop to the eastern bridge. |
+| Carillon | Easy | 372.9 m | 11 | Glide off the south bell tower and take the long curve around the hanging gardens. |

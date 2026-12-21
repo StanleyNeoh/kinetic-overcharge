@@ -14,3 +14,4 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0006](0006-field-kits.md) | Documentation | Separate game versions and concept rounds and connect their field kits |
 | [DR 0007](0007-arena-plans.md) | V2.2 arenas | Compact plans for the Blender study, superseded for play by DR 0008 |
 | [DR 0008](0008-ink-worlds.md) | V2.2 game | Keep V1 rules and design each of the ten arenas independently for play and exploration |
+| [DR 0009](0009-ink-flight-routes.md) | V2.2 game | Expand the ten worlds, offer five or more races each and allow every mode to use the class loadout. Visible surfaces block movement, fire and grapple. |

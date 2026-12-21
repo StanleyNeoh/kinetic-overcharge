@@ -35,6 +35,9 @@ func build():
 	boat_cave()
 	shrine()
 	pilgrim_paving()
+	market()
+	potters_stair()
+	aqueduct()
 	flight([Vector3(0,179.903,-170.25), Vector3(0,147,-104),
 		Vector3(1,107,-44), Vector3(0,78,-2), Vector3(-6,49,26),
 		Vector3(-5,53,67), Vector3(0,49,127), Vector3(42,41,176),
@@ -92,9 +95,9 @@ func forest_floor():
 		var ch := Vector3(33*s,0,-s*19)
 		channel(ch)
 		for radius in [4.,4.6,5.]:
-			hoop(ch+Vector3.UP*.05,radius,.07,SPRAY,Vector3(PI*.5,0,0))
+			hoop(ch-Vector3.UP*.04,radius,.07,SPRAY,Vector3(PI*.5,0,0))
 		for j in 7:
-			var q := ch+radial(TAU*j/7.)*6.4
+			var q := ch+radial(TAU*j/7.)*8.9
 			cyl(q+Vector3.UP*.4,.4,.8,LEDGE)
 			cyl(q+Vector3.UP*.82,.35,.1,SPRAY)
 		for j in 7:
@@ -164,10 +167,10 @@ func flutes(p: Vector3):
 
 func fig_tracks():
 	for j in 9:
-		var toe := Vector3(8+j*.97,.023,100.+.17*(j%2))
+		var toe := Vector3(8+j*.97,12.015,100.+.17*(j%2))
 		for k in 3:
 			orb(toe+Vector3(0,0,.12*(k-1)),Vector3(.33,.03,.075),DEEP,false,Vector3(0,.3*(1-k),0))
-	var p := Vector3(16.8,.19,100)
+	var p := Vector3(16.8,12.19,100)
 	orb(p,Vector3(1.1,.37,.38),"9eb455")
 	orb(p+Vector3.RIGHT*.48,Vector3(.53,.34,.53),"b1d969")
 	for s in [-1,1]:
@@ -186,6 +189,7 @@ func falls_walk():
 	for i in 32:
 		var a := TAU*i/32.
 		var p := Vector3(-42+cos(a)*12,.09,sin(a)*19)
+		if p.x>=-39 and p.z>=12: p.z=11.
 		if i%3==1:
 			rock(p,Vector3(2.,randf_span(.72,2.45),1.65),CHALK)
 		else:
@@ -207,7 +211,7 @@ func falls_walk():
 				orb(stem+d*.94+Vector3.UP*1.45,Vector3(1.17,.14,.37),"87ce6e",false,Vector3(0,-n*TAU/7.,-.54))
 	stop_at("Fern tunnel",Vector3(-60,0,0))
 	# Airborne nest above fallen spoons on the orchid bank.
-	var nest := Vector3(-36,1.12,13)
+	var nest := Vector3(-37,1.12,9)
 	tree(nest-Vector3.UP*1.12,7,"dead")
 	for n in 3: flower(nest+radial(n*2.)*.82,1.23)
 	for n in 3: hoop(nest+Vector3.UP*(n*.07),.38+n*.08,.055,OAK,Vector3(PI*.5,0,0),false,11)
@@ -318,6 +322,8 @@ func distant_peaks():
 		var span := randf_span(16,41)
 		var h := randf_span(39,108)
 		var p := radial(a)*randf_span(228,370)+Vector3.UP*randf_span(-36,125)
+		# Leave the clay road and the western stair free of outlying peaks.
+		if p.x < -80 and p.z < 90: p.x = -490 + p.x*.3
 		cyl(p-Vector3.UP*h*.5,span*.13,h,LEDGE,true,Vector3.ZERO,9,span)
 		cyl(p-Vector3.UP*.48,span,1.,MOSS,true,Vector3.ZERO,9)
 		for j in 6:
@@ -773,7 +779,7 @@ func pilgrim_paving():
 				var off := randf_span(.1,1)
 				box(q+Vector3(0,0,off),Vector3(randf_span(2.6,5.1),.052,1.86),
 					STONE if j%5 else LEDGE,false,Vector3(0,randf_span(-.22,.22),0))
-				var r := Vector3(m*randf_span(2.7,5.4),0,q.z)
+				var r := Vector3(m*(absf(q.z)*.35+randf_span(2.7,5.4)),0,q.z)
 				flower(r,randf_span(.19,.61))
 				grass(r+Vector3(.14,0,.21),.6)
 		for k in 12:
@@ -791,4 +797,740 @@ func pilgrim_paving():
 				flower(tuft+Vector3.UP*.43,randf_span(.65,1.18))
 			for j in 9:
 				var path := Vector3(side*(13.-j*.78),12.024,(80.9+1.81*j)*s)
-				box(path,Vector3(4.76,.058,1.73),STONE,false,Vector3(0,randf_span(-.12,.12),0))
+				var yaw := randf_span(-.12,.12)
+				if j<8: box(path,Vector3(4.76,.058,1.73),STONE,false,Vector3(0,yaw,0))
+
+# The potters work uphill, from the clay beds to the pouring pot.
+const CHINA := "ffefcc"
+const BLUE := "31538e"
+const TEAL := "27686d"
+const CLAY := "cd6844"
+const TILE := "9d3c31"
+const TERRACES := ["Willow bank","Basket court","Wheel school","Drying garden",
+	"Cobalt gallery","Brush house","Pine yard","Twin kilns","Mending hall","First pour"]
+const SLIP := Vector3(-151,0,-18)
+const POUR := Vector3(-361,400,-228)
+const GLAZE := Vector3(-151,200,-228)
+const CIRCLE := Vector3(PI*.5,0,0)
+
+func clay_bank(p: Vector3, width: float, depth: float, h: float):
+	box(p-Vector3.UP*2,Vector3(width,4,depth),MOSS)
+	var span := minf(width,depth)
+	var count := ceili(maxf(width,depth)/10.)
+	for i in count:
+		var u := (i+.5)/count-.5
+		var lip := p+Vector3(width*u if width>depth else 0,0,depth*u if width<=depth else 0)
+		var drop := h*randf_span(.65,1.15)
+		# Recess the last buttress beneath the sloped aqueduct approach.
+		var inset := 3.8 if p==GLAZE and i==count-1 else 2.
+		cyl(lip-Vector3.UP*(drop*.5+inset),3.,drop,SHALE,true,Vector3.ZERO,8,span*.54)
+		for s in [-1.,1.]:
+			var edge := lip+Vector3(0,0,depth*.455*s) if width>depth else lip+Vector3(width*.455*s,0,0)
+			var root := edge.lerp(lip,.5)-Vector3.UP*drop*.81
+			beam(root,edge-Vector3.UP*6,4.,LEDGE,true,8)
+			rock(edge-Vector3.UP*6.5,Vector3(13,12,13),CHALK)
+			rock(edge-Vector3.UP*2.8,Vector3(12,5,11),JADE,false)
+			tendril(edge+(edge-lip).normalized()*4-Vector3.UP*4,randf_span(6,21))
+
+func spring_step(p: Vector3, way: Vector3):
+	channel(p)
+	# Inlaid rings and chevrons. Keep the full launch column unobstructed.
+	for j in 3:
+		hoop(p-Vector3.UP*.04,4.3+j*.41,.064,SPRAY if j!=1 else TEAL,CIRCLE,false,20)
+	var across := way.cross(Vector3.UP)
+	for i in 3:
+		var tip := p+way*(i*1.55-.8)
+		for s in [-1.,1.]:
+			plank(tip+Vector3.UP*.018,tip+Vector3.UP*.018-way*1.32+across*2.35*s,.36,.055,LIGHT,false)
+	for s in [-1.,1.]:
+		var post: Vector3 = p+across*7.5*s
+		cyl(post+Vector3.UP*1.2,.38,2.4,STONE,true,Vector3.ZERO,8,.26)
+		cyl(post+Vector3.UP*2.46,.47,.2,BRONZE)
+		cyl(post+Vector3.UP*2.73,.33,.42,SPRAY)
+		cyl(post+Vector3.UP*3.,.48,.23,BLUE,false,Vector3.ZERO,8,.08)
+
+# Each aisle has its own stone retaining face, offset workshop and garden.
+func potters_stair():
+	var last := SLIP
+	var heading := Vector3.FORWARD
+	for i in 10:
+		var p := last+heading*42+Vector3.UP*40
+		var span := [58.,54.,60.,66.,44.,54.,59.,67.,56.,64.][i] as float
+		var north := i<5
+		var cross_axis := Vector3.LEFT if north else Vector3.FORWARD
+		var body := p+cross_axis*(span*.5-(16. if i==9 else 22.))
+		clay_bank(body,span if north else 32.,32. if north else span,48.+(i%3)*16.)
+		# A spillway lands on the outer shoulder, with the main walking line dry.
+		if i!=5:
+			var spill := p-cross_axis*14.
+			var lip := spill-heading*16.8
+			var gutter := last-cross_axis*14.
+			plank(gutter,lip-Vector3.UP*40,5.,1.7,CHALK)
+			plank(gutter+Vector3.UP*.02,lip-Vector3.UP*39.98,4.1,.13,AQUA,false)
+			for s in [-1.,1.]:
+				beam(gutter+cross_axis*2.28*s,lip-Vector3.UP*40+cross_axis*2.28*s,.38,LEDGE)
+			if north:
+				for j in 9:
+					var src := lip+cross_axis*(j-4)*.42
+					beam(src,src-Vector3.UP*40,.29,"49cfe6@Waterfall")
+					orb(src-Vector3.UP*40,Vector3(1.4,randf_span(.6,2.),2.),SPRAY)
+			else: cascade(lip,40,4.2)
+			var source := spill+heading*(-10. if i==9 else 13.)
+			plank(lip,source,5.,1.6,LEDGE)
+			plank(lip+Vector3.UP*.025,source+Vector3.UP*.025,4.2,.13,AQUA,false)
+			for j in 9:
+				if i==9: continue
+				var tuft := spill+heading*(j*3.4-14.)-cross_axis*randf_span(3.2,6.1)
+				grass(tuft,randf_span(.7,2.))
+				if j%2: flower(tuft,1.12)
+		for j in 6:
+			var edge := p+cross_axis*(span-(18. if i==9 else 24.))+heading*(-12.+4.7*j)
+			if (j+i)%3==0: tree(edge,randf_span(9.,23.),"bamboo" if i%3 else "broadleaf")
+			shrub(edge,randf_span(.82,2.34))
+			flower(edge-cross_axis*1.4,1.3)
+		var sign_base := p+cross_axis*9.-heading*11.
+		if i==4: sign_base = p+Vector3(-11,0,10)
+		if i==9: sign_base = p+Vector3(11,0,8)
+		var yaw := 0. if north else PI*.5
+		var side := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+		for s in [-1.,1.]: cyl(sign_base+side*2.7*s+Vector3.UP*1.6,.14,3.2,OAK)
+		box(sign_base+Vector3.UP*2.3,Vector3(6.1,1.36,.28),TEAL,true,Vector3(0,yaw,0))
+		sign_text(sign_base+Vector3.UP*2.3-heading*.16,TERRACES[i].to_upper(),.45,LIGHT,yaw)
+		spring_step(last,heading)
+		stop_at(TERRACES[i],p-heading*10.)
+		var bench := p+cross_axis*20.
+		match i:
+			0: willow(bench)
+			1: weaver(bench)
+			2: wheel_school(bench)
+			3: greenware(bench)
+			4: cobalt(p+Vector3(-14,0,-6))
+			5: brush_house(bench)
+			6: pine_yard(bench)
+			7:
+				kiln(bench+Vector3(-7.13,0,-3),18.)
+				kiln(bench+Vector3(7.13,0,-3),29.)
+			8: mender(bench)
+			9: first_pour()
+		if i==4: heading = Vector3.LEFT
+		last = p
+
+# A pot is a thrown body, constricted neck and painted rim. The motifs
+# vary by firing and are repeated on the larger ware at the top.
+func jar(p: Vector3, r: float, tint: String, stripe: String, motif := false):
+	cyl(p+Vector3.UP*r*.21,r*.53,r*.42,tint,false,Vector3.ZERO,12,r*.91)
+	orb(p+Vector3.UP*r*.83,Vector3(2.,1.83,2.)*r,tint)
+	cyl(p+Vector3.UP*r*1.61,r*.46,r*.52,tint,false,Vector3.ZERO,12)
+	for h in [1.69,1.86]: cyl(p+Vector3.UP*r*h,r*.55,r*.12,stripe,false,Vector3.ZERO,12)
+	cyl(p+Vector3.UP*r*1.93,r*.41,r*.022,DEEP,false,Vector3.ZERO,12)
+	cyl(p+Vector3.UP*r*.92,r*1.01,r*.18,stripe,false,Vector3.ZERO,12)
+	if motif:
+		for j in 8:
+			var a := TAU*j/8.
+			orb(p+radial(a)*r*.86+Vector3.UP*r*1.28,Vector3(.14,.47,.26)*r,stripe,false,Vector3(0,-a,.52))
+
+func woven(p: Vector3,r: float, layers := 6):
+	var height := layers*r*.21
+	cyl(p+Vector3.UP*height*.5,r*.8,height,REED,false,Vector3.ZERO,10,r)
+	for k in layers:
+		var y := (k+.5)*r*.21
+		hoop(p+Vector3.UP*y,r*(.8+.2*y/height),.065*r,ASH if k%3 else OAK,CIRCLE,false,10)
+	for k in 10:
+		var d := radial(k*TAU/10.)
+		beam(p+d*r*.8,p+d*r+Vector3.UP*height,r*.055,REED)
+	cyl(p+Vector3.UP*(height+.01),r*.91,.025,OAK,false,Vector3.ZERO,10)
+
+func tile_house(p: Vector3,w: float,d: float,h: float,tint: String):
+	# Open access from all four sides. A high ridge and two lower wings.
+	for s in [-1.,1.]:
+		var eave := p+Vector3(0,h,s*(d*.5+1.3))
+		var ridge := p+Vector3.UP*(h+2.7)
+		plank(ridge,eave,w+3.,.31,tint)
+		beam(eave-Vector3.RIGHT*(w*.5+1.5),eave+Vector3.RIGHT*(w*.5+1.5),.21,DEEP)
+		for k in ceili((w+3.)/.5):
+			var off := Vector3((k+.5)*.5-(w+3.)*.5,.05,0)
+			beam(ridge+off,eave+off,.085,CLAY if tint==TILE else BLUE)
+			cyl(eave+off,.13,.14,CHINA,false,CIRCLE,8)
+		for x in [-1.,1.]:
+			var post := p+Vector3(x*w*.49,0,s*d*.49)
+			cyl(post+Vector3.UP*h*.5,.22,h,OAK,true,Vector3.ZERO,10)
+			for y in [.32,h-.49]:
+				cyl(post+Vector3.UP*y,.33,.47,ASH)
+				cyl(post+Vector3.UP*(y+.1),.34,.08,BRONZE)
+			cyl(post+Vector3.UP*.14,.42,.28,STONE)
+			for toward in [Vector3.LEFT*x,Vector3.FORWARD*s]:
+				beam(post+Vector3.UP*(h-1.5),post+Vector3.UP*(h-.36)+toward*1.56,.15,ASH)
+			var glow := post+Vector3(-x*.65,h-.95,s*.73)
+			beam(glow,glow+Vector3.UP*.95,.033,REED)
+			lantern(glow)
+		var end := p+Vector3(s*w*.49,h-.27,0)
+		beam(end-Vector3.BACK*d*.59,end+Vector3.BACK*d*.59,.23,OAK)
+		beam(end,end+Vector3.UP*2.9,.22,ASH)
+		for j in 6:
+			var end_cap := end+Vector3(0,2.9+.062*j*j,0)
+			beam(end_cap+Vector3.RIGHT*(j*.47*s),end_cap+Vector3.RIGHT*((j+1)*.47*s)+Vector3.UP*(.062*(2*j+1)),.24,tint)
+		beam(p+Vector3(-w*.53,h-.22,s*d*.49),p+Vector3(w*.53,h-.22,s*d*.49),.22,OAK)
+	beam(p+Vector3(-w*.5,h+2.65,0),p+Vector3(w*.5,h+2.65,0),.28,tint)
+	for j in 4:
+		var mat := p+Vector3(w*(j-1.5)*.2,0,0)
+		box(mat,Vector3(w*.193,.027,d*.72),REED,false)
+		for s in [-1.,1.]: box(mat+Vector3(s*w*.094,.013,0),Vector3(.062,.013,d*.72),OAK,false)
+
+
+func handcart(p: Vector3):
+	for i in 11: box(p+Vector3(0,.84,(i-5)*.28),Vector3(2.28,.18,.27),ASH,false)
+	for s in [-1.,1.]:
+		var hub := p+Vector3(1.23*s,.72,0)
+		hoop(hub,.64,.08,OAK,Vector3(0,PI*.5,0),false,16)
+		cyl(hub,.22,.26,BRONZE,false,Vector3(0,0,PI*.5),10)
+		for i in 9:
+			beam(hub,hub+Vector3.UP.rotated(Vector3.RIGHT,i*TAU/9.)*.64,.049,ASH)
+		beam(p+Vector3(.85*s,.75,-1.54),p+Vector3(.85*s,1.11,3.),.093,OAK)
+		for i in 3: box(p+Vector3(1.04*s,.98+.18*i,0),Vector3(.14,.15,3.),OAK,false)
+		for z in [-1.3,1.3]: box(p+Vector3(.94*s,.92,z),Vector3(.15,1.1,.17),ASH,false)
+
+func vendor(p: Vector3, side: float, n: int):
+	var dye: String = [TILE,TEAL,BLUE,ORCHID][n%4]
+	for i in 14:
+		var a := p+Vector3((i-6.5)*.61,4.8,0)
+		var fabric := dye if i%2 else CHINA
+		for s in [-1.,1.]:
+			var b := a+Vector3(0,-1.35,3.41*s)
+			plank(a,b,.612,.08,fabric,false)
+			orb(b,Vector3(.62,.8,.11),fabric)
+	for x in [-3.72,3.72]:
+		for z in [-3.,3.]:
+			var post := p+Vector3(x,0,z)
+			cyl(post+Vector3.UP*1.84,.11,3.68,OAK)
+			for h in [.24,3.4]: cyl(post+Vector3.UP*h,.14,.13,BRONZE)
+		beam(p+Vector3(x,3.55,-3),p+Vector3(x,3.55,3),.1,ASH)
+		beam(p+Vector3(x,3.55,0),p+Vector3(x,4.8,0),.1,OAK)
+		lantern(p+Vector3(x,3.05,2.89*side))
+	beam(p+Vector3(-4.3,4.7,0),p+Vector3(4.3,4.7,0),.12,OAK)
+	var counter := p+Vector3(0,0,side*1.82)
+	box(counter+Vector3.UP*.88,Vector3(5.47,.18,1.23),OAK)
+	for j in 16: box(counter+Vector3((j-7.5)*.333,.4,.41*side),Vector3(.32,.8,.21),ASH,false)
+	for x in [-2.47,2.47]:
+		box(counter+Vector3(x,.41,0),Vector3(.25,.82,1.1),DEEP,false)
+	for j in 6:
+		if n==2 and j in [2,3]: continue
+		jar(counter+Vector3((j-2.5)*.85,.97,0),.25+.042*((j+n)%4),CHINA,dye,true)
+	var rear := p+Vector3(0,0,-side*2.)
+	for j in 4: jar(rear+Vector3((j-1.5)*1.47,0,0),.56+.09*(j%2),dye,REED,true)
+	woven(rear+Vector3(3.32,0,0),.63,5)
+	chair(p+Vector3(2.57,0,0),PI if side>0 else 0.,OAK)
+	if n==2:
+		var toy := counter+Vector3(0,.97,0)
+		box(toy+Vector3.UP*.27,Vector3(.75,.54,.52),ASH,false)
+		for s in [-1.,1.]:
+			plank(toy+Vector3.UP*.82,toy+Vector3(0,.55,.38*s),1.,.08,TILE,false)
+		var hub := toy+Vector3(.14,.31,.34)
+		hoop(hub,.29,.026,DEEP,Vector3.ZERO,false,12)
+		for j in 8:
+			var d := Vector3.UP.rotated(Vector3.BACK,j*TAU/8.)
+			beam(hub,hub+d*.29,.015,OAK)
+			box(hub+d*.3,Vector3(.12,.05,.13),OAK,false,Vector3(0,0,j*TAU/8.))
+
+func market():
+	var p := Vector3(-164,0,27)
+	clay_bank(Vector3(-161,0,13),102.,96.,47.)
+	for s in [-1.,1.]:
+		for j in 5:
+			var stall := p+Vector3((j-2)*13,0,-s*11.4)
+			if s>0 and j==3: continue
+			vendor(stall,s,j if s>0 else j+5)
+			flower(stall+Vector3(4.89,0,1.8*s),1.3)
+			shrub(stall+Vector3(5,0,1.8*s),1.2)
+		for j in 9:
+			var foot := p+Vector3((j-4)*10,0,27*s)
+			if s<0 and foot.x>-185: continue
+			tree(foot,randf_span(9,18),"broadleaf")
+			for k in 4:
+				var leaf := foot+radial(k*PI*.5)*randf_span(1.5,3.2)
+				shrub(leaf,randf_span(.6,1.9))
+				flower(leaf+Vector3.UP*.42,1.16)
+	for j in 7:
+		var arch := p+Vector3(-39,0,j*10-53)
+		pier(arch,9.)
+		if j>0: arch_walk(arch-Vector3.BACK*10,arch,6.3,1.2)
+	for x in [-120.,-176.]:
+		for s in [-1.,1.]:
+			var a := Vector3(x,0,27+5*s)
+			cyl(a+Vector3.UP*3.52,.34,7.04,OAK,true)
+			for h in [.53,5.76,6.84]: cyl(a+Vector3.UP*h,.5,.31,BRONZE)
+		box(Vector3(x,6.2,27),Vector3(.49,1.62,11.64),TILE)
+		sign_text(Vector3(x+.27,6.24,27),"CLAY    /    MARKET",.84,LIGHT,PI*.5)
+	var cart := p+Vector3(6,0,-5)
+	handcart(cart)
+	var carp := cart+Vector3(0,1.29,0)
+	orb(carp,Vector3(.9,.76,1.48),CLAY)
+	for s in [-1.,1.]:
+		orb(carp+Vector3(.26*s,0,-.88),Vector3(.46,.12,.83),CHINA,false,Vector3(0,-.58*s,0))
+		orb(carp+Vector3(.31*s,.18,.35),Vector3.ONE*.18,CHINA)
+		orb(carp+Vector3(.34*s,.21,.4),Vector3.ONE*.104,INK)
+		for j in 3:
+			orb(carp+Vector3(.36*s,.18,(j-1)*.3),Vector3(.18,.26,.28),CHINA)
+	cyl(carp+Vector3(0,.07,.78),.19,.043,GOLD,false,CIRCLE)
+	stop_at("Clay market",p)
+	walk_line([Vector3(-104,0,27),p,Vector3(-151,0,27),SLIP+Vector3.BACK*9])
+	stop_at("Slip pools",SLIP+Vector3.BACK*9)
+	for i in 4:
+		var tank := SLIP+Vector3(-20-(i%2)*11,0,-7+floorf(i*.5)*14)
+		cyl(tank+Vector3.UP*.47,4.,.94,LEDGE,true,Vector3.ZERO,16)
+		cyl(tank+Vector3.UP*.94,3.79,.05,CLAY if i%2 else REED)
+		for j in 16:
+			var a := j*PI*.125
+			box(tank+radial(a)*4.+Vector3.UP*.59,Vector3(.55,1.18,1.52),CHALK,false,Vector3(0,-a,0))
+		for s in [-1.,1.]:
+			var shaft := tank+Vector3(2*s,1.,.4)
+			beam(shaft,shaft+Vector3(1.9,2.6,-.2),.087,OAK)
+			box(shaft+Vector3(.25,.39,0),Vector3(.62,1.13,.15),ASH,false,Vector3(0,0,-.63))
+		for j in 3: woven(tank+Vector3(5,0,(j-1)*1.4),.58,4)
+	var screen := SLIP+Vector3(-13,1.,7)
+	for side in [-1.,1.]:
+		box(screen+Vector3(side,0,0),Vector3(.12,.18,2.4),OAK)
+		for z in [-1.,1.]: cyl(screen+Vector3(side,-.5,z),.08,1.,ASH)
+	for i in 14:
+		beam(screen+Vector3(-1,0,(i-6.5)*.18),screen+Vector3(1,0,(i-6.5)*.18),.03,REED)
+		beam(screen+Vector3((i-6.5)*.15,0,-1.2),screen+Vector3((i-6.5)*.15,0,1.2),.03,REED)
+	rock(screen+Vector3.UP*.18,Vector3(.58,.49,.51),GOLD,false)
+	beam(screen+Vector3(-.18,.35,-.08),screen+Vector3(.15,.4,.07),.053,BLUE)
+
+func aqueduct():
+	var a := GLAZE+Vector3(21.99,0,0)
+	var b := Vector3(-18,179,-185)
+	var d := a.direction_to(b)
+	var side := d.cross(Vector3.DOWN).normalized()
+	plank(a,b,10.,1.72,CHALK)
+	plank(a+Vector3.UP*.024+side*3.,b+Vector3.UP*.024+side*3.,2.36,.09,AQUA,false)
+	for offset in [-4.78,1.61,4.61]:
+		beam(a+side*offset,b+side*offset,.24,STONE)
+		for j in 16:
+			var p: Vector3 = a.lerp(b,j/16.)+side*offset
+			cyl(p+Vector3.UP*.56,.27,1.12,LEDGE)
+			cyl(p+Vector3.UP*1.14,.36,.12,BRONZE)
+			if j%4==0: lantern(p+Vector3.UP*1.56)
+			if offset<0:
+				beam(p+Vector3.UP*.92,p+Vector3.UP*.92+(b-a)/16.,.13,LEDGE)
+	for j in 6:
+		var u := a.lerp(b,j/6.)-Vector3.UP*12
+		var v := u+(b-a)/6.
+		cyl(u-Vector3.UP*8.,1.38,16,LEDGE,true,Vector3.ZERO,8,3.28)
+		for s in [-1.,1.]:
+			var top: Vector3 = u+side*3.*s
+			arch_walk(top,v+side*3.*s,0.,1.12)
+			beam(top,u-Vector3.UP*5,1.6,CHALK)
+			beam(top,top+Vector3.UP*11.,1.12,STONE)
+			tendril(top+side*1.1*s,randf_span(5,17))
+			for k in range(1,6):
+				var rib := top+(v-u)*k/6.
+				beam(rib+Vector3.UP*9.,rib+Vector3.UP*(sin(PI*k/6.)*7.),.37,CHALK)
+	var lion := a.lerp(b,.5)-side*4.78+Vector3.UP*1.68
+	orb(lion,Vector3(.79,.99,.83),BRONZE)
+	for j in 11:
+		orb(lion+Vector3.UP.rotated(Vector3.BACK,j*TAU/11.)*.41,Vector3.ONE*.28,GOLD)
+	for s in [-1.,1.]:
+		orb(lion+Vector3(.16*s,.1,.37),Vector3.ONE*.097,INK)
+		orb(lion+Vector3(.25*s,.43,0),Vector3(.23,.35,.24),BRONZE)
+	orb(lion+Vector3(0,-.14,.39),Vector3(.38,.19,.09),TILE)
+	stop_at("Lion aqueduct",a.lerp(b,.5))
+	walk_line([a,a.lerp(b,.5),b])
+
+
+func drying_rack(p: Vector3, tint: String, stripe: String, rows: int):
+	for s in [-1.,1.]:
+		box(p+Vector3(s*3.23,rows*.5,0),Vector3(.13,rows+.2,1.18),OAK)
+		beam(p+Vector3(s*3.23,rows,.5),p+Vector3(-s*3.23,0,.5),.067,ASH)
+	for j in rows:
+		var shelf := p+Vector3.UP*(j+.26)
+		box(shelf-Vector3.UP*.062,Vector3(6.8,.124,1.1),ASH,true)
+		for k in 7:
+			var at := shelf+Vector3((k-3)*.88,0,.06)
+			jar(at,.315+.043*((j+k)%3),tint,stripe,(j+k)%2==0)
+
+func willow(p: Vector3):
+	for j in 4:
+		var tray := p+Vector3(-3+6*(j%2),0,-6+floorf(j*.5)*11)
+		box(tray+Vector3.UP*.41,Vector3(4,.82,8),ASH,true)
+		box(tray+Vector3.UP*.823,Vector3(3.74,.04,7.72),AQUA,false)
+		for s in [-1.,1.]:
+			box(tray+Vector3(1.95*s,.8,0),Vector3(.16,.32,8.1),OAK,false)
+			box(tray+Vector3(0,.8,3.94*s),Vector3(4,.32,.15),OAK,false)
+		for k in 7:
+			beam(tray+Vector3(.16*k-1.66,.87,3.3),tray+Vector3(.16*k-1.5,.87,-3.5),.069,REED)
+		for k in 3:
+			var bundle := tray+Vector3(2.91*signf(tray.x-p.x),0,(k-1)*2.51)
+			for rod in 13:
+				var d := radial(rod*TAU/13.)
+				beam(bundle+d*.39,bundle+d*.51+Vector3.UP*randf_span(2.9,4.7),.097,REED)
+			for y in [.52,2.28]: hoop(bundle+Vector3.UP*y,.55,.044,OAK,CIRCLE,false,10)
+		if j==3:
+			var hull := tray+Vector3(.69,.88,2.)
+			orb(hull,Vector3(1.4,.35,.49),TILE)
+			cyl(hull+Vector3.UP*.74,.034,1.52,DEEP)
+			for k in 10:
+				box(hull+Vector3(-.351+k*.031,.28+k*.098,0),Vector3(.65-.06*k,.11,.042),CHINA,false)
+			box(hull+Vector3(.26,1.41,0),Vector3(.55,.21,.07),ORCHID,false)
+	var pole := p+Vector3(8.43,0,5)
+	cyl(pole+Vector3.UP*1.15,.15,2.3,OAK)
+	var last := pole+Vector3.RIGHT*.25
+	for j in 36:
+		var tip := pole+radial((j+1)*PI/6.)*.25+Vector3.UP*(j+1)*.052
+		beam(last,tip,.094,"44954f")
+		last = tip
+	orb(last,Vector3(.32,.23,.38),"44954f")
+	for s in [-1.,1.]:
+		orb(last+Vector3(.1*s,.05,.11),Vector3.ONE*.064,INK)
+		beam(last+Vector3.BACK*.25,last+Vector3(.07*s,0,.34),.015,TILE)
+	beam(last,last+Vector3.BACK*.25,.02,TILE)
+
+func weaver(p: Vector3):
+	tile_house(p,14,13,5.,TILE)
+	for i in 6:
+		var seat := p+Vector3((i%3-1)*3.87,0,(floorf(i*.33334)-.5)*8.6)
+		woven(seat,.83,6)
+		woven(seat+Vector3.RIGHT*1.52,.55,2+i%3)
+		chair(seat+Vector3.BACK*1.63,0.,ASH)
+		for j in 8:
+			var tip := seat+radial(j*TAU/8.)*.85
+			beam(tip+Vector3.UP*.68,tip+Vector3.UP*1.67,.024,REED)
+	var rabbit := p+Vector3(-3.87,1.17,4.3)
+	orb(rabbit,Vector3(.64,.55,.58),CHINA)
+	for s in [-1.,1.]:
+		var ear := rabbit+Vector3(.17*s,.44,0)
+		orb(ear,Vector3(.18,.62,.14),CHINA,false,Vector3(0,0,-.23*s))
+		orb(ear+Vector3.BACK*.034,Vector3(.11,.51,.12),ORCHID,false,Vector3(0,0,-.23*s))
+		orb(rabbit+Vector3(.127*s,.07,.26),Vector3.ONE*.073,INK)
+	var hive := p+Vector3(6.8,3.,1.5)
+	beam(hive,hive+Vector3.UP*2.,.04,REED)
+	for j in 8: cyl(hive+Vector3.UP*(j-4)*.16,.61-.021*(j-4)*(j-4),.162,REED)
+	orb(hive+Vector3.BACK*.6,Vector3(.24,.21,.051),DEEP)
+	var bee := hive+Vector3(-.31,.75,.56)
+	orb(bee,Vector3(.42,.27,.27),GOLD)
+	for s in [-1.,1.]:
+		orb(bee+Vector3(.063*s,0,0),Vector3(.07,.28,.28),DEEP)
+		orb(bee+Vector3(0,.16,.12*s),Vector3(.13,.29,.085),CHINA,false,Vector3(.72*s,0,0))
+	for z in [-7.,7.]:
+		var a := p+Vector3(11.56,0,z)
+		pier(a,11.)
+	arch_walk(p+Vector3(11.56,0,-7),p+Vector3(11.56,0,7),7.,1.2)
+
+func wheel_school(p: Vector3):
+	tile_house(p,18.,15.,5.,TILE)
+	for j in 6:
+		var at := p+Vector3(2.54*j-6.35,0,1.)
+		chair(at+Vector3.BACK*1.42,0.,OAK)
+		cyl(at+Vector3.UP*.21,.81,.18,OAK)
+		cyl(at+Vector3.UP*.56,.16,.85,BRONZE)
+		cyl(at+Vector3.UP*.9,.64,.15,ASH)
+		for k in 8:
+			var d := radial(k*PI*.25)
+			beam(at+Vector3.UP*.31,at+Vector3.UP*.31+d*.75,.042,REED)
+		if j<5: jar(at+Vector3.UP*.98,.27+j*.045,CLAY,TILE)
+		var pan := at+Vector3(.6,0,-1.32)
+		cyl(pan+Vector3.UP*.08,.48,.16,INK)
+		for k in 9: rock(pan+radial(k*2.4)*.28+Vector3.UP*.19,Vector3(.19,.18,.21),CLAY,false)
+	for i in 3:
+		var table := p+Vector3((i-1)*2.18,0,-5)
+		desk(table,0.,OAK)
+		if i!=1: book(table+Vector3.UP*.84)
+	var mug := p+Vector3(0,1.13,-5)
+	cyl(mug,.34,.62,CHINA)
+	cyl(mug+Vector3.UP*.32,.28,.022,DEEP)
+	for i in 4: hoop(mug+radial(i*PI*.5)*.33,.21,.049,BLUE,Vector3(0,-i*PI*.5,0),false,10)
+	var snail := p+Vector3(6.35,1.06,1.)
+	orb(snail,Vector3(.96,.19,.36),REED)
+	orb(snail+Vector3.UP*.25,Vector3(.56,.56,.35),CLAY)
+	for j in 32:
+		var a := j*PI*.125
+		beam(snail+Vector3(0,.25,.14)+Vector3.UP.rotated(Vector3.BACK,a)*j*.007,
+			snail+Vector3(0,.25,.14)+Vector3.UP.rotated(Vector3.BACK,a+PI*.125)*(j+1)*.007,.028,TILE)
+	for s in [-1.,1.]:
+		var eye := snail+Vector3(.51,.27,.1*s)
+		beam(snail+Vector3.RIGHT*.36,eye,.026,CLAY)
+		orb(eye,Vector3.ONE*.083,INK)
+	drying_rack(p+Vector3(-4,0,5.87),CLAY,TILE,3)
+
+func greenware(p: Vector3):
+	for i in 6:
+		var at := p+Vector3(10*(i%2)-5,0,9*(floorf(i*.5)-1.))
+		drying_rack(at,CHINA,REED,3+i%2)
+		for side in [-1.,1.]:
+			var post := at+Vector3(3.89*side,0,0)
+			tree(post,randf_span(7.,11.),"bamboo")
+			shrub(post,.88)
+	var slab := p+Vector3(4,0,5)
+	box(slab+Vector3.UP*.38,Vector3(4.,.76,1.56),LEDGE)
+	for j in 5:
+		var toe := slab+Vector3(.57*(j-2),.768,.2*(j%2))
+		for k in [-1.,0.,1.]:
+			orb(toe+Vector3(.08,0,k*.09),Vector3(.31,.024,.1),CLAY,false,Vector3(0,-k*.55,0))
+	var vase := p+Vector3(10,0,9)
+	jar(vase,1.,TEAL,CHINA,true)
+	cyl(vase+Vector3.UP*1.96,.41,.05,AQUA)
+	flower(vase+Vector3.UP*1.93,.65)
+
+func copy_table(p: Vector3, blue: bool):
+	desk(p,0.,ASH)
+	chair(p+Vector3.BACK*1.16,0.,OAK)
+	jar(p+Vector3(-.59,.82,-.12),.21,CHINA,BLUE)
+	for j in 7:
+		var brush := p+Vector3(-.59,1.13,-.12)
+		var tip := brush+Vector3((j-3)*.084,.48+sin(j)*.12,cos(j)*.21)
+		beam(brush,tip,.027,REED)
+		beam(tip,tip+(tip-brush)*.31,.034,BLUE if blue else TILE)
+	for i in 3:
+		var pot := p+Vector3(.62,.88,(i-1)*.248)
+		cyl(pot,.11,.12,INK)
+		cyl(pot+Vector3.UP*.063,.092,.013,[AQUA,BLUE,TEAL][i] if blue else [REED,TILE,CLAY][i])
+	book(p+Vector3.UP*.84)
+
+
+func cobalt(p: Vector3):
+	tile_house(p,12.,14.,4.9,TEAL)
+	for j in 2:
+		drying_rack(p+Vector3(0,0,-5+j*10),BLUE,CHINA,3)
+	for j in 4:
+		var pan := p+Vector3(2.6*(j%2)-1.3,0,-1.68+floorf(j*.5)*3.36)
+		cyl(pan+Vector3.UP*.45,1.18,.9,CHINA,true,Vector3.ZERO,12)
+		hoop(pan+Vector3.UP*.95,1.14,.092,BRONZE,CIRCLE,false,12)
+		cyl(pan+Vector3.UP*.91,1.09,.032,[TEAL,AQUA,BLUE,INK][j])
+		if j==2:
+			cyl(pan+Vector3(-.32,.96,0),.49,.06,GOLD)
+			cyl(pan+Vector3(-.17,.98,-.11),.43,.047,BLUE)
+			for k in 3:
+				var star := pan+Vector3(.41+.15*(k%2),.95,k*.47-.47)
+				for m in 5:
+					beam(star,star+radial(m*TAU/5.)*.19,.031,LIGHT)
+		else:
+			beam(pan+Vector3.UP*.93,pan+Vector3(.93,1.9,.74),.064,REED)
+	for s in [-1.,1.]:
+		for k in 3:
+			var vat := p+Vector3(4.55*s,0,(k-1)*2.7)
+			woven(vat,.67,5)
+			for j in 12:
+				rock(vat+Vector3.UP*.74+radial(j*2.4)*.44,Vector3(.29,.25,.31),BLUE if s>0 else CLAY,false)
+
+func brush_house(p: Vector3):
+	tile_house(p,22,16,6.,TEAL)
+	for j in 8:
+		copy_table(p+Vector3((j%4-1.5)*4.52,0,floorf(j*.25)*5-2.8),j%2==0)
+	for s in [-1.,1.]:
+		drying_rack(p+Vector3(s*5.31,0,-6.72),CHINA,BLUE,4)
+		for j in 8:
+			var plate := p+Vector3((j-3.5)*2.47,3.72,s*7.71)
+			beam(plate+Vector3.UP*.75,plate+Vector3.UP*2.29,.037,OAK)
+			cyl(plate,.84,.092,CHINA,false,CIRCLE)
+			hoop(plate,.71,.067,BLUE,Vector3.ZERO,false,12)
+			for k in 6:
+				var a := k*PI/3.
+				orb(plate+Vector3.UP.rotated(Vector3.BACK,a)*.35,Vector3(.18,.52,.16),BLUE if j%2 else TILE,false,Vector3(0,0,a))
+	var bat := p+Vector3(2.,8.03,0)
+	orb(bat,Vector3(.39,.73,.34),INK)
+	for s in [-1.,1.]:
+		orb(bat+Vector3(.19*s,0,0),Vector3(.2,.78,.24),DEEP,false,Vector3(0,0,.26*s))
+		orb(bat+Vector3(.074*s,-.21,.129),Vector3.ONE*.058,LIGHT)
+		cyl(bat+Vector3(.11*s,-.42,0),.012,.24,INK,false,Vector3.ZERO,7,.093)
+	var chart := p+Vector3(2.26,.86,2.2)
+	box(chart,Vector3(.71,.043,.62),TEAL,false)
+	for k in 14:
+		if k in [1,6,9]: continue
+		cyl(chart+radial(k*TAU/14.)*.24+Vector3.UP*.08,.027,.126,CHINA)
+		beam(chart+radial(k*TAU/14.)*.24+Vector3.UP*.128,chart+radial((k+1)*TAU/14.)*.24+Vector3.UP*.128,.021,CHINA)
+	beam(chart+Vector3(-.24,.13,0),chart+Vector3(-.3,.018,0),.035,AQUA)
+
+func logs(p: Vector3, count: int):
+	for j in count:
+		for k in count-j:
+			var log_end := p+Vector3((k-.5*(count-j-1))*.71,j*.62+.36,1.9)
+			beam(log_end,log_end-Vector3.BACK*3.8,.35,OAK,false,10)
+			cyl(log_end,.286,.047,REED,false,CIRCLE,10)
+			cyl(log_end+Vector3.BACK*.026,.12,.024,ASH,false,CIRCLE,8)
+	for s in [-1.,1.]:
+		for z in [-1.21,1.21]:
+			cyl(p+Vector3(count*.36*s,.82,z),.12,1.64,ASH)
+
+func pine_yard(p: Vector3):
+	for x in [-10.,10.]:
+		for j in 4:
+			var stack := p+Vector3(x,0,(j-1.5)*5.24)
+			logs(stack,6-j%2)
+			tree(stack+Vector3(signf(x)*3.56,0,0),randf_span(13.,25.),"pine")
+	for s in [-1.,1.]:
+		var cart := p+Vector3(s*4.,0,-5.)
+		handcart(cart)
+		logs(cart+Vector3.UP*.94,3)
+		for z in [-1.,1.]:
+			var foot := p+Vector3(2.*s,0,3.5+1.5*z)
+			beam(foot,foot+Vector3(-2.*s,1.96,0),.14,ASH)
+	var stump := p+Vector3(0,1.56,3.5)
+	beam(stump+Vector3.FORWARD*3.,stump+Vector3.BACK*3.,.54,OAK)
+	cyl(stump+Vector3.BACK*3.,.47,.07,REED,false,CIRCLE)
+	for j in 5:
+		hoop(stump+Vector3.BACK*3.035,.093+j*.08,.018,ASH,Vector3.ZERO,false,13)
+	var head := stump+Vector3(.12,.31,3.1)
+	box(head,Vector3(.58,.43,.22),INK,false,Vector3(0,0,.43))
+	beam(head,head+Vector3(-.59,1.13,.33),.069,ASH)
+	var blade := p+Vector3(0,2.26,2.)
+	box(blade,Vector3(5.1,.4,.1),INK,false)
+	for j in 22:
+		box(blade+Vector3((j-10.5)*.215,-.19,0),Vector3(.146,.152,.1),BRONZE,false,Vector3(0,0,.7))
+	for s in [-1.,1.]: cyl(blade+Vector3.RIGHT*2.52*s,.096,.84,ASH)
+
+func kiln(p: Vector3, height: float):
+	# Firebrick shell over a recessed grate, with graduated chimney bands.
+	cyl(p+Vector3.UP*2.71,4.56,5.42,TILE,true,Vector3.ZERO,16,4.29)
+	cyl(p+Vector3.UP*6.41,4.3,2.01,TILE,true,Vector3.ZERO,16,2.12)
+	cyl(p+Vector3.UP*(7.+height*.5),2.19,height,CLAY,true,Vector3.ZERO,12,1.36)
+	for j in 14:
+		var y := j*height/14.
+		cyl(p+Vector3.UP*(7.+y),2.3-.83*j/14.,.27,DEEP if j%3==0 else TILE,false,Vector3.ZERO,12)
+	cyl(p+Vector3.UP*(7.01+height),1.26,.09,INK)
+	for j in 10:
+		for k in 24:
+			var a := (k+.5*(j%2))*TAU/24.
+			var brick := p+Vector3.UP*(.26+j*.536)+radial(a)*(4.52-.026*j)
+			box(brick,Vector3(.34,.49,1.09),CLAY if (k+j)%3 else TILE,false,Vector3(0,-a,0))
+	var mouth := p+Vector3(0,1.25,4.78)
+	orb(mouth,Vector3(4.51,4.46,.82),INK)
+	orb(mouth+Vector3.BACK*.19,Vector3(3.93,3.87,.68),"ff902a!")
+	for j in 15:
+		var a := PI*(j-7)/15.
+		box(mouth+Vector3.UP.rotated(Vector3.BACK,a)*2.46,Vector3(.49,.57,1.54),LEDGE,false,Vector3(0,0,a))
+	for j in 7: cyl(mouth+Vector3((j-3)*.51,0,.59),.054,2.56,INK)
+	box(mouth+Vector3(0,-1.,1.5),Vector3(4.7,.48,2.3),SHALE)
+	for j in 37:
+		rock(mouth+Vector3(randf_span(-2.2,2.2),-.72,randf_span(.7,2.47)),Vector3(.48,.32,.42),INK if j%4 else "ff902a!",false)
+	if height>21.:
+		var egg := mouth+Vector3(0,-.12,1.83)
+		orb(egg,Vector3(.91,1.24,.86),"ff902a!")
+		for k in 7:
+			beam(egg+Vector3((k-3)*.066,k*.129-.41,.397),egg+Vector3((2-k)*.067,k*.129-.29,.394),.034,LIGHT)
+	else:
+		for s in [-1.,1.]:
+			var boot := mouth+Vector3(.34*s,-1.25,3.8)
+			cyl(boot+Vector3.UP*.4,.231,.8,CLAY)
+			cyl(boot+Vector3.UP*.81,.189,.028,INK)
+			orb(boot+Vector3(0,.17,.18),Vector3(.47,.32,.87),CLAY)
+			for k in 4: box(boot+Vector3(0,.37+k*.088,.23),Vector3(.23,.032,.042),REED,false)
+	for s in [-1.,1.]: logs(p+Vector3(4.19*s,0,7.84),4)
+
+
+func repaired_bowl(p: Vector3,r: float, butterfly: bool):
+	cyl(p+Vector3.UP*r*.43,.47*r,.86*r,BLUE,false,Vector3.ZERO,12,r)
+	cyl(p+Vector3.UP*r*.87,.93*r,.04*r,DEEP,false,Vector3.ZERO,12)
+	for k in 12:
+		if butterfly and k==3: continue
+		var a := (k-.5)*TAU/12.
+		var b := (k+.5)*TAU/12.
+		beam(p+Vector3.UP*r*.9+radial(a)*r,p+Vector3.UP*r*.9+radial(b)*r,.047*r,GOLD)
+		if k%3: continue
+		var seam := p+Vector3.UP*r*.9+radial(a)*r
+		var crack := p+Vector3.UP*r*.46+radial(a-.27)*r*.8
+		beam(seam,crack,.034*r,GOLD)
+		beam(crack,p+radial(a)*r*.51,.035*r,GOLD)
+	if butterfly:
+		var pin := p+Vector3(0,.92,.98)*r
+		for s in [-1.,1.]:
+			orb(pin+Vector3(.24*s,.11,0),Vector3(.31,.55,.071),GOLD,false,Vector3(0,0,-s*.72))
+			orb(pin+Vector3(.14*s,-.14,0),Vector3(.18,.26,.064),GOLD,false,Vector3(0,0,s*.67))
+			beam(pin,pin+Vector3(.12*s,.35,0),.014,BRONZE)
+		cyl(pin,.04,.36,BRONZE)
+
+func mender(p: Vector3):
+	tile_house(p,24.,17.,5.2,TEAL)
+	# Three open bays under latticed clerestories. The long bench
+	# reads from the launch apron, the parts shelves face the rear aisle.
+	for s in [-1.,1.]:
+		for x in [-8.,0.,8.]:
+			var panel := p+Vector3(x,4.18,8.26*s)
+			box(panel,Vector3(7.83,1.43,.12),CHINA,false)
+			for k in 18: box(panel+Vector3((k-8.5)*.441,0,0),Vector3(.044,1.48,.18),OAK,false)
+			for k in 4: box(panel+Vector3(0,(k-1.5)*.47,0),Vector3(7.91,.066,.21),OAK,false)
+		for k in 4:
+			var stock := p+Vector3(10.84*s,0,(k-1.5)*3.62)
+			woven(stock,.82,5)
+			for n in 7:
+				var a := n*TAU/7.
+				box(stock+radial(a)*.42+Vector3.UP*.94,Vector3(.35,.31,.08),CHINA if n%2 else BLUE,false,Vector3(.6,-a,0))
+	for j in 3: drying_rack(p+Vector3((j-1)*7.13,0,-6.81),CHINA,BLUE,3)
+	for j in 8:
+		var surface := p+Vector3((j-3.5)*1.82,0,-1.43)
+		copy_table(surface,j%2==0)
+		for k in 3:
+			box(surface+Vector3((k-1)*.16,.862,-.27),Vector3(.115,.086,.212),GOLD,false)
+		var display := surface+Vector3.BACK*6.4
+		desk(display,0.,OAK)
+		repaired_bowl(display+Vector3.UP*.83,.66,j==4)
+	stop_at("Gold bench",p+Vector3(0,0,2.8))
+
+func first_pour():
+	var p := POUR
+	# Narrow cantilever beyond the root of the island for the diving start.
+	plank(p+Vector3(0,0,14),p+Vector3(0,0,19.4),9.,1.24,STONE)
+	for s in [-1.,1.]:
+		beam(p+Vector3(3.51*s,-6.,13.),p+Vector3(3.51*s,-1.,18.8),.53,ASH)
+	# Cobalt slip and gilded leaves on the full-size model. The handle
+	# remains open for a fly-through and the spout feeds the first gutter.
+	var base := p+Vector3(-3,0,-3.8)
+	var pot := base+Vector3.UP*10.28
+	cyl(base+Vector3.UP*1.2,8.24,2.4,STONE,true,Vector3.ZERO,20)
+	orb(pot,Vector3(22,19.2,22),CHINA,true)
+	cyl(pot+Vector3.UP*8.9,7.25,2.18,BLUE,true,Vector3.ZERO,20,6.67)
+	cyl(pot+Vector3.UP*10.66,8.25,1.4,CHINA,true,Vector3.ZERO,20,6.)
+	orb(pot+Vector3.UP*11.3,Vector3(12.2,2.1,12.2),CHINA,true)
+	cyl(pot+Vector3.UP*12.75,1.68,1.25,BRONZE)
+	orb(pot+Vector3.UP*13.9,Vector3(4.3,2.64,4.3),BLUE,true)
+	hoop(pot+Vector3(-11.2,1.,0),7.7,1.35,BLUE,Vector3.ZERO,true,26)
+	hoop(pot+Vector3(-11.2,1.,0),8.78,.34,GOLD,Vector3.ZERO,false,26)
+	for s in [-1.,1.]:
+		for j in 3:
+			var y: float = s*(5.74+j*.47)
+			var radius := sqrt(1.-y*y/(9.6*9.6))*11.
+			hoop(pot+Vector3.UP*y,radius,.256,BLUE if j!=1 else GOLD,CIRCLE,false,32)
+	for j in 18:
+		var a := j*TAU/18.
+		var d := radial(a)
+		var bloom := pot+d*10.86+Vector3.UP*sin(j*PI*.5)*1.82
+		orb(bloom,Vector3(.73,1.12,1.12),GOLD,false,Vector3(0,-a,0))
+		for k in 6:
+			var turn := k*TAU/6.
+			orb(bloom+Vector3.UP.rotated(d,turn)*1.2-d*.16,Vector3(.67,1.96,.62),BLUE,false,Vector3(turn,-a,0))
+		var branch := bloom-Vector3.UP*2.2-d*.28
+		beam(branch,branch+Vector3(0,-1,1.62).rotated(Vector3.UP,-a),.13,TEAL)
+	var elbow := pot+Vector3(13.,.58,6.)
+	var spout := p+Vector3(13.,18.3,14.)
+	beam(pot+Vector3(5.,-3.,2.),elbow,3.11,CHINA,true,14)
+	beam(elbow,spout,2.32,CHINA,true,14)
+	beam(spout-Vector3.UP*.19,spout+Vector3.UP*.38,2.82,BLUE,true,14)
+	cascade(spout+Vector3.UP*.82,19.12,3.25)
+	# The pavilion and tasting service stand on the back shoulder.
+	var patio := p+Vector3(0,0,-30)
+	tile_house(patio,23.,14.,5.3,TEAL)
+	for s in [-1.,1.]:
+		drying_rack(patio+Vector3(6.42*s,0,-5.6),CHINA,BLUE,3)
+		for j in 3:
+			var garden := patio+Vector3(13.2*s,0,(j-1)*5.)
+			tree(garden,randf_span(8.,18.),"bamboo")
+			jar(garden,.91,CHINA,BLUE,true)
+	for j in 3:
+		var table := patio+Vector3((j-1)*6.81,0,1.71)
+		cyl(table+Vector3.UP*.84,1.79,.14,DEEP,true)
+		cyl(table+Vector3.UP*.41,.32,.82,ASH)
+		jar(table+Vector3.UP*.91,.42,CHINA,BLUE,true)
+		for k in 6:
+			var d := radial(k*TAU/6.)
+			var cup := table+d*1.26+Vector3.UP*.91
+			cyl(cup,.35,.054,CHINA,false,Vector3.ZERO,12)
+			cyl(cup+Vector3.UP*.25,.17,.43,CHINA,false,Vector3.ZERO,12,.29)
+			cyl(cup+Vector3.UP*.46,.26,.036,OAK)
+			hoop(cup+Vector3(.24,.26,0),.118,.033,BLUE,Vector3.ZERO,false,9)
+			chair(table+d*2.34,PI*.5-k*TAU/6.,OAK)
+	var mouse := patio+Vector3(-1.26,1.48,1.71)
+	orb(mouse,Vector3(.37,.32,.44),CHINA)
+	orb(mouse+Vector3.BACK*.22,Vector3.ONE*.072,ORCHID)
+	for s in [-1.,1.]:
+		orb(mouse+Vector3(.16*s,.14,0),Vector3(.17,.22,.08),ORCHID)
+		orb(mouse+Vector3(.091*s,.062,.169),Vector3.ONE*.046,INK)
+		for j in 3: beam(mouse+Vector3.BACK*.19,mouse+Vector3(.32*s,.067*(j-1),.21),.009,OAK)
+	stop_at("Tea pavilion",patio+Vector3.FORWARD*3.)

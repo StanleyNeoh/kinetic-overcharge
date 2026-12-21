@@ -1,14 +1,15 @@
 # Kinetic Overcharge · Ink
 
-The V2.2 Godot game is a separate copy of [V1](../../v1/game/README.md). It keeps the movement, equipment rules, drills, team modes and timing. Players use a separate settings and personal-best folder and a separate multiplayer protocol. Everyone in a room should run the same V2 build.
+The V2.2 Godot game is a separate copy of [V1](../../v1/game/README.md). It keeps the movement, drills, team objectives and timing. Ink makes class weapons available in every mode. Players use a separate settings and personal-best folder and a separate multiplayer protocol. Everyone in a room should run the same V2 build.
 
 ## Play
 
 On Windows, extract the complete ZIP and start **KineticOverchargeInk.exe**. Keep the PCK, native library and notices beside the executable. With the repository [Godot installation](../../docs/agents/godot-windows.md), open [Play Ink.cmd](../Play%20Ink.cmd). In the editor, open [project.godot](project.godot) with Godot 4.8 Standard and press **F5**.
 
-- **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. The secrets are physical details you can spot. There is no collection counter or unlock requirement.
-- **Create lobby** offers the V1 modes on these same ten layouts. Choose **Time trial** to race the gates. Overcharge has three courses. Each other arena has one. Choose a team mode and add an opposing bot to play locally.
-- **Practice** opens First flight, School, Free World and the original drills. These retain the training geometry and target positions used by V1’s lessons and scoring.
+- **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. Look for 30 physical discoveries per map. The cyan chevrons on the minimap mark nearby Launch channels. The altitude readout beside the map name helps you find the next landing. There is no collection counter or unlock requirement.
+- **Create lobby** offers the V1 modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
+- **Loadout** stays available during Explore, Pursuit and Time Trial. Use **1** and **2** for your class equipment and **3** for the grapple. Open the pause menu to change class. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
+- **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Hacker, Operator and Rogue facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. Scored drills keep their original layouts.
 - **Pilot showcase** lets you rotate Hacker, Operator and Rogue, change uniforms, inspect a portrait or open their wings. **Fly as** sets your default pilot.
 - **Concept art** has 25 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
 
@@ -28,7 +29,7 @@ The script stages the project separately from an open editor, imports the assets
 
 ## Verify
 
-The [world check](tests/world.gd) uses isolated collision geometry. The [walking check](tests/walk.gd) drives a hammer carrier over each route from both ends. The [access check](tests/access.gd) searches for a connected path from the hill to every marked location with a full pilot capsule. The [integration check](tests/ink.gd) covers pilot selection, art, equipment, settings, exploration, multiplayer room setup, bases, objectives and gate clearance. Use a test profile for commands that write player preferences.
+The [pilot hitbox check](tests/pilot_hits.gd) reads the eyes from both team variants of each Ink rig and checks shots against the posed models. Movement uses a shared 1.8 m capsule. Combat uses a separate torso and head for each class. [Compare the three hit zones](../docs/round-2/studies/pilot-hitboxes/README.md). The [surface test](tests/surfaces.gd) fires through openings and against thin geometry and water. The [loadout test](tests/free_loadouts.gd) exercises all three classes and both weapons per class. The [world check](tests/world.gd) uses isolated collision geometry. The [walking check](tests/walk.gd) drives a hammer carrier over each route from both ends. The [access check](tests/access.gd) searches for a connected path from the hill to every marked location with a full pilot capsule. The [integration check](tests/ink.gd) covers pilot selection, art, equipment, settings, exploration, multiplayer room setup, bases, objectives and gate clearance. Use a test profile for commands that write player preferences.
 
 ```powershell
 .\v2\tooling\check-world.ps1 -Map freefall -Survey
@@ -38,6 +39,10 @@ try {
     $env:APPDATA = "$PWD\build\ink-check"
     New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
     & $godot --path v2/game --headless --import
+    & $godot --path v2/game --headless --script res://tests/pilot_hits.gd
+    & $godot --path v2/game --headless --script res://tests/training.gd
+    & $godot --path v2/game --headless --script res://tests/surfaces.gd
+    & $godot --path v2/game --headless --script res://tests/free_loadouts.gd
     & $godot --path v2/game --headless --script res://tests/ink.gd
     & $godot --path v2/game --headless --script res://tests/walk.gd
     & $godot --path v2/game --headless --script res://tests/access.gd
