@@ -30,7 +30,7 @@ func v(x: float,y: float,z: float) -> Vector3:
 	return Vector3(x,y,z)
 
 func build():
-	floor_limit = -45.
+	flight_bounds(Catalog.UNDERTOW,-5.)
 	dock()
 	for s: int in [-1,1]:
 		slip(s)
@@ -79,7 +79,7 @@ func bearing():
 
 func dock():
 	cyl(v(0,-3.5,0),34,7,CLOUD,true,Vector3.ZERO,72)
-	box(v(29,-3,0),v(16,6,50),IRON)
+	box(v(28.5,-3.02,0),v(15,5.96,50),IRON)
 	# Brass and blue rose cut into the graving dock.
 	for radius in [8,21,22,23.5]:
 		hoop(v(0,.035,0),radius,.055,BRASS if radius!=22 else INK,FLAT,false,72)
@@ -183,7 +183,7 @@ func west_quay():
 		box(v(-64,-3,24*s),v(84,6,24),CLOUD)
 	box(v(-36,-3,0),v(28,6,24),CLOUD)
 	box(v(-91,-3,0),v(30,6,24),CLOUD)
-	box(v(-127,-1,0),v(42,2,12),OAK)
+	box(v(-125,-1,0),v(38,2,12),OAK)
 	box(v(-163,-3,0),v(38,6,32),CLOUD)
 	box(v(-163,6,0),v(28,1,24),CLOUD)
 	box(v(-177,3,0),v(.6,6,24),CLOUD)
@@ -191,9 +191,9 @@ func west_quay():
 	box(v(-160,3,0),v(.6,6,14),GUN)
 	for s: int in [-1,1]:
 		box(v(-163,3,12*s),v(28,6,.6),CLOUD)
-	cyl(v(-163,24,0),10,35,CLOUD,true,Vector3.ZERO,32,6)
+	cyl(v(-163,24,0),10,34.8,CLOUD,true,Vector3.ZERO,32,6)
 	cyl(v(-163,41.5,0),10,1,NAVY,true,Vector3.ZERO,32)
-	box(v(-153,41.5,0),v(8,1,9),GUN)
+	box(v(-153,41.5,0),v(8,1,9),NAVY)
 
 # Hardware shared between the shore crew and the ship.
 func bitt(p: Vector3):
@@ -388,7 +388,7 @@ func platework():
 				for h in [7.5,13,18,22]:
 					cyl(port+v(.18*k,h-16,1.8),.094,.16,IRON,false,ACROSS,8)
 			# Section number and curved top corners of the open ribs.
-			box(v(x,12,15.5*s),v(2,24,1.8),COPPER)
+			box(v(x,12,15.5*s),v(2.12,24,1.8),COPPER)
 			beam(v(x,16,15*s),v(x,22,9*s),.71,IRON,true)
 			for j in 4:
 				cyl(v(x+.97*k,5+j*3,15.5*s),.33,.33,SKY,false,ACROSS)
@@ -1510,7 +1510,7 @@ func updraft(p: Vector3,i: int):
 
 func pier_leg(p: Vector3,level: int,paint: String):
 	var depth := level*40.+6
-	cyl(p-v(0,depth*.5,0),2.49,depth,NAVY,true,Vector3.ZERO,12)
+	cyl(p-v(0,(depth+2.48)*.5,0),2.49,depth-2.48,NAVY,true,Vector3.ZERO,12)
 	for i in level:
 		var q := p-v(0,40*i,0)
 		cyl(q-v(0,20,0),2.58,37.5,IRON,false,Vector3.ZERO,12)

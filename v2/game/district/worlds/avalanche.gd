@@ -27,7 +27,8 @@ var dice := RandomNumberGenerator.new()
 
 func build():
 	dice.seed = 11628
-	floor_limit = -45
+	flight_bounds(Catalog.AVALANCHE,-.5)
+	landscape(-.5,BLUE)
 	_pistes()
 	_glacier()
 	_station()
@@ -99,7 +100,7 @@ func _glacier():
 	stop_at("Blue gallery",Vector3(-100,0,6))
 	stop_at("Old camp",Vector3(-138,0,0))
 	# Main vault and a side cavern with two entrances behind a single fin.
-	box(Vector3(-111,37,0),Vector3(93,12,238),VEIN)
+	box(Vector3(-111,37,0),Vector3(93,12,238.4),VEIN)
 	box(Vector3(-154,16,0),Vector3(16,34,238),DEEP)
 	box(Vector3(-122,6,0),Vector3(12,21,10),DEEP)
 	box(Vector3(-136,21,0),Vector3(31,27,27),VEIN)
@@ -782,7 +783,7 @@ const PINK := "ff829b"
 const LABELS := ["DISPATCH","BAKERY","SAWMILL","MAIL TRAIN","RESCUE","STARS","AIR MAIL","COURIER"]
 
 func _high_post():
-	box(Vector3(383,-13,0),Vector3(297,26,448),BLUE)
+	box(Vector3(383.25,-13,0),Vector3(296.5,26,448),BLUE)
 	var trail := [Vector3(86,0,-5),Vector3(110,0,-5),Vector3(110,0,32)]
 	for i in 8:
 		var p := Vector3(118+52*i,40*i,0)
@@ -845,11 +846,12 @@ func _wing(p: Vector3,i: int):
 
 func _switchback(a: Vector3,b: Vector3,s: int):
 	plank(a,b,8,.8,WOOD)
+	var tilt := Vector3(s*atan2(b.y-a.y,absf(b.z-a.z)),0,0)
 	for j in 80:
 		var foot := a.lerp(b,(j+.5)/80.)
 		for d: int in SIDES:
-			box(foot+Vector3(2.45*d,0,0),Vector3(3.04,.06,.88),HONEY if j%7 else GOLD,false,Vector3(s*.559,0,0))
-			box(foot+Vector3(3.1*d,.053,0),Vector3(.19,.05,.11),BEAM,false)
+			box(foot+Vector3(2.45*d,.035,0),Vector3(3.04,.09,.88),HONEY if j%7 else GOLD,false,tilt)
+			box(foot+Vector3(3.1*d,.108,0),Vector3(.19,.05,.11),BEAM,false,tilt)
 		if j%4==0 and j>0:
 			var edge := foot+Vector3(-3.83,0,0)
 			beam(edge,edge+Vector3.UP*1.4,.1,STEEL)
@@ -867,7 +869,7 @@ func _switchback(a: Vector3,b: Vector3,s: int):
 
 func _ridge(p: Vector3,i: int):
 	var extent := 84.+8*sin(i*2.)
-	box(p-Vector3.UP*(p.y*.5+2),Vector3(52,p.y+4,extent*2),GNEISS)
+	box(p-Vector3.UP*(p.y*.5+3.8),Vector3(52,p.y+.4,extent*2),GNEISS)
 	box(p-Vector3.UP*1.8,Vector3(52,3.6,extent*2),SNOW)
 	# Frost wedges and split rock on the ramp side stop short of the
 	# tread. The open centre leaves room to coast onto the snow.

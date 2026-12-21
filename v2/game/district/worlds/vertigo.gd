@@ -23,7 +23,8 @@ const WATER := "58cae6!"
 const SOIL := "473142"
 
 func build():
-	floor_limit = -90.
+	flight_bounds(Catalog.VERTIGO,-70.)
+	landscape(floor_limit,"b593ac@rock_face_03")
 	_massif()
 	_auditorium()
 	_compass()
@@ -83,10 +84,10 @@ func _massif():
 			var r := 300.+19*j
 			orb(Vector3(cos(angle)*r,-84+9*sin(5*angle+j),sin(angle)*r),Vector3(118,23+3*j,90),"d8b4cf")
 	# Stone is cut away under the west loggia for the tram.
-	box(Vector3(0,-27,0),Vector3(103,52,84),SHALE)
+	box(Vector3(0,-35.5,0),Vector3(103,69,84),SHALE)
 	for s in [-1,1]:
-		box(Vector3(0,-23,s*128),Vector3(118,68,88),SHALE)
-		box(Vector3(0,-19,s*63),Vector3(81,37,42),SHALE)
+		box(Vector3(0,-29.5,s*128),Vector3(118,81,88),SHALE)
+		box(Vector3(0,-35.25,s*63),Vector3(81,69.5,42),SHALE)
 		for side in [-1,1]:
 			for j in 5:
 				box(Vector3(side*58,-30,s*(91+17*j)),Vector3(6,92,7),SMOKE)
@@ -124,7 +125,7 @@ func _auditorium():
 				var d := 44.625+j*5.25
 				var length := 19.+12.*sin(PI*ax)
 				var p := Vector3(x*(22+length*.5),h,d*z)
-				box(p-Vector3.UP*(h+1)*.5,Vector3(length,h+1,5.25),SMOKE)
+				box(p-Vector3.UP*(h+1.3)*.5,Vector3(length,h+.7,5.25),SMOKE)
 				box(p-Vector3.UP*.15,Vector3(length,.3,5.25),CREAM)
 				box(p-Vector3(0,.56,z*2.64),Vector3(length,.35,.11),BRASS,false)
 				box(p-Vector3(0,.85,z*2.65),Vector3(length,.045,.09),TUBE,false)
@@ -340,7 +341,7 @@ func _hotel():
 func _garden():
 	# Stepped conservatory hanging over the eastern precipice.
 	box(Vector3(34,11.5,-70),Vector3(21,1,28),CREAM)
-	box(Vector3(34,2,-70),Vector3(21,19,28),SHALE)
+	box(Vector3(34,2,-69.95),Vector3(21,19,27.9),SHALE)
 	box(Vector3(64,11,-65),Vector3(43,2,38),CREAM)
 	for j in 5:
 		var p := Vector3(46+j*8,12,-65)
@@ -382,8 +383,8 @@ func _garden():
 	# A single brass span crosses high over the amphitheatre.
 	for x in [88.,-123.]:
 		for dx in [-4.,4.]:
-			cyl(Vector3(x+dx,29,-77),2.4,158,SMOKE,true)
-			cyl(Vector3(x+dx,29,-74.58),.21,158,GOLD)
+			cyl(Vector3(x+dx,28,-77),2.4,156,SMOKE,true)
+			cyl(Vector3(x+dx,28,-74.58),.21,156,GOLD)
 			for y in range(-41,107,12):
 				beam(Vector3(x+dx,y,-77),Vector3(x-dx,y+12,-77),.25,BRASS)
 		box(Vector3(x,107,-77),Vector3(19,2,18),VEIN)
@@ -421,7 +422,7 @@ func _rail():
 	# The funicular zigzags west of the auditorium. At its foot, a short
 	# transverse route connects the lower tram stop to the orchard ramps.
 	box(Vector3(-93,-10,0),Vector3(82,2,78),TILE)
-	box(Vector3(-93,-36,0),Vector3(80,50,77),SHALE)
+	box(Vector3(-93,-40.5,0),Vector3(81,59,77),SHALE)
 	plank(Vector3(-53,0,0),Vector3(-78,-9,0),14,1.8,SMOKE)
 	box(Vector3(-52, -.5,0),Vector3(3,1,14),VEIN)
 	# Marble colonnade and vaulted shelter over the lower street.
@@ -468,7 +469,7 @@ func _rail():
 		box(p+Vector3.UP*.24,Vector3(.42,.25,.36),SLATE,false)
 	for j in 8:
 		var p := base.lerp(top,j/8.)
-		box(p+Vector3(-3,-57,0),Vector3(8,110,7),SLATE)
+		box(p+Vector3(-3,-57,0),Vector3(8.2,109.8,7),SLATE)
 		beam(p+Vector3(-3,-27,0),p+Vector3(1,-3,13),.84,BRASS)
 		rock(p+Vector3(-43,-50,0),Vector3(76,94,61),SHALE)
 	# At the summit the rack flattens, carrying a car into the stone collar.
@@ -1144,7 +1145,7 @@ func _pipe_ascent():
 		# Leave the centre of both race lips open all the way to the drop.
 		var fin := at+Vector3(-8,0,21 if i%2 else -21)
 		if i in [1,4,7]:
-			cyl(fin-Vector3.UP*1.47,6.,2.94,VEIN,true,Vector3.ZERO,24)
+			cyl(fin-Vector3.UP*1.49,6.,2.9,VEIN,true,Vector3.ZERO,24)
 			cyl(fin-Vector3.UP*3,6.25,.17,BRASS,false,Vector3.ZERO,24)
 			_cafe_table(fin+Vector3(0,0,3.36 if i%2 else -3.36))
 		elif i in [3,6]:

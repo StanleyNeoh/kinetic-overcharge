@@ -5,9 +5,8 @@ uniform bool motion;
 varying vec2 field;
 
 void vertex() {
-	field = VERTEX.xz*.003;
-	float bank = textureLod(panorama,field*.17,3.).r;
-	VERTEX.y += 53.*bank;
+	// Keep the cloud surface level with its collider on every preset.
+	field = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz*.003;
 }
 
 void fragment() {

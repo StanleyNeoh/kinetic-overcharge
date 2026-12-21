@@ -40,7 +40,6 @@ var options: Dictionary
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var lamps: Node3D
-var bank: MeshInstance3D
 
 func scan(asset: String) -> Texture2D:
 	if not scans.has(asset):
@@ -98,13 +97,8 @@ func apply_sky():
 	env.background_mode = Environment.BG_SKY if options.sky else Environment.BG_COLOR
 	if not options.sky:
 		env.sky = null
-		if bank: bank.free()
 	elif not env.sky:
 		skydome(map_id)
-	if options.sky and map_id==2:
-		if options.volumes and not bank: cloudbank()
-		elif bank and not options.volumes: bank.free()
-	if bank: bank.material_override.set_shader_parameter("motion",options.motion)
 	if not options.surfaces:
 		for key in scans.keys():
 			if key=="rock_face_03" and (options.volumes or (map_id==8 and options.sky)): continue
@@ -160,7 +154,6 @@ func skydome(id: int):
 	sky.set_shader_parameter("climate",id)
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
-	if id==2 and options.volumes: cloudbank()
 
 func illuminate(id: int):
 	var palette: Array = LIGHT[id]
@@ -188,23 +181,8 @@ func illuminate(id: int):
 	sun.directional_shadow_split_1 = .067
 	sun.directional_shadow_split_2 = .181
 	sun.directional_shadow_split_3 = .43
-	# The canyon's low sun grazes the horizontal quarry faces.
-	sun.shadow_bias = .14 if id==4 else .035
-	sun.shadow_normal_bias = 2. if id==4 else .31
+	# Long shadow cascades otherwise stripe broad, flat terrain.
+	sun.shadow_bias = .14 if id==4 else .1
+	sun.shadow_normal_bias = 2. if id==4 else 1.5
 	sun.directional_shadow_blend_splits = true
 	add_child(sun)
-
-func cloudbank():
-	bank = MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(9800,9800)
-	plane.subdivide_depth = 112
-	plane.subdivide_width = 112
-	bank.mesh = plane
-	bank.position.y = -407
-	var mist := ShaderMaterial.new()
-	mist.shader = preload("clouds.gdshader")
-	mist.set_shader_parameter("panorama",scan("sky"))
-	bank.material_override = mist
-	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(bank)

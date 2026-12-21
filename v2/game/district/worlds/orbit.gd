@@ -33,7 +33,8 @@ const RACE := [
 ]
 
 func build():
-	floor_limit = -98.
+	# Nadir runs below the hull. Leave space below the lowest gate at -44 m.
+	flight_bounds(Catalog.ORBIT,-98.)
 	flight(RACE)
 	_table()
 	for s in [-1,1]:
@@ -71,8 +72,8 @@ func _table():
 	cyl(Vector3(0,-8,0),27,4,NAVY,true,Vector3.ZERO,48,34)
 	cyl(Vector3(0,-11,0),17,2,WHITE,true,Vector3.ZERO,32)
 	for s in [-1,1]:
-		box(Vector3(42*s,-1,0),Vector3(22,2,21),SHALE)
-		box(Vector3(43*s,-2.7,0),Vector3(19,1.4,19),NAVY)
+		box(Vector3(42*s,-1,0),Vector3(22,1.94,21),SHALE)
+		box(Vector3(43*s,-2.72,0),Vector3(19,1.36,19),NAVY)
 		channel(Vector3(35*s,0,0))
 	stop_at("Coupling table",Vector3.ZERO)
 
@@ -376,7 +377,7 @@ func _hull_fittings():
 	# A row of orange expansion joints is visible in section from the dock.
 	for s: int in [-1,1]:
 		var segment := Vector3(-49,0,33.5*s)
-		box(segment-Vector3.UP*1.42,Vector3(4,1.33,51),NAVY)
+		box(segment-Vector3.UP*1.42,Vector3(4.12,1.33,51),NAVY)
 		box(segment-Vector3.UP*1.38,Vector3(4.18,.34,50),GOLD,false)
 		for y in [7.2,8.1]:
 			beam(Vector3(-53.5,y,8*s),Vector3(-53.5,y,59*s),.35,ORANGE)
@@ -991,7 +992,7 @@ const BALEEN := Vector3(-108,312,154)
 
 func _rise(at: Vector3, next: Vector3):
 	channel(at)
-	cyl(at-Vector3.UP*1.24,23,2.48,DECK,true,Vector3.ZERO,32)
+	cyl(at-Vector3.UP*1.26,23,2.44,DECK,true,Vector3.ZERO,32)
 	cyl(at-Vector3.UP*3.12,18,1.32,NAVY,true,Vector3.ZERO,32,22)
 	cyl(at-Vector3.UP*4.71,11,1.99,SHALE,true,Vector3.ZERO,24,18)
 	for r in [8,13.5,16,22.8]:
@@ -1144,7 +1145,7 @@ func _parcel_exchange():
 	cyl(terminal-Vector3.UP*5,25,4,SHALE,true,Vector3.ZERO,12,28)
 	for s: int in [-1,1]:
 		var dock := terminal+Vector3(0,0,s*55)
-		cyl(dock-Vector3.UP*1.48,24,2.96,STEEL,true,Vector3.ZERO,24)
+		cyl(dock-Vector3.UP*1.5,24,2.92,STEEL,true,Vector3.ZERO,24)
 		cyl(dock-Vector3.UP*4.5,14,3.1,NAVY,true,Vector3.ZERO,24,21)
 		hoop(dock,22.7,.17,GOLD,AXIAL)
 		for k in 32:
@@ -1274,7 +1275,7 @@ func _orchard():
 	for d: int in [-1,1]:
 		for dir: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
 			var end := hub+dir*d*49
-			plank(hub,end,12,1.7,SHALE)
+			plank(hub-Vector3.UP*.04,end-Vector3.UP*.04,12,1.7,SHALE)
 			for j in 8:
 				for s: int in [-1,1]:
 					var at := hub+dir*d*(12+j*3.79)+dir.cross(Vector3.UP)*s*5.6
@@ -1404,7 +1405,7 @@ func _pelican():
 	box(h-Vector3.UP*5,Vector3(39,3.12,80),CORAL)
 	box(h-Vector3.UP*7.21,Vector3(30,1.38,77),NAVY)
 	orb(h+Vector3(0,-5.1,-40),Vector3(43,10,36),WHITE,true)
-	cyl(h+Vector3(0,-1.4,-39),19,2.8,DECK,true,Vector3.ZERO,24)
+	cyl(h+Vector3(0,-1.42,-39),19,2.76,DECK,true,Vector3.ZERO,24)
 	_work_shed(h-Vector3.BACK*33,38,15,AZURE)
 	_convoy_sign(h+Vector3(0,5.96,-25.8),"DISPATCH",17,2,ICE)
 	for d: int in [-1,1]:
@@ -1537,7 +1538,7 @@ func _polaris():
 	var focus := primary-Vector3.BACK*42
 	box(p-Vector3.UP*1.62,Vector3(106,3.24,36),DECK)
 	box(p-Vector3.UP*4.3,Vector3(101,2.12,22),STEEL)
-	cyl(p+Vector3(0,-2.33,6),33,4.66,SHALE,true,Vector3.ZERO,36)
+	cyl(p+Vector3(0,-2.36,6),33,4.6,SHALE,true,Vector3.ZERO,36)
 	cyl(p+Vector3(0,-7.16,6),22,5,NAVY,true,Vector3.ZERO,36,31)
 	# Axial hex coordinates give nested rings of six, twelve, eighteen ...
 	# Raised mirror segments face the secondary. Each has three rear actuators.

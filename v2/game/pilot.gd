@@ -157,7 +157,7 @@ func apply_tool_blast(origin: Vector3, push := 1.0):
 
 func _ready():
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | Arena.Catalog.FLIGHT_BARRIER
 	collider = CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.8
@@ -546,7 +546,8 @@ func resolve_motion(flags: int):
 		var n := hit.get_normal()
 		if wall_running and absf(n.y) <= .15:
 			n = Vector3(n.x,0.,n.z).normalized()
-		if n.y <= 0.65:
+		# Slide along the invisible flight limit without taking impact damage.
+		if n.y <= 0.65 and hit.get_collider().collision_layer != Arena.Catalog.FLIGHT_BARRIER:
 			worst = maxf(worst, -velocity.dot(n))
 		if n.y>0.65:
 			ground = true

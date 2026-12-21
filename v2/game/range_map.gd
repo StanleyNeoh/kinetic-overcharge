@@ -14,11 +14,12 @@ static func start(drill: String) -> Vector3:
 	return LINE
 
 static func build(a):
-	a.box(Vector3(0,-2,-40),Vector3(240,4,320),a.SHADE)
+	var extent: int = a.District.Site.HORIZON
+	a.box(Vector3(0,-2,-40),Vector3(extent*2,4,extent*2),a.SHADE,true,Vector3.ZERO,Rect2(-120,-200,240,320))
 	for x in range(-112,113,8):
 		a.box(Vector3(x,.006,-40),Vector3(.055,.01,320),a.WHITE,false)
 	for z in range(-192,119,8):
-		a.box(Vector3(0,.006,z),Vector3(240,.01,.055),a.WHITE,false)
+		a.box(Vector3(0,.008,z),Vector3(240,.01,.055),a.WHITE,false)
 	for side in [-1,1]:
 		a.box(Vector3(118*side,5,-40),Vector3(4,10,320),a.DARK)
 		for i in 12:

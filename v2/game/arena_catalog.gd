@@ -19,6 +19,8 @@ static func title(id: int) -> String:
 	return NAMES[id]
 
 # Keep human scale. Each square flight boundary has twice its original area.
+const CEILING := 1600
+const FLIGHT_BARRIER := 4
 const LIMITS = [800*sqrt(2.),800*sqrt(2.),800*sqrt(2.),510*sqrt(2.),800*sqrt(2.),
 	510*sqrt(2.),650*sqrt(2.),800*sqrt(2.),800*sqrt(2.),640*sqrt(2.)]
 const DESCRIPTIONS = [

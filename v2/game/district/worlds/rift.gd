@@ -35,7 +35,7 @@ var strata := SurfaceTool.new()
 
 func build():
 	dice.seed = 971123
-	floor_limit = -48.
+	flight_bounds(Catalog.RIFT,-48.)
 	strata.begin(Mesh.PRIMITIVE_TRIANGLES)
 	strata.set_smooth_group(-1)
 	basin()
@@ -107,12 +107,44 @@ func basin():
 			face(above[i-1],above[i],p,tint)
 			face(above[i-1],p,row[i-1],tint)
 		above = row
+	for along: Vector3 in [Vector3.RIGHT,Vector3.BACK,Vector3.LEFT,Vector3.FORWARD]:
+		outer_canyon(axis,along)
 	# Coarse cartographic samples only. The actual floor follows the mesh.
 	if survey.is_valid():
 		for x in range(-432,433,32):
 			for z in range(-432,433,32):
 				var h := ground(x,z)
 				survey.call("box",Vector3(x,h-2,z),Vector3(32,4,32),OCHRE if h<20 else RUSSET,true,Basis.IDENTITY)
+
+# Keep every vertex at the basin seam, then use a coarse strip on each
+# side. Extending the fine central grid outwards also subdivides the far
+# mountains in every shadow cascade, even when viewed from the hill.
+func outer_canyon(axis: Array[int],along: Vector3):
+	const SEGMENTS := 32
+	var out := UP.cross(along)
+	var edge := float(axis.back())
+	var inner := PackedVector3Array()
+	for offset in axis:
+		var point := out*edge+along*offset
+		point.y = ground(point.x,point.z)
+		inner.append(point)
+	for radius: int in range(524,1230,64)+range(1420,2400,192)+[HORIZON]:
+		var outer := PackedVector3Array()
+		for j in SEGMENTS+1:
+			var point := out*radius+along*radius*(2.*j/SEGMENTS-1.)
+			point.y = lerpf(ground(point.x,point.z),150.,smoothstep(1200.,2300.,radius))
+			outer.append(point)
+		# Advance whichever edge has the next vertex along this side.
+		var i := 0
+		for j in SEGMENTS:
+			var p := outer[j+1]
+			var tint := Color("bb5542").lerp(Color("7a4351"),smoothstep(100.,180.,p.y))
+			while i+1<inner.size() and inner[i+1].dot(along)*radius<=p.dot(along)*edge:
+				face(inner[i],outer[j],inner[i+1],tint)
+				i += 1
+			face(inner[i],outer[j],p,tint)
+		inner = outer
+		edge = radius
 
 func face(a: Vector3,b: Vector3,c: Vector3,tint: Color):
 	strata.set_color(tint)
@@ -1076,7 +1108,7 @@ func ledge(p: Vector3,i: int,tint: String):
 	box(p+Vector3(0,-drop*.5-1,1),Vector3(81,drop,23),RUSSET)
 	# Close the fissure at the seam between adjoining terraces.
 	if i>1:
-		box(p+Vector3(15,-41,-13),Vector3(56,2,7),OCHRE)
+		box(p+Vector3(15,-41,-12.5),Vector3(56,2,5),OCHRE)
 	for n in 10:
 		var toe := p+Vector3(-39+n*8.6,0,roll(-7.,-5.))
 		var width := roll(5.,6.8)
@@ -1592,11 +1624,11 @@ func apricot(q: Vector3,r: float):
 func summit(p: Vector3):
 	var start := p+Vector3(42,0,0)
 	var berth := start+Vector3(212,0,0)
-	box(start+Vector3(98,-.75,0),Vector3(196,1.5,18),IRON)
+	box(start+Vector3(98,-.77,0),Vector3(196,1.46,18),IRON)
 	for j in 7:
 		var pier := start+Vector3(28*j,0,0)
 		var h := 410.-ground(pier.x,pier.z)
-		box(pier-UP*h*.5,Vector3(6,h,12),RUSSET)
+		box(pier-UP*(h+1.5)*.5,Vector3(6,h-1.5,12),RUSSET)
 		for y in [3.,12.,19.,22.]: box(pier-UP*y,Vector3(7.4,.81,13.3),MARL,false)
 		for s in [-1,1]:
 			var q := pier+Vector3(0,0,s*8.6)

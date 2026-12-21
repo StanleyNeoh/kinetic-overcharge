@@ -53,7 +53,8 @@ func _incline(a: Vector3, b: Vector3, width: float, light: String):
 			plank(point,point+a.direction_to(b)*.45,.64,.06,BRASS,false)
 
 func build():
-	floor_limit = -42.
+	flight_bounds(Catalog.NEON_DISTRICT,-2.5)
+	landscape(-2.5,"263150@asphalt_02")
 	_mass(0,-2,0,220,4,234,TAR)
 	for s in [-1,1]:
 		_approach(s)
@@ -135,7 +136,7 @@ func _picture_house():
 	for i in [-1,1]:
 		for z in [-29,-8,6,28]:
 			_mass(54+19.5*i,3.6,z,1,7.2,1,NIGHT)
-		_mass(59,20,23*i,30,24,18,WALL if i<0 else PANEL)
+		_mass(59,19.75,23*i,30,23.5,18,WALL if i<0 else PANEL)
 	_mass(59,32,0,30,1,64,STEEL)
 	_mass(38,3.6,-19,8,7.2,26,PLUM)
 	_mass(71,3.6,-11,6,7.2,10,PLUM)
@@ -1030,7 +1031,7 @@ func _skyline():
 				cyl(Vector3(x,h+6,z),w*.48,12,INK,true)
 				for k in range(4): cyl(Vector3(x,h+2+k*3,z),w*.49,.91,glow)
 			2:
-				_trim(x-signf(x)*w*.46,h*.44,z-signf(z)*d*.46,w*.12,h*1.12,d*.12,glow)
+				_trim(x-signf(x)*w*.46,h*.44-.3,z-signf(z)*d*.46,w*.12,h*1.12,d*.12,glow)
 
 # Last deliveries. Interchange on the ground, then five separate roof landings.
 const PETAL := "ffa1c5"

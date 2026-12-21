@@ -22,7 +22,7 @@ const RAIL := Vector3(0,0,PI*.5)
 const FLAT := Vector3(PI*.5,0,0)
 
 func build():
-	floor_limit = -54.
+	flight_bounds(Catalog.VELOCITY,-6.)
 	groundworks()
 	turntable()
 	for s in [-1,1]:
@@ -312,7 +312,7 @@ func mail_train():
 	rails(Vector3(-186,0,-35),Vector3(-16,0,-35))
 	# One continuous sill with level articulated joints. A 3.6 m aisle runs
 	# through all five wagons. The north doors also serve the auxiliary van.
-	box(Vector3(-93,1.38,-35),Vector3(144,2.44,3),RUBBER)
+	box(Vector3(-93,1.02,-35),Vector3(144,1.72,3),RUBBER)
 	box(Vector3(-93,2.24,-35),Vector3(144,.72,9),STEEL)
 	for j in 5:
 		var p := Vector3(-151+j*29,2.6,-35)
@@ -540,7 +540,7 @@ func locomotive():
 	# Cab, nose, sun visor, split windshield and walk-in engineer station.
 	var p := Vector3(149,2.6,33)
 	bogies(Vector3(140,0,33),12.)
-	box(Vector3(140,1.15,33),Vector3(29,2.9,7),RUBBER)
+	box(Vector3(140,.95,33),Vector3(29,2.5,7),RUBBER)
 	box(Vector3(140,2.4,33),Vector3(30,.4,8),GOLD,false)
 	box(Vector3(135,4.7,33),Vector3(18,4.2,7.4),BLUE)
 	for s in [-1,1]:
@@ -728,7 +728,8 @@ func van_fittings():
 # independent return ramps so a walker never has to climb over a wagon.
 func outer_yards():
 	for s in [-1,1]:
-		box(Vector3(0,-4,s*265),Vector3(540,8,190),TAR if s<0 else YARD)
+		box(Vector3(0,-4,s*(HORIZON+170)*.5),Vector3(540,8,HORIZON-170),TAR if s<0 else YARD)
+		box(Vector3(s*(HORIZON+270)*.5,-4,0),Vector3(HORIZON-270,8,2*HORIZON),TAR)
 		plank(Vector3(-26,12,s*140),Vector3(-26,0,s*178),14,1.4,STEEL)
 		walk_line([Vector3(-26,12,s*123),Vector3(-26,12,s*140),Vector3(-26,0,s*178),Vector3(-26,0,s*195)])
 		for side in [-1,1]:
@@ -1400,6 +1401,6 @@ func draw_arm():
 			cyl(pin+Vector3(4.75*sin(angle),4.75*cos(angle),1.98*s),.23,.33,DEEP,false,AXLE,6)
 		for j in 8: box(Vector3(112,75-j*1.5,pin.z),Vector3(8,1.47,8),GREY if j%2 else DEEP)
 	box(Vector3(140,101,307),Vector3(20,2,22),HONEY)
-	plank(Vector3(146,102,263.92),Vector3(146,102,307),6,.88,STEEL)
+	plank(Vector3(146,101.96,263.92),Vector3(146,101.96,307),6,.88,STEEL)
 	stop_at("Balance beam",Vector3(146,102,286))
 	walk_line([Vector3(134,102,242),Vector3(134,102,262),Vector3(146,102,262),Vector3(146,102,307)])

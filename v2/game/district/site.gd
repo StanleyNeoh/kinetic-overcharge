@@ -1,6 +1,9 @@
 extends Node3D
 
 const RigidBatch = preload("res://rigid_batch.gd")
+const Catalog = preload("res://arena_catalog.gd")
+# Beyond the longest view distance even from the outer flight boundary.
+const HORIZON := 6000
 
 # Map scripts use world metres. Group repeated pieces into cells and share
 # collision shapes. Small props share body nodes with their neighbours.
@@ -29,6 +32,7 @@ var _fine := []
 var _markers := []
 var _render := true
 var _fluids := []
+var _cloudbank: MultiMeshInstance3D
 var _wheel: Node3D
 var _rotors := {}
 
@@ -48,6 +52,37 @@ func _physics_process(dt: float):
 
 func build():
 	pass
+
+# Keep invisible limits out of weapon, grapple and wall-run queries.
+func flight_bounds(id: int, bottom: float):
+	floor_limit = bottom
+	enclose(self,Vector2.ONE*Catalog.LIMITS[id],bottom)
+
+static func enclose(parent: Node3D, half_size: Vector2, bottom: float, centre := Vector2.ZERO):
+	# Finite walls let the broad phase skip distant limits. Overlap every
+	# corner by several ticks of travel at 400 m/s (6.67 metres per tick).
+	const THICKNESS := 32.
+	var half := Vector3(half_size.x,(Catalog.CEILING-bottom)*.5,half_size.y)
+	var shell := StaticBody3D.new()
+	shell.collision_layer = Catalog.FLIGHT_BARRIER
+	shell.collision_mask = 0
+	shell.position = Vector3(centre.x,bottom+half.y,centre.y)
+	parent.add_child(shell)
+	for axis in 3:
+		var size := (half+Vector3.ONE*THICKNESS)*2.
+		size[axis] = THICKNESS
+		var shape := BoxShape3D.new()
+		shape.size = size
+		for side in [-1.,1.]:
+			var offset := Vector3.ZERO
+			offset[axis] = side*(half[axis]+THICKNESS*.5)
+			var owner_id := shell.create_shape_owner(shell)
+			shell.shape_owner_set_transform(owner_id,Transform3D(Basis.IDENTITY,offset))
+			shell.shape_owner_add_shape(owner_id,shape)
+
+# Intersect the existing foundations below their lowest usable surface.
+func landscape(height: float, paint: String):
+	box(Vector3(0,height-8,0),Vector3(HORIZON*2,16,HORIZON*2),paint)
 
 func flight(points: Array):
 	gates.assign(points)
@@ -205,6 +240,9 @@ func assemble(render := true):
 		group.multimesh = mm
 		if key[1]=="Waterfall": _fluids.append(group)
 		else: group.material_override = _finish(key[1],key[4])
+		if key[1]=="sky":
+			_cloudbank = group
+			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if key[1]=="!" or key[4] or key[3]: group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if key[3]: _fine.append(group)
 		if key[5]: key[5].add_child(group)
@@ -225,6 +263,15 @@ func assemble(render := true):
 	_moving_bodies.clear()
 
 func quality(district, options: Dictionary):
+	if _cloudbank:
+		if options.sky and options.volumes:
+			var mist := ShaderMaterial.new()
+			mist.shader = preload("clouds.gdshader")
+			mist.set_shader_parameter("panorama",district.scan("sky"))
+			mist.set_shader_parameter("motion",options.motion)
+			_cloudbank.material_override = mist
+		else:
+			_cloudbank.material_override = _finish("sky",false)
 	for group in _fluids: group.material_override = district.finish("Waterfall")
 	for mat in _surfaces:
 		mat.albedo_texture = district.scan(_surfaces[mat]) if options.surfaces else null

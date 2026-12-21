@@ -24,7 +24,7 @@ const WEST := Vector3(-80,0,-63)
 const EAST := Vector3(74,0,63)
 
 func build():
-	floor_limit = -72.
+	flight_bounds(Catalog.OVERCHARGE,-30.)
 	flight([
 		Vector3(55,72.903,-193.3), Vector3(33,57,-119), Vector3(0,40,0),
 		Vector3(-90,28,105), Vector3(-201,23,124), Vector3(-277,18,61),
@@ -126,7 +126,7 @@ func _ducts():
 		for z in [-37,-6,6,37]:
 			plank(Vector3(152*s,-29.96,z),Vector3(248*s,.04,z),.41,.04,LIME,false)
 		box(Vector3(-128 if s<0 else 78,-16.5,0),Vector3(48 if s<0 else 60,27,2.8),CHALK)
-		box(Vector3(0,-15,41.8*s),Vector3(304,30,.5),STEEL)
+		box(Vector3(0,-15.05,41.8*s),Vector3(304,29.9,.5),STEEL)
 		for z in [-38,-34,34,38]:
 			beam(Vector3(-151,-6.3,z),Vector3(151,-6.3,z),.95,SILVER)
 			for i in range(-144,150,12):
@@ -463,7 +463,7 @@ func _recovery():
 			box(base+Vector3(0,h-.76,d*9),Vector3(7,1.3,4),OIL)
 		plank(base+Vector3(0,h,-21),base+Vector3(0,h,21),9,1.2,WHITE)
 		for d in [-1,1]:
-			box(base+Vector3(0,h-.56,d*19),Vector3(9.16,1.32,4),PAINT,false)
+			box(base+Vector3(0,h-.56,d*19),Vector3(9.16,1.32,4.12),PAINT,false)
 			box(base+Vector3(3*d,h+.05,0),Vector3(.2,.09,34),OIL,false)
 		for j in 16:
 			box(base+Vector3(0,h+.03,-15+j*2),Vector3(8,.04,.06),SILVER,false)
@@ -961,8 +961,8 @@ func _ranges():
 # the old perimeter lets a pilot descend anywhere between the work sites.
 func _outer_pan():
 	for s in [-1,1]:
-		box(Vector3(540*s,-18,0),Vector3(200,36,1040),SALT)
-		box(Vector3(0,-18,440*s),Vector3(880,36,160),SALT)
+		box(Vector3((HORIZON+440)*.5*s,-18,0),Vector3(HORIZON-440,36,2*HORIZON),SALT)
+		box(Vector3(0,-18,(HORIZON+360)*.5*s),Vector3(880,36,HORIZON-360),SALT)
 		var a := Vector3(248*s,0,0)
 		var b := Vector3(610*s,0,0)
 		var c := Vector3(s*500,0,-s*420)
@@ -1095,7 +1095,7 @@ func _incline(s: int):
 		var tag := k+17 if east else k+11
 		if top:
 			bay += Vector3(0,0,7)
-			plank(p+Vector3(20*s,0,0),p+Vector3(49*s,0,0),8,1.2,STEEL)
+			plank(p+Vector3(20*s,.012,0),p+Vector3(49*s,.012,0),8,1.2,STEEL)
 			for d in [-1,1]:
 				plank(p+Vector3(20*s,.023,d*3.6),p+Vector3(49*s,.023,d*3.6),.38,.018,GOLD,false)
 				beam(p+Vector3(39*s,-1,d*3),p+Vector3(22*s,-17,d*3),.8,STEEL)
@@ -1553,7 +1553,8 @@ func _gauge():
 			var base := Vector3(p.x,0,420+13*d)
 			for j in k*3:
 				var a := base+Vector3.UP*12*j
-				box(a+Vector3.UP*6,Vector3(5,12,4),STEEL)
+				var height := 9. if j==k*3-1 else 12.
+				box(a+Vector3.UP*height*.5,Vector3(5,height,4),STEEL)
 				box(a+Vector3.UP*1.3,Vector3(5.3,2,4.3),GOLD,false)
 				beam(a,a+Vector3(0,12,-26*d),.72,SILVER)
 				beam(a+Vector3(0,0,2.4*d),a+Vector3(0,12,2.4*d),.31,ICE)

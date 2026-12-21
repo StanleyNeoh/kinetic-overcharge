@@ -9,7 +9,8 @@ const BLUE = Color("3652da")
 const LIME = Color("ccff47")
 const ICE = Color("52f8ff")
 const LIMIT := 800
-const CEILING := 1600
+const Catalog = preload("res://arena_catalog.gd")
+const CEILING := Catalog.CEILING
 const START = Vector3(0, 12.903, 96)
 const GATE_RADIUS := 5.7
 const GATES = [
@@ -29,7 +30,6 @@ const ROUTES = [
 		Vector3(168,565,-125), Vector3(228,500,-232), Vector3(318,420,-310),
 		Vector3(455,355,-340)]
 ]
-const Catalog = preload("res://arena_catalog.gd")
 var arena_id := 0
 const District = preload("res://district/arena.gd")
 const Course = preload("res://district/course.gd")
@@ -131,7 +131,16 @@ func show_basic(enabled: bool):
 	if basic_blocks: basic_blocks.visible = enabled
 	for block in static_blocks: block.visible = not enabled
 
-func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO) -> Node3D:
+func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO, floor_bounds := Rect2()) -> Node3D:
+	# Only the flat practice floors extend to the visual horizon. Keep
+	# collision and occlusion local for precise, inexpensive capsule sweeps.
+	var local_size := size
+	var local_at := at
+	if floor_bounds.has_area():
+		var span := Vector2(size.x,size.z)
+		var area := floor_bounds.intersection(Rect2(Vector2(at.x,at.z)-span*.5,span))
+		local_size = Vector3(area.size.x,size.y,area.size.y)
+		local_at = Vector3(area.get_center().x,at.y,area.get_center().y)
 	var model := MeshInstance3D.new()
 	if solid and minf(size.x,minf(size.y,size.z)) >= .35:
 		if not shells.has(size): shells[size] = Finish.shell(size,.105)
@@ -145,9 +154,9 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 	if enable_occlusion and collecting and solid and color.a==1. and size.x*size.y*size.z>=90. and size[size.min_axis_index()]>.5:
 		var node := OccluderInstance3D.new()
 		var blocker := BoxOccluder3D.new()
-		blocker.size = size-Vector3.ONE*.25
+		blocker.size = local_size-Vector3.ONE*.25
 		node.occluder = blocker
-		node.transform = Transform3D(Basis.from_euler(angle),at)
+		node.transform = Transform3D(Basis.from_euler(angle),local_at)
 		add_child(node)
 	model.material_override = box_material(color,solid)
 	# Only cull small decorative boxes. Keep gates, cover and large landmarks.
@@ -172,7 +181,8 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 	var block := StaticBody3D.new()
 	var hit := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = size
+	shape.size = local_size
+	block.position = local_at-at
 	hit.shape = shape
 	block.add_child(hit)
 	model.add_child(block)
@@ -394,8 +404,10 @@ func build_arena():
 
 	if training_course: return
 	if training_range:
+		District.Site.enclose(self,Vector2(120,160),0.,Vector2(0,-40))
 		preload("res://range_map.gd").build(self)
 		return
+	District.Site.enclose(self,Vector2.ONE*LIMIT,-6.)
 	custom = {"channels": CHANNELS}
 	# The bridge casts a shadow across the Free World firing line.
 	for x in [-3.,0.,3.]:
@@ -635,8 +647,10 @@ func underpass():
 		box(Vector3(0,-1.04,5.5*s),Vector3(24,.1,.95),INK,false)
 		for k in [-1,1]:
 			box(Vector3(6*k,-1.105,5.5*s),Vector3(5,.04,.14),ICE,false)
-		box(Vector3(0,-4,404*s), Vector3(1604,8,796), SHADE)
-		box(Vector3(419*s,-4,0), Vector3(766,8,12), SHADE)
+		var extent := District.Site.HORIZON
+		var bounds := Rect2(-LIMIT,-LIMIT,2*LIMIT,2*LIMIT).grow(2.)
+		box(Vector3(0,-4,(extent+6)*.5*s),Vector3(extent*2,8,extent-6),SHADE,true,Vector3.ZERO,bounds)
+		box(Vector3((extent+36)*.5*s,-4,0),Vector3(extent-36,8,12),SHADE,true,Vector3.ZERO,bounds)
 		# Place the top face exactly between the street and the passage floor.
 		var tilt: float = s*atan(0.25)
 		var center := Vector3(24*s,-3,0) - Vector3.UP.rotated(Vector3.BACK,tilt)

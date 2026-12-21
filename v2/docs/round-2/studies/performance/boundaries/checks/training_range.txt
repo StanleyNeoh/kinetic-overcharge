@@ -1,0 +1,27 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+RECEIVE pull hp=100.0 deaths=0 seen=true
+RECEIVE melee hp=0.0 deaths=2 seen=true
+RECEIVE pulse hp=-35.0 deaths=1 seen=true
+RECEIVE sniper hp=-70.0 deaths=2 seen=true
+RECEIVE scope hp=100.0 deaths=1 seen=true
+RECEIVE beacon hp=100.0 deaths=0 seen=true
+RECEIVE tap hp=-8.0 deaths=2 seen=true
+RECEIVE charge hp=100.0 deaths=1 seen=true
+RECEIVE smoke hp=100.0 deaths=0 seen=true
+RECEIVE rocket hp=55.0 deaths=1 seen=true
+RECEIVE salvo hp=100.0 deaths=1 seen=true
+RECEIVE guide hp=100.0 deaths=1 seen=true
+RECEIVE airshot hp=-35.0 deaths=2 seen=true
+RECEIVE missile hp=100.0 deaths=0 seen=true
+RECEIVE minigun hp=72.0 deaths=1 seen=true
+RECEIVE sentry hp=65.0 deaths=1 seen=true
+RECEIVE combo hp=-24.3333333333335 deaths=1 seen=true
+RECEIVE revolver hp=50.0 deaths=1 seen=true
+RECEIVE disc hp=100.0 deaths=0 seen=true
+RECEIVE slash hp=-10.0 deaths=2 seen=true
+RECEIVE heavy hp=-5.0 deaths=2 seen=true
+RECEIVE wave hp=-35.0 deaths=1 seen=true
+RECEIVE guard hp=-10.0 deaths=1 seen=true
+RECEIVE dash hp=100.0 deaths=1 seen=true
+TRAINING RANGE failures=0

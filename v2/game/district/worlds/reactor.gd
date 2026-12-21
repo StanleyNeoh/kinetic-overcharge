@@ -28,8 +28,10 @@ const RUST := "cc5939@metal_plate"
 const MINT := "6dffba!"
 
 func build():
-	floor_limit = -60.
-	cyl(-UP*22,140,4,PANEL,true,Vector3.ZERO,64)
+	flight_bounds(Catalog.REACTOR,-20.)
+	# The pressure shell and both freight yards meet at the same grade.
+	# Use one continuous surface through the sidings and out to the horizon.
+	landscape(-20.,PANEL)
 	cyl(-UP*1.5,36,3,DECK,true,Vector3.ZERO,64)
 	stop_at("Core jacket",Vector3.ZERO)
 	for s in [-1.,1.]:
@@ -140,7 +142,7 @@ func spiral():
 	for i in 33:
 		var a := i*TAU/32.
 		var p := radial(a)*125+UP*(i*4-20)
-		box(p-UP*.6,Vector3(9.35,1.2,13.5),DECK,true,Vector3(0,a,0))
+		box(p-UP*.6,Vector3(9.35,1.2,13.5),PANEL if i==0 else DECK,true,Vector3(0,a,0))
 		if i==32: break
 		var q := radial(a+TAU/32.)*125+UP*((i+1)*4-20)
 		var along := (q-p-4*UP).normalized()
@@ -180,7 +182,7 @@ func casing():
 			box(u*139+UP*73,Vector3(28,142,4),PANEL,true,rot)
 			for d: float in [-1.,1.]:
 				box(u*139+t*d*11.5-UP*9,Vector3(5,22,4),HULL,true,rot)
-				box(u*139+t*d*8.8-UP*9,Vector3(.4,22,4.6),ICE,false,rot)
+				box(u*139+t*d*8.8-UP*9,Vector3(.52,22,4.6),ICE,false,rot)
 			box(u*139-UP,Vector3(18,6,4.6),BAND,true,rot)
 			sign_text(u*136.65-UP,"YARD  /  SKY",1.81,INK,a+PI)
 		else:
@@ -862,7 +864,6 @@ func freight_yard(s: float):
 	var hot := s>0
 	var paint := RUST if hot else TEAL
 	var depot := Vector3(195*s,-20,0)
-	box(depot-UP*2.1,Vector3(126,4.2,190),PANEL)
 	var crossroad := Vector3(210*s,-20,0)
 	stop_at("Rescue siding" if hot else "Porcelain siding",crossroad)
 	walk_line([Vector3(92*s,-20,0),crossroad])
@@ -885,8 +886,6 @@ func freight_yard(s: float):
 		var rim := depot+Z*d*93
 		for i in range(-4,5):
 			var anchor := rim+X*13*i
-			box(anchor-UP*12,Vector3(3,24,4),HULL)
-			beam(anchor-UP*19,anchor-X*13-UP*3,.9,IRON)
 			cyl(anchor+UP*1.46,.78,2.92,BAND)
 			cyl(anchor+UP*3,.64,.52,SUN)
 			for j in 3:
@@ -1230,7 +1229,7 @@ func switch_stack(s: float):
 			cyl(lock+X*x*.96,.82,.18,ICE,false,END)
 	# Deck four meets the roof on a maintenance spur.
 	var top := base+UP*167
-	box(top-side*22-UP,Vector3(62,2,17),DECK)
+	box(top-side*22-UP*1.02,Vector3(62,1.96,17),DECK)
 	box(top-UP,Vector3(38,2,19),DECK)
 	walk_line([top,side*136+UP*147])
 	stop_at(zone+"busway",top)
@@ -1443,7 +1442,7 @@ func collectors(s: float):
 					for j in 2:
 						insulator(desk_at+Z*d*(j*5-1),7.+3*j)
 				elif i==2:
-					box(desk_at-UP*2,Vector3(10.32,4,12),RUST)
+					box(desk_at-UP*2.03,Vector3(10.32,3.94,11.88),RUST)
 					var gauge := desk_at+UP*3.47
 					box(gauge,Vector3(5.57,6.94,2.14),HULL)
 					clock_face(gauge+Z*1.19+UP,2.31)
@@ -1507,7 +1506,7 @@ func insulator(p: Vector3,h: float):
 func discharge_mast():
 	# Four armoured joints echo the underground vessel. The split white
 	# porcelain plates leave openings for the live conductors.
-	cyl(UP*231,4.5,168,BLUE,true,Vector3.ZERO,32)
+	cyl(UP*231,4.5,167,BLUE,true,Vector3.ZERO,32)
 	for j in 8:
 		var a := TAU*j/8
 		var u := radial(a)

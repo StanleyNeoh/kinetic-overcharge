@@ -1,5 +1,7 @@
 # Ink performance on Windows
 
+The [arena boundary comparison](boundaries/README.md) tests the subsequent terrain, collision and surface changes against their immediate predecessor.
+
 | Field | Record |
 | --- | --- |
 | Question | Which changes reduce time spent entering and flying through the ten districts and training with 40 targets? How close does the game get to a 100× speedup? |

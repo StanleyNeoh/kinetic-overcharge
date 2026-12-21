@@ -65,6 +65,7 @@ try {
     & $godot --path v2/game --headless --script res://tests/pilot_hits.gd
     & $godot --path v2/game --headless --script res://tests/training.gd
     & $godot --path v2/game --headless --script res://tests/surfaces.gd
+    & $godot --path v2/game --headless --script res://tests/boundaries.gd
     & $godot --path v2/game --headless --script res://tests/free_loadouts.gd
     & $godot --path v2/game --headless --script res://tests/ink.gd
     & $godot --path v2/game --headless --script res://tests/walk.gd

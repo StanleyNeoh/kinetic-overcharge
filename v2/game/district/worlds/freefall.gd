@@ -26,7 +26,8 @@ var dice := RandomNumberGenerator.new()
 
 func build():
 	dice.seed = 618712
-	floor_limit = -105.
+	flight_bounds(Catalog.FREEFALL,-64.)
+	landscape(floor_limit,"e0f6ff@sky")
 	forest_floor()
 	broken_crown()
 	distant_peaks()
@@ -50,14 +51,22 @@ func randf_span(lo: float, hi: float) -> float:
 func radial(a: float) -> Vector3:
 	return Vector3(cos(a),0,sin(a))
 
+func bedrock(centre: Vector3, width: float, depth: float):
+	var height := centre.y-floor_limit
+	box(centre-Vector3.UP*height*.5,Vector3(width,height,depth),SHALE)
+
 func forest_floor():
 	box(Vector3(0,-5,0),Vector3(68,10,80),LEAF)
+	bedrock(Vector3(0,-10,0),68,80)
 	# These lobes connect the gable-roofed mill and the bathing caves to
 	# the hill. Their irregular edges taper beneath the cloud line.
 	for side in [-1,1]:
 		var s := float(side)
 		box(Vector3(s*72,-6,-s*13),Vector3(76,12,122),JADE)
-		box(Vector3(s*28,-4,-s*52),Vector3(20,8,44),JADE)
+		bedrock(Vector3(s*72,-12,-s*13),76,122)
+		box(Vector3(s*26,-4,-s*57),Vector3(16,8,34),JADE)
+		bedrock(Vector3(s*26,-8,-s*57),16,34)
+		bedrock(Vector3(0,-2,s*60),36,40)
 		for j in 10:
 			var p := Vector3(s*(101+randf_span(-2,3)),-18,(-65+j*12)*s)
 			rock(p,Vector3(31,35,32),LEDGE)
@@ -66,7 +75,8 @@ func forest_floor():
 				Vector3(50,randf_span(49,67),51),SHALE,false)
 		var end := Vector3(0,12,s*96)
 		box(end-Vector3.UP*4,Vector3(68,8,32),MOSS)
-		plank(Vector3(0,0,s*40),Vector3(0,12,s*80),36,6,LEAF)
+		bedrock(end-Vector3.UP*8,68,32)
+		plank(Vector3(0,0,s*40),Vector3(0,12,s*80),36,16,LEAF)
 		for lane in [-14.,14.]:
 			walk_line([end,end+Vector3.RIGHT*lane,Vector3(lane,12,s*80),
 				Vector3(lane,0,s*40),Vector3.ZERO])
@@ -252,7 +262,7 @@ func broken_crown():
 		var b := e*52+Vector3.UP*80
 		if i in [4,5,8,17,19,20]: continue
 		plank(a,b,16,6,CHALK)
-		plank(a+d*5,b+e*5,5,.17,MOSS,false)
+		plank(a+d*5+Vector3.UP*.04,b+e*5+Vector3.UP*.04,5,.17,MOSS,false)
 		rock(a-Vector3.UP*7,Vector3(16,13,18),LEDGE)
 		if i%3!=0: tendril(a-Vector3.UP*4-d*6.,randf_span(8,26))
 		if i in [3,7,13,15,18,23]: continue
@@ -865,7 +875,7 @@ func potters_stair():
 			var spill := p-cross_axis*14.
 			var lip := spill-heading*16.8
 			var gutter := last-cross_axis*14.
-			plank(gutter,lip-Vector3.UP*40,5.,1.7,CHALK)
+			plank(gutter+Vector3.UP*.01,lip-Vector3.UP*39.99,5.16,1.7,CHALK)
 			plank(gutter+Vector3.UP*.02,lip-Vector3.UP*39.98,4.1,.13,AQUA,false)
 			for s in [-1.,1.]:
 				beam(gutter+cross_axis*2.28*s,lip-Vector3.UP*40+cross_axis*2.28*s,.38,LEDGE)
@@ -876,7 +886,7 @@ func potters_stair():
 					orb(src-Vector3.UP*40,Vector3(1.4,randf_span(.6,2.),2.),SPRAY)
 			else: cascade(lip,40,4.2)
 			var source := spill+heading*(-10. if i==9 else 13.)
-			plank(lip,source,5.,1.6,LEDGE)
+			plank(lip+Vector3.UP*.012,source+Vector3.UP*.012,5.,1.6,LEDGE)
 			plank(lip+Vector3.UP*.025,source+Vector3.UP*.025,4.2,.13,AQUA,false)
 			for j in 9:
 				if i==9: continue
@@ -1034,6 +1044,7 @@ func vendor(p: Vector3, side: float, n: int):
 func market():
 	var p := Vector3(-164,0,27)
 	clay_bank(Vector3(-161,0,13),102.,96.,47.)
+	bedrock(Vector3(-161,-4,13),102,96)
 	for s in [-1.,1.]:
 		for j in 5:
 			var stall := p+Vector3((j-2)*13,0,-s*11.4)
@@ -1101,7 +1112,8 @@ func aqueduct():
 	var b := Vector3(-18,179,-185)
 	var d := a.direction_to(b)
 	var side := d.cross(Vector3.DOWN).normalized()
-	plank(a,b,10.,1.72,CHALK)
+	# Extend the sloping face into the bank so its end cap stays buried.
+	plank(a-d*.25,b,10.,1.72,CHALK)
 	plank(a+Vector3.UP*.024+side*3.,b+Vector3.UP*.024+side*3.,2.36,.09,AQUA,false)
 	for offset in [-4.78,1.61,4.61]:
 		beam(a+side*offset,b+side*offset,.24,STONE)
@@ -1467,7 +1479,7 @@ func mender(p: Vector3):
 func first_pour():
 	var p := POUR
 	# Narrow cantilever beyond the root of the island for the diving start.
-	plank(p+Vector3(0,0,14),p+Vector3(0,0,19.4),9.,1.24,STONE)
+	plank(p+Vector3(0,0,16),p+Vector3(0,0,19.4),9.,1.24,STONE)
 	for s in [-1.,1.]:
 		beam(p+Vector3(3.51*s,-6.,13.),p+Vector3(3.51*s,-1.,18.8),.53,ASH)
 	# Cobalt slip and gilded leaves on the full-size model. The handle
