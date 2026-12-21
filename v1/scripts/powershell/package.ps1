@@ -2,14 +2,14 @@
 function Get-ReleaseVersion {
     $settings = Get-Content -LiteralPath "$game\project.godot" -Raw -Encoding UTF8
     if ($settings -notmatch '(?m)^config/version="([0-9]+\.[0-9]+\.[0-9]+)"\r?$') {
-        throw 'Set config/version in v1/game/project.godot to a version such as "1.0.0".'
+        throw "Set config/version in $game\project.godot to a version such as 1.0.0."
     }
     return $Matches[1]
 }
 
-# Windows PowerShell's ZipArchive keeps the Unix mode bits but rewrites
-# "version made by" as DOS. Restore the Unix host byte for app entries.
-function Restore-MacZipModes([string]$Path) {
+# Windows PowerShell marks ZIP entries as DOS. Restore the Unix host byte
+# for Godot's app bundle and set mode 100755 for a Windows-built Linux game.
+function Set-UnixZipModes([string]$Path, [string]$LinuxExecutable) {
     $stream = [IO.File]::Open($Path, 'Open', 'ReadWrite')
     try {
         $reader = [IO.BinaryReader]::new($stream)
@@ -31,7 +31,13 @@ function Restore-MacZipModes([string]$Path) {
             $mode = $reader.ReadUInt16()
             $stream.Position = $start + 46
             $entry = [Text.Encoding]::UTF8.GetString($reader.ReadBytes($length))
-            if ($entry -like '*.app/*') {
+            if ($LinuxExecutable -and $entry -ceq $LinuxExecutable) {
+                $stream.Position = $start + 40
+                $stream.WriteByte(0xed)
+                $stream.WriteByte(0x81)
+                $stream.Position = $start + 5
+                $stream.WriteByte(3)
+            } elseif ($entry -like '*.app/*') {
                 if (($entry -match '/MacOS/|\.dylib$') -and !($mode -band 0x40)) {
                     throw "Missing executable permission on $entry"
                 }
@@ -43,9 +49,58 @@ function Restore-MacZipModes([string]$Path) {
     } finally { $stream.Dispose() }
 }
 
+function Get-ZipEntryHash($Entry) {
+    $stream = $Entry.Open()
+    try { return (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+    finally { $stream.Dispose() }
+}
+
+# Both games assemble their own payload in a private staging directory.
+function New-VerifiedZip {
+    param([string]$Archive, [string]$Payload, [string]$MacBundle, [string]$LinuxExecutable)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    if ($MacBundle) {
+        # Append notices outside the signed bundle, preserving Unix file modes.
+        Copy-Item -LiteralPath $MacBundle -Destination $Archive
+        $zip = [IO.Compression.ZipFile]::Open($Archive, 'Update')
+        try {
+            foreach ($file in Get-ChildItem -LiteralPath $Payload -File) {
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $file.Name)
+            }
+        } finally { $zip.Dispose() }
+    } else {
+        [IO.Compression.ZipFile]::CreateFromDirectory($Payload, $Archive)
+    }
+    if ($MacBundle -or $LinuxExecutable) { Set-UnixZipModes $Archive $LinuxExecutable }
+    # Compare the finished ZIP directly. Extracting the Mac framework can
+    # exceed the Windows path limit in a deeply nested checkout.
+    $check = [IO.Compression.ZipFile]::OpenRead($Archive)
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $Payload -File) {
+            $copy = $check.GetEntry($file.Name)
+            if (!$file.Length -or !$copy -or (Get-ZipEntryHash $copy) -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "ZIP verification failed for $($file.Name)"
+            }
+        }
+        if ($MacBundle) {
+            $original = [IO.Compression.ZipFile]::OpenRead($MacBundle)
+            try {
+                foreach ($entry in $original.Entries) {
+                    $copy = $check.GetEntry($entry.FullName)
+                    if (!$copy -or (Get-ZipEntryHash $copy) -ne (Get-ZipEntryHash $entry)) {
+                        throw "Mac bundle changed during packaging: $($entry.FullName)"
+                    }
+                }
+            } finally { $original.Dispose() }
+        }
+    } finally { $check.Dispose() }
+    $hash = (Get-FileHash -LiteralPath $Archive).Hash.ToLowerInvariant()
+    $name = Split-Path -Leaf $Archive
+    [IO.File]::WriteAllText("$Archive.sha256", "$hash  $name`n")
+}
+
 function New-ReleaseArchive {
     param([string]$Folder, [string[]]$Files, [string]$Version, [switch]$StockWindows)
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
     $destination = Join-Path $root 'build\releases'
     [void][IO.Directory]::CreateDirectory($destination)
     $arch = if ($Folder -eq 'macos') { 'universal' } else { 'x86_64' }
@@ -72,29 +127,8 @@ function New-ReleaseArchive {
         $lines = @("Kinetic Overcharge v$Version", "$Folder $($arch.Replace('_','-'))", "Godot $engine", "Revision $revision")
         [IO.File]::WriteAllText("$payload\BUILD.txt", ($lines -join "`n") + "`n")
 
-        if ($Folder -eq 'macos') {
-            # Append notices outside the signed bundle, preserving Unix file modes.
-            Copy-Item -LiteralPath $Files[0] -Destination $archive
-            $zip = [IO.Compression.ZipFile]::Open($archive, 'Update')
-            try {
-                foreach ($file in Get-ChildItem -LiteralPath $payload -File) {
-                    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $file.Name)
-                }
-            } finally { $zip.Dispose() }
-            Restore-MacZipModes $archive
-        } else {
-            [IO.Compression.ZipFile]::CreateFromDirectory($payload, $archive)
-        }
-        $check = Join-Path $stage 'check'
-        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $check)
-        foreach ($file in Get-ChildItem -LiteralPath $payload -File) {
-            $copy = Join-Path $check $file.Name
-            if (!$file.Length -or (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
-                throw "ZIP verification failed for $($file.Name)"
-            }
-        }
-        $hash = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant()
-        [IO.File]::WriteAllText("$archive.sha256", "$hash  $name`n")
+        $bundle = if ($Folder -eq 'macos') { $Files[0] }
+        New-VerifiedZip -Archive $archive -Payload $payload -MacBundle $bundle
         Move-Item -LiteralPath $archive,"$archive.sha256" -Destination $destination -Force
         Write-Host "Verified $destination\$name and wrote SHA-256 checksum"
     } finally {

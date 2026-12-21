@@ -1,34 +1,37 @@
 extends SceneTree
 
-const CONTENTS := "Kinetic Overcharge.app/Contents/"
 const RTC := "libwebrtc_native.macos.template_release.universal"
 const FRAMEWORK := "Frameworks/" + RTC + ".framework/"
 
 # Read only known entries and write the embedded PCK to the staging area.
 func _initialize() -> void:
     var args := OS.get_cmdline_user_args()
+    var app: String = ProjectSettings.get_setting("application/config/name")
+    var contents := app + ".app/Contents/"
     var zip := ZIPReader.new()
     if zip.open(args[0]) != OK:
         quit(1)
         return
     for path in ["_CodeSignature/CodeResources", FRAMEWORK + "Resources/Info.plist",
-            FRAMEWORK + "_CodeSignature/CodeResources", "Resources/Kinetic Overcharge.pck"]:
-        if zip.read_file(CONTENTS + path).is_empty():
+            FRAMEWORK + "_CodeSignature/CodeResources"]:
+        if zip.read_file(contents + path).is_empty():
             printerr("Missing macOS bundle entry: ", path)
             quit(1)
             return
-    for path in ["MacOS/Kinetic Overcharge", FRAMEWORK + RTC + ".dylib"]:
-        if not is_universal(zip.read_file(CONTENTS + path)):
+    for path in ["MacOS/" + app, FRAMEWORK + RTC + ".dylib"]:
+        if not is_universal(zip.read_file(contents + path)):
             printerr("Expected Intel and Apple silicon in ", path)
             quit(1)
             return
-    var plist := zip.read_file(CONTENTS + "Info.plist").get_string_from_utf8()
+    var plist := zip.read_file(contents + "Info.plist").get_string_from_utf8()
     if not plist.contains("NSMicrophoneUsageDescription"):
         printerr("Missing voice chat permission description")
         quit(1)
         return
+    var data := zip.read_file(contents + "Resources/" + app + ".pck")
     var pack := FileAccess.open(args[1], FileAccess.WRITE)
-    if not pack or not pack.store_buffer(zip.read_file(CONTENTS + "Resources/Kinetic Overcharge.pck")):
+    if data.is_empty() or not pack or not pack.store_buffer(data):
+        printerr("Cannot extract macOS pack for ", app)
         quit(1)
         return
     pack.close()

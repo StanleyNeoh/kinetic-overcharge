@@ -4,7 +4,7 @@ The V2.2 Godot game is a separate copy of [V1](../../v1/game/README.md). It keep
 
 ## Play
 
-On Windows, extract the complete ZIP and start **KineticOverchargeInk.exe**. Keep the PCK, native library and notices beside the executable. With the repository [Godot installation](../../docs/agents/godot-windows.md), open [Play Ink.cmd](../Play%20Ink.cmd). In the editor, open [project.godot](project.godot) with Godot 4.8 Standard and press **F5**.
+Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOverchargeInk.exe** on Windows, `./KineticOverchargeInk.x86_64` on Linux or **Kinetic Overcharge Ink.app** on macOS. Keep the game files together. With the repository [Godot installation](../../docs/agents/godot-windows.md), open [Play Ink.cmd](../Play%20Ink.cmd). In the editor, open [project.godot](project.godot) with Godot 4.8 Standard and press **F5**.
 
 - **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. Look for 30 physical discoveries per map. The cyan chevrons on the minimap mark nearby Launch channels. The altitude readout beside the map name helps you find the next landing. There is no collection counter or unlock requirement.
 - **Create lobby** offers the V1 modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/round-2/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
@@ -19,13 +19,27 @@ See [controls and rules](../../v1/docs/v1.0/PLAY.md), the [new arena atlas](../d
 
 Run all commands from the repository root. Keep the [Round 2 sources](../concepts/round-2/) beside the project. [Ink](ink.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/round_two/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It also synthesizes the cues and ten ambience loops once and packs the samples. Editor play builds models and sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The older [Blender district preview](../tooling/preview/) remains a separate study.
 
-With the local Windows editor and export templates installed, run
+## Desktop builds and releases
 
-```powershell
-.\v2\tooling\build-windows.ps1 -Zip
-```
+Ink uses the same [Godot 4.8 Standard installation and desktop templates](../../v1/docs/v1.0/SETUP.md#local-editor-setup) as V1. Run setup once without flags. It also imports V1. The Ink commands import their own copy of V2 and can run while the editor is open. Save changes first.
 
-The script stages the project separately from an open editor, imports the assets, exports the game, collects licences and checks the exported pack. The loose game goes to `build/ink/` and the ZIP to `build/KineticOverchargeInk-Windows.zip`. Build output and checks stay under `build/`. The pack checks cover the worlds, near and distant pilot meshes, and every audio sample and loop boundary.
+| Task | Windows PowerShell | Linux or macOS Bash |
+| --- | --- | --- |
+| Install or verify the tools | `.\v1\scripts\powershell\setup-godot.ps1` | `bash v1/scripts/bash/setup-godot.sh` |
+| Build for this computer | `.\v2\scripts\powershell\build.ps1` | `bash v2/scripts/bash/build.sh` |
+| Build Windows x86-64 | `.\v2\scripts\powershell\build-windows.ps1` | `bash v2/scripts/bash/build-windows.sh` |
+| Build Linux x86-64 | `.\v2\scripts\powershell\build-linux.ps1` | `bash v2/scripts/bash/build-linux.sh` |
+| Build universal macOS | `.\v2\scripts\powershell\build-macos.ps1` | `bash v2/scripts/bash/build-macos.sh` |
+| Build all three | `.\v2\scripts\powershell\build.ps1 -Platform All` | `bash v2/scripts/bash/build.sh all` |
+| Release all three | `.\v2\scripts\powershell\release.ps1 all` | `bash v2/scripts/bash/release.sh all` |
+
+Both `build` and `release` accept `windows`, `linux`, `macos`, `both` (Windows and Linux) or `all`. Omit the target for the host platform. For example, run `.\v2\scripts\powershell\release.ps1 macos` to package just the Mac app on Windows.
+
+**Build** writes to `build/ink/windows/`, `build/ink/linux/` or `build/ink/macos/`. The Mac build is a ZIP containing the app. Bash also writes unversioned ZIPs and checksums under `build/`. On Windows, add `-Zip` for these archives. The earlier `.\v2\tooling\build-windows.ps1 -Zip` command still fills `build/ink/` and writes `build/KineticOverchargeInk-Windows.zip`.
+
+**Release** builds and verifies a versioned ZIP and a matching `.zip.sha256` file per platform in `build/releases/`. Set `config/version` in [project.godot](project.godot) before releasing. For example, version 2.2.0 produces `KineticOverchargeInk-v2.2.0-macos-universal.zip`, `KineticOverchargeInk-v2.2.0-linux-x86_64.zip` and `KineticOverchargeInk-v2.2.0-windows-x86_64.zip`. Rebuilding replaces only the selected version and targets. The scripts keep releases local. Each ZIP includes WebRTC, licences, [play instructions](../scripts/PLAY.md) and `BUILD.txt`. Install Git on PATH to record the revision.
+
+Each build tests the exported game data with an isolated profile. Checks cover all ten worlds, pilot meshes and hit zones, audio samples and loop boundaries. Logs stay under `build/ink-game/export/`. The Mac check inspects both Intel and Apple silicon binaries, the WebRTC framework and microphone description. For this ad hoc signed playtest build, also verify the extracted app on a Mac with `codesign --verify --deep --strict --verbose "Kinetic Overcharge Ink.app"` and test voice chat. The scripts skip notarization.
 
 ## Measure performance
 

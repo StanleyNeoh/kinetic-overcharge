@@ -20,7 +20,7 @@ Which intermediate results explain how Studio became Ink? This catalogue links t
 
 | Local files in `build/` | Purpose and retained evidence |
 | --- | --- |
-| `ink/`, `KineticOverchargeInk-Windows.zip` | Current [Windows game and portable archive](../../../../game/README.md). Keep the library and notices with the executable. |
+| `ink/`, `KineticOverchargeInk-*.zip`, `releases/KineticOverchargeInk-*` | [Ink desktop builds and releases](../../../../game/README.md#desktop-builds-and-releases) for Windows, Linux and macOS. Keep the library and notices with the executable. |
 | `ink-game/` | Temporary Godot imports, export staging, logs and [world surveys](../arena-plans/schema.md#rebuild). Refresh the atlas before clearing surveys. |
 | `checkpoints/` | Local backups, older packages and original material inputs. Review these individually before removing anything. |
 | `rogue-toss/`, `ink-turn/` | Raw Studio toss and first Ink turn frames. Keep the [toss](../../../../concepts/round-1/characters/rogue/studio-02-toss.webp) and [turn](../../../../concepts/round-2/characters/rogue/ink-01/turn.webp) for playback. |

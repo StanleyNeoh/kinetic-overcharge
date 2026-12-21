@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Run against a Windows PCK with the headless editor. Compare every PCM
+# Run against an exported PCK with the headless editor. Compare every PCM
 # sample, loop boundary and the RNG position used by the next Boost.
 const Effects = preload("res://effects.gd")
 const Catalog = preload("res://arena_catalog.gd")
