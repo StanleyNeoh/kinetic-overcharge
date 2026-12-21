@@ -17,7 +17,7 @@ See [controls and rules](../../v1/docs/v1.0/PLAY.md), the [new arena atlas](../d
 
 ## Source and export
 
-Run all commands from the repository root. Keep the [Round 2 sources](../concepts/round-2/) beside the project. [Ink](ink.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/round_two/plugin.gd) puts the runtime selection inside the PCK. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The older [Blender district preview](../tooling/preview/) remains a separate study.
+Run all commands from the repository root. Keep the [Round 2 sources](../concepts/round-2/) beside the project. [Ink](ink.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/round_two/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It also synthesizes the cues and ten ambience loops once and packs the samples. Editor play builds models and sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The older [Blender district preview](../tooling/preview/) remains a separate study.
 
 With the local Windows editor and export templates installed, run
 
@@ -25,7 +25,16 @@ With the local Windows editor and export templates installed, run
 .\v2\tooling\build-windows.ps1 -Zip
 ```
 
-The script stages the project separately from an open editor, imports the assets, exports the game, collects licences and checks the exported pack. The loose game goes to `build/ink/` and the ZIP to `build/KineticOverchargeInk-Windows.zip`. Build output and checks stay under `build/`.
+The script stages the project separately from an open editor, imports the assets, exports the game, collects licences and checks the exported pack. The loose game goes to `build/ink/` and the ZIP to `build/KineticOverchargeInk-Windows.zip`. Build output and checks stay under `build/`. The pack checks cover the worlds, near and distant pilot meshes, and every audio sample and loop boundary.
+
+## Measure performance
+
+Run the [Windows benchmark](../tooling/benchmark-windows.ps1) on a quiet machine with the same editor and release template. Each invocation builds a separate instrumented copy in `build/ink-perf/`. The normal game keeps its original entry point. The suite measures wall time between process callbacks. See the [comparison and raw samples](../docs/round-2/studies/performance/README.md) for the test conditions and limitations.
+
+```powershell
+.\v2\tooling\benchmark-windows.ps1 -Suite -Runs 3 -Capture
+.\v2\tooling\benchmark-windows.ps1 -Maps overcharge,free-world -Move -Frames 300
+```
 
 ## Verify
 

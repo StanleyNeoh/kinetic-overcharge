@@ -1,8 +1,14 @@
 extends Node
 
+const InkCache = preload("res://ink_cache.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
+const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact",
+	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver"]
+const BANK := "res://round-2/audio/cues.bin"
+const AMBIENCE := "res://round-2/audio/arena-%d.pcm"
 var ambience: AudioStreamPlayer
+var tracks := {}
 var ambient_id := -1
 var clips := {}
 var random := RandomNumberGenerator.new()
@@ -24,6 +30,39 @@ func _ready():
 	if DisplayServer.get_name() == "headless": return
 	prepare_audio()
 
+# The export plugin runs the same synthesizer as the editor. Save the
+# generator state after the last cue to preserve subsequent pitch variation.
+static func generate_bank() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	var bank := {}
+	for key in CUES:
+		var sound := synth(key,rng)
+		bank[key] = [sound.data,sound.loop_mode,sound.loop_end]
+	bank.state = rng.state
+	return bank
+
+static func read_bank() -> Dictionary:
+	if FileAccess.file_exists(BANK):
+		return bytes_to_var(FileAccess.get_file_as_bytes(BANK))
+	if OS.has_feature("template"): return generate_bank()
+	var cache := InkCache.new("cues.bin",["res://effects.gd"])
+	if cache.current():
+		var saved = bytes_to_var(FileAccess.get_file_as_bytes(cache.path))
+		if saved is Dictionary and saved.has("state") and saved.has_all(CUES): return saved
+	var bank := generate_bank()
+	cache.store(var_to_bytes(bank))
+	return bank
+
+static func cue(entry: Array) -> AudioStreamWAV:
+	var sound := AudioStreamWAV.new()
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	sound.mix_rate = 22050
+	sound.data = entry[0]
+	sound.loop_mode = entry[1]
+	sound.loop_end = entry[2]
+	return sound
+
 func prepare_audio():
 	# A nearby squad can fire several bursts on the same sample.
 	if AudioServer.get_bus_effect_count(0) == 0:
@@ -32,10 +71,12 @@ func prepare_audio():
 		AudioServer.add_bus_effect(0,limiter)
 	ambience = AudioStreamPlayer.new()
 	add_child(ambience)
+	var bank := read_bank()
 	random.seed = 13
-	for key in ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact","wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver"]:
+	random.state = bank.state
+	for key in CUES:
 		var player := AudioStreamPlayer.new()
-		player.stream = synth(key)
+		player.stream = cue(bank[key])
 		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor"] else 2
 		add_child(player)
 		clips[key] = player
@@ -151,7 +192,8 @@ func flight(speed: float, deployed: bool, dt: float):
 	var game = get_parent()
 	if ambient_id != game.arena_id:
 		ambient_id = game.arena_id
-		ambience.stream = soundscape(ambient_id)
+		if not tracks.has(ambient_id): tracks[ambient_id] = soundscape(ambient_id)
+		ambience.stream = tracks[ambient_id]
 		ambience.play()
 	ambience.volume_linear = 0.0 if game.menu or game.team_view.open else 0.55*wind_gain
 	var strength := smoothstep(5.,155.,speed)*wind_gain
@@ -161,7 +203,7 @@ func flight(speed: float, deployed: bool, dt: float):
 
 # Overlap the filtered noise across the seam. The tonal layers complete
 # whole cycles, so a held trigger or long glide has no periodic dip.
-func airflow(key: String) -> AudioStreamWAV:
+static func airflow(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 	var motor := key == "Minigun"
 	var glide := key == "glide"
 	var sound := AudioStreamWAV.new()
@@ -178,7 +220,7 @@ func airflow(key: String) -> AudioStreamWAV:
 	for i in sound.loop_end+overlap:
 		var t := float(i)/sound.mix_rate
 		var phase := TAU*t
-		fast = lerpf(fast,random.randf_range(-1,1),.16 if motor else .058)
+		fast = lerpf(fast,rng.randf_range(-1,1),.16 if motor else .058)
 		soft = lerpf(soft,fast,.19 if motor else .064)
 		drift = lerpf(drift,soft,.026)
 		var air := soft-drift
@@ -198,8 +240,8 @@ func airflow(key: String) -> AudioStreamWAV:
 	sound.data = data
 	return sound
 
-func synth(key: String) -> AudioStreamWAV:
-	if key in ["Minigun","wind","glide"]: return airflow(key)
+static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
+	if key in ["Minigun","wind","glide"]: return airflow(key,rng)
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.mix_rate = 22050
@@ -213,7 +255,7 @@ func synth(key: String) -> AudioStreamWAV:
 	data.resize(samples*2)
 	for i in samples:
 		var t := float(i)/22050.0
-		var noise := random.randf_range(-1,1)
+		var noise := rng.randf_range(-1,1)
 		low = lerpf(low,noise,0.15)
 		var value := 0.0
 		match key:
@@ -296,12 +338,23 @@ func synth(key: String) -> AudioStreamWAV:
 
 # A single mono loop under the movement sounds. Tones complete whole cycles
 # in eight seconds. Taper the noise at the seam to prevent clicks.
-static func soundscape(id: int) -> AudioStreamWAV:
+static func soundscape(id: int, generate := false) -> AudioStreamWAV:
 	var sound := AudioStreamWAV.new()
 	sound.mix_rate = 11025
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	sound.loop_end = sound.mix_rate*8
+	if not generate and FileAccess.file_exists(AMBIENCE%id):
+		sound.data = FileAccess.get_file_as_bytes(AMBIENCE%id)
+		return sound
+	var cache: InkCache
+	if not generate and not OS.has_feature("template"):
+		cache = InkCache.new("arena-%d.pcm"%id,["res://effects.gd"])
+		if cache.current():
+			var samples := FileAccess.get_file_as_bytes(cache.path)
+			if samples.size()==sound.loop_end*2:
+				sound.data = samples
+				return sound
 	var data := PackedByteArray()
 	data.resize(sound.loop_end*2)
 	var rng := RandomNumberGenerator.new()
@@ -328,5 +381,6 @@ static func soundscape(id: int) -> AudioStreamWAV:
 			9: value = 0.032*sin(phase*98)+0.024*sin(phase*147)*swell+0.024*sin(phase*196)*pow(cos(phase),4)
 		var fade := smoothstep(0.0,0.035,minf(t,8.0-t))
 		data.encode_s16(sample*2,int(value*fade*14500))
+	if cache: cache.store(data)
 	sound.data = data
 	return sound

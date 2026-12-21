@@ -1600,14 +1600,14 @@ func _smoke(p: Dictionary, origin: Vector3, dest: Vector3) -> bool:
 func _visibility(p: Dictionary):
 	p.obscured.clear()
 	p.smoked.clear()
+	if clouds.is_empty(): return
 	for cloud in clouds:
 		if cloud.get("owner",0) == p.id: continue
 		if p.start.distance_to(cloud.position)<cloud.radius and p.body.ray(p.start,cloud.position).is_empty():
 			p.blind = 60
 	for q in live:
 		if p.id == q.id: continue
-		var blocked := not clouds.is_empty() and _smoke(p,p.start,q.start)
-		if blocked:
+		if _smoke(p,p.start,q.start):
 			p.smoked.append(q.id)
 			p.obscured.append(q.id)
 

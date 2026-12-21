@@ -34,7 +34,10 @@ var arena_id := 0
 const District = preload("res://district/arena.gd")
 const Course = preload("res://district/course.gd")
 var district: District
+# Home can restore the local map selection without constructing the world.
+var pending := false
 var training_world := false
+var enable_occlusion := false
 var training_range := false
 var training_course := false
 var custom := {}
@@ -137,6 +140,15 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		var mesh := BoxMesh.new()
 		mesh.size = size
 		model.mesh = mesh
+	# The training field sits behind the ramp and deck. Keep each occluder
+	# inside the bevel and the flat mesh used by the Basic detail setting.
+	if enable_occlusion and collecting and solid and color.a==1. and size.x*size.y*size.z>=90. and size[size.min_axis_index()]>.5:
+		var node := OccluderInstance3D.new()
+		var blocker := BoxOccluder3D.new()
+		blocker.size = size-Vector3.ONE*.25
+		node.occluder = blocker
+		node.transform = Transform3D(Basis.from_euler(angle),at)
+		add_child(node)
 	model.material_override = box_material(color,solid)
 	# Only cull small decorative boxes. Keep gates, cover and large landmarks.
 	if not solid and size.length() < 24.:
@@ -196,7 +208,7 @@ func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
 	return crossing.distance_to(center) < radius
 
 func course(course_id := CLASSIC):
-	if training_range or training_course: return
+	if pending or training_range or training_course: return
 	if not gates.is_empty() and route == course_id: return
 	for gate in gates:
 		gate.hide()
@@ -241,6 +253,7 @@ const COVER_SIZE := Vector3(23,2.4,1)
 var spawn_cover: Array[Node3D] = []
 
 func set_spawn_cover(enabled: bool):
+	if pending: return
 	if enabled == (not spawn_cover.is_empty()): return
 	if not enabled:
 		for wall in spawn_cover:
@@ -281,7 +294,17 @@ var local_lights: Array[OmniLight3D] = []
 var particles := {}
 var reflection: ReflectionProbe
 
+var restore_occlusion := false
+
+func _exit_tree():
+	if restore_occlusion: get_viewport().use_occlusion_culling = false
+
 func _ready():
+	if pending: return
+	enable_occlusion = training_world and not OS.has_feature("web") and DisplayServer.get_name()!="headless"
+	if enable_occlusion and not get_viewport().use_occlusion_culling:
+		restore_occlusion = true
+		get_viewport().use_occlusion_culling = true
 	build_arena()
 	for child in get_children():
 		if child is OmniLight3D: local_lights.append(child)

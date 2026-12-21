@@ -29,7 +29,9 @@ const SURFACES := {
 
 const Site = preload("res://district/site.gd")
 var site: Site
-var scans := {}
+# The ten districts use the same eight immutable scans. Keep a single copy
+# across map changes. apply_sky releases unused scans on a quality downgrade.
+static var scans := {}
 var finishes := {}
 const Atmosphere = preload("atmosphere.gd")
 var weather: CPUParticles3D
@@ -73,6 +75,7 @@ func assemble(id: int, settings: Dictionary):
 	apply_graphics(settings)
 
 func apply_graphics(settings: Dictionary):
+	if options == settings: return
 	var before := options
 	options = settings.duplicate()
 	if before.get("surfaces")!=options.surfaces or before.get("motion")!=options.motion:

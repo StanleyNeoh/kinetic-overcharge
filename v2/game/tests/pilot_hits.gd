@@ -2,6 +2,7 @@ extends SceneTree
 
 const Pilot = preload("res://pilot.gd")
 const Suit = preload("res://flight_suit.gd")
+const Ink = preload("res://ink.gd")
 const Utility = Pilot.Utility
 const Match = preload("res://team_match.gd")
 var passed := 0
@@ -49,7 +50,12 @@ func check_pose(suit: Suit, body: Pilot, stance: String):
 		"freeze":0,"deployed":body.deployed,"axis":body.axis,"ground":body.ground,
 		"velocity":body.velocity,"wall_normal":body.wall_normal}
 	body.wing_right = Basis(Vector3.UP,row.yaw).x
+	if stance=="standing":
+		suit.pose(row,1.,true,false)
+		check(suit.panels.all(func(part): return part.ignore_occlusion_culling and part.material_overlay==suit.outline),suit.role+" rim through cover")
 	suit.pose(row,1.,false,false)
+	if stance=="standing":
+		check(suit.panels.all(func(part): return not part.ignore_occlusion_culling),suit.role+" resume occlusion")
 	var eyes := eye_vertices(suit)
 	var label := suit.role+" "+stance
 	check(eyes.size()==2,label+" both iris meshes found")
@@ -134,6 +140,18 @@ func _initialize():
 		for team in [0,1]:
 			var suit := Suit.new({"role":role,"team":team,"position":body.position,"pulse_seq":0,"redirect_seq":0})
 			root.add_child(suit)
+			if FileAccess.file_exists(Ink.scene_path(Ink.rig_path(role,team))):
+				suit.detail(true)
+				var mesh := suit.distant_mesh
+				check(mesh!=null and suit.panels[0].mesh==mesh,role+" distant skin")
+				if mesh:
+					check(mesh.get_surface_count() in [1,2],role+" distant draw count")
+					for i in mesh.get_surface_count():
+						var arrays := mesh.surface_get_arrays(i)
+						check(arrays[Mesh.ARRAY_BONES].size()==4*arrays[Mesh.ARRAY_VERTEX].size(),role+" weighted skin")
+				suit.detail(false)
+				for i in suit.panels.size():
+					check(suit.panels[i].mesh==suit.originals[i],role+" restore panel")
 			for stance in ["standing","crouched","run","wall","glide"]: check_pose(suit,body,stance)
 			suit.free()
 	body.free()

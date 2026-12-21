@@ -581,6 +581,11 @@ func update_sightings():
 	sight_tick += 1
 	if sight_tick % 3: return
 	var roster := players.values()
+	# The Free World lineup can have forty pilots on one team. Build each
+	# opposing list once, keeping the original order within the team.
+	var rivals := [[],[]]
+	for p in roster:
+		if p.body and p.alive: rivals[1-p.team].append(p)
 	for viewer in roster:
 		if not viewer.body or not viewer.alive:
 			sightings.erase(viewer.id)
@@ -588,10 +593,11 @@ func update_sightings():
 		var seen: Dictionary = sightings.get(viewer.id,{})
 		sightings[viewer.id] = seen
 		var eye: Vector3 = viewer.body.position + viewer.body.eye_offset
-		for target in roster:
-			if target.team == viewer.team or not target.body or not target.alive:
-				seen.erase(target.id)
-				continue
+		for id in seen.keys():
+			var other: Dictionary = players.get(id,{})
+			if not other or other.team==viewer.team or not other.body or not other.alive:
+				seen.erase(id)
+		for target in rivals[viewer.team]:
 			var at: Vector3 = target.body.position
 			if not viewer.blind and target.id not in viewer.obscured and viewer.look.dot(eye.direction_to(at)) >= 0.6 and viewer.body.ray(eye,at).is_empty():
 				seen[target.id] = {"at":at,"tick":sight_tick}

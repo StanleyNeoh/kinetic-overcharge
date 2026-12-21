@@ -152,6 +152,9 @@ func _ready():
 	# All pilot state travels through the host. Guests never relay to each other.
 	multiplayer.server_relay = false
 	multiplayer.peer_packet.connect(receive_roster)
+	var args := OS.get_cmdline_user_args()
+	var home := args.is_empty() and DisplayServer.get_name() != "headless" and get_tree().current_scene == self
+	arena.pending = home
 	add_child(arena)
 	configure_pilot(pilot)
 	add_child(sounds)
@@ -205,7 +208,6 @@ func _ready():
 	# Browsers require a player gesture before locking the pointer.
 	if not OS.has_feature("web"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var args := OS.get_cmdline_user_args()
 	if "--rtc" in args:
 		if dedicated or "--host" in args or "--join="+address.text in args:
 			start_rtc(dedicated or "--host" in args,signal_url)
@@ -213,11 +215,11 @@ func _ready():
 		host()
 	elif "--join="+address.text in OS.get_cmdline_user_args():
 		join_room()
-	elif args.is_empty() and DisplayServer.get_name() != "headless" and get_tree().current_scene == self:
+	elif home:
 		go_home()
 
 func go_home():
-	offline("")
+	offline("",true)
 	yaw = 0
 	pitch = -0.16
 	menu = true
@@ -495,14 +497,14 @@ func input_frame() -> Array:
 
 func select_arena(id: int):
 	if not solo or id < 0 or id >= Catalog.NAMES.size(): return
-	if id == arena_id: return
+	if id == arena_id and not arena.pending: return
 	if practice_mode or trial_index >= 0: offline("")
 	load_arena(id)
 	pilot.reset()
 	reset_course()
 
 func load_arena(id: int):
-	if arena_id == id: return
+	if arena_id == id and not arena.pending: return
 	arena.free()
 	arena_id = id
 	arena = Arena.new()
@@ -549,7 +551,7 @@ func solo_loadout():
 	apply_team_state(view_for(1))
 
 func explore(id: int):
-	offline("")
+	offline("",true)
 	local_arena = arena_id
 	local_modifier = modifier_id
 	load_arena(id)
@@ -760,7 +762,7 @@ func _physics_process(_dt):
 		hud.queue_redraw()
 
 func start_training(map: int,options: Dictionary):
-	offline("")
+	offline("",true)
 	training = preload("res://training_run.gd").new()
 	training.setup(self,map,options)
 	team_view.active = teams.active
@@ -772,7 +774,7 @@ func training_menu(summary := ""):
 	hangar.practice.open(summary)
 
 func start_tutorial():
-	offline("")
+	offline("",true)
 	arena.free()
 	arena = Arena.new()
 	arena.training_range = true
@@ -783,6 +785,7 @@ func start_tutorial():
 	tutorial.setup(self)
 
 func start_practice(fight: bool):
+	if arena.pending: load_arena(arena_id)
 	practice_mode = "bots" if fight else "solo"
 	# Keep the opening encounter in the unobstructed lane south of the ring.
 	var starts := [Vector3(-4,0.903,44), Vector3(-4,0.903,12),
@@ -839,10 +842,11 @@ func step_roster(cmd: Array, commands := {}):
 		teams.before_tick()
 	var pilots := roster.values()
 	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
+	# Sweeps skip their owner. Share one ordered view for this tick.
+	var targets := [] if teams.phase == "trial" else pilots
 	for body in pilots:
 		body.defer_motion = true
-		body.tool_targets = [] if teams.phase == "trial" else pilots.duplicate()
-		body.tool_targets.erase(body)
+		body.tool_targets = targets
 	if 1 in roster: pilot.step(cmd)
 	headings[1] = yaw
 	for id in roster:
@@ -958,30 +962,21 @@ func return_to_menu(reason: String):
 	if bindings.visible: bindings.close()
 	show_menu(true)
 
-func offline(reason: String):
+func offline(reason: String, defer_world := false):
 	exploring = false
 	link_rtt = 0
 	pilot_names.clear()
 	rename_after.clear()
+	var restore := training != null or tutorial != null
 	if training:
 		modifier_id = training.saved_modifier
 		arena_id = training.saved_arena
 		training = null
-		arena.free()
-		arena = Arena.new()
-		arena.arena_id = arena_id
-		add_child(arena)
-		configure_pilot(pilot)
 	if tutorial:
 		modifier_id = tutorial.saved_modifier
 		tutorial.hide()
 		tutorial.queue_free()
 		tutorial = null
-		arena.free()
-		arena = Arena.new()
-		arena.arena_id = arena_id
-		add_child(arena)
-		configure_pilot(pilot)
 	chat.reset()
 	chat.muted.clear()
 	local_room = false
@@ -1045,11 +1040,22 @@ func offline(reason: String):
 	chase_ticks = 0
 	pilot.online = false
 	pilot.tool_id = 0
-	pilot.tool_targets.clear()
+	pilot.tool_targets = []
 	if local_arena >= 0:
 		modifier_id = local_modifier
-		load_arena(local_arena)
+		restore = restore or arena_id != local_arena
+		arena_id = local_arena
 		local_arena = -1
+	if restore:
+		arena.free()
+		arena = Arena.new()
+		arena.arena_id = arena_id
+		arena.pending = defer_world
+		add_child(arena)
+		configure_pilot(pilot)
+		best = 0
+	elif arena.pending and not defer_world:
+		load_arena(arena_id)
 	pilot.tuning = practice_tuning
 	pilot.spawn = Arena.START
 	pilot.safe = bool(modifier_id & Pilot.Modifier.NO_IMPACT)

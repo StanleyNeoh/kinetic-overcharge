@@ -84,7 +84,6 @@ func setup(main):
 	post.mesh.size = Vector2(2,2)
 	post.extra_cull_margin = 10
 	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	filter.shader = preload("res://district/ink.gdshader")
 	filter.render_priority = -120
 	post.material_override = filter
 	game.camera.add_child(post)
@@ -328,6 +327,9 @@ func _input(event: InputEvent):
 
 func update_ink():
 	var q := Graphics.profile.values
+	# Only bloom and screen-space reflections sample lower mip levels.
+	var mipmaps: bool = q.reflections==2 or (q.glow>0 and not options.dim)
+	filter.shader = preload("res://district/ink.gdshader") if mipmaps else preload("res://district/ink_linear.gdshader")
 	post.visible = q.detail>0 or q.glow>0 or q.reflections==2
 	filter.set_shader_parameter("use_ink",q.detail>0 and not options.reduced)
 	filter.set_shader_parameter("use_occlusion",q.detail==2)
@@ -339,7 +341,7 @@ func update_ink():
 func _process(dt: float):
 	if game == null or game.dedicated: return
 	if fx.active:
-		banks.visible = bool(Graphics.profile.values.clouds) and not game.arena.district
+		banks.visible = bool(Graphics.profile.values.clouds) and not game.arena.pending and not game.arena.district
 		var key: int = game.arena_id*4 + int(options.dim or options.reduced)*2 + int(banks.visible)
 		if climate != key:
 			climate = key
@@ -476,6 +478,8 @@ func present_flags(state: Dictionary, dt: float):
 				flags[team].position = loose.position - flags[team].transform.basis.y*1.9
 		flags[team].visible = holder != multiplayer.get_unique_id()
 
+var far_distance_squared := INF
+
 func suit_for(key: int, p: Dictionary) -> Suit:
 	if key in suits and (suits[key].role!=p.role or suits[key].team!=p.team):
 		suits[key].queue_free()
@@ -483,6 +487,10 @@ func suit_for(key: int, p: Dictionary) -> Suit:
 	if key not in suits:
 		suits[key] = Suit.new(p)
 		add_child(suits[key])
+	# Switch below about ten pixels per standing pilot, with hysteresis
+	# to avoid swapping meshes repeatedly at the boundary.
+	var limit: float = far_distance_squared*(.7 if suits[key].distant else 1.)
+	suits[key].detail(game.camera.position.distance_squared_to(p.position)>limit)
 	return suits[key]
 
 func present_observed_pilots(state: Dictionary, dt: float):
@@ -528,6 +536,9 @@ func refresh(dt: float):
 	present_hill(state)
 	present_flags(state,dt)
 	if game.in_lobby: return
+	if roster.size()>1:
+		var pixels: float = game.camera.get_camera_projection().y.y*get_window().size.y*.5
+		far_distance_squared = (pixels/5.)*(pixels/5.)
 	if game.spectating:
 		legs.hide()
 		emitter.hide()
@@ -595,16 +606,22 @@ func refresh(dt: float):
 		suit.visible = p.alive and p.slot_id != follow_slot
 		if key in vision.smoked:
 			suit.hide()
-		var occluded: bool = suit.visible and not game.pilot.ray(game.camera.position,p.position).is_empty()
 		var opacity: float = 1.0 if p.team == mine.team else state.outlines.get(key,0.0)
-		suit.outline.set_shader_parameter("enemy",p.team != mine.team)
-		suit.outline.set_shader_parameter("opacity",opacity)
 		var clear_view: bool = suit.visible and key not in vision.obscured and not vision.blind
 		var scanned: bool = key in state.contacts
-		suit.pose(p,dt,clear_view and occluded and opacity > 0 and (scanned or not options.reduced),options.dim,clear_view and scanned and not occluded)
+		var outline: bool = clear_view and opacity > 0 and (scanned or not options.reduced)
+		# This ray only selects visual effects. Preserve the separate armour
+		# check during a flash and all authoritative combat visibility tests.
+		var armor: bool = p.armor>0 and suit.visible and key not in vision.obscured
+		var test_cover: bool = outline or armor or (clear_view and (scanned or p.has("burning")))
+		var occluded: bool = test_cover and not game.pilot.ray(game.camera.position,p.position).is_empty()
+		if outline and occluded:
+			suit.outline.set_shader_parameter("enemy",p.team != mine.team)
+			suit.outline.set_shader_parameter("opacity",opacity)
+		suit.pose(p,dt,outline and occluded,options.dim,clear_view and scanned and not occluded)
 		if clear_view and not occluded and p.has("burning"):
 			fx.embers(suit.position,p.burning)
-		if p.armor > 0 and suit.visible and not occluded and key not in vision.obscured:
+		if armor and not occluded:
 			fx.armor_field(suit.position,p.armor)
 		if p.pulse_seq > suit.pulse_seq:
 			suit.pulse_seq = p.pulse_seq

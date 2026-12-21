@@ -60,25 +60,53 @@ static func painting(path: String, mipmaps := false) -> Texture2D:
 	if mipmaps: image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
-static func load_scene(path: String) -> Node3D:
+static func load_scene(path: String, lods := false) -> Node3D:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
+	# Export runs inside the editor. Never extract embedded textures beside
+	# the original artwork or create dependencies on local image files.
+	state.handle_binary_image_mode = GLTFState.HANDLE_BINARY_IMAGE_MODE_EMBED_AS_UNCOMPRESSED
 	var error := doc.append_from_file(source(path),state)
 	if error != OK:
 		push_error("Cannot read "+path+" ("+error_string(error)+")")
 		return Node3D.new()
-	return doc.generate_scene(state)
+	if lods:
+		for item in state.meshes:
+			item.mesh.generate_lods(25.,60.,[])
+	var root := doc.generate_scene(state)
+	if lods: preload("res://addons/round_two/distant_pilot.gd").build(state,root)
+	return root
+
+static func scene_path(path: String) -> String:
+	return "res://round-2/"+path.get_basename()+".scn"
+
+static func pack_model(path: String, lods := false) -> PackedScene:
+	var root := load_scene(path,lods)
+	var packed := PackedScene.new()
+	var error := packed.pack(root)
+	root.free()
+	if error != OK: push_error("Cannot pack "+path)
+	return packed
+
+static func source_model(path: String) -> PackedScene:
+	if DisplayServer.get_name()=="headless" or OS.has_feature("template"): return pack_model(path)
+	var pilot := path.begins_with("characters/")
+	var inputs := [source(path),"res://ink.gd"]
+	if pilot: inputs.append("res://addons/round_two/distant_pilot.gd")
+	var cache := preload("res://ink_cache.gd").new(path.get_file().get_basename()+".scn",inputs)
+	if cache.current():
+		var cached := ResourceLoader.load(cache.path)
+		if cached is PackedScene: return cached
+	var packed := pack_model(path,pilot)
+	if ResourceSaver.save(packed,cache.path)==OK: cache.mark_ready()
+	return packed
 
 # Share geometry and materials. Skeletons, animation players and prop pivots
 # belong to individual instances, even for several bots on the same team.
 static func model(path: String) -> Node3D:
 	if not models.has(path):
-		var root := load_scene(path)
-		var packed := PackedScene.new()
-		var error := packed.pack(root)
-		root.free()
-		if error != OK: push_error("Cannot pack "+path)
-		models[path] = packed
+		var scene := scene_path(path)
+		models[path] = load(scene) if FileAccess.file_exists(scene) else source_model(path)
 	return models[path].instantiate()
 
 static func equipment(key: String) -> Node3D:

@@ -6,6 +6,7 @@ Use this index for character studies, rendering comparisons, movement readabilit
 
 | Topic | Question | Main evidence |
 | --- | --- | --- |
+| [Windows performance](performance/README.md) | How much faster are arena changes, flight and 40-pilot training? | [Release measurements](performance/2026-12-21/) · [Data schema](performance/schema.md) |
 | [Free World hitboxes](pilot-hitboxes/README.md) | Do shots line up with the three pilots’ faces? | [Spawn lineup](pilot-hitboxes/free-world.png) · [Operator headshots](pilot-hitboxes/Operator-hitbox.png) |
 | [Arena plans](arena-plans/README.md) | Where do players meet and which flight lanes stay open? | [Ten playable maps](arena-plans/index.html) · [50 flight courses](arena-plans/index.html#flights) · [PDF](arena-plans/atlas.pdf) |
 | [Arena graphics](arenas/README.md) | How do the selected streets and flight routes read at pilot height? | [Godot views and models](arenas/index.html) · [Controls and checks](arenas/README.md) |

@@ -9,10 +9,60 @@ var game
 var origin: Vector3
 var heading: float
 var ratio: float
+var grid := Node2D.new()
+var buildings := MeshInstance2D.new()
+var heights := ShaderMaterial.new()
+var mapped_arena: Node3D
+var mapped_count := -1
 
 func _init():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	grid.show_behind_parent = true
+	grid.draw.connect(draw_grid)
+	resized.connect(grid.queue_redraw)
+	add_child(grid)
+	buildings.show_behind_parent = true
+	heights.shader = preload("res://footprints.gdshader")
+	buildings.material = heights
+	add_child(buildings)
+
+func draw_grid():
+	grid.draw_rect(Rect2(Vector2.ZERO,size),Color("0a1425ee"))
+	for i in range(1,8):
+		var a := size.x*i/8.
+		grid.draw_line(Vector2(a,0),Vector2(a,size.y),Color("233249"))
+		grid.draw_line(Vector2(0,a),Vector2(size.x,a),Color("233249"))
+
+# Geometry is static except when spawn cover is added or removed. Keep the
+# original draw order for overlapping floors and store their Y bounds in UV.
+func map_buildings(boxes: Array[AABB]):
+	mapped_arena = game.arena
+	mapped_count = boxes.size()
+	if boxes.is_empty():
+		buildings.mesh = null
+		return
+	var points := PackedVector2Array()
+	var levels := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for box in boxes:
+		var i := points.size()
+		var a := box.position
+		var b := box.end
+		points.append(Vector2(a.x,a.z))
+		points.append(Vector2(b.x,a.z))
+		points.append(Vector2(b.x,b.z))
+		points.append(Vector2(a.x,b.z))
+		for j in 4: levels.append(Vector2(a.y,b.y))
+		indices.append_array(PackedInt32Array([i,i+1,i+2,i,i+2,i+3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = levels
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	buildings.mesh = mesh
 
 func project(point: Vector3) -> Vector2:
 	var offset := point-origin
@@ -47,25 +97,12 @@ func _draw():
 	origin = game.pilot.position
 	heading = game.camera.global_rotation.y
 	ratio = size.x/(RANGE*2.)
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0a1425ee"))
-	for i in range(1,8):
-		var a := size.x*i/8.
-		draw_line(Vector2(a,0),Vector2(a,size.y),Color("233249"))
-		draw_line(Vector2(0,a),Vector2(size.x,a),Color("233249"))
-	# Project solid arena footprints near the pilot's altitude.
 	var center := size*.5
 	var bounds := Rect2(Vector2.ZERO,size)
-	# All footprints share one rotation. Submit rectangles directly so the
-	# canvas renderer can batch them without triangulating each polygon.
-	draw_set_transform(center,heading,Vector2.ONE*ratio)
-	var player_xz := Vector2(origin.x,origin.z)
-	var radius := RANGE*sqrt(2.)
-	for box in game.arena.footprints:
-		if box.end.y < origin.y-45 or box.position.y > origin.y+55: continue
-		var rect := Rect2(Vector2(box.position.x,box.position.z)-player_xz,Vector2(box.size.x,box.size.z))
-		if rect.position.x > radius or rect.position.y > radius or rect.end.x < -radius or rect.end.y < -radius: continue
-		draw_rect(rect,Color("3b4b61") if box.end.y >= origin.y else Color("26364a"))
-	draw_set_transform(Vector2.ZERO)
+	if game.arena != mapped_arena or mapped_count != game.arena.footprints.size():
+		map_buildings(game.arena.footprints)
+	buildings.transform = Transform2D(heading,Vector2.ONE*ratio,0.,project(Vector3.ZERO))
+	heights.set_shader_parameter("altitude",origin.y)
 	draw_arc(center,size.x*.25,0,TAU,64,Color("9dbcd156"),1.,true)
 	draw_colored_polygon([center,center+Vector2(-42,-54),center+Vector2(42,-54)],Color("c8ff5124"))
 	if active:

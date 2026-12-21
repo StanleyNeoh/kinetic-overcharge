@@ -37,6 +37,7 @@ func _init():
 	field.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	field.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	field.no_depth_test = true
+	lines.ignore_occlusion_culling = true
 	lines.material_override = field
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)

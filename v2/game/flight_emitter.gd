@@ -3,6 +3,7 @@ extends Node3D
 const Ink = preload("res://ink.gd")
 const Suit = preload("res://flight_suit.gd")
 const Finish = preload("res://surfaces/finish.gd")
+const RigidBatch = preload("res://rigid_batch.gd")
 # The team study's camera is 58 degrees vertical. Keep its silhouette as
 # the player changes FOV, and shrink camera-local geometry for wall clearance.
 const CARRY := {
@@ -37,12 +38,16 @@ var rest := {}
 var hands := {}
 var sleeves := {}
 var core := StandardMaterial3D.new()
+var fabric := StandardMaterial3D.new()
 var cartridge: MeshInstance3D
 var aim_weight := 0.
 
 func _init():
 	hide()
 	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fabric.vertex_color_use_as_albedo = true
+	fabric.vertex_color_is_srgb = true
+	fabric.roughness = .72
 
 func part(parent: Node3D, at: Vector3, size: Vector3, paint, bevel := .004) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
@@ -58,37 +63,54 @@ func part(parent: Node3D, at: Vector3, size: Vector3, paint, bevel := .004) -> M
 	parent.add_child(item)
 	return item
 
+func panel(batch: RigidBatch, at: Vector3, size: Vector3, tint: Color, bevel := .004, angle := 0.):
+	batch.append(Finish.shell(size,bevel),Transform3D(Basis(Vector3.BACK,angle),at),tint)
+
+func rigid(batch: RigidBatch) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.mesh = batch.bake()
+	item.material_override = fabric
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(item)
+	return item
+
 func glove(side: int):
-	var hand := Node3D.new()
-	add_child(hand)
-	hands[side] = hand
-	var sleeve := Node3D.new()
-	sleeves[side] = sleeve
-	add_child(sleeve)
+	var hand := RigidBatch.new()
+	var sleeve := RigidBatch.new()
 	var plate: Color = CUFF[role]
 	var skin := Color("e6ab86") if role == "Rogue" else RUBBER
-	part(hand,Vector3(.034*side,0,0),Vector3(.052,.103,.086),LEATHER,.012)
-	part(hand,Vector3(.058*side,.003,.003),Vector3(.018,.08,.065),plate)
+	panel(hand,Vector3(.034*side,0,0),Vector3(.052,.103,.086),LEATHER,.012)
+	panel(hand,Vector3(.058*side,.003,.003),Vector3(.018,.08,.065),plate)
 	for i in 4:
 		var y := .035-.023*i
-		part(hand,Vector3(0,y,-.029),Vector3(.079,.022,.038),RUBBER)
-		part(hand,Vector3(-.028*side,y,0),Vector3(.032,.022,.051),skin)
-		part(hand,Vector3(-.017*side,y,.022),Vector3(.04,.021,.022),skin)
-		part(hand,Vector3(.045*side,y,-.034),Vector3(.025,.016,.023),GOLD if role=="Operator" else plate)
-	part(hand,Vector3(.009*side,.018,.038),Vector3(.074,.034,.029),skin,.01).rotation.z = .49*side
-	part(sleeve,Vector3(0,0,.37),Vector3(.13,.12,.58),plate,.029)
-	part(sleeve,Vector3(0,0,.1),Vector3(.103,.097,.20),RUBBER,.022)
-	part(sleeve,Vector3(0,0,.083),Vector3(.112,.106,.08),LEATHER,.013)
-	part(sleeve,Vector3(0,0,.055),Vector3(.115,.11,.012),GOLD)
-	part(sleeve,Vector3(0,0,.13),Vector3(.124,.12,.018),core)
+		panel(hand,Vector3(0,y,-.029),Vector3(.079,.022,.038),RUBBER)
+		panel(hand,Vector3(-.028*side,y,0),Vector3(.032,.022,.051),skin)
+		panel(hand,Vector3(-.017*side,y,.022),Vector3(.04,.021,.022),skin)
+		panel(hand,Vector3(.045*side,y,-.034),Vector3(.025,.016,.023),GOLD if role=="Operator" else plate)
+	panel(hand,Vector3(.009*side,.018,.038),Vector3(.074,.034,.029),skin,.01,.49*side)
+	panel(sleeve,Vector3(0,0,.37),Vector3(.13,.12,.58),plate,.029)
+	panel(sleeve,Vector3(0,0,.1),Vector3(.103,.097,.20),RUBBER,.022)
+	panel(sleeve,Vector3(0,0,.083),Vector3(.112,.106,.08),LEATHER,.013)
+	panel(sleeve,Vector3(0,0,.055),Vector3(.115,.11,.012),GOLD)
 	for i in 3:
-		part(sleeve,Vector3(0,.062,.22+i*.035),Vector3(.10,.012,.016),GOLD if role=="Operator" else RUBBER).rotation.y = -.38*side
+		sleeve.append(Finish.shell(Vector3(.10,.012,.016),.004),
+			Transform3D(Basis(Vector3.UP,-.38*side),Vector3(0,.062,.22+i*.035)),GOLD if role=="Operator" else RUBBER)
+	hands[side] = rigid(hand)
+	sleeves[side] = rigid(sleeve)
+	# The charge indicator is the only sleeve panel that changes colour.
+	part(sleeves[side],Vector3(0,0,.13),Vector3(.124,.12,.018),core)
 
 func fit_weapon(key: String, pilot: String):
 	if weapon == key and role == pilot: return
-	for child in get_children(): child.free()
+	if model: model.free()
 	weapon = key
-	role = pilot
+	if role != pilot or hands.is_empty():
+		role = pilot
+		for side in [-1,1]:
+			if hands.has(side):
+				hands[side].free()
+				sleeves[side].free()
+			glove(side)
 	parts.clear()
 	rest.clear()
 	model = Ink.equipment(key)
@@ -100,7 +122,6 @@ func fit_weapon(key: String, pilot: String):
 		if node:
 			parts[key_name] = node
 			rest[key_name] = node.transform
-	for side in [-1,1]: glove(side)
 	if key == "revolver":
 		cartridge = part(model,Vector3.ZERO,Vector3(.045,.015,.015),GOLD)
 		cartridge.hide()

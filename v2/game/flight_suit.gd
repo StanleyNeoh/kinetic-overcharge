@@ -12,6 +12,10 @@ var highlight := ShaderMaterial.new()
 var status := StandardMaterial3D.new()
 var overlay: Material
 var panels := []
+var pose_interval := 1./24.
+var originals: Array[Mesh] = []
+var distant_mesh: Mesh
+var distant := false
 var pulse_seq := 0
 var redirect_seq := 0
 var flare := 0.
@@ -24,6 +28,9 @@ var gear: Node3D
 var equipped := ""
 var grips := {}
 var pose_time := 0.
+var resting := false
+var resting_low := false
+var first_pose := true
 
 func _init(data: Dictionary):
 	role = data.role
@@ -43,7 +50,21 @@ func _init(data: Dictionary):
 	actor.rotation.y = PI
 	spine.add_child(actor)
 	panels = actor.find_children("*","MeshInstance3D",true,false)
-	for part in panels: part.extra_cull_margin = 2.
+	for part in panels:
+		originals.append(part.mesh)
+		part.extra_cull_margin = 2.
+	if originals and originals[0].has_meta(&"distant"):
+		distant_mesh = originals[0].get_meta(&"distant")
+
+func detail(far: bool):
+	if distant == far: return
+	distant = far
+	pose_interval = 1./12. if far else 1./24.
+	if not far: pose_time = 0.
+	if not distant_mesh: return
+	for i in panels.size():
+		if far: panels[i].mesh = distant_mesh if i==0 else null
+		else: panels[i].mesh = originals[i]
 
 func equip(key: String):
 	if equipped == key: return
@@ -93,14 +114,18 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 			paint = status
 	if overlay != paint:
 		overlay = paint
-		for panel in panels: panel.material_overlay = overlay
+		for panel in panels:
+			panel.material_overlay = overlay
+			panel.ignore_occlusion_culling = overlay==outline or overlay==highlight
 	if p.freeze > 0 or position.distance_to(p.position)>5: position = p.position
 	position = position.lerp(p.position,1-exp(-32*dt))
 	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
 	var frozen: bool = p.freeze>0
-	outline.set_shader_parameter("frozen",frozen)
+	if show_outline: outline.set_shader_parameter("frozen",frozen)
 	if not frozen: spread = move_toward(spread,float(p.deployed),dt*6.)
+	var last_step := actor.step
 	actor.deploy(spread)
+	if last_step != actor.step: resting = false
 	var wall: Vector3 = p.get("wall_normal",Vector3.ZERO)
 	var running: bool = not wall.is_zero_approx() and not p.deployed
 	var weight := minf(1.,p.velocity.length()/8.) if (p.ground or running) and not frozen else 0.
@@ -112,7 +137,19 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if not visible: return
 	pose_time -= dt
 	if pose_time > 0 and equipped == p.get("prop",""): return
-	pose_time = 1./24.
+	pose_time = pose_interval
+	# Stagger the next sample across the roster so a crowd does not
+	# request every skinned mesh update on the same simulation tick.
+	if first_pose:
+		first_pose = false
+		var phases := 5 if distant else 3
+		pose_time *= (1+int(p.get("slot_id",0))%phases)/float(phases)
+	# Travel and wing deployment still update above. When neither a limb
+	# nor a grip has moved, keep the existing skin buffers.
+	var still: bool = weight==0. and p.get("prop","")!="katana"
+	if still and resting and low==resting_low and equipped==p.get("prop",""): return
+	resting = still
+	resting_low = low
 	equip(p.get("prop",""))
 	if gear:
 		gear.position = Vector3(.14,.34,-.31)

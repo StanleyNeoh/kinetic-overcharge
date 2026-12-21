@@ -1,5 +1,7 @@
 extends Node3D
 
+const RigidBatch = preload("res://rigid_batch.gd")
+
 # Map scripts use world metres. Group repeated pieces into cells and share
 # collision shapes. Small props share body nodes with their neighbours.
 # "solid" distinguishes architectural pieces used by the minimap. Both
@@ -16,8 +18,11 @@ var parts := 0
 var solids := 0
 var _cells := {}
 var _shapes := {}
+var _hulls := {}
 var _meshes := {}
 var _bodies := {}
+var _moving_bodies := {}
+var _paints := {}
 var _materials := {}
 var _surfaces := {}
 var _fine := []
@@ -28,6 +33,7 @@ var _wheel: Node3D
 var _rotors := {}
 
 func rotate_detail(centre: Vector3,angular_velocity: Vector3):
+	_moving_bodies.clear()
 	_wheel = Node3D.new()
 	_wheel.position = centre
 	add_child(_wheel)
@@ -56,15 +62,20 @@ func walk_line(points: Array):
 	walks.append(points)
 
 func _hit(at: Vector3, basis: Basis, size: Vector3, kind: String, mesh: Mesh, structure: bool):
-	var zone := [(at/32.).floor(),_wheel]
-	if not _bodies.has(zone):
-		var body := StaticBody3D.new()
-		_bodies[zone] = body
-		if _wheel: _wheel.add_child(body)
-		else: add_child(body)
-	var key := [kind,size]
-	if not _shapes.has(key):
-		var shape: Shape3D
+	var zone := (at/32.).floor()
+	var bodies := _moving_bodies if _wheel else _bodies
+	var host: StaticBody3D = bodies.get(zone)
+	if not host:
+		host = StaticBody3D.new()
+		bodies[zone] = host
+		if _wheel: _wheel.add_child(host)
+		else: add_child(host)
+	# Analytic rods share across segment counts. Each other convex shape
+	# uses the exact vertices of its source mesh, scaled to the placed size.
+	var key: Variant = kind if kind=="box" or kind=="cyl" else mesh
+	var sizes: Dictionary = _shapes.get_or_add(key,{})
+	var shape: Shape3D = sizes.get(size)
+	if not shape:
 		if kind=="box":
 			shape = BoxShape3D.new()
 			shape.size = size
@@ -74,26 +85,24 @@ func _hit(at: Vector3, basis: Basis, size: Vector3, kind: String, mesh: Mesh, st
 			shape.height = size.y
 		else:
 			shape = ConvexPolygonShape3D.new()
-			var vertices := mesh.get_faces()
-			var points := PackedVector3Array()
-			var found := {}
-			for point in vertices:
-				if not found.has(point):
+			if not _hulls.has(mesh):
+				var found := {}
+				for point in mesh.get_faces():
 					found[point] = true
-					points.append(point*size)
-			shape.points = points
-		_shapes[key] = shape
-	var host: StaticBody3D = _bodies[zone]
+				_hulls[mesh] = PackedVector3Array(found.keys())
+			shape.points = Transform3D(Basis.from_scale(size),Vector3.ZERO)*(_hulls[mesh] as PackedVector3Array)
+		sizes[size] = shape
 	var owner_id := host.create_shape_owner(host)
 	host.shape_owner_set_transform(owner_id,Transform3D(basis,at-_wheel.position if _wheel else at))
-	host.shape_owner_add_shape(owner_id,_shapes[key])
+	host.shape_owner_add_shape(owner_id,shape)
 	solids += 1
 	if structure and size.y>=1. and maxf(size.x,size.z)>3 and maxf(size.x,size.z)<390.:
 		footprints.append(Transform3D(basis,at)*AABB(-size*.5,size))
 
 func _model(kind: String, sides: int, ratio: float) -> Mesh:
-	var key := [kind,sides,ratio]
-	if _meshes.has(key): return _meshes[key]
+	var key: Variant = [sides,ratio] if kind=="cyl" else kind
+	var cached: Mesh = _meshes.get(key)
+	if cached: return cached
 	var mesh: Mesh
 	match kind:
 		"box": mesh = BoxMesh.new()
@@ -128,8 +137,7 @@ func _put(kind: String, at: Vector3, size: Vector3, paint: String, solid: bool, 
 	size = size.abs().max(Vector3.ONE*.002)
 	var mesh := _model(kind,sides,ratio)
 	if survey.is_valid(): survey.call(kind,at,size,paint,solid,basis)
-	var shape_id := str(mesh.get_instance_id())
-	if kind=="box": shape_id = "box"
+	var shape_id := "box" if kind=="box" else "hull"
 	# Use the mesh silhouette where a round proxy could block empty space
 	# beside a faceted tower. Retain analytic sweeps on thin rods.
 	if kind=="cyl" and ratio==1. and size.x*(1.-cos(PI/maxi(3,sides)))<.04:
@@ -137,14 +145,17 @@ func _put(kind: String, at: Vector3, size: Vector3, paint: String, solid: bool, 
 	_hit(at,basis,size,shape_id,mesh,solid)
 	parts += 1
 	if not _render: return
-	var tint := Color(paint.get_slice("@",0).trim_suffix("!"))
-	var surface := paint.get_slice("@",1) if "@" in paint else ""
-	if paint.ends_with("!"): surface = "!"
-	var fine := not solid and size.length()<3.
+	if not _paints.has(paint):
+		var color := Color(paint.get_slice("@",0).trim_suffix("!"))
+		var finish := paint.get_slice("@",1) if "@" in paint else ""
+		_paints[paint] = [color,"!" if paint.ends_with("!") else finish]
+	var style: Array = _paints[paint]
+	var tint: Color = style[0]
+	var surface: String = style[1]
+	var fine := not solid and size.length_squared()<9.
 	var cell := (at/(70. if fine else 148.)).floor()
 	var key := [mesh,surface,cell,fine,tint.a<1.,_wheel]
-	if not _cells.has(key): _cells[key] = []
-	var batch: Array = _cells[key]
+	var batch: Array = _cells.get_or_add(key,[])
 	batch.append(Transform3D(basis*Basis.from_scale(size),at-_wheel.position if _wheel else at))
 	batch.append(tint)
 
@@ -171,13 +182,22 @@ func _finish(surface: String, transparent: bool) -> StandardMaterial3D:
 func assemble(render := true):
 	_render = render
 	build()
+	# Tapered crystals can have hundreds of different radii. A MultiMesh
+	# per unique mesh would submit each crystal separately. Merge singletons
+	# in the same cell, keeping moving, fading and transparent parts separate.
+	var clusters := {}
 	for key in _cells:
+		var row: Array = _cells[key]
+		if row.size()==2 and key[0] is CylinderMesh and not (key[3] or key[4] or key[5]) and key[1]!="Waterfall":
+			var bucket := [key[1],key[2]]
+			if not clusters.has(bucket): clusters[bucket] = RigidBatch.new()
+			clusters[bucket].append(key[0],row[0],row[1])
+			continue
 		var group := MultiMeshInstance3D.new()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = key[0]
-		var row: Array = _cells[key]
 		mm.instance_count = row.size()/2
 		for i in mm.instance_count:
 			mm.set_instance_transform(i,row[i*2])
@@ -189,10 +209,20 @@ func assemble(render := true):
 		if key[3]: _fine.append(group)
 		if key[5]: key[5].add_child(group)
 		else: add_child(group)
+	for bucket in clusters:
+		var group := MeshInstance3D.new()
+		group.mesh = clusters[bucket].bake()
+		group.material_override = _finish(bucket[0],false)
+		if bucket[0]=="!": group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(group)
+	_meshes.clear()
 	set_physics_process(not _rotors.is_empty())
 	_cells.clear()
 	_shapes.clear()
+	_hulls.clear()
+	_paints.clear()
 	_bodies.clear()
+	_moving_bodies.clear()
 
 func quality(district, options: Dictionary):
 	for group in _fluids: group.material_override = district.finish("Waterfall")

@@ -103,7 +103,7 @@ static func advance_hook(p):
 
 static func follow_target(p):
 	for target in p.tool_targets:
-		if target.tool_id != p.anchor_id:
+		if target == p or target.tool_id != p.anchor_id:
 			continue
 		if target.disabled or target.hp <= 0 or target.deaths != p.anchor_deaths:
 			break

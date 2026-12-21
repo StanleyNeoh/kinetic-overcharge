@@ -46,13 +46,21 @@ try {
     Copy-Item -LiteralPath "$tools\$editorName" -Destination $work -Force
     Copy-Item -LiteralPath "$game\addons\webrtc_native\lib\libwebrtc_native.windows.template_debug.x86_64.dll" -Destination $work -Force
     $editor = "$work\$editorName"
-    $testArgs = '--headless --audio-driver Dummy --main-pack "{0}\{1}.pck" --log-file "{0}\check.log" --script "{2}\tests\ink.gd" --quit-after 2500' -f $work,$name,$game
-    $check = Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $testArgs -WorkingDirectory $work -Wait -PassThru
-    $report = Get-Content -LiteralPath "$work\check.log" -Raw
-    if ($check.ExitCode -ne 0 -or $report -match 'ERROR:' -or $report -notmatch 'INK COMPLETE \d+ passed, 0 failed') {
-        throw "Pack check failed. See $work\check.log."
+    $tests = [ordered]@{
+        ink = 'INK COMPLETE \d+ passed, 0 failed'
+        pilot_hits = 'PILOT HITS \d+ passed, 0 failed'
+        sound_bank = 'SOUND BANK COMPLETE'
     }
-    Write-Output ($report.Trim().Split([char]10)[-1])
+    foreach ($test in $tests.Keys) {
+        $log = if ($test -eq 'ink') { "$work\check.log" } else { "$work\$test.log" }
+        $testArgs = '--headless --audio-driver Dummy --main-pack "{0}\{1}.pck" --log-file "{2}" --script "{3}\tests\{4}.gd" --quit-after 2500' -f $work,$name,$log,$game,$test
+        $check = Start-Process -WindowStyle Hidden -FilePath $editor -ArgumentList $testArgs -WorkingDirectory $work -Wait -PassThru
+        $report = Get-Content -LiteralPath $log -Raw
+        if ($check.ExitCode -ne 0 -or $report -match 'ERROR:' -or $report -notmatch $tests[$test]) {
+            throw "Pack check failed. See $log."
+        }
+        Write-Output ($report.Trim().Split([char]10)[-1])
+    }
     $release = @("$work\$name.exe","$work\$name.pck","$work\libwebrtc_native.windows.template_release.x86_64.dll","$work\Godot-Licenses.txt")
     $release += (Get-ChildItem "$game\addons\webrtc_native\LICENSE.*").FullName
     Copy-Item -LiteralPath $release -Destination $output -Force
