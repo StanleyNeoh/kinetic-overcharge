@@ -85,7 +85,6 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 	var link: float = b.get("link",0.)
 	var blend := smoothstep(0.,.18,phase)
 	var weight := lerpf(link,1.,blend)*follow
-	var release := lerpf(link,1.,smoothstep(0.,.14,phase))*follow
 	var axis := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut)
 	if link > 0. and blend < 1.:
 		var previous := preload("res://team_combat.gd").cut_axis(Vector3.FORWARD,b.cut-1)
@@ -95,7 +94,7 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 	var turn := lerpf(-1.06+.40*link,1.06,smoothstep(.15,.65,phase))-.40*settle
 	var angle := lerpf(-1.+.32*link,1.,smoothstep(.20,.70,phase))-.32*settle
 	var orbit := axis*sin(turn)+Vector3.FORWARD*cos(turn)
-	return {"weight":weight,"release":release,"orbit":orbit,"turn":turn*axis,
+	return {"weight":weight,"orbit":orbit,"turn":turn*axis,
 		"flip":(1.-blend) if link > 0 else 0.,"drop":4.*weight*(1.-weight) if phase >= .7 or link > 0 else 0.,"across":axis*sin(angle),"forward":cos(angle),
 		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
 
