@@ -297,6 +297,11 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
+static func rogue_recharge_label(info: Dictionary) -> String:
+	# cd1 is the brief delay between dashes. Recharge tracks the next charge.
+	var left: float = info.cd2 if info.slot else info.recharge
+	return "+1  %.1fs"%tenths(left) if left > 0 else "READY"
+
 func marker_visible(point: Vector3, clouds: Array, own := false) -> bool:
 	if not game.camera.is_position_in_frustum(point): return false
 	if own: return true
@@ -704,12 +709,10 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Rocket launcher":
 			if info.reload > 0: label = "RELOAD"
 			elif cd <= 0: label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
-		elif info.weapon == "Katana":
-			ability += "  %d/3"%info.charges
-			if not info.charges: label = "%.1fs"%tenths(info.recharge)
-		elif info.weapon == "Revolver":
-			ability = "Coins   %d/%d"%[info.coins,Combat.DISC_CAPACITY]
-			if enabled and cd > 0: label = "+1  %.1fs"%tenths(cd)
+		elif p.role == "Rogue":
+			if info.slot: ability = "Coins   %d/%d"%[info.coins,Combat.DISC_CAPACITY]
+			else: ability += "  %d/3"%info.charges
+			label = rogue_recharge_label(info)
 		elif info.weapon == "Sniper":
 			if info.beacon_loaded: label = "LOADED"
 			elif info.placed and cd <= 0: label = "RECALL"

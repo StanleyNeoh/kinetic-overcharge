@@ -107,7 +107,7 @@ A class with a rocket launcher and a minigun. Holding Aim takes control of the l
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap.
+A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap. In V2, a fresh guard reflects frontal shots for one second, then halves frontal damage.
 
 **Fan fire**:
 Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. Each round does less damage than a single shot.
@@ -116,7 +116,7 @@ Hold Aim with the revolver to queue up to six rounds. Release to fire them in se
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Ricochet Coin**:
-A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy within 25 m of the coin, if one is available.
+A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy in range of the coin. In V2, the range is 28 m and the shot deals a 100-damage crit before defenses. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

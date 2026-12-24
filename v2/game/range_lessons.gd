@@ -55,12 +55,12 @@ const CHAPTERS = [
 	]],
 	["Rogue","Rogue",[
 		["revolver","Revolver","Hit the bot. Tap {fire} for 50 body damage or hold {aim} and release to fan up to six shots for 30 each.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Toss with {ability}. Hit the airborne coin with {fire} to get your round back. Redirect it to the bot within 25 m for 1.5x damage.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["disc","Ricochet Coin","Toss with {ability}. Shoot the coin with {fire} before it lands. Get your round back and score a 100-damage crit if the bot is visible within 28 m of the coin.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
 		["bank","Coin wall bounce","Toss with {ability} at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Guard and deflect","Press {aim} just before impact. Reflect for 0.2 s, then block half of frontal damage. Rear hits and splash bypass guard.",1,18,"The bot guards. Fire at the start of the guard to see a reflection."],
+		["guard","Guard and deflect","Hold {aim} to reflect frontal shots for 1 s, then block half of frontal damage. Rear hits and splash bypass guard.",1,18,"Fire during the first second of the bot's guard to see a reflection."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."]
 	]]

@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, projectile_accuracy, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, projectile_headshots, movement_accuracy, projectile_accuracy, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -651,9 +651,14 @@ func coin_shots() -> bool:
 	combat_ticks(1)
 	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
 	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history.is_empty(),"jump starts a fresh arc")
-	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 75),"coin headshot applies 1.5x once")
-	check(p.hit == "MINI CRIT" and p.hit_multiplier == 1.5,"coin has its own feedback tier")
+	check(not q.alive and q.body.hp == 0 and p.kills == 1,"one coin headshot eliminates a full-health pilot")
+	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 100 and r.event[5] == 2.),"coin hit reports one full crit")
+	check(q.has("death") and q.death.critical and q.death.multiplier == 2.,"coin elimination preserves crit feedback")
 	var first: Vector3 = disc.velocity
+	enter(3)
+	var next: Dictionary = teams.players[3]
+	next.team = q.team
+	next.body.position = Vector3(-4,80,-6)
 	combat_ticks(23)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
@@ -665,7 +670,7 @@ func coin_shots() -> bool:
 	combat_ticks(1)
 	check(p.ammo[1] == 6 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
 	check(disc.velocity.is_equal_approx(Vector3(-3.75,5,0)) and disc.hp == combat.DISC_HP,"second kick goes left without damaging the coin")
-	check(q.body.hp <= 0 and p.amount == 75,"second ricochet deals another 75")
+	check(not next.alive and p.kills == 2 and p.amount == 100,"reused coin crits a second enemy")
 	teams.aim(1,PI/2,0)
 	combat_ticks(1)
 	combat._ricochet(p,disc,disc.position)
@@ -704,10 +709,13 @@ func coin_targeting() -> bool:
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
-	check(far.body.hp == 55 and near.body.hp == 100 and ally.body.hp == 100,"fan ricochet applies 1.5x and skips cover and allies")
+	check(not far.alive and far.body.hp == 0 and p.hit_multiplier == 2.,"fan ricochet also deals a lethal crit")
+	check(near.body.hp == 100 and ally.body.hp == 100,"ricochet skips cover and allies")
 	check(p.ammo[1] == 6 and p.salvo == 0 and teams.state_for(1).me.refund_seq == 1,"fan refunds the shot without extending the burst")
 	check(teams.state_for(1).me.fanning,"last shot finishes the hammer motion")
 	wall.free()
+	teams._spawn(far)
+	far.body.position = Vector3(14,80,-6)
 	near.body.position = Vector3(4,80,-6)
 	near.body.velocity = Vector3.LEFT*15.
 	combat_ticks(combat.FAN_INTERVAL)
@@ -718,7 +726,7 @@ func coin_targeting() -> bool:
 	near.body.position = Vector3(70,80,0)
 	far.body.position = Vector3(-70,80,0)
 	combat_ticks(15)
-	check(not combat._ricochet(p,disc,disc.position),"no target beyond 25 metres")
+	check(not combat._ricochet(p,disc,disc.position),"no target beyond coin range")
 	check(disc.velocity.y > 0 and disc.time == combat.DISC_LIFE,"coin jumps even without a target")
 	return true
 
@@ -732,16 +740,15 @@ func coin_range() -> bool:
 	p.body.position = Vector3(0,80,0)
 	teams.aim(1,0,0)
 	var combat = teams.combat
-	for distance in [24.99,25.01]:
+	for distance in [27.99,28.01]:
 		teams.action(1,"ability",{})
 		combat_ticks(30)
 		var disc: Dictionary = combat._owned(p,"Disc")
-		# The in-range head is further than 25 m from the shooter. The
-		# out-of-range head is closer to the shooter than to the coin.
-		var direction := Vector3.FORWARD if distance < 25. else Vector3.BACK
+		# Put the shooter and coin on opposite sides of the range threshold.
+		var direction := Vector3.FORWARD if distance < 28. else Vector3.BACK
 		q.start = disc.position + direction*distance - Pilot.Utility.head_center(Vector3.ZERO,q.body)
 		var hit: Dictionary = combat._ricochet(p,disc,disc.position)
-		check(hit.has("player") == (distance < 25.),"coin radius at %.2f m"%distance)
+		check(hit.has("player") == (distance < 28.),"coin radius at %.2f m"%distance)
 		combat.clear_coins(p)
 	q.body.position = Vector3(0,80,-80)
 	teams.aim(1,0,-.007)
@@ -959,13 +966,14 @@ func sword() -> bool:
 	teams.aim(2,PI,-.08)
 	teams.aim(1,0,-.08)
 	teams.action(2,"guard",{})
+	combat_ticks(59)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(bodies[2].hp == 100 and bodies[1].hp == 15 and teams.players[2].parry == 10,"timed reflect returns sniper fire")
-	combat_ticks(47)
+	check(bodies[2].hp == 100 and bodies[1].hp == 15 and teams.players[2].parry == 10,"guard reflects sniper fire on tick 60")
+	teams.players[1].cooldown = 0
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(bodies[2].hp == 57.5,"held guard halves damage")
+	check(bodies[2].hp == 57.5,"held guard halves damage from tick 61")
 	bodies[2].hp = 100
 	teams.aim(2,0,0)
 	teams.players[1].cooldown = 0
@@ -988,6 +996,23 @@ func sword() -> bool:
 	teams.action(1,"ability1",{})
 	tick({},11)
 	check(bodies[1].position.z < -4 and bodies[2].hp == 30,"dash through rival exactly once")
+	return true
+
+func dash_recharge() -> bool:
+	const hud = preload("res://hud.gd")
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	for i in 3:
+		teams.action(1,"ability1",{})
+		combat_ticks(18)
+	# Sample halfway through each three-second recharge, starting at tick 91.
+	combat_ticks(37)
+	for charges in 3:
+		var info: Dictionary = teams.state_for(1).me
+		check(info.charges == charges and hud.rogue_recharge_label(info) == "+1  1.5s","next dash countdown at %d/3"%charges)
+		combat_ticks(180)
+	var full: Dictionary = teams.state_for(1).me
+	check(full.charges == 3 and hud.rogue_recharge_label(full) == "READY","full dash charges clear the countdown")
 	return true
 
 func combat_ticks(count: int):

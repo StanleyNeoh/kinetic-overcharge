@@ -62,7 +62,7 @@ static func crit_label(multiplier: float) -> String:
 		CRITICAL_MULTIPLIER: return "CRIT"
 		MINI_CRIT_MULTIPLIER: return "MINI CRIT"
 	return "HIT"
-const PARRY_WINDOW := 12
+const PARRY_WINDOW := 60
 const PARRY_DELAY := 39
 const FAN_LOAD_TICKS := 8
 const FAN_INTERVAL := 5
@@ -74,7 +74,7 @@ const DISC_CAPACITY := 3
 const DISC_LIFE := 120
 const DISC_RADIUS := .12
 const DISC_HIT_RADIUS := DISC_RADIUS*1.3
-const DISC_RANGE := 25.
+const DISC_RANGE := 28.
 const DISC_GRAVITY := 10.
 const DISC_RESTITUTION := 0.75
 const DISC_INHERITANCE := 0.25
@@ -763,7 +763,8 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	_shot(p,eye,bounce if bounce.is_finite() else hit.get("point",end),kit.name,bounce.is_finite() or not hit.is_empty() or not wall.is_empty(),charged)
 	if p.has("range_stats"): p.range_stats.shots += 1
 	var amount: float = kit.power
-	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
+	# A ricochet uses full revolver power even during fan fire.
+	if charged and not bounce.is_finite(): amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
 	if bounce.is_finite():
 		# Return only the fired round, even when the coin finds no target.
 		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
@@ -785,7 +786,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
 		var critical := Pilot.Utility.head_hit(hit.point,q.start,q.body)
-		_damage(p,q,amount*scale,critical,false,false,kit.name,bounce.is_finite())
+		_damage(p,q,amount*scale,critical,false,false,kit.name)
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var side := aim.cross(Vector3.UP).normalized()
@@ -1339,12 +1340,12 @@ func _projectiles():
 							var damage := _missile_damage(distance,direct)*(scale if direct else 1.)
 							if damage > 0: _damage(p,q,damage,false,false,false,"Missile")
 
-func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := "", mini_crit := false):
+func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := ""):
 	if q.body.hp <= 0:
 		return
 	var multiplier := 1.
 	if critical and not blocked:
-		if mini_crit or cause in ["Shotgun","Minigun","Katana wave"]: multiplier = MINI_CRIT_MULTIPLIER
+		if cause in ["Shotgun","Minigun","Katana wave"]: multiplier = MINI_CRIT_MULTIPLIER
 		elif cause == "Sniper": multiplier = SUPER_CRIT_MULTIPLIER
 		else: multiplier = CRITICAL_MULTIPLIER
 	var kind := crit_label(multiplier)

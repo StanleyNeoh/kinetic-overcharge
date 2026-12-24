@@ -25,7 +25,7 @@ const Pilot = preload("res://pilot.gd")
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Hit a pilot to kill and plant a beacon, even midair. Or shoot a surface. Recall after 15 s.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
-	"Rogue":["Slash up close or use the revolver. Hold aim and release to fan the hammer.","Dash slash","Spend a charge to dash through enemies. Time your guard to reflect incoming fire.","Ricochet Coin","Hit an airborne coin to get the round back and deal 1.5x damage within 25 m. Wall bounces count. Landed coins go inactive.",Color("c89bff")]
+	"Rogue":["Slash up close or use the revolver. Hold aim and release to fan the hammer.","Dash slash","Spend a charge to dash through enemies. Guard to reflect frontal fire for 1 s.","Ricochet Coin","Shoot your airborne coin to recover the round and land a 100-damage crit on the nearest visible enemy within 28 m.",Color("c89bff")]
 }
 const Catalog = preload("res://arena_catalog.gd")
 var game

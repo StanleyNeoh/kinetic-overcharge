@@ -182,7 +182,7 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** A [toss](../game/team_combat.gd#L856) inherits part of the pilot's movement. Gravity, wall bounces and a two-second lifetime shape the window. Up to three coins replenish at one every two seconds. A coin that settles on a floor loses its valid shot history. The Rogue must hit their own airborne coin with the revolver. A successful [coin hit](../game/team_combat.gd#L738) refunds the fired round, kicks the coin into a new arc and refreshes its lifetime. The [ricochet](../game/team_combat.gd#L876) selects the closest eligible enemy head within 25 m of the coin through clear geometry and smoke checks. The Rogue cannot choose the recipient after hitting the coin. A normal coin headshot deals 75 before defensive effects.
+**Rules.** A [toss](../game/team_combat.gd#L858) inherits part of the pilot's movement. Gravity, wall bounces and a two-second lifetime shape the window. Up to three coins replenish at one every two seconds. A coin that settles on a floor loses its valid shot history. The Rogue must hit their own airborne coin with the revolver. A successful [coin hit](../game/team_combat.gd#L739) refunds the fired round, kicks the coin into a new arc and refreshes its lifetime. The [ricochet](../game/team_combat.gd#L879) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. Single shots and fan fire both deal a 100-damage crit before defensive effects.
 
 **The safe corner shot has two separate sightlines.** Measure the shot from the Rogue's eye to the coin, then from the coin to a likely enemy head position. The direct line from the Rogue to the enemy can remain blocked. A wall bounce can put the coin into position, but the revolver round still needs to reach it.
 
@@ -192,7 +192,7 @@ Top view of a possible shot
      Rogue ●─────────────● Coin outside the corner
            ╲             │
             ╲  ███████   │
-               █ wall█   │  Clear second path, at most 25 m
+               █ wall█   │  Clear second path, at most 28 m
                ███████   │
                        ╲ │
                          ● Expected enemy position
@@ -219,16 +219,16 @@ The diagonal is blocked. Both legs of the corner shot are open.
 | 9. Guard bypass | Place the second leg outside a visible katana guard's frontal arc | The target can turn toward the coin, block or parry |
 | 10. Support an entry | Time the ricochet with a teammate's crossing so the defender must react to another angle | Smoke blocks the ricochet or a partner blocks the revolver shot |
 | 11. Interrupt an objective | Pressure a holder, thief or enemy near a dropped hammer from a protected angle | A closer eligible opponent can take the shot instead. Take the objective directly if time is too short |
-| 12. Follow a successful hit | Track the kicked coin for a finishing shot after revolver recovery | The next kick moves into cover, the target leaves or the coin is destroyed |
+| 12. Follow a successful hit | Track the kicked coin for a second enemy or an armored survivor | The next kick moves into cover, the target leaves or the coin is destroyed |
 | 13. Change the side of attack | Toss from a strafe or Glide so inherited motion sweeps the coin past the obstacle | An unplanned velocity change invalidates the arc. Reobserve before firing |
 | 14. Use a second coin | Open another height or angle if the first flight becomes unusable and the fight merits it | A second coin may intercept the intended shot or consume the escape opportunity |
 | 15. Decline the trick | Use a direct shot, guard or dash against a close attacker, or wait when the evidence is stale | A forced coin sequence can leave the Rogue staring upward while being rushed |
 
 ### A worked corner shot
 
-Consider a horizontal slice through cover, with positions in metres. The Rogue is at **(0, 0)**. A recent scan placed the opponent near **(5, 9)**. A rectangular obstruction covers **x = 1 to 4** and **z = 2 to 7**. The diagonal crosses the obstruction. A coin near **(5, 0)** gives the Rogue a clear first leg along z = 0. The second leg follows x = 5 for about 9 m, inside the 25 m limit.
+Consider a horizontal slice through cover, with positions in metres. The Rogue is at **(0, 0)**. A recent scan placed the opponent near **(5, 9)**. A rectangular obstruction covers **x = 1 to 4** and **z = 2 to 7**. The diagonal crosses the obstruction. A coin near **(5, 0)** gives the Rogue a clear first leg along z = 0. The second leg follows x = 5 for about 9 m, inside the 28 m limit.
 
-If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. Both a clear throw and a banked throw dealt 75 damage while the pilot stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
+If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. Both a clear throw and a banked throw eliminated a full-health enemy while the Rogue stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
 
 ## How the objective changes the decision
 
