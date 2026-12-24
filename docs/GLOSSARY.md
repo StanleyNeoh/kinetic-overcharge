@@ -116,7 +116,7 @@ Hold Aim with the revolver to queue up to six rounds. Release to fire them in se
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Ricochet Coin**:
-A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy in range of the coin. In V2, the range is 28 m and the shot deals a 100-damage crit before defenses. V1 uses a 25 m range.
+A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy in range of the coin. In V2, the range is 28 m and a ricochet doubles the round's damage. A single shot deals 100 damage and each fan round deals 60 before defenses. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

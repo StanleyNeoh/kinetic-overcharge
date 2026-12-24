@@ -763,8 +763,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	_shot(p,eye,bounce if bounce.is_finite() else hit.get("point",end),kit.name,bounce.is_finite() or not hit.is_empty() or not wall.is_empty(),charged)
 	if p.has("range_stats"): p.range_stats.shots += 1
 	var amount: float = kit.power
-	# A ricochet uses full revolver power even during fan fire.
-	if charged and not bounce.is_finite(): amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
+	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
 	if bounce.is_finite():
 		# Return only the fired round, even when the coin finds no target.
 		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
