@@ -16,8 +16,11 @@ The Mac app leaves the microphone off by default. You can still hear teammates a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.1.0
+## Release notes · 2.1.1
 
-- Each of the ten arenas has its own background sounds. Listen for passing trains in Velocity, shifting ice in Avalanche and the hum near Reactor’s core.
-- Footsteps and boosts are quieter, wings open and close silently, and the pistol and rocket launcher have new sounds.
-- Use team radio and emotes with captions. Music quiets down when someone speaks.
+- Players and spectators can see who killed whom and which weapon they used. The upper-right death feed shows up to four entries for five seconds each.
+- Rogue’s HUD shows the time until the next Dash slash charge. The katana can reflect shots for one second after you start guarding.
+- Ricochet Coins can target enemies within 28 m. A ricochet can deal 100 damage on a critical hit, even during Fan fire.
+- The minigun keeps spinning when a guest’s inputs arrive in batches.
+- On macOS, microphone access is now opt-in. You can still hear teammates with the microphone off.
+- If a multiplayer connection fails, the game log now shows which step failed and why.
