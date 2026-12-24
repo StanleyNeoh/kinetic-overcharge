@@ -1,31 +1,43 @@
 # Kinetic Overcharge · Ink
 
-The V2.2 Godot game is a separate copy of [V1](../../v1/game/README.md). It keeps the movement, drills, team objectives and timing. Ink makes class weapons available in every mode. Players use a separate settings and personal-best folder and a separate multiplayer protocol. Everyone in a room should run the same V2 build.
+V2.2 Ink is the [active Godot project](../../docs/agents/decisions/0010-v2-development.md). It runs and builds independently of V1. Ink makes class weapons available in every mode. It has its own settings, personal bests and multiplayer protocol. Everyone in a room should run the same V2 build.
 
 ## Play
 
 Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOverchargeInk.exe** on Windows, `./KineticOverchargeInk.x86_64` on Linux or **Kinetic Overcharge Ink.app** on macOS. Keep the game files together. With the repository [Godot installation](../../docs/agents/godot-windows.md), open [Play Ink.cmd](../Play%20Ink.cmd). In the editor, open [project.godot](project.godot) with Godot 4.8 Standard and press **F5**.
 
 - **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. Look for 30 physical discoveries per map. The cyan chevrons on the minimap mark nearby Launch channels. The altitude readout beside the map name helps you find the next landing. There is no collection counter or unlock requirement.
-- **Create lobby** offers the V1 modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/round-2/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
+- **Create lobby** offers Pursuit, time trials and team modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/round-2/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
 - **Loadout** stays available during Explore, Pursuit and Time Trial. Use **1** and **2** for your class equipment and **3** for the grapple. Open the pause menu to change class. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
-- **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Hacker, Operator and Rogue facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](../../v1/docs/v1.0/PLAY.md#training) keep their original layouts and scoring.
+- **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Hacker, Operator and Rogue facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](combat_courses.gd) keep their original layouts and scoring.
 - **Pilot showcase** lets you rotate Hacker, Operator and Rogue, change uniforms, inspect a portrait or open their wings. **Fly as** sets your default pilot.
 - **Concept art** has 25 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
 
-See [controls and rules](../../v1/docs/v1.0/PLAY.md), the [new arena atlas](../docs/round-2/studies/arena-plans/index.html) and [design notes](../docs/round-2/studies/arena-plans/README.md). The atlas contains optional spoilers.
+Press **Esc** in play to review the controls. For routes, see the [arena atlas](../docs/round-2/studies/arena-plans/index.html) and [design notes](../docs/round-2/studies/arena-plans/README.md). The atlas contains optional spoilers.
 
 ## Source and export
 
 Run all commands from the repository root. Keep the [Round 2 sources](../concepts/round-2/) beside the project. [Ink](ink.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/round_two/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It also synthesizes the cues and ten ambience loops once and packs the samples. Editor play builds models and sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The older [Blender district preview](../tooling/preview/) remains a separate study.
 
+## Local editor setup
+
+Run setup from the repository root. Keep `v2/game`, `v2/concepts/round-2`, `v2/scripts` and `v2/tooling` together. The scripts use Godot 4.8 Standard and store downloaded tools under `.tools/`.
+
+- **Windows x64** needs PowerShell 5.1 or later and `curl.exe` for downloads.
+- **Linux x86-64** needs glibc, Bash, coreutils, grep, sed, curl, CA certificates, tar, zip, unzip and Fontconfig. On Ubuntu 24.04, install `libfontconfig1` for Fontconfig.
+- **macOS** needs Godot at `/Applications/Godot.app` or `GODOT_BIN` set to its executable. Install GNU coreutils with `brew install coreutils`. The scripts use the templates in your Godot profile.
+
+Use `-EditorOnly` in PowerShell or `--editor-only` in Bash to install or verify the editor and import Ink. Use `-InstallOnly` or `--install-only` to skip both templates and import. For offline setup, set `KO_ARCHIVES` to a folder containing the original editor ZIP for your platform and, for exports, `Godot_v4.8-stable_export_templates.tpz`. Setup checks downloaded and local archives against pinned hashes.
+
+Run `.\v2\scripts\powershell\godot.ps1` or `bash v2/scripts/bash/godot.sh` to play. Add `--editor` to open the project.
+
 ## Desktop builds and releases
 
-Ink uses the same [Godot 4.8 Standard installation and desktop templates](../../v1/docs/v1.0/SETUP.md#local-editor-setup) as V1. Run setup once without flags. It also imports V1. The Ink commands import their own copy of V2 and can run while the editor is open. Save changes first.
+Run setup without flags to install the desktop templates and import Ink. Builds stage a separate copy, so the editor can stay open after you save your changes.
 
 | Task | Windows PowerShell | Linux or macOS Bash |
 | --- | --- | --- |
-| Install or verify the tools | `.\v1\scripts\powershell\setup-godot.ps1` | `bash v1/scripts/bash/setup-godot.sh` |
+| Install or verify the tools | `.\v2\scripts\powershell\setup-godot.ps1` | `bash v2/scripts/bash/setup-godot.sh` |
 | Build for this computer | `.\v2\scripts\powershell\build.ps1` | `bash v2/scripts/bash/build.sh` |
 | Build Windows x86-64 | `.\v2\scripts\powershell\build-windows.ps1` | `bash v2/scripts/bash/build-windows.sh` |
 | Build Linux x86-64 | `.\v2\scripts\powershell\build-linux.ps1` | `bash v2/scripts/bash/build-linux.sh` |
@@ -76,6 +88,6 @@ try {
 }
 ```
 
-The scripts under [tests](tests/) also exercise team rules, bot decisions, training, round results, input and local networking. They are excluded from release packs. Automated clearance and controller checks leave full-speed racing, combat balance and first-time discovery for playtesting.
+The scripts under [tests](tests/) also exercise team rules, [bot decisions](tests/bot_modes.gd), training, round results, input and local networking. They are excluded from release packs. Automated clearance and controller checks leave full-speed racing, combat balance and first-time discovery for playtesting.
 
 See [multiplayer movement](../docs/round-2/studies/multiplayer/README.md#reproduce) to run a local WebRTC guest and host, compare echo and movement confirmation times, or reproduce a host stall at launch.

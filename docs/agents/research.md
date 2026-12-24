@@ -4,8 +4,9 @@ File each study with the version being evaluated. When comparing versions, link 
 
 | Work | Location | Index |
 | --- | --- | --- |
-| Game tests and measurements | `v1/docs/v1.0/research/<topic>/README.md` | [V1 research](../../v1/docs/v1.0/research/README.md) |
-| Art experiments and comparisons | `v2/docs/round-<n>/studies/<topic>/README.md` | [Round 1](../../v2/docs/round-1/studies/README.md) · [Round 2](../../v2/docs/round-2/studies/README.md) |
+| Ink game tests, measurements and art studies | `v2/docs/round-2/studies/<topic>/README.md` | [Round 2](../../v2/docs/round-2/studies/README.md) |
+| Earlier V2 studies | `v2/docs/round-<n>/studies/<topic>/README.md` | [Round 1](../../v2/docs/round-1/studies/README.md) |
+| Archived V1 findings | `v1/docs/v1.0/research/<topic>/README.md` | [V1 research](../../v1/docs/v1.0/research/README.md) |
 
 For V2, keep original assets and generators in [concepts](../../v2/concepts/README.md). Link to them from the matching round’s art direction, storyboard or study. The [round index](../../v2/docs/README.md) maps display versions to folders.
 
@@ -16,7 +17,7 @@ For early exploration, a dated note with a title and context in the topic folder
 3. Separate measured behaviour, interpretation and outstanding checks. Mark unrecorded conditions as unknown. Keep failed runs. Remove credentials, addresses, identifying details and private session data before sharing.
 4. Record a settled project choice in [decisions](decisions/README.md) and an explicit recurring owner preference in [preferences](preferences.md). Link to the evidence instead of copying it.
 
-Examples include the [V1.0 class balance study](../../v1/docs/v1.0/research/bot-play/README.md) and [private playtest](../../v1/docs/v1.0/research/private-playtest/README.md).
+See [Ink multiplayer movement](../../v2/docs/round-2/studies/multiplayer/README.md) for a reproducible investigation and [Windows performance](../../v2/docs/round-2/studies/performance/README.md) for repeated measurements.
 
 ## Research index schema
 
@@ -24,4 +25,4 @@ Use one row per topic in the research or studies index. Link to the report from 
 
 | Topic | Question | Main evidence |
 | --- | --- | --- |
-| [Web performance](../../v1/docs/v1.0/research/web-audit/README.md) | How did rendering changes affect browser timing? | [Samples](../../v1/docs/v1.0/research/web-audit/browser.json) · [Data schema](../../v1/docs/v1.0/research/web-audit/schema.md) |
+| [Multiplayer movement](../../v2/docs/round-2/studies/multiplayer/README.md) | Can a host stall leave a guest stuck at spawn? | [WebRTC rooms](../../v2/docs/round-2/studies/multiplayer/2026-12-21/rooms.txt) · [Data schema](../../v2/docs/round-2/studies/multiplayer/schema.md) |

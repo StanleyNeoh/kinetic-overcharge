@@ -12,7 +12,7 @@
 
 Use [Ink](../../../docs/agents/decisions/0005-ink.md) for the trio and first-person equipment. Preserve expressive anime faces, strong outlines, held poses and responsive aiming.
 
-**Active art direction.** Develop three recognizable pilots for a fast first-person shooter. Keep the same people and equipment across environments. Preserve the [existing movement and combat mechanics](../../../v1/docs/v1.0/PLAY.md).
+**Active art direction.** Develop three recognizable pilots for a fast first-person shooter. Keep the same people and equipment across environments. Preserve the [existing movement and combat mechanics](../../game/README.md#play).
 
 ## Ink 02 · Current model study
 

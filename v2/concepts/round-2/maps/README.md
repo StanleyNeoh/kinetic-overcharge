@@ -2,7 +2,7 @@
 
 [Study schema](../../../../docs/agents/schemas/art-study.md) · [Studies](../../../docs/round-2/studies/README.md)
 
-[V2.2 direction](../../../docs/round-2/README.md) · [Playable arena catalogue](../../../../v1/game/arena_catalog.gd) · [Archived visual references](../../../docs/round-0/field-kit/index.html)
+[V2.2 direction](../../../docs/round-2/README.md) · [Playable arena catalogue](../../../game/arena_catalog.gd) · [Archived visual references](../../../docs/round-0/field-kit/index.html)
 
 The [first pass](../../../docs/round-2/field-kit/gallery.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../../v1/game/arena_catalog.gd), the [urban](../../../../v1/game/maps/urban.gd) and [wild](../../../../v1/game/maps/wild.gd) routes and [Early Start](../storyboard/early-start-01.png). No revision selected.
 

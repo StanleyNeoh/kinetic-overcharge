@@ -2,10 +2,11 @@
 
 [Active art direction](../art-direction/README.md) · [Research workflow](../../../../docs/agents/research.md) · [Schemas](../../../../docs/agents/schemas/README.md)
 
-Use this index for character studies, rendering comparisons, movement readability and map explorations. Keep selected designs in [characters](../../../concepts/round-2/characters/README.md) or [maps](../../../concepts/round-2/maps/README.md) and link the evidence here.
+Use this index for Ink gameplay tests, performance measurements, character studies, rendering comparisons and map explorations. Keep selected designs in [characters](../../../concepts/round-2/characters/README.md) or [maps](../../../concepts/round-2/maps/README.md) and link the evidence here.
 
 | Topic | Question | Main evidence |
 | --- | --- | --- |
+| [Independent desktop builds](build-process/standalone.md) | Can each game build with the other version absent? | [Isolated exports](build-process/standalone.md#evidence) · [Ink build scripts](../../../scripts/) |
 | [Multiplayer movement](multiplayer/README.md) | Can a host stall leave a guest stuck at spawn? | [WebRTC rooms](multiplayer/2026-12-21/rooms.txt) · [Simulated delays](multiplayer/2026-12-21/routes.txt) · [Schema](multiplayer/schema.md) |
 | Smoke decoy | Does the decoy show the pilot’s name while the pilot stays hidden? | [Opponent’s view in Overcharge](multiplayer/2026-12-21/smoke-decoy.png) · [Visibility checks](../../../game/tests/practice.gd) |
 | [First-person legs](first-person/leg-clearance.md) | Why did part of the suit appear overhead? | [Before](first-person/up-before.png) · [After](first-person/up-after.png) |

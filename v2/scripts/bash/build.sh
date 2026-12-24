@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "$(dirname -- "$0")/../../../v1/scripts/bash/common.sh"
+source "$(dirname -- "$0")/common.sh"
 if [[ $# == 0 || $1 == --release ]]; then set -- "$HOST_PLATFORM" "$@"; fi
 selection=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
 shift
@@ -57,7 +57,7 @@ export_game() {
     if [[ $platform == macos ]]; then
         arch=universal
         run_checked "$logs/$platform-bundle.log" "$GODOT" --headless --path "$GAME" \
-            --script "$ROOT/v1/tooling/shared/check_macos.gd" -- "$work/$exe" "$pack"
+            --script "$ROOT/v2/tooling/shared/check_macos.gd" -- "$work/$exe" "$pack"
     else
         runtime="libwebrtc_native.$platform.template_release.x86_64.$lib"
         [[ -s $work/$exe && -s $pack && -s $work/$runtime ]] || fail "Incomplete $platform export"
@@ -100,7 +100,7 @@ require_commands "$TIMEOUT_CMD" zip unzip "$checksum" tar
 check_editor
 for platform in "${targets[@]}"; do
     select_target "$platform"
-    [[ -s $TEMPLATES/$template ]] || fail "Missing $TEMPLATES/$template. Run bash v1/scripts/bash/setup-godot.sh first."
+    [[ -s $TEMPLATES/$template ]] || fail "Missing $TEMPLATES/$template. Run bash v2/scripts/bash/setup-godot.sh first."
 done
 
 name=KineticOverchargeInk
@@ -118,7 +118,7 @@ revision=$(git -C "$ROOT" describe --always --dirty --match 'v2.*' 2>/dev/null |
 engine=$("$GODOT" --headless --version)
 run_checked "$logs/import.log" "$GODOT" --headless --path "$GAME" --import
 run_checked "$logs/licenses.log" "$GODOT" --headless --path "$GAME" \
-    --script "$ROOT/v1/tooling/shared/licenses.gd" -- "$stage/Godot-Licenses.txt"
+    --script "$ROOT/v2/tooling/shared/licenses.gd" -- "$stage/Godot-Licenses.txt"
 [[ -s $stage/Godot-Licenses.txt ]] || fail "Missing Godot licence notices"
 cp "$GODOT" "$stage/smoke/godot"
 if [[ $HOST_PLATFORM == macos ]]; then

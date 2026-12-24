@@ -1,8 +1,10 @@
 # Repository instructions
 
-Use the [agent guide](docs/agents/README.md) to locate project procedures, versions and verification commands.
+**Default to [V2.2 Ink](v2/game/README.md) for all new work.** Use [v2/game](v2/game/) for gameplay and bots, [v2/game/tests](v2/game/tests/) for tests, [v2/scripts](v2/scripts/) for builds and [v2/tooling](v2/tooling/) for supporting tools. Keep [art and generators](v2/concepts/README.md) in the matching V2 round.
 
-Work in [V1](v1/docs/README.md) for the playable Godot project and its build or test tooling. Work in [V2](v2/docs/README.md) for the concept rounds and [art generators](v2/concepts/README.md). Run commands from the repository root. Use the [master field kit](docs/index.html) to compare versions.
+[V1](v1/docs/README.md) is archived. Leave it unchanged unless the user explicitly requests V1 work. Keep both projects independently runnable. Use V2’s own setup and build scripts. See [DR 0010](docs/agents/decisions/0010-v2-development.md).
+
+Run commands from the repository root. Use the [agent guide](docs/agents/README.md) for procedures and the [master field kit](docs/index.html) to compare versions.
 
 ## Game development
 
@@ -10,7 +12,7 @@ Consult the [skill index](docs/agents/skill-index.md) and read the linked `SKILL
 
 ## Research and findings
 
-Keep V1 game tests and findings in `v1/docs/v1.0/research/<topic>/`. Put V2 experiments and comparison evidence in `v2/docs/round-<n>/studies/<topic>/`. Use the [research guide and schemas](docs/agents/research.md). Check existing findings before repeating a study. Choose a [documentation format](docs/README.md#choose-a-format). Link recurring data to its local schema and update the schema when fields change.
+Keep Ink test results, experiments and comparisons in `v2/docs/round-2/studies/<topic>/`. Check the [studies index](v2/docs/round-2/studies/README.md) before repeating a study. Use the [research guide and schemas](docs/agents/research.md) and choose a [documentation format](docs/README.md#choose-a-format). Link recurring data to its local schema and update the schema when fields change.
 
 ## Shared context
 

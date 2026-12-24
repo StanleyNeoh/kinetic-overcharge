@@ -4,6 +4,7 @@ Record only explicit, reusable guidance from the owner. Use one row per preferen
 
 | Scope | Direction | Source |
 | --- | --- | --- |
+| Development | Default to V2.2 Ink for new work. Keep V1 as an archive and each version independently buildable. | Owner direction, 24 December 2026, [DR 0010](decisions/0010-v2-development.md) |
 | V2.2 arenas | Give each of the ten maps a distinctive landscape, paths and room functions. Furnish interiors down to the small props. Include secret spaces, clues and Easter eggs for solo exploration. Preserve V1 mechanics except for the equipment and collision changes in [DR 0009](decisions/0009-ink-flight-routes.md). | Owner review of the compact maps, 21 December 2026, [DR 0008](decisions/0008-ink-worlds.md) |
 | V2.2 exploration | Double arena size, triple props and hidden details, and build routes into the sky. Include at least five race courses per map. All modes allow class weapons. Visible surfaces stop pilots, projectiles and grapples. | Owner direction, 21 December 2026, [DR 0009](decisions/0009-ink-flight-routes.md) |
 | V2.2 teams | Give every pilot a red and a blue uniform. Coordinate the armour and clothing across all three pilots. | Owner request for [team colours](../../v2/docs/round-2/studies/ink-02/README.md#team-colours), 20 December 2026 |

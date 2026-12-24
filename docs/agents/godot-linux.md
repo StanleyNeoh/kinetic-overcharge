@@ -1,6 +1,29 @@
 # Godot on Linux
 
-Use the local Godot 4.8 Standard editor on Linux x86-64 with glibc. Install the [system prerequisites](../../v1/docs/v1.0/SETUP.md#prepare-the-machine) first. Run the following in Bash from the repository root with the editor closed.
+Use the local Godot 4.8 Standard editor on Linux x86-64 with glibc. Install the [system prerequisites](../../v2/game/README.md#local-editor-setup) first. Run commands in Bash from the repository root.
+
+## V2.2 Ink
+
+On a fresh checkout, install the editor and run the [Ink integration check](../../v2/game/tests/ink.gd) with an isolated profile.
+
+```bash
+(
+    set -eu
+    bash v2/scripts/bash/setup-godot.sh --editor-only
+    profile=$(mktemp -d "$PWD/build/ink-check.XXXXXXXX")
+    export XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache" XDG_CONFIG_HOME="$profile/config"
+    .tools/linux/godot/4.8/godot --headless --path v2/game --script res://tests/ink.gd
+)
+```
+
+Use `bash v2/scripts/bash/godot.sh --editor` to open the project or omit `--editor` to play. Setup logs are in `build/ink-game/setup/linux/`.
+
+Check for exit code 0, no script errors and an `INK COMPLETE` summary with a positive pass count and zero failures. Choose [additional tests](../../v2/game/README.md#verify) for the change. For desktop templates and packaging, follow [Ink builds and releases](../../v2/game/README.md#desktop-builds-and-releases).
+
+<details>
+<summary>Archived V1 commands and expected results</summary>
+
+Run the following with the editor closed.
 
 ```bash
 ./v1/scripts/bash/setup-godot.sh --editor-only
@@ -41,3 +64,5 @@ timeout 240 "$GODOT" --headless --fixed-fps 60 --path v1/game --script res://tes
 ```
 
 Check the exit status, the final zero-failure marker and any script errors. The snapshot benchmark alternates ten sets of eight fresh views with ten sets sharing public data. BATCH reports microseconds for ten sets. The split test returns four pilots under sniper fire. Adding counterfire gives the returning pilots 12 ticks to react. The long soak reconnects a guest 60 times with artificial loss and delay.
+
+</details>

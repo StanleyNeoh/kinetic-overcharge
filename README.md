@@ -4,27 +4,28 @@ A first-person movement game for up to eight players. Dive to build speed, skim 
 
 [All field kits](docs/index.html) · [Documentation index](docs/README.md) · [Shared conventions](docs/agents/README.md)
 
-| Game | Source | Documentation |
-| --- | --- | --- |
-| V1 · Playable | [Godot project](v1/game/README.md) · [Build scripts](v1/scripts/) · [Test tools](v1/tooling/tests/README.md) | [V1.0 guide](v1/docs/README.md) · [Play](v1/docs/v1.0/PLAY.md) · [Setup](v1/docs/v1.0/SETUP.md) |
-| V2.2 · Playable Ink | [Godot project](v2/game/README.md) · [Build scripts](v2/scripts/) · [Art and generators](v2/concepts/README.md) · [Pilot models](v2/concepts/round-2/characters/README.md) | [Concept rounds](v2/docs/README.md) · [Current Ink field kit](v2/docs/round-2/field-kit/index.html) · [Arena atlas](v2/docs/round-2/studies/arena-plans/index.html) · [50 flight courses](v2/docs/round-2/studies/arena-plans/index.html#flights) |
+**[V2.2 Ink](v2/game/README.md) is the active game.** Use V2 for gameplay, bot AI, tests, builds and art. The two versions can be built independently.
 
-![Sniper view across the arena](v1/docs/v1.0/field-kit/captures/sniper.png)
+[Ink field kit](v2/docs/round-2/field-kit/index.html) · [Arena atlas](v2/docs/round-2/studies/arena-plans/index.html) · [50 flight courses](v2/docs/round-2/studies/arena-plans/index.html#flights) · [Art and generators](v2/concepts/README.md) · [Pilot models](v2/concepts/round-2/characters/README.md)
+
+![Overcharge arena in Ink](v2/docs/round-2/studies/arenas/captures/overcharge-approach.webp)
 
 ## Play Ink
 
 Open [Play Ink.cmd](v2/Play%20Ink.cmd) with the local editor installed or [launch the extracted desktop build](v2/scripts/PLAY.md). Choose **Explore** to visit the ten arenas alone. The [game guide](v2/game/README.md) covers lobbies, the art gallery and pilot showcase.
 
-To [build Ink for all three desktops](v2/game/README.md#desktop-builds-and-releases), run `.\v2\scripts\powershell\release.ps1 all` on Windows or `bash v2/scripts/bash/release.sh all` on Linux or macOS.
+## Develop Ink
 
-## Play V1
+Run commands from the repository root. Follow [local editor setup](v2/game/README.md#local-editor-setup) for Godot 4.8 Standard. Open [v2/game/project.godot](v2/game/project.godot) and press **F5**.
 
-Extract the entire ZIP. Open **index.html** in desktop Chrome for the [browser build](v1/docs/v1.0/SETUP.md#browser-build-on-windows) or launch **KineticOvercharge** for a desktop build. Choose **Practice → First flight** to learn takeoff and landing. Open **Practice → School** for guided drills.
+| Task | Windows PowerShell | Linux or macOS Bash |
+| --- | --- | --- |
+| Install the editor and desktop templates, then import Ink | `.\v2\scripts\powershell\setup-godot.ps1` | `bash v2/scripts/bash/setup-godot.sh` |
+| Build locally | `.\v2\scripts\powershell\build.ps1` | `bash v2/scripts/bash/build.sh` |
+| Package all three desktops | `.\v2\scripts\powershell\release.ps1 all` | `bash v2/scripts/bash/release.sh all` |
 
-To [play with friends](v1/docs/v1.0/PLAY.md#play-with-friends), use matching builds, create a lobby and share the room code privately. Choose a team and class before the host launches the match.
+See [Ink tests](v2/game/README.md#verify), [build and release options](v2/game/README.md#desktop-builds-and-releases) and [game and art studies](v2/docs/round-2/studies/README.md).
 
-## Develop V1
+## V1 archive
 
-Set up [Godot 4.8 Standard](v1/docs/v1.0/SETUP.md#local-editor-setup), open [v1/game/project.godot](v1/game/project.godot) and press **F5**. See [tests and builds](v1/docs/v1.0/SETUP.md#desktop-commands) for Windows and Linux commands and [release packaging](v1/docs/v1.0/SETUP.md#versioned-releases) for desktop ZIPs.
-
-Run commands from the repository root. Use `.\v1\scripts\powershell\build.ps1` on Windows or `bash v1/scripts/bash/build-linux.sh` on Linux. Local editor installs live in `.tools/` and generated files go to `build/`.
+[V1](v1/docs/README.md) remains available for historical comparisons. Its [play guide](v1/docs/v1.0/PLAY.md), [setup and builds](v1/docs/v1.0/SETUP.md) and [test tools](v1/tooling/tests/README.md) cover the original game.

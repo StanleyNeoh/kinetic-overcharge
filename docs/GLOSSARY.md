@@ -1,6 +1,6 @@
 # Kinetic Overcharge
 
-[Documentation](README.md) · [Play guide](../v1/docs/v1.0/PLAY.md) · [Entry format](agents/domain.md#glossary-entries)
+[Documentation](README.md) · [Play Ink](../v2/game/README.md#play) · [Entry format](agents/domain.md#glossary-entries)
 
 Armoured infantry use momentum and terrain to chase opponents and reverse the advantage in team arena matches.
 

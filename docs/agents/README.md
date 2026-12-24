@@ -2,6 +2,8 @@
 
 [Repository instructions](../../AGENTS.md) · [Documentation](../README.md) · [Glossary](../GLOSSARY.md)
 
+Start with [V2.2 Ink](../../v2/game/README.md) for gameplay, bots, tools and builds. Run commands from the repository root using the [V2 scripts](../../v2/scripts/). Check the [Ink project](../../v2/game/project.godot) and [its tests](../../v2/game/tests/) when verifying current behaviour.
+
 ## Where information belongs
 
 | Need | Reference |
@@ -12,17 +14,15 @@
 | How to use domain language | [Domain conventions](domain.md) |
 | Which game development skill applies | [Skill index](skill-index.md) |
 | How to run Godot checks | [Windows](godot-windows.md) · [Linux](godot-linux.md) |
-| How to test and package | [Game](../../v1/game/README.md) · [Tooling](../../v1/tooling/tests/README.md) · [Setup](../../v1/docs/v1.0/SETUP.md) |
+| How to test and package | [Verify Ink](../../v2/game/README.md#verify) · [Build and release](../../v2/game/README.md#desktop-builds-and-releases) · [Measure performance](../../v2/game/README.md#measure-performance) |
 
-## Choose the version being studied
+## Versions and studies
 
-[All field kits](../index.html) · [Game documentation](../../v1/docs/README.md) · [Concept rounds](../../v2/docs/README.md) · [Build catalogue](../../v2/docs/round-2/studies/build-process/README.md)
+[All field kits](../index.html) · [Game and concept documentation](../../v2/docs/README.md) · [Build catalogue](../../v2/docs/round-2/studies/build-process/README.md)
 
-- [V1.0](../../v1/docs/v1.0/README.md) covers the playable game. [Findings](../../v1/docs/v1.0/research/README.md) include class balance, browser performance, playtests and launch checks.
-- [V2.2](../../v2/docs/round-2/README.md) includes the [Ink game](../../v2/game/README.md), [arena atlas](../../v2/docs/round-2/studies/arena-plans/README.md) and active art development. Keep [explorations and prototype results](../../v2/docs/round-2/studies/README.md) with it.
+- [V2.2](../../v2/docs/round-2/README.md) is active. Keep game findings and art experiments in [Round 2 studies](../../v2/docs/round-2/studies/README.md). The [arena atlas](../../v2/docs/round-2/studies/arena-plans/README.md) covers the ten playable worlds.
 - [V2.1](../../v2/docs/round-1/README.md) preserves the Studio studies, Flight 01 rigs and shared source inputs.
-- [V2.0](../../v2/docs/round-0/README.md) preserves retired concepts. Its workflows and scope are historical.
+- [V2.0](../../v2/docs/round-0/README.md) preserves retired concepts.
+- [V1.0](../../v1/docs/README.md) is archived under [DR 0010](decisions/0010-v2-development.md). Its [findings](../../v1/docs/v1.0/research/README.md) provide historical comparisons.
 
-In V2, the same round number identifies the [source files](../../v2/concepts/README.md) and [documentation](../../v2/docs/README.md). Use `art-direction/` for visual goals, `storyboard/` for sequences, `studies/` for experiments and `field-kit/` for browser galleries. The [preview project](../../v2/tooling/preview/project.godot) runs separately from V1.
-
-Keep reusable instructions here. Keep version-specific results with the version and link to them from decisions.
+In V2, the same round number identifies the [source files](../../v2/concepts/README.md) and [documentation](../../v2/docs/README.md). Use `art-direction/` for visual goals, `storyboard/` for sequences, `studies/` for experiments and `field-kit/` for browser galleries. The [preview project](../../v2/tooling/preview/project.godot) runs separately from the Ink game.

@@ -30,7 +30,7 @@ Which intermediate results explain how Studio became Ink? This catalogue links t
 | `ink-<pilot>/`, `<pilot>face.glb` | Draft angles, clay, expressions, jaw, gaze and isolated face exports. Inspect [the three sculpts and controls](../../field-kit/gallery.html#models). |
 | `<pilot>-orbit/`, `reviewer/`, `field-review/` | Source frames, contact sheets and regenerated comparisons. The [Ink field kit](../../field-kit/index.html) opens the finished turns. |
 | `<pilot>3log.txt`, `<pilot>proof.txt`, `<pilot>-ink-check.log`, `trio-ink-check.log` | Local build and verification diagnostics. See [recorded results](../ink-02/README.md#verification-results). |
-| Browser profiles, tool dependencies, temporary GLBs and unlabelled montages | Scratch data. They are unnecessary for browsing the four kits. Playable builds and release archives have a [separate workflow](../../../../../v1/docs/v1.0/SETUP.md#versioned-releases). |
+| Browser profiles, tool dependencies, temporary GLBs and unlabelled montages | Scratch data. They are unnecessary for browsing the four kits. Playable builds and release archives have a [separate workflow](../../../../game/README.md#desktop-builds-and-releases). |
 
 ## Recreate the contact sheets
 

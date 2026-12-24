@@ -2,6 +2,15 @@
 
 Run these PowerShell commands from the repository root on Windows x64. They use the local Godot 4.8 Standard editor in `.tools/windows/godot/4.8/` without changing PATH.
 
+## V2.2 Ink
+
+On a fresh checkout, run `.\v2\scripts\powershell\setup-godot.ps1 -EditorOnly` to install the editor and import Ink. Omit `-EditorOnly` for [desktop builds and releases](../../v2/game/README.md#desktop-builds-and-releases). Setup logs are in `build/ink-game/setup/windows/`.
+
+Run `.\v2\scripts\powershell\godot.ps1 --editor` to open [v2/game/project.godot](../../v2/game/project.godot). Omit `--editor` to play. For headless checks, use the [Ink verification commands](../../v2/game/README.md#verify) with an isolated profile. Import `v2/game` first. Select the relevant [Ink tests](../../v2/game/tests/) and check each exit code, script errors and final summary. The integration test should report `INK COMPLETE` with a positive pass count and zero failures.
+
+<details>
+<summary>Archived V1 commands and expected results</summary>
+
 | Command | Purpose |
 | --- | --- |
 | `.\v1\scripts\powershell\setup-godot.ps1` | Run first on a fresh checkout. Install the editor and all three desktop templates, then import the game. Use `-EditorOnly` to skip templates. |
@@ -35,3 +44,5 @@ Builds use a complete set of requested templates under `.tools/windows/godot/4.8
 For a system profile, install Godot 4.8 Standard templates through **Editor → Manage Export Templates**. The script checks the default Windows template directory under `%APPDATA%\Godot\export_templates\4.8.stable`. It writes executable and PCK pairs under `build/windows/` and `build/linux/`. Launch the Windows executable separately to verify native play.
 
 Run `.\v1\scripts\powershell\verify-playtest.ps1` for full verification. See [desktop commands](../../v1/docs/v1.0/SETUP.md#desktop-commands) for input, signaling, team, packet, package and server checks and the screenshot preview.
+
+</details>

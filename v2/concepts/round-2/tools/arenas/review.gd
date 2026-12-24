@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Run with --path v1/game. Only the layout and route are shared with V2.
+# Historical V1 layout snapshot exporter. Ink builds from its own district plans.
 const Arena = preload("res://arena.gd")
 const Catalog = preload("res://arena_catalog.gd")
 

@@ -1,21 +1,21 @@
 # Kinetic Overcharge documentation
 
-[All field kits](index.html) · [Agent guide](agents/README.md) · [Play guide](../v1/docs/v1.0/PLAY.md) · [Setup](../v1/docs/v1.0/SETUP.md) · [Source and tests](../v1/game/README.md)
+[All field kits](index.html) · [Agent guide](agents/README.md) · [Play Ink](../v2/game/README.md#play) · [Setup](../v2/game/README.md#local-editor-setup) · [Tests](../v2/game/README.md#verify) · [Builds](../v2/game/README.md#desktop-builds-and-releases)
+
+## Game documentation
+
+[**V2.2 Ink**](../v2/game/README.md) is the [active game](agents/decisions/0010-v2-development.md). Start with the [Godot project](../v2/game/project.godot), [bot controller](../v2/game/practice_bot.gd), [tests](../v2/game/tests/) or [Round 2 studies](../v2/docs/round-2/studies/README.md).
 
 ## Choose a format
 
 | Kind | When to use it | Where to start |
 | --- | --- | --- |
-| Reader guides | Explain how to play, build or understand the game. Organize around a reader’s task. | [Players](../v1/docs/v1.0/PLAY.md) · [Developers](../v1/docs/v1.0/SETUP.md) · [Authors and readers](GLOSSARY.md) |
+| Reader guides | Explain how to play, build or understand the game. Organize around a reader’s task. | [Players](../v2/scripts/PLAY.md) · [Developers](../v2/game/README.md) · [Authors and readers](GLOSSARY.md) |
 | Structured records | Compare recurring entries such as decisions, benchmark runs and playtests. Use the same fields for each entry. | [Schema index](agents/schemas/README.md) |
 | Free-form notes | Explore a question, sketch an idea or capture feedback. Use a short title, date and context. Keep proposals distinct from agreed decisions. | [Versioned research](agents/research.md) |
-| Evidence and generated files | Preserve original measurements and captures. Document their format and source. Refresh derived files through the generator. | [Measurement formats](agents/schemas/data.md) · [Field kit](../v1/docs/v1.0/field-kit/schema.md) |
+| Evidence and generated files | Preserve original measurements and captures. Document their format and source. Refresh derived files through the generator. | [Measurement formats](agents/schemas/data.md) · [Ink field kit](../v2/docs/round-2/field-kit/README.md) |
 
-A single study can use all four. For example, the [web report](../v1/docs/v1.0/research/web-audit/README.md) explains results, its [schema](../v1/docs/v1.0/research/web-audit/schema.md) defines the data, and the original measurements stay beside it. Give repeated notes a shared structure once readers need to compare them.
-
-## Game documentation
-
-[Playable game · V1.0](../v1/docs/README.md) — [Field kit](../v1/docs/v1.0/field-kit/index.html) · [Capture guide](../v1/docs/v1.0/field-kit/README.md) · [Research](../v1/docs/v1.0/research/README.md) · [Bots](../v1/docs/v1.0/research/bot-play/README.md) · [Web audit](../v1/docs/v1.0/research/web-audit/README.md)
+The [Ink performance report](../v2/docs/round-2/studies/performance/README.md) explains the results and links the [data schema](../v2/docs/round-2/studies/performance/schema.md) and original measurements.
 
 ## Concept documentation
 
@@ -33,4 +33,7 @@ Open [index.html](index.html) locally to choose a kit. A version fragment such a
 
 - [Agent guide](agents/README.md) groups skills, Godot checks, [research schemas](agents/schemas/README.md) and repository conventions.
 - [Decision records](agents/decisions/README.md), [owner preferences](agents/preferences.md) and the [glossary](GLOSSARY.md) apply across versions.
-- [School](../v1/docs/v1.0/PLAY.md#school), [training](../v1/docs/v1.0/PLAY.md#training), [class abilities](../v1/docs/v1.0/PLAY.md#class-abilities) and [multiplayer](../v1/docs/v1.0/PLAY.md#play-with-friends) cover playtesting.
+
+## V1 archive
+
+[Original game](../v1/docs/README.md) · [Play guide](../v1/docs/v1.0/PLAY.md) · [Setup](../v1/docs/v1.0/SETUP.md) · [Field kit](../v1/docs/v1.0/field-kit/index.html) · [Research](../v1/docs/v1.0/research/README.md) · [Bot study](../v1/docs/v1.0/research/bot-play/README.md)

@@ -6,9 +6,8 @@ param(
     [switch]$Zip
 )
 
-# Reuse the pinned editor, process checks and ZIP handling from V1.
-. "$PSScriptRoot\..\..\..\v1\scripts\powershell\common.ps1"
-. "$root\v1\scripts\powershell\package.ps1"
+. "$PSScriptRoot\common.ps1"
+. "$PSScriptRoot\package.ps1"
 $name = 'KineticOverchargeInk'
 $logs = "$root\build\ink-game\export"
 $targets = @(
@@ -66,7 +65,7 @@ function Export-InkGame($Target) {
     $zipOptions = @{}
     if ($folder -eq 'macos') {
         $arch = 'universal'
-        Invoke-GodotCheck "$folder-bundle" @('--script',"$root\v1\tooling\shared\check_macos.gd",'--',$exe,$pack)
+        Invoke-GodotCheck "$folder-bundle" @('--script',"$root\v2\tooling\shared\check_macos.gd",'--',$exe,$pack)
         $zipOptions.MacBundle = $exe
     } else {
         $runtime = "libwebrtc_native.$folder.template_release.x86_64.$($Target.Lib)"
@@ -113,7 +112,7 @@ if ($targets | Where-Object { !(Test-Path -LiteralPath "$data\$templates\$($_.Te
 }
 foreach ($target in $targets) {
     if (!(Test-Path -LiteralPath "$data\$templates\$($target.Template)" -PathType Leaf)) {
-        throw "Missing $($target.Template). Run .\v1\scripts\powershell\setup-godot.ps1 first."
+        throw "Missing $($target.Template). Run .\v2\scripts\powershell\setup-godot.ps1 first."
     }
 }
 
@@ -135,7 +134,7 @@ try {
     }
     Initialize-GodotProject
     $engine = [IO.File]::ReadAllText("$logs\version.log").Trim()
-    Invoke-GodotCheck 'licenses' @('--script',"$root\v1\tooling\shared\licenses.gd",'--',"$stage\Godot-Licenses.txt")
+    Invoke-GodotCheck 'licenses' @('--script',"$root\v2\tooling\shared\licenses.gd",'--',"$stage\Godot-Licenses.txt")
     if (!(Get-Item -LiteralPath "$stage\Godot-Licenses.txt").Length) { throw 'Missing Godot licence notices.' }
     [void][IO.Directory]::CreateDirectory("$stage\smoke")
     Copy-Item -LiteralPath $editor -Destination "$stage\smoke\godot.exe"
