@@ -22,5 +22,6 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 - Rogue’s HUD shows the time until the next Dash slash charge. The katana can reflect shots for one second after you start guarding.
 - Ricochet Coins can target enemies within 28 m. A ricochet can deal 100 damage on a critical hit, even during Fan fire.
 - The minigun keeps spinning when a guest’s inputs arrive in batches.
+- Bots can now find their way around Overcharge’s launch deck supports when they lose sight of an opponent in Last Team Standing or Elimination.
 - On macOS, microphone access is now opt-in. You can still hear teammates with the microphone off.
 - If a multiplayer connection fails, the game log now shows which step failed and why.

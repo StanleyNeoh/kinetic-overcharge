@@ -676,6 +676,11 @@ func think(teams, id: int, order := {}) -> Array:
 	var split_ramp: bool = (hill or capture) and p.body.arena_id in [Pilot.Arena.Catalog.REACTOR,Pilot.Arena.Catalog.UNDERTOW,Pilot.Arena.Catalog.ORBIT]
 	if split_ramp and (hill or ((raiding or not target) and absf(destination.z)>94.)) and (not hill or absf(origin.z)>24.):
 		waypoint = ramp_approach(origin,destination)
+	# A last survivor can get pinned behind a launch deck buttress. Follow
+	# the outside lane back to the hub once the last sighting expires.
+	if survival and not target and not regrouping and tick >= investigate_until and not intent.has("point") and p.body.arena_id == 0:
+		if origin.y < 9 and 81 < absf(origin.z) and absf(origin.z) < 118 and 25.5 < absf(origin.x) and absf(origin.x) < 31:
+			waypoint = Vector3(signf(origin.x)*31,1,signf(origin.z)*42)
 	# Below the launch deck, the flag lies through a solid wall. Go around
 	# its back corner and between the ramp shoulder and the tunnel.
 	if capture and (raiding or not target) and p.body.arena_id == 0 and not intent.has("point"):

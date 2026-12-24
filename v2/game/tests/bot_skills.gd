@@ -201,6 +201,20 @@ func apron_exit():
 			break
 	check(clear and mover.alive,"leave the ramp through its open side")
 
+func deck_exit():
+	for side in [-1,1]:
+		start("lts")
+		var body: Pilot = mover.body
+		body.position = Vector3(side*26.39,.903,88.39)
+		for q in [guard,enemy,rival]:
+			q.body.position = Vector3(90.,100.,q.slot_id*5.)
+		var bot = squad[1]
+		bot.seed_value = 2 if side == 1 else 1
+		for i in 180:
+			step({1:bot.think(teams,1),guard.id:STILL})
+			if body.position.z < 81.: break
+		check(body.position.z < 81. and mover.alive,"clear launch deck buttress on side %d"%side)
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -223,6 +237,7 @@ func _initialize():
 	await physics_frame
 	shared_corner()
 	apron_exit()
+	deck_exit()
 	corner.free()
 	wall.free()
 	deck.free()
