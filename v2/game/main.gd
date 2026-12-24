@@ -665,6 +665,7 @@ func course_tick(start: Vector3):
 				if trial_index >= 0: save_trial_best()
 
 var previous_eye := Vector3.ZERO
+var view_fraction := 1.0
 
 func rocket_position(fraction: float) -> Vector3:
 	var rocket: Array = pilot.rockets[pilot.remote_index]
@@ -682,13 +683,16 @@ func follow_rocket(fraction: float):
 
 func _process(dt: float):
 	if not dedicated:
+		view_fraction = 1.0
 		if not in_lobby: prediction.apply_snapshot(pilot)
 		if mouse_free: capture_hint.visible = not bindings.using_pad
 		if is_physics_processing() and not in_lobby and not menu and not spectating and not team_view.follow_slot:
 			# Keep aim current even between simulation steps. Only blend
 			# consecutive eye positions, never a respawn or large correction.
 			var eye := pilot.position+pilot.eye_offset+prediction.view_offset
-			camera.position = previous_eye.lerp(eye,Engine.get_physics_interpolation_fraction()) if previous_eye.distance_squared_to(eye) < 16. else eye
+			if previous_eye.distance_squared_to(eye) < 16.:
+				view_fraction = Engine.get_physics_interpolation_fraction()
+			camera.position = previous_eye.lerp(eye,view_fraction)
 			camera.rotation = Vector3(pitch,yaw,0)
 			if pilot.controlling_rocket(): follow_rocket(Engine.get_physics_interpolation_fraction())
 		tool_view.draw_tools(self,dt)
@@ -1577,7 +1581,11 @@ func public_roster() -> Dictionary:
 # Only public rows are reused within a single broadcast. Recipient-specific
 # tools and private combat information must never mutate another pilot's view.
 func view_for(id: int, shared: Dictionary = {}) -> Dictionary:
-	var state := teams.state_for(id,shared.duplicate() if shared else public_roster())
+	var motion_tick := -1
+	if id in inbox:
+		var stream: Stream = inbox[id]
+		motion_tick = stream.tick + stream.missing
+	var state := teams.state_for(id,shared.duplicate() if shared else public_roster(),motion_tick)
 	state.manager = manages(id)
 	state.spectating = id in spectators
 	if teams.phase == "trial":

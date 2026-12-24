@@ -566,8 +566,7 @@ func after():
 		for i in live.size():
 			for j in range(i+1,live.size()):
 				_contact(live[i],live[j])
-	# The pilot's final position includes boosts, tethers and contact corrections.
-	# Sweep once from the previous coin position to the new end of its arc.
+	# Shots resolve against the last visible position before coins advance.
 	for disc in orbs:
 		if disc.kind != "Disc" or disc.has("rest_normal"): continue
 		var body: Pilot = players[disc.owner].body
@@ -858,6 +857,11 @@ static func _disc_velocity(forward: Vector3) -> Vector3:
 	var toss := forward * DISC_THROW_SPEED + Vector3.UP * 6.0
 	return toss + forward * maxf(0.0, DISC_MIN_FORWARD - toss.dot(forward))
 
+# Free flight over whole ticks, with gravity applied before each movement.
+static func disc_travel(velocity: Vector3, ticks: int) -> Vector3:
+	var time := ticks * Pilot.DT
+	return velocity*time - Vector3.UP*(.5*DISC_GRAVITY*time*(time+Pilot.DT))
+
 static func _disc_offset(body: Pilot, eye: Vector3) -> Vector3:
 	var offset := Vector3.DOWN*.32
 	return Vector3.ZERO if body.ray(eye,eye+offset) else offset
@@ -868,11 +872,10 @@ func _toss_disc(p: Dictionary):
 	if right.is_zero_approx(): right = p.body.wing_right
 	var eye: Vector3 = p.start+p.body.eye_offset
 	var offset := _disc_offset(p.body,eye)
-	var arc := _disc_velocity(forward)
-	_launch(p,"Disc",eye+offset,p.body.velocity+arc,DISC_LIFE)
+	var motion: Vector3 = p.body.velocity
+	_launch(p,"Disc",eye+offset,motion+_disc_velocity(forward),DISC_LIFE)
 	var disc: Dictionary = orbs.back()
-	disc.offset = offset
-	disc.arc_velocity = arc
+	disc.throw_motion = motion
 	disc.hp = DISC_HP
 	disc.history = []
 	disc.age = 0
@@ -886,12 +889,11 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	var banked: bool = disc.get("banked",false)
 	disc.banked = false
 	var kick: Vector3 = DISC_KICKS[disc.kick]
-	disc.arc_velocity = kick.rotated(Vector3.UP,disc.yaw)
-	disc.velocity = p.body.velocity + disc.arc_velocity
+	# Keep the original throw frame even if the pilot has reversed since release.
+	disc.velocity = disc.throw_motion + kick.rotated(Vector3.UP,disc.yaw)
 	disc.kick = (disc.kick+1)%DISC_KICKS.size()
 	disc.time = DISC_LIFE
-	# A hit on a past position redirects the round there, but rewinding the
-	# coin itself would leave it behind a moving pilot on the next arc.
+	# A historical hit redirects the round there without rewinding the coin.
 	disc.history.clear()
 	disc.trail = PackedVector3Array([disc.position])
 	var nearest := DISC_RANGE
@@ -1250,31 +1252,21 @@ func _reflect(orb: Dictionary, q: Dictionary):
 	if orb.kind == "Missile": orb.guided = false
 
 func _move_disc(disc: Dictionary, body: Pilot):
-	# Keep the arc in world axes relative to the eye. Looking around must
-	# never rotate an airborne coin or change the direction of its next kick.
-	var eye := body.position + body.eye_offset
-	disc.offset += disc.arc_velocity * Pilot.DT
-	var end: Vector3 = eye + disc.offset
+	disc.previous = disc.position
+	var end: Vector3 = disc.position + disc.velocity * Pilot.DT
 	var wall := body.ray(disc.position,end)
-	disc.velocity = body.velocity + disc.arc_velocity
 	if wall:
 		var normal: Vector3 = wall.normal
 		if normal.y > 0.65:
 			disc.rest_normal = normal
 			disc.position = wall.position + normal * DISC_RADIUS * 0.2
 			disc.velocity = Vector3.ZERO
-			disc.arc_velocity = Vector3.ZERO
 			# Retire every past shot position as soon as the coin lands.
 			disc.history.clear()
 			return
-		# Reflect the actual approach to the surface, including pilot travel.
 		if absf(normal.y) <= 0.65: disc.banked = true
-		var approach := (end-Vector3(disc.position)).dot(normal)/Pilot.DT
-		var impulse := normal * (1.0 + DISC_RESTITUTION) * approach
-		disc.arc_velocity -= impulse
-		disc.velocity -= impulse
+		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)
 		end = wall.position + normal*.04
-		disc.offset = end-eye
 	disc.position = end
 	# Count completed flight ticks. Kicks refresh the lifetime, never the age.
 	disc.age += 1
@@ -1309,8 +1301,8 @@ func _projectiles():
 			_steer_missile(orb,target)
 			if orb.target: target.warning = "Missile"
 		if orb.kind == "Disc":
-			orb.arc_velocity.y -= DISC_GRAVITY*Pilot.DT
-			continue # Move with the pilot after movement resolves.
+			orb.velocity.y -= DISC_GRAVITY*Pilot.DT
+			continue # Sweep after this tick's shots and kicks.
 		var travel: Vector3 = orb.velocity*Pilot.DT
 		if bullet or orb.kind == "Pellet":
 			travel = travel.limit_length(orb.remaining)

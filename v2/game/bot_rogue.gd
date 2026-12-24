@@ -238,7 +238,7 @@ func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) ->
 	var last := 0
 	var banked := false
 	for tick in range(6,Combat.DISC_LIFE,6):
-		var end := origin+v*6.*Pilot.DT-UP*(21.*Combat.DISC_GRAVITY*Pilot.DT*Pilot.DT)
+		var end := origin+Combat.disc_travel(v,6)
 		v.y -= Combat.DISC_GRAVITY*6.*Pilot.DT
 		var wall: Dictionary = p.body.ray(origin,end)
 		if wall:

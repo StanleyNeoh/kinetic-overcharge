@@ -182,11 +182,11 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L865) start directly below the crosshair and follow the same arc for the same aim. The [coin](../game/team_combat.gd#L1252) moves with the pilot through boosts, stops and reversals. Turning the camera leaves the throw direction fixed. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
+**Rules.** All three [tosses](../game/team_combat.gd#L869) start directly below the crosshair. Each [coin](../game/team_combat.gd#L1254) inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
 
-The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L745) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. These arcs also move with the pilot. Coins recharge one at a time every two seconds.
+The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L744) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
 
-The [ricochet](../game/team_combat.gd#L885) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 90 ticks (1.5 seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
+The [ricochet](../game/team_combat.gd#L888) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 90 ticks (1.5 seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
 
 | Revolver fire | Body | Coin from 0.2 to under 1.5 s | Coin at 1.5 s or later (2×) | Direct headshot (3×) |
 | --- | ---: | ---: | ---: | ---: |
@@ -210,7 +210,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 ```
 
 1. Establish a plausible enemy area from an active friendly scan, a recent team sighting, the last visible trajectory or a repeated entrance. A habit alone can justify setting up a toss. Require fresh evidence for a speculative shot. Never query the hidden pilot to check the prediction.
-2. Try direct tosses, a moving toss, an elevated arc and a single wall bank. Project the pilot and coin together at the pilot's current velocity. Apply gravity to the coin, check for collisions and stop at the floor. Discard any arc that needs the pilot to turn faster than allowed or leaves no time to shoot after a weapon change.
+2. Try direct tosses, a moving toss, an elevated arc and a single wall bank. Add the pilot's velocity to the toss once at release. Project the pilot and coin separately. Apply gravity to the coin, check for collisions and stop at the floor. Discard any arc that needs the pilot to turn faster than allowed or leaves no time to shoot after a weapon change.
 3. For each remaining shot window, check the exposed body, the eye-to-coin path, possible second paths, competing targets, smoke, enemy access to the coin and the value of keeping cover. Use the estimated area to score possibilities. Only the combat system resolves the actual recipient.
 4. Watch the real coin after release. Fire only while it remains visible, reachable and useful. If it bounces differently, the enemy doubles back, a teammate crosses or a better direct shot appears, change the plan. Never use the engine's historical hit tolerance as perfect timing.
 5. A refund confirms contact with the coin. It says nothing about enemy damage. Check hit feedback before deciding to shoot the rising coin again, change angle, draw the katana or leave.
@@ -229,7 +229,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 | 10. Support an entry | Time the ricochet with a teammate's crossing so the defender must react to another angle | Smoke blocks the ricochet or a partner blocks the revolver shot |
 | 11. Interrupt an objective | Pressure a holder, thief or enemy near a dropped hammer from a protected angle | A closer eligible opponent can take the shot instead. Take the objective directly if time is too short |
 | 12. Follow a successful hit | Track the kicked coin to finish a wounded pilot or hit a second enemy | The next kick moves into cover, the target leaves or the coin is destroyed |
-| 13. Change the side of attack | Strafe or Glide to carry an airborne coin past the obstacle | A reversal can bring the coin back behind cover. Recheck both sightlines before firing |
+| 13. Change the side of attack | Strafe or Glide before release to send the coin past the obstacle, then reverse into cover | Moving back can block the Rogue's view of the coin. Recheck both sightlines before firing |
 | 14. Use a second coin | Open another height or angle if the first flight becomes unusable and the fight merits it | A second coin may intercept the intended shot or consume the escape opportunity |
 | 15. Decline the trick | Use a direct shot, guard or dash against a close attacker, or wait when the evidence is stale | A forced coin sequence can leave the Rogue staring upward while being rushed |
 

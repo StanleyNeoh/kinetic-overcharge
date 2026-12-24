@@ -666,7 +666,7 @@ func public_roster() -> Dictionary:
 		rows[p.id].merge(combat.public_state(p))
 	return rows
 
-func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
+func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 	var state := _counts()
 	if combat.loose_hammers:
 		state.hammers = {}
@@ -718,6 +718,8 @@ func state_for(id: int, rows: Dictionary = {}) -> Dictionary:
 			state.orbs.back().yaw = orb.yaw
 			state.orbs.back().age = orb.get("age",0)/60.
 			if orb.has("rest_normal"): state.orbs.back().rest_normal = orb.rest_normal
-			elif orb.owner == id: state.orbs.back().offset = orb.offset
+			elif orb.owner == id:
+				state.orbs.back().previous = orb.get("previous",orb.position)
+				if motion_tick >= 0: state.orbs.back().motion_tick = motion_tick
 
 	return state

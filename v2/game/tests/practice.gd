@@ -71,18 +71,36 @@ func coin_visuals() -> bool:
 	var eye: Vector3 = game.camera.position
 	var center := root.get_visible_rect().size.x*.5
 	view.fx.active = true
+	for coin in coins:
+		check(absf(game.camera.unproject_position(view.coin_position(coin)).x-center) < .01,"all three tosses start centered")
 	# The camera can move several metres between network updates.
 	for shift in [Vector3(3,-1,1),Vector3(-2,1,-2)]:
 		game.camera.position = eye+shift
 		view.volumes(view.orbs,coins,0,false)
 		for i in 3:
 			var marker: Vector3 = view.coin_position(coins[i])
-			check(view.orbs[i].position == marker and marker == game.camera.position+coins[i].offset,"own coin and marker follow the interpolated eye")
-			check(absf(game.camera.unproject_position(marker).x-center) < .01,"all three markers stay centered on screen")
+			check(view.orbs[i].position == marker and marker == coins[i].position,"camera movement leaves coin and marker in the world")
 		view.volumes(view.orbs,others,1,false)
 		for i in 3:
 			check(view.orbs[i].position == coins[i].position,"other pilot's coin remains in world space")
 	game.camera.position = eye
+	game.view_fraction = .5
+	var coin: Dictionary = coins[0]
+	check(view.coin_position(coin).is_equal_approx(coin.previous.lerp(coin.position,.5)),"coin interpolates between world positions at the camera's render time")
+	# Simulate a guest three ticks ahead of the last host update, including
+	# a tick the host already simulated while waiting for input.
+	game.inbox[1] = game.Stream.new(100)
+	game.inbox[1].missing = 1
+	var guest: Dictionary = game.view_for(1).orbs[0]
+	game.inbox.erase(1)
+	var old_tick: int = game.prediction.tick
+	game.prediction.tick = 104
+	var projected: Vector3 = view.coin_position(guest)
+	game.prediction.tick = old_tick
+	game.view_fraction = 1.
+	advance(3)
+	var actual: Dictionary = game.team_state.orbs[0]
+	check(projected.distance_to(actual.previous.lerp(actual.position,.5)) < .001,"guest coin follows the simulated arc between snapshots")
 	view.volumes(view.orbs,[],0,false)
 	view.fx.active = active
 	return true

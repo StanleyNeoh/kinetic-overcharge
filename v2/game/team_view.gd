@@ -1,6 +1,7 @@
 extends Node
 
-const PROJECTILE_RADIUS = preload("res://team_combat.gd").PROJECTILE_RADIUS
+const Combat = preload("res://team_combat.gd")
+const PROJECTILE_RADIUS = Combat.PROJECTILE_RADIUS
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
 const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
@@ -20,7 +21,7 @@ var clouds := []
 var beacons := []
 var orbs := []
 var haze := MeshInstance3D.new()
-const Damage = preload("res://team_combat.gd").Damage
+const Damage = Combat.Damage
 var popups := []
 var last_damage := 0
 const DEATH_FEED_LIMIT := 4
@@ -761,11 +762,21 @@ func present_decoys(smoke: Array, dt: float):
 			decoys[key].queue_free()
 			decoys.erase(key)
 
-# Only the thrower gets the airborne offset. Use the same interpolated eye
-# for the model and its HUD marker, including between guest snapshots.
+# Match the camera's render time, keeping the model and marker in world space.
 func coin_position(coin: Dictionary) -> Vector3:
-	if coin.has("offset"): return game.camera.position + coin.offset
-	return coin.position
+	if not coin.has("previous"): return coin.position
+	var fraction: float = game.view_fraction
+	if coin.has("motion_tick"):
+		# Guests predict their own movement between snapshots. Advance the coin
+		# to the same tick using only its last known position and velocity.
+		var ticks := clampi(game.prediction.tick-coin.motion_tick,0,game.Stream.WINDOW)
+		if ticks > 0:
+			var before := Combat.disc_travel(coin.velocity,ticks-1)
+			var after := Combat.disc_travel(coin.velocity,ticks)
+			var end: Vector3 = coin.position + before.lerp(after,fraction)
+			var wall: Dictionary = game.pilot.ray(coin.position,end)
+			return wall.position if wall else end
+	return coin.previous.lerp(coin.position,fraction)
 
 func volumes(models: Array, state: Array, team: int, cloud: bool):
 	if not fx.active: return
@@ -834,7 +845,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 func disc_model() -> Node3D:
 	var coin := Node3D.new()
 	coin.set_meta("disc",true)
-	var radius := preload("res://team_combat.gd").DISC_RADIUS
+	var radius := Combat.DISC_RADIUS
 	var stamp := Assets.equipment("coin")
 	stamp.scale = Vector3.ONE*radius/.026
 	stamp.rotation.x = -PI/2
