@@ -96,6 +96,7 @@ const RtcRoom = preload("res://rtc_room.gd")
 const Signaling = preload("res://rtc_signaling.gd")
 var rtc: RtcRoom
 var signaling: Signaling
+var net_log := preload("res://connection_log.gd").new()
 const TeamMatch = preload("res://team_match.gd")
 var teams := TeamMatch.new()
 var team_state := {}
@@ -180,12 +181,13 @@ func _ready():
 		team_view = load("res://team_view.gd").new()
 		add_child(team_view)
 		team_view.setup(self)
-	multiplayer.connected_to_server.connect(func():
-		if not solo and can_send(1): register.rpc_id(1,VERSION,room,rejoin_key(),inventory.role,settings.callsign.text))
+	multiplayer.connected_to_server.connect(register_with_host)
 	multiplayer.connection_failed.connect(func(): return_to_menu("Connection failed"))
 	multiplayer.server_disconnected.connect(func(): return_to_menu("Host disconnected"))
 	multiplayer.peer_connected.connect(func(id):
-		if multiplayer.is_server(): pending[id] = Time.get_ticks_msec()+JOIN_MS)
+		if multiplayer.is_server():
+			pending[id] = Time.get_ticks_msec()+JOIN_MS
+			net_log.event("awaiting_registration","peer=%d timeout_ms=%d" % [id,JOIN_MS]))
 	multiplayer.peer_disconnected.connect(depart)
 	var signal_url := ""
 	for arg in OS.get_cmdline_user_args():
@@ -344,9 +346,12 @@ func show_menu(open: bool):
 	capture_mouse(not open and not (team_view and team_view.open))
 
 func tell(words: String):
+	show_notice(words)
+	print(words)
+
+func show_notice(words: String):
 	message = words
 	notice = 3
-	print(words)
 
 func _input(event: InputEvent):
 	if not dedicated and not bindings.visible and event.is_action_pressed("fullscreen") and not (get_viewport().gui_get_focus_owner() is LineEdit):
@@ -958,6 +963,8 @@ func return_to_menu(reason: String):
 	settings.opener = null
 	settings.hide()
 	if hangar and (hangar.visible or (rtc and not rtc.hosting and hangar.mode == "join")):
+		# Hangar.failed() returns home with an empty reason. Record it before teardown.
+		finish_connection(reason)
 		if pad_keyboard.visible: pad_keyboard.finish(false)
 		if bindings.visible: bindings.close()
 		hangar.failed(reason)
@@ -968,6 +975,7 @@ func return_to_menu(reason: String):
 	show_menu(true)
 
 func offline(reason: String, defer_world := false):
+	finish_connection(reason)
 	exploring = false
 	link_rtt = 0
 	pilot_names.clear()
@@ -1068,10 +1076,16 @@ func offline(reason: String, defer_world := false):
 	pilot.forward_blast = false
 	pilot.reset()
 	reset_course()
-	if reason: tell(reason)
+	# Connection failures have already been logged with safe details.
+	if reason: show_notice(reason)
 
 func _exit_tree():
+	finish_connection("")
 	stop_rtc()
+
+func finish_connection(reason: String):
+	if net_log.attempt:
+		net_log.finish(reason,rtc.details() if rtc else "")
 
 func can_send(id: int) -> bool:
 	return not bots.has(id) and (not rtc or rtc.channels_open(id))
@@ -1126,17 +1140,16 @@ func start_rtc(create: bool, signal_url := ""):
 	elif create and target == "127.0.0.1":
 		signaling = Signaling.new()
 		add_child(signaling)
-		if signaling.start("0.0.0.0",RtcRoom.SIGNAL_PORT) != OK:
+		var result := signaling.start("0.0.0.0",RtcRoom.SIGNAL_PORT)
+		if result != OK:
+			net_log.begin(true,"webrtc","port=%d" % RtcRoom.SIGNAL_PORT)
+			net_log.error("listen",result)
 			return_to_menu("Signaling port %d unavailable" % RtcRoom.SIGNAL_PORT)
 			return
-	rtc_endpoint = target
-	rtc = RtcRoom.new()
-	rtc.capacity = 8 if dedicated else 7
-	var failure := rtc.open(create,target,code.text)
+	var failure := open_rtc(create,target,code.text)
 	if failure:
 		return_to_menu(failure)
 		return
-	bind_rtc()
 	solo = false
 	if create:
 		multiplayer.multiplayer_peer = rtc.peer
@@ -1144,13 +1157,20 @@ func start_rtc(create: bool, signal_url := ""):
 	show_menu(false)
 	tell("Creating room..." if create else "Joining room...")
 
-func bind_rtc():
+func open_rtc(create: bool, target: String, requested: String) -> String:
+	rtc_endpoint = target
+	rtc = RtcRoom.new()
+	net_log = rtc.trace
+	rtc.capacity = 8 if dedicated else 7
+	var failure := rtc.open(create,target,requested)
+	if failure: return failure
 	rtc.waiting.connect(room_ready)
 	rtc.progress.connect(room_progress)
 	rtc.guest_left.connect(depart)
 	rtc.assigned.connect(func(): multiplayer.multiplayer_peer = rtc.peer)
 	room = rtc.code
 	code.text = room
+	return ""
 
 func room_ready():
 	if local_room:
@@ -1165,12 +1185,16 @@ func room_ready():
 
 func host():
 	offline("")
+	net_log.begin(true,"enet","port=%d" % PORT)
 	room = code.text
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(PORT,8)!=OK:
+	if net_log.error("create_server",peer.create_server(PORT,8)):
+		net_log.finish("Port unavailable")
 		tell("Port unavailable")
 		return
 	multiplayer.multiplayer_peer = peer
+	net_log.stage = "listening"
+	net_log.event("room_ready")
 	begin_host()
 	show_menu(false)
 	tell("Hosting on UDP %d" % PORT)
@@ -1255,20 +1279,36 @@ func expire_joins():
 
 func reject_join(id: int, reason: String):
 	# Give reliable delivery time before dropping an unresponsive peer.
+	net_log.event("registration_rejected",'peer=%d reason="%s"' % [id,reason])
 	pending[id] = -(Time.get_ticks_msec()+1000)
 	if can_send(id): rejected.rpc_id(id,reason)
 
 func join_room():
 	offline("")
+	net_log.begin(false,"enet","port=%d" % PORT)
 	room = code.text
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(address.text.strip_edges(),PORT)!=OK:
+	if net_log.error("create_client",peer.create_client(address.text.strip_edges(),PORT)):
+		net_log.finish("Invalid address")
 		tell("Invalid address")
 		return
+	net_log.stage = "connecting"
+	net_log.event("connecting")
 	multiplayer.multiplayer_peer = peer
 	solo = false
 	show_menu(false)
 	tell("Connecting...")
+
+func register_with_host():
+	if solo: return
+	net_log.event("transport_connected",rtc.peer_details(1) if rtc else "peer=1")
+	if not can_send(1):
+		net_log.event("registration_skipped","channels_open=false")
+		return
+	net_log.stage = "registration"
+	var result := rpc_id(1,register.get_method(),VERSION,room,rejoin_key(),inventory.role,settings.callsign.text)
+	if not net_log.error("register",result,1):
+		net_log.event("registration_sent","protocol=" + VERSION)
 
 @rpc("any_peer","call_remote","reliable")
 func register(version: String, supplied: String, token := "", role := "Hacker", callsign := ""):
@@ -1322,7 +1362,9 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 	inbox[id] = Stream.new()
 	if id in roster and not hunter in roster: hunter = id
 	assign_name(id,callsign,previous_id)
-	welcome.rpc_id(id,body.spawn,body.tuning,body.safe,arena_id,modifier_id)
+	var result := rpc_id(id,welcome.get_method(),body.spawn,body.tuning,body.safe,arena_id,modifier_id)
+	if not net_log.error("welcome",result,id):
+		net_log.event("welcome_sent","peer=%d" % id)
 	if rtc: rtc.deadline = 0
 	tell("Pilot joined")
 	if in_lobby: publish_lobby()
@@ -1330,6 +1372,10 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 
 @rpc("authority","call_remote","reliable")
 func rejected(reason: String):
+	# Only known host responses are safe to repeat in the log.
+	var known := ["Join timed out","Incorrect room code","Incompatible game version","Invalid pilot identity",
+		"Time trial in progress","Room full","Already joined","Slot in use","Match in progress"]
+	finish_connection(reason if reason in known else "Join rejected by host")
 	return_to_menu(reason)
 
 @rpc("authority","call_remote","reliable")
@@ -1356,6 +1402,8 @@ func welcome(at: Vector3, tuning: String, safe: bool, map_id: int, modifier: int
 	pilot.reset()
 	connected = true
 	if rtc: rtc.deadline = 0
+	net_log.stage = "connected"
+	net_log.event("welcome_received","peer=1")
 	tell("Connected")
 
 var lobby_refresh_pending := false
@@ -1367,6 +1415,8 @@ func flush_departures():
 		if in_lobby: publish_lobby()
 
 func depart(id: int):
+	if id in pending or id in spectators or id in roster:
+		net_log.event("peer_disconnected","peer=%d pending=%s" % [id,id in pending])
 	snapshot_replies.erase(id)
 	chat.drop_speaker(id)
 	pilot_names.erase(id)
@@ -1688,21 +1738,19 @@ func bot_setup() -> Array:
 
 func invite():
 	if not local_room or not in_lobby or rtc: return
-	rtc_endpoint = room_service
-	rtc = RtcRoom.new()
-	var failure := rtc.open(true,room_service,"")
+	var failure := open_rtc(true,room_service,"")
 	if failure:
 		cancel_invite(failure)
 		return
-	bind_rtc()
 	tell("Creating room...")
 	panel.refresh()
 
 func cancel_invite(reason: String):
+	finish_connection(reason)
 	stop_rtc()
 	room = ""
 	code.text = ""
-	tell(reason+" Lobby kept. Retry Invite friends.")
+	show_notice(reason+" Lobby kept. Retry Invite friends.")
 	panel.refresh()
 
 func choose_side(id: int, side: int) -> String:

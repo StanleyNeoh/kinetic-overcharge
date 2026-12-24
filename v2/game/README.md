@@ -19,6 +19,8 @@ Press **Esc** in play to review the controls. For routes, see the [arena atlas](
 
 Use the same V2 build on all machines. Direct hosting uses UDP 39126. The built-in local WebRTC service uses TCP 9081. A complete `--signal=ws://host:port` URL overrides the default. Public codes and manual invites use V2-specific identifiers. Hosts and guests must update together when these change. Start a new room and generate fresh invites.
 
+If a join fails, look for `NET` lines in `user://logs/godot.log`. On Windows, open `%APPDATA%\Godot\app_userdata\Kinetic Overcharge Ink\logs\godot.log`. Find the last `event=failed` and follow the same `attempt` number back to `event=start`. The [connection log guide](../docs/studies/multiplayer/schema.md#connection-attempts) explains which step stalled.
+
 ## Sound and radio
 
 **Settings → Audio** controls effects, wind and ambience, music, recorded lines and incoming voice chat separately. Use the dropdown beside **Preview effects** to audition a cue. The music stays quieter during flight and drops further when someone speaks. Each [arena mix](sound_library.gd) has a background and a local sound that fades with distance. Climbing reduces ground ambience while airspeed and deployed wings bring up wind.
@@ -127,6 +129,7 @@ try {
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --configure
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --fly
     & $godot --path v2/game --headless --script res://tests/public_room.gd
+    & $godot --path v2/game --headless --script res://tests/connection_log.gd
     & $godot --path v2/game --headless --script res://tests/asset_cache.gd
     & $godot --path v2/game --headless --script res://tests/pilot_hits.gd
     & $godot --path v2/game --headless --script res://tests/training.gd

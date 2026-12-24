@@ -22,11 +22,12 @@ var expires := 0
 
 const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const TIMEOUT_MS := 20000
+var trace := preload("res://connection_log.gd").new()
 var peer := WebRTCMultiplayerPeer.new()
 var socket := WebSocketPeer.new()
 var connections := {}
 var negotiating := {}
-var relay_candidates := {}
+var ice_counts := {}
 var capacity := 7
 var hosting: bool
 var code: String
@@ -37,11 +38,12 @@ var failure := ""
 
 func open(create: bool, address: String, requested: String) -> String:
 	public_room = address == "public"
+	trace.begin(create,"public_webrtc" if public_room else "webrtc","timeout_ms=%d" % TIMEOUT_MS)
 	var error := configure(create,requested)
 	if error: return error
 	deadline = Time.get_ticks_msec() + TIMEOUT_MS
 	if public_room:
-		broker = PublicSignaling.new()
+		broker = PublicSignaling.new(trace)
 		broker.received.connect(receive)
 		return broker.open(create,code)
 	var url := address.strip_edges()
@@ -49,7 +51,9 @@ func open(create: bool, address: String, requested: String) -> String:
 		url = "ws://%s:%d" % [url, SIGNAL_PORT]
 	if not (url.begins_with("ws://") or url.begins_with("wss://")):
 		return "Use a ws:// or wss:// URL"
-	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"
+	trace.stage = "websocket"
+	trace.event("connecting","protocol=" + url.get_slice(":",0))
+	if trace.error("connect_to_url",socket.connect_to_url(url)): return "Invalid signaling URL"
 	return ""
 
 static func public_code(value: String) -> String:
@@ -71,7 +75,9 @@ func configure(create: bool, requested: String) -> String:
 		return "WebRTC extension unavailable"
 	var ice := OS.get_environment("KO_ICE_SERVERS")
 	if not ice.is_empty():
-		var servers = JSON.parse_string(ice)
+		var json := JSON.new()
+		if json.parse(ice) != OK: return "Invalid KO_ICE_SERVERS"
+		var servers = json.data
 		if not servers is Array: return "Invalid KO_ICE_SERVERS"
 		for server in servers:
 			if not server is Dictionary or not server.has("urls"):
@@ -80,17 +86,18 @@ func configure(create: bool, requested: String) -> String:
 	elif manual:
 		options.iceServers = [{"urls":["stun:stun.cloudflare.com:3478"]}]
 	var err := peer.create_server() if hosting else OK
-	if err != OK: return "Cannot start WebRTC"
+	if trace.error("create_server",err): return "Cannot start WebRTC"
 	return ""
 
 func open_manual(offer := "") -> String:
 	manual = true
+	trace.begin(offer.is_empty(),"manual_webrtc")
 	if offer.is_empty(): return configure(true,"")
 	var packet := Invite.decode(offer,"offer")
 	if packet.is_empty(): return "Copy a valid Internet invite first"
 	var error := configure(false,packet.code)
 	if error: return error
-	if peer.create_client(int(packet.id)) != OK: return "WebRTC client unavailable"
+	if trace.error("create_client",peer.create_client(int(packet.id))): return "WebRTC client unavailable"
 	start_exchange(1,int(packet.id))
 	return apply_remote(1,packet)
 
@@ -104,6 +111,8 @@ func make_offer() -> String:
 	return "" if connections.has(id) else "Could not create invite"
 
 func start_exchange(id: int, guest_id: int):
+	trace.stage = "invite"
+	trace.event("exchange_started","guest_id=%d" % guest_id)
 	pending_id = id
 	expires = Time.get_ticks_msec() + TIMEOUT_MS
 	outgoing = {"id":guest_id,"code":code,"ice":[]}
@@ -121,13 +130,15 @@ func apply_answer(text: String) -> String:
 
 func apply_remote(id: int, packet: Dictionary) -> String:
 	var conn: WebRTCPeerConnection = connections.get(id)
-	if not conn or conn.set_remote_description(packet.type,packet.sdp) != OK:
+	if not conn or trace.error("set_remote_description",conn.set_remote_description(packet.type,packet.sdp),id):
 		drop(id)
 		return "Exchange failed. Try a new invite."
+	trace.event("remote_" + packet.type,"peer=%d" % id)
 	for item in packet.ice:
-		if conn.add_ice_candidate(item[0],int(item[1]),item[2]) != OK:
+		if trace.error("add_ice_candidate",conn.add_ice_candidate(item[0],int(item[1]),item[2]),id):
 			drop(id)
 			return "Invalid network address"
+		count_candidate(id,"remote",item[2])
 	return ""
 
 func clear_exchange():
@@ -141,6 +152,7 @@ func poll_exchange():
 		clear_exchange()
 		return
 	if Time.get_ticks_msec() > expires:
+		trace.event("invite_timeout",peer_details(pending_id))
 		drop(pending_id)
 		return
 	if exchange_text or not outgoing.has("sdp") or outgoing.ice.is_empty(): return
@@ -164,6 +176,32 @@ func channels_open(id: int) -> bool:
 			return false
 	return true
 
+func count_candidate(id: int, side: String, value: String):
+	var counts: Dictionary = ice_counts[id]
+	counts[side] += 1
+	if " typ relay" in value:
+		counts[side+"_relay"] += 1
+	if counts[side] == 1:
+		trace.event("first_"+side+"_ice","peer=%d" % id)
+
+func peer_details(id: int) -> String:
+	var result := "peer=%d" % id
+	if not ice_counts.has(id): return result
+	var conn: WebRTCPeerConnection = connections[id]
+	var states := ["new","connecting","connected","disconnected","failed","closed"]
+	var gathering := ["new","gathering","complete"]
+	var counts: Dictionary = ice_counts[id]
+	return result + " rtc=%s gathering=%s channels_open=%s local_ice=%d local_relay=%d remote_ice=%d remote_relay=%d" % [
+		states[conn.get_connection_state()],gathering[conn.get_gathering_state()],channels_open(id),
+		counts.local,counts.local_relay,counts.remote,counts.remote_relay]
+
+func details() -> String:
+	var result := ""
+	if broker: result = broker.details()
+	elif not manual and trace.stage != "setup": result = trace.websocket(socket)
+	if not hosting and connections.has(1): result += " " + peer_details(1)
+	return result
+
 func close():
 	# Request data-channel shutdown while the SCTP transport is still available.
 	var drain := connections.keys().any(channels_open)
@@ -174,7 +212,7 @@ func close():
 	var retiring := connections.values()
 	connections.clear()
 	negotiating.clear()
-	relay_candidates.clear()
+	ice_counts.clear()
 	var tree := Engine.get_main_loop() as SceneTree
 	if drain and tree and tree.root and tree.root.is_inside_tree():
 		# Native SCTP resets are asynchronous. Keep only the old transport alive
@@ -203,6 +241,7 @@ func poll() -> String:
 					if not channels_open(id): drop(id,false)
 				if announce: progress.emit(OFFLINE_NOTICE)
 			elif connections.keys().any(channels_open):
+				trace.event("signaling_lost","keeping_channels=true")
 				broker.close(false)
 			else: return error
 	elif manual:
@@ -210,15 +249,17 @@ func poll() -> String:
 	else:
 		poll_socket()
 	if deadline and Time.get_ticks_msec() > deadline:
-		if public_room and not hosting and connections.has(1) and not relay_candidates.has(1):
+		if public_room and not hosting and connections.has(1) and not ice_counts[1].local_relay:
 			return "No direct link or relay. Try another network or configure TURN."
 		if public_room: return "Connection timed out. Check the room code and network."
 		return "WebRTC timed out. Check server and ICE."
 	for id in negotiating.keys():
 		if channels_open(id):
+			trace.event("channels_open",peer_details(id))
 			negotiating.erase(id)
 		elif Time.get_ticks_msec() > negotiating[id]:
-			if hosting and public_room and not relay_candidates.has(id):
+			trace.event("negotiation_timeout",peer_details(id))
+			if hosting and public_room and not ice_counts[id].local_relay:
 				progress.emit("Pilot connection timed out. No TURN relay available.")
 			drop(id)
 	return failure
@@ -228,13 +269,16 @@ func poll_socket():
 	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		if not sent:
 			send({"type":"host" if hosting else "join", "code":code, "capacity":capacity})
+			if not failure:
+				trace.stage = "room_ready" if hosting else "host_reply"
+				trace.event("host_sent" if hosting else "join_sent")
 			sent = true
 		while socket.get_available_packet_count() and failure.is_empty():
-			var packet = JSON.parse_string(socket.get_packet().get_string_from_utf8())
-			if not packet is Dictionary:
+			var json := JSON.new()
+			if json.parse(socket.get_packet().get_string_from_utf8()) != OK or not json.data is Dictionary:
 				failure = "Invalid signaling reply"
 				return
-			receive(packet)
+			receive(json.data)
 	elif socket.get_ready_state() != WebSocketPeer.STATE_CONNECTING:
 		failure = "Signaling server unavailable"
 
@@ -242,11 +286,12 @@ func send(packet: Dictionary):
 	if broker:
 		broker.send(packet)
 		return
-	if socket.send_text(JSON.stringify(packet)) != OK:
+	if trace.error("send_text",socket.send_text(JSON.stringify(packet))):
 		failure = "Signaling send failed"
 
 func drop(id: int, notify := true):
-	relay_candidates.erase(id)
+	if connections.has(id): trace.event("peer_dropped",peer_details(id))
+	ice_counts.erase(id)
 	if manual and (pending_id == id or negotiating.has(id)):
 		if pending_id == id: clear_exchange()
 		if notify:
@@ -273,33 +318,50 @@ func receive(packet: Dictionary):
 		"ready":
 			if hosting:
 				deadline = 0
+				trace.stage = "listening"
+				trace.event("room_ready","capacity=%d" % capacity)
 				waiting.emit()
 		"paired":
 			if assigned_id < 2 or connection:
 				failure = "Unexpected WebRTC pairing"
 				return
 			if not hosting:
-				if peer.create_client(assigned_id) != OK:
+				if trace.error("create_client",peer.create_client(assigned_id)):
 					failure = "WebRTC client unavailable"
 					return
+				trace.stage = "offer"
 				assigned.emit()
+			trace.event("paired","guest_id=%d" % assigned_id)
 			pair(id)
 		"offer", "answer":
 			if not connection: return
 			if not packet.get("sdp") is String or packet.type != ("answer" if hosting else "offer"):
+				trace.event("invalid_description","peer=%d" % id)
 				drop(id)
-			elif connection.set_remote_description(packet.type, packet.sdp) != OK:
+			elif trace.error("set_remote_description",connection.set_remote_description(packet.type,packet.sdp),id):
 				drop(id)
+			else:
+				if not hosting: trace.stage = "webrtc"
+				trace.event("remote_" + packet.type,"peer=%d" % id)
 		"ice":
 			if not connection: return
 			if not packet.get("media") is String or not packet.get("candidate") is String or not packet.get("index") is float:
+				trace.event("invalid_candidate","peer=%d" % id)
 				drop(id)
-			elif connection.add_ice_candidate(packet.media, int(packet.index), packet.candidate) != OK:
+			elif trace.error("add_ice_candidate",connection.add_ice_candidate(packet.media,int(packet.index),packet.candidate),id):
 				drop(id)
+			else:
+				count_candidate(id,"remote",packet.candidate)
 		"left":
+			trace.event("remote_left","peer=%d" % id)
 			drop(id,false)
 		"error":
+			# A custom signaling server can return arbitrary text, including secrets.
 			failure = str(packet.get("message","Room unavailable")).left(48)
+			var known := ["Invalid signaling message.","Connection expired","Unexpected signaling message.",
+				"Invalid room code.","Only the local player may host.","Room code already in use.","Invalid room capacity.",
+				"Room unavailable or full.","Host or join a room first."]
+			if failure: trace.finish(failure if failure in known else "Signaling server rejected request",details())
 		_:
 			failure = "Unknown signaling reply"
 
@@ -312,21 +374,25 @@ func pair(id: int):
 	var connection := WebRTCPeerConnection.new()
 	connections[id] = connection
 	if hosting and not manual: negotiating[id] = Time.get_ticks_msec() + TIMEOUT_MS
-	if connection.initialize(connection_options()) != OK:
+	var config := connection_options()
+	trace.event("initialize","peer=%d ice_servers=%d" % [id,config.get("iceServers",[]).size()])
+	if trace.error("initialize",connection.initialize(config),id):
 		drop(id)
 		return
+	ice_counts[id] = {"local":0,"remote":0,"local_relay":0,"remote_relay":0}
 	connection.session_description_created.connect(description.bind(id))
 	connection.ice_candidate_created.connect(candidate.bind(id))
-	if peer.add_peer(connection,id) != OK:
+	if trace.error("add_peer",peer.add_peer(connection,id),id):
 		drop(id)
-	elif hosting and connection.create_offer() != OK:
+	elif hosting and trace.error("create_offer",connection.create_offer(),id):
 		drop(id)
 
 func description(kind: String, sdp: String, id: int):
 	if not connections.has(id): return
-	if connections[id].set_local_description(kind, sdp) != OK:
+	if trace.error("set_local_description",connections[id].set_local_description(kind,sdp),id):
 		drop(id)
 		return
+	trace.event("local_" + kind,"peer=%d" % id)
 	if manual:
 		outgoing.type = kind
 		outgoing.sdp = sdp
@@ -334,10 +400,10 @@ func description(kind: String, sdp: String, id: int):
 		send({"type":kind, "sdp":sdp, "id":id})
 
 func candidate(media: String, index: int, value: String, id: int):
-	if connections.has(id) and " typ relay" in value: relay_candidates[id] = true
+	if not connections.has(id): return
+	count_candidate(id,"local",value)
 	if manual:
 		if pending_id == id and value and outgoing.ice.size() < Invite.MAX_ICE:
 			outgoing.ice.append([media,index,value])
 		return
-	if connections.has(id):
-		send({"type":"ice", "media":media, "index":index, "candidate":value, "id":id})
+	send({"type":"ice", "media":media, "index":index, "candidate":value, "id":id})

@@ -6,6 +6,8 @@ signal received(packet: Dictionary)
 const CLOUD := "wss://0.peerjs.com"
 const GUEST_PREFIX := "ko-v2-guest-"
 const SERVICE_ERROR := "Room service unavailable. Try again."
+const ConnectionLog = preload("res://connection_log.gd")
+var trace: ConnectionLog
 var socket := WebSocketPeer.new()
 var crypto := Crypto.new()
 var key: PackedByteArray
@@ -14,11 +16,16 @@ var local: String
 var routes := {}
 var next_id := 2
 var heartbeat := 0
+var peer_messages := 0
+var verified_messages := 0
 var failure := ""
 var offline := false
 var retry_at := 0
 var retry_delay := 1000
 var reconnect_deadline := 0
+
+func _init(logbook: ConnectionLog = ConnectionLog.new()):
+	trace = logbook
 
 func open(create: bool, code: String) -> String:
 	key = code.to_utf8_buffer()
@@ -32,10 +39,17 @@ func connect_service() -> String:
 	socket = WebSocketPeer.new()
 	failure = ""
 	heartbeat = 0
+	peer_messages = 0
+	verified_messages = 0
 	var base := OS.get_environment("KO_PEER_SERVER")
 	if base.is_empty(): base = CLOUD
+	trace.stage = "websocket"
+	trace.event("connecting","service=cloud" if base == CLOUD else "service=custom")
 	var url := base + "/peerjs?key=peerjs&id=" + local + "&token=" + random_token()
-	return "" if socket.connect_to_url(url) == OK else SERVICE_ERROR
+	return SERVICE_ERROR if trace.error("connect_to_url",socket.connect_to_url(url)) else ""
+
+func details() -> String:
+	return trace.websocket(socket) + " peer_messages=%d verified_messages=%d" % [peer_messages,verified_messages]
 
 func random_token() -> String:
 	return crypto.generate_random_bytes(16).hex_encode()
@@ -45,7 +59,7 @@ func signature(src: String, dst: String, session: String, body: String) -> Strin
 	return crypto.hmac_digest(HashingContext.HASH_SHA256,key,data).hex_encode()
 
 func write(packet: Dictionary):
-	if socket.send_text(JSON.stringify(packet)) != OK: failure = SERVICE_ERROR
+	if trace.error("send_text",socket.send_text(JSON.stringify(packet))): failure = SERVICE_ERROR
 
 func transmit(route: Array, packet: Dictionary):
 	var body := JSON.stringify(packet)
@@ -78,6 +92,7 @@ func close(notify := true):
 
 func retry_host():
 	# Keep existing route IDs so new guests cannot collide with active peers.
+	trace.event("retry_scheduled","delay_ms=%d" % retry_delay)
 	close(false)
 	retry_at = Time.get_ticks_msec() + retry_delay
 	retry_delay = mini(retry_delay * 2,30000)
@@ -92,11 +107,16 @@ func poll(capacity: int) -> String:
 			var error := connect_service()
 			if error: return error
 		elif not reconnect_deadline: return ""
-		elif now >= reconnect_deadline: return SERVICE_ERROR
+		elif now >= reconnect_deadline:
+			trace.event("reconnect_timeout",trace.websocket(socket))
+			return SERVICE_ERROR
 	socket.poll()
 	match socket.get_ready_state():
 		WebSocketPeer.STATE_CONNECTING: return ""
 		WebSocketPeer.STATE_OPEN:
+			if not heartbeat:
+				trace.stage = "service_open"
+				trace.event("websocket_open")
 			if Time.get_ticks_msec() >= heartbeat:
 				write({"type":"HEARTBEAT"})
 				heartbeat = Time.get_ticks_msec() + 5000
@@ -106,7 +126,9 @@ func poll(capacity: int) -> String:
 				var parsed := JSON.new()
 				if parsed.parse(bytes.get_string_from_utf8()) == OK and parsed.data is Dictionary:
 					accept(parsed.data,capacity)
-		_: return SERVICE_ERROR
+		_:
+			trace.event("service_disconnected",trace.websocket(socket))
+			return SERVICE_ERROR
 	return failure
 
 func accept(message: Dictionary, capacity: int):
@@ -116,19 +138,28 @@ func accept(message: Dictionary, capacity: int):
 			offline = false
 			reconnect_deadline = 0
 			retry_delay = 1000
-			if local == host: received.emit({"type":"ready"})
-			else: send({"type":"join","id":1})
+			if local == host:
+				received.emit({"type":"ready"})
+			else:
+				send({"type":"join","id":1})
+				if not failure:
+					trace.stage = "host_reply"
+					trace.event("join_sent")
 			return
 		"ID-TAKEN":
+			trace.event("service_rejected","response=ID-TAKEN")
 			failure = "Room code taken. Create a new room."
 			return
 		"ERROR", "INVALID-KEY":
+			trace.event("service_rejected","response=" + message.type)
 			failure = SERVICE_ERROR
 			return
 		"EXPIRE":
-			if local != host and src == host: failure = "Room not found. Check the code."
+			if local != host and src == host:
+				trace.event("service_rejected","response=EXPIRE")
+				failure = "Room not found. Check the code."
 			return
-		"OFFER","ANSWER","CANDIDATE": pass
+		"OFFER","ANSWER","CANDIDATE": peer_messages += 1
 		_: return
 	if not src is String or message.get("dst",local) != local: return
 	var payload = message.get("payload")
@@ -143,6 +174,7 @@ func accept(message: Dictionary, capacity: int):
 		if not RegEx.create_from_string("^" + GUEST_PREFIX + "[a-f0-9]{32}\\z").search(src): return
 	elif src != host: return
 	if metadata.get("tag") != signature(src,local,session,body): return
+	verified_messages += 1
 	var parsed := JSON.new()
 	if parsed.parse(body) != OK or not parsed.data is Dictionary: return
 	var packet: Dictionary = parsed.data
@@ -151,6 +183,7 @@ func accept(message: Dictionary, capacity: int):
 		for existing in routes.values():
 			if existing[0] == src: return
 		if routes.size() >= capacity:
+			trace.event("room_full","capacity=%d" % capacity)
 			transmit(route,{"type":"full"})
 			return
 		var assigned := next_id

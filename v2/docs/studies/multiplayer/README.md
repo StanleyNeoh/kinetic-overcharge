@@ -2,6 +2,8 @@
 
 Run [public_room.gd](../../../game/tests/public_room.gd) without flags to exercise room discovery against a local PeerJS fixture. [movement_latency.gd](../../../game/tests/movement_latency.gd) simulates delay, packet loss and stalls. Use the [output schema](schema.md) to interpret the measurements.
 
+Run [connection_log.gd](../../../game/tests/connection_log.gd) with the [isolated test profile](../../../game/README.md#verify) to check a hangar timeout, a retry with invalid ICE settings and a signaling rejection. The fixture accepts a join on loopback and withholds the host reply. By default it advances the deadline. Append `'--' --full-timeout` to wait the full 20 seconds. Check for `CONNECTION LOG COMPLETE 0 failed` and inspect the [connection entries](schema.md#connection-attempts) in the test profile.
+
 ## Reproduce
 
 Run from the repository root after [V2 setup](../../../game/README.md#local-editor-setup). For the two-process check use separate PowerShell windows with distinct test profiles. Run the following in each, changing `host` to `guest` in the second window. Start the guest as soon as the host prints `WebRTC room ready`. The fixture uses local TCP 9081. Remove `--stall` on both sides for ordinary timing.

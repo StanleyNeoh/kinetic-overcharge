@@ -2,6 +2,26 @@
 
 [Run the tests](README.md) · [Link timing](../../../game/tests/link_latency.gd)
 
+## Connection attempts
+
+Each `NET` line in [godot.log](../../../game/README.md#multiplayer) gives UTC time, a process-local `attempt` number, `role`, `transport` and milliseconds since the attempt started. The host keeps one attempt open for the room. Match a guest’s `guest_id` to the host’s `peer` within that room. Peer 1 is the host.
+
+Find `event=failed` for the final reason and check the preceding events for the operation and Godot error code. `event=closed` marks local teardown. The guest’s `stage` narrows the search.
+
+| Stage | What the guest was doing |
+| --- | --- |
+| `setup` | Checking the code, WebRTC extension and ICE configuration |
+| `websocket` or `service_open` | Connecting to signaling or waiting for the public service to acknowledge the connection |
+| `host_reply` | Waiting for a response after sending the join request |
+| `offer` or `webrtc` | Waiting for an offer or opening WebRTC data channels |
+| `connecting` | Connecting directly over ENet |
+| `registration` | Waiting for the host to accept the pilot |
+| `connected` | Already admitted by the host |
+
+For public rooms, `peer_messages` counts incoming offers, answers and candidates on the signaling socket. `verified_messages` counts those that passed sender and signature checks. If both are zero at `host_reply`, no peer response reached that step. A timeout alone cannot distinguish a mistyped code from an unreachable host.
+
+After pairing, check `rtc`, `gathering` and `channels_open`. The `local_ice` and `remote_ice` counts include the relay candidates counted in `local_relay` and `remote_relay`. A relay candidate shows an available option. It does not identify the route used. The game omits raw candidates, session descriptions, room codes and credentials from these entries.
+
 ## Rooms
 
 In a guest log, each `SAMPLE` line summarizes either 12-byte unreliable probes (`echo`) or observed movement acknowledgments (`confirm`) for guest ticks 61–360. Each elapsed interval begins just after the corresponding guest physics step. An echo ends at the reply callback. Confirmation ends at the first process callback that sees the command retired before the 120-step prediction limit. Acknowledgment can cover several commands. Removal due to age is excluded. A missing summary means no samples completed.
