@@ -10,10 +10,12 @@ Choose **Practice → First flight** for a guided start, or **Explore → Choose
 
 Choose **Create lobby → Time trial** to race a course. In team modes you can add bots to play locally. Use **1** and **2** for class equipment and **3** for the grapple.
 
+Press **C** during play, then **1–3** for team radio or **4–7** for match emotes. **Esc** cancels. In solo play you hear your own calls. Hold **V** to speak to your team or **B** for the match. Adjust music, ambience, effects, recorded lines and incoming voice chat separately under **Settings → Audio**.
+
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.0.2
+## Release notes · 2.1.0
 
-- Bots can recover from falls below Orbit’s ramps and fly back to the fight.
-- Bot teammates coordinate air and ground attacks, cover retreats and adjust their roles as players move. If you carry the hammer, a teammate can move ahead to screen your return.
-- Bots watch for repeated approaches and change firing positions after misses or incoming fire. They still need to spot you and take time to aim.
+- Each of the ten arenas has its own background sounds. Listen for passing trains in Velocity, shifting ice in Avalanche and the hum near Reactor’s core.
+- Footsteps and boosts are quieter, wings open and close silently, and the pistol and rocket launcher have new sounds.
+- Use team radio and emotes with captions. Music quiets down when someone speaks.

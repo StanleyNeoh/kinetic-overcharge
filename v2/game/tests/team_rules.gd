@@ -438,7 +438,9 @@ func damage_tiers() -> bool:
 	for row in [[combat.KITS.Hacker[0],false,255],[combat.KITS.Hacker[0],true,300],
 			[combat.KITS.Rogue[1],false,100],[combat.KITS.Rogue[1],true,60]]:
 		q.body.hp = 100
+		var headshots: int = p.headshot_seq
 		combat._hitscan(p,eye,aim,row[0],row[1])
+		check(combat.private_state(p).headshot_seq == headshots+1,"headshot announcement sequence")
 		check(p.amount == row[2] and p.hit_multiplier == (3. if row[0].name == "Sniper" else 2.),"direct headshot "+row[0].name+" "+str(row[2]))
 	for ground in [true,false]:
 		for head in [true,false]:

@@ -4,11 +4,16 @@ extends SceneTree
 # sample, loop boundary and the RNG position used by the next Boost.
 const Effects = preload("res://effects.gd")
 const Catalog = preload("res://arena_catalog.gd")
+const Library = preload("res://sound_library.gd")
 
 func _initialize():
 	if not FileAccess.file_exists(Effects.BANK):
 		push_error("Pass an exported V2 pack with --main-pack.")
 		quit(2)
+		return
+	if not verify_recordings():
+		push_error("Invalid audio assets in exported pack")
+		quit(1)
 		return
 	for run in 3:
 		if not verify():
@@ -16,6 +21,29 @@ func _initialize():
 			return
 	print("SOUND BANK COMPLETE ",Effects.CUES.size()," cues and ",Catalog.NAMES.size()," loops")
 	quit()
+
+static func verify_recordings() -> bool:
+	var music := Library.score()
+	if not music or not music.loop or music.get_length() < 60.: return false
+	for bus in ["Effects","Ambience","Music","Pilots","Chat"]:
+		if AudioServer.get_bus_index(bus) <= 0: return false
+	var library := Library.new()
+	library.read()
+	if library.data.is_empty():
+		print("AUDIO music and synthetic fallback")
+		return not FileAccess.file_exists(Library.Assets.source(Library.RECORDINGS))
+	for id in Catalog.NAMES.size():
+		var arena: Array = Library.ARENAS[id]
+		if Library.local_level(id,arena[2]) != 1. or Library.local_level(id,arena[2]+Vector3.UP*arena[3]) != 0.: return false
+		for name in [arena[0],arena[1]]:
+			var layer := library.sound(name,true)
+			if not layer or not layer.loop or layer.get_length() < 10.: return false
+	for name in Library.EXTRA + Library.PILOTS + Library.REPLACE.keys() + ["wind","glide","alert","accept",
+			"landing","invalid","fire","Shotgun","Sniper","Revolver"]:
+		if not library.sound(name,name in ["wind","glide"]): return false
+	if library.data.size() != library.streams.size(): return false
+	print("AUDIO ",library.streams.size()," recorded cues and loops plus music")
+	return true
 
 func verify() -> bool:
 	var start := Time.get_ticks_usec()

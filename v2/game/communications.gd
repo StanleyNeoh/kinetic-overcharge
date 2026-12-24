@@ -4,6 +4,19 @@ extends VBoxContainer
 const RATE := 16000
 const FRAMES := RATE / 50
 const LIMIT := 180
+# Only these commands trigger recordings. The host chooses their channel.
+const CALLS := {
+	"/ready":["ready","Standing by",true],
+	"/backup":["backup","Shots fired! Need backup!",true],
+	"/ping":["marker","Attention!",true],
+	"/laugh":["laugh-a","Laughs",false],
+	"/chuckle":["laugh-b","Chuckles",false],
+	"/whistle":["whistle","Whistles",false],
+	"/sigh":["sigh","Sighs",false]
+}
+var radio := Label.new()
+var radio_until := 0
+var call_cooldown := {}
 var game
 var history := Label.new()
 var indicator := Label.new()
@@ -33,6 +46,7 @@ func drop_speaker(peer: int):
 	voice_budget.erase(peer)
 	last_team.erase(peer)
 	cooldown.erase(peer)
+	call_cooldown.erase(peer)
 
 func restore_mute(old_id: int, new_id: int):
 	if old_id and muted.erase(old_id):
@@ -73,13 +87,15 @@ func setup(main):
 	offset_top = -396
 	offset_bottom = -116
 	alignment = BoxContainer.ALIGNMENT_END
-	for label in [history,indicator]:
+	for label in [history,indicator,radio]:
 		add_child(label)
 		label.add_theme_stylebox_override("normal",game.panel.surface(Color("081322e8"),7))
 		label.add_theme_font_size_override("font_size",14)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.hide()
 	indicator.add_theme_color_override("font_color",game.panel.ICE)
+	radio.add_theme_color_override("font_color",game.panel.LIME)
+	radio.text = "TEAM     1  Standing by     2  Need backup     3  Ping\nMATCH   4  Laugh     5  Chuckle     6  Whistle     7  Sigh\nEsc to cancel"
 	add_child(field)
 	field.max_length = LIMIT
 	field.hide()
@@ -117,6 +133,33 @@ func close():
 	field.hide()
 	if not game.menu: game.capture_mouse(true)
 
+func choosing_call(event: InputEvent) -> bool:
+	return radio.visible and event is InputEventKey and event.keycode >= KEY_1 and event.keycode <= KEY_7
+
+func quick_chat(event: InputEvent) -> bool:
+	if game.dedicated or game.in_lobby or game.menu or game.team_view.open or game.bindings.visible: return false
+	if event.is_action_pressed("quick_chat"):
+		radio.visible = not radio.visible
+		radio_until = Time.get_ticks_msec()+5000
+	elif radio.visible and event.is_action_pressed("ui_cancel"):
+		radio.hide()
+	elif choosing_call(event) and event.pressed and not event.echo:
+		radio.hide()
+		var command: String = CALLS.keys()[event.keycode-KEY_1]
+		var call: Array = CALLS[command]
+		if not in_game():
+			play_call(call)
+			game.tell(call[1])
+		elif call[2] and not has_team(): game.tell("Join a team to use team radio")
+		else: send_text(command,call[2])
+	else: return false
+	get_viewport().set_input_as_handled()
+	return true
+
+func play_call(call: Array):
+	if call[0] == "marker": game.sounds.play("marker")
+	else: game.sounds.speak(call[0],4 if call[2] else 2)
+
 func handle(event: InputEvent) -> bool:
 	if held and event.is_action_released("push_to_talk" if team_voice else "match_voice"): stop_mic()
 	if editing:
@@ -124,6 +167,7 @@ func handle(event: InputEvent) -> bool:
 			close()
 			get_viewport().set_input_as_handled()
 		return true
+	if quick_chat(event): return true
 	if not in_game() or game.menu or game.team_view.open: return false
 	if not held:
 		if event.is_action_pressed("push_to_talk") and has_team():
@@ -133,12 +177,15 @@ func handle(event: InputEvent) -> bool:
 			team_voice = false
 			held = true
 	if event.is_action_pressed("team_chat") or event.is_action_pressed("match_chat"):
+		radio.hide()
 		get_viewport().set_input_as_handled()
 		open(event.is_action_pressed("team_chat"))
 		return true
 	return false
 
 func reset():
+	radio.hide()
+	call_cooldown.clear()
 	if editing: close()
 	history.hide()
 	indicator.hide()
@@ -180,6 +227,10 @@ func relay_text(sender: int, words: String, team: bool):
 	if words.length() > LIMIT or now < cooldown.get(sender,0): return
 	words = words.strip_edges().replace("\n"," ").replace("\r"," ").replace("\t"," ")
 	if words.is_empty(): return
+	if CALLS.has(words):
+		if now < call_cooldown.get(sender,0): return
+		call_cooldown[sender] = now + 3000
+		team = team or CALLS[words][2]
 	cooldown[sender] = now + 400
 	var author: String = game.pilot_names.get(sender,"Spectator")
 	for id in recipients(sender,team):
@@ -189,6 +240,13 @@ func relay_text(sender: int, words: String, team: bool):
 @rpc("authority","call_remote","reliable")
 func receive_text(author: String, words: String, team: bool):
 	if not in_game(): return
+	if CALLS.has(words):
+		var sender = game.pilot_names.find_key(author)
+		var own: bool = sender == multiplayer.get_unique_id()
+		if not own and (mute_all or muted.has(sender)): return
+		var call: Array = CALLS[words]
+		if sender != null and (not team or has_team()): play_call(call)
+		words = call[1]
 	lines.append("[%s] %s   %s"%["Team" if team else "Match",author,words])
 	if lines.size() > 5: lines.remove_at(0)
 	history.text = "\n".join(lines)
@@ -282,6 +340,7 @@ func receive_voice(slot: int, raw: PackedByteArray, team := true):
 	if not in_game() or (team and not has_team()) or raw.size() != FRAMES*2: return
 	if not streams.has(slot):
 		var player := AudioStreamPlayer.new()
+		player.bus = &"Chat"
 		var generator := AudioStreamGenerator.new()
 		generator.mix_rate = RATE
 		generator.buffer_length = .16
@@ -301,7 +360,8 @@ func receive_voice(slot: int, raw: PackedByteArray, team := true):
 	voice_until[slot] = Time.get_ticks_msec()+320
 
 func _process(_dt):
-	visible = in_game() and not game.menu and not game.team_view.open
+	if game.menu or game.team_view.open or game.in_lobby or Time.get_ticks_msec() >= radio_until: radio.hide()
+	visible = (in_game() or radio.visible) and not game.menu and not game.team_view.open
 	if held and visible and not editing and (not team_voice or has_team()) and get_window().has_focus() and Input.is_action_pressed("push_to_talk" if team_voice else "match_voice"):
 		transmit()
 	else: stop_mic()

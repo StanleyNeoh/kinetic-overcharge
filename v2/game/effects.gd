@@ -1,14 +1,18 @@
 extends Node
 
 const AssetCache = preload("res://asset_cache.gd")
+const Library = preload("res://sound_library.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
-const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact",
+const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","gate","impact",
 	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"]
 const BANK := "res://assets/audio/cues.bin"
 const AMBIENCE := "res://assets/audio/arena-%d.pcm"
 var ambience: AudioStreamPlayer
-var tracks := {}
+var detail: AudioStreamPlayer
+var music: AudioStreamPlayer
+var voice: AudioStreamPlayer
+var library := Library.new()
 var ambient_id := -1
 var clips := {}
 var random := RandomNumberGenerator.new()
@@ -25,6 +29,21 @@ var cue_gain := 0.8:
 			for hum in hums.values(): hum.volume_linear = 0.
 			for motor in motors.values(): motor.volume_linear = 0.
 var wind_gain := 0.45
+var music_gain := .4
+var pilot_gain := .8:
+	set(value):
+		pilot_gain = value
+		if voice:
+			voice.volume_linear = value
+			if value == 0: voice.stop()
+var voice_priority := 0
+var next_breath := 0
+var tethered := false
+var exhausted := false
+var sprint_time := 0.
+var foot := 0
+var last_kill := 0
+var chain := 0
 
 func _ready():
 	if DisplayServer.get_name() == "headless": return
@@ -63,26 +82,103 @@ static func cue(entry: Array) -> AudioStreamWAV:
 	sound.loop_end = entry[2]
 	return sound
 
+func player_on(bus_name: StringName) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.bus = bus_name
+	player.volume_db = -80
+	add_child(player)
+	return player
+
 func prepare_audio():
+	if ambience: return
 	# A nearby squad can fire several bursts on the same sample.
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0,limiter)
-	ambience = AudioStreamPlayer.new()
-	add_child(ambience)
+	library.read()
+	ambience = player_on(&"Ambience")
+	detail = player_on(&"Ambience")
+	voice = player_on(&"Pilots")
+	voice.volume_linear = pilot_gain
+	music = player_on(&"Music")
+	music.stream = Library.score()
+	if music.stream: music.play()
 	var bank := read_bank()
 	random.seed = 13
 	random.state = bank.state
-	for key in CUES:
-		var player := AudioStreamPlayer.new()
-		player.stream = cue(bank[key])
+	for key in CUES + Library.EXTRA + ["Hammer"]:
+		var looping: bool = key in ["wind","glide"]
+		var stream: AudioStream = library.sound(key,looping)
+		if not stream and bank.has(key): stream = cue(bank[key])
+		if not stream: continue
+		var player := player_on(&"Ambience" if looping else &"Effects")
+		player.stream = stream
 		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor"] else 2
-		add_child(player)
 		clips[key] = player
-		if key in ["wind","glide"]:
-			player.volume_db = -80
-			player.play()
+		if looping: player.play()
+
+func speak(key: String, priority := 2):
+	if not voice or pilot_gain <= 0 or key not in Library.PILOTS: return
+	if voice.playing and priority <= voice_priority: return
+	var stream := library.sound(key)
+	if not stream: return
+	voice_priority = priority
+	voice.stream = stream
+	voice.play()
+
+func effort(key: String):
+	var now := Time.get_ticks_msec()
+	if now < next_breath: return
+	next_breath = now + 2100
+	speak(key,1)
+
+func reset_pilot():
+	tethered = false
+	exhausted = false
+	sprint_time = 0.
+	chain = 0
+	next_breath = 0
+	if voice: voice.stop()
+	if clips.has("reel"): clips.reel.stop()
+
+func movement(pilot, dt: float):
+	if clips.is_empty(): return
+	if pilot.tethered and not tethered: play("lock")
+	tethered = pilot.tethered
+	if clips.has("reel"):
+		if tethered and pilot.reel_speed > 0:
+			if not clips.reel.playing: play("reel")
+		elif clips.reel.playing:
+			clips.reel.volume_linear = move_toward(clips.reel.volume_linear,0.,dt*10.)
+			if clips.reel.volume_linear < .001: clips.reel.stop()
+	if pilot.stamina > 180: exhausted = false
+	if pilot.sprinting:
+		sprint_time += dt
+		if not exhausted and pilot.stamina < 90:
+			exhausted = true
+			effort("pant")
+	else:
+		if sprint_time > 2.: effort("breath-recover" if exhausted else "breath-release")
+		sprint_time = 0.
+
+func combat_feedback(kills: int, headshot: bool, alive: bool):
+	var now := Time.get_ticks_msec()
+	if not alive or now - last_kill > 5000: chain = 0
+	if kills > 0:
+		last_kill = now
+		chain += kills
+		if chain >= 3 and chain-kills < 3:
+			speak("monster",3)
+			return
+	if headshot: speak("headshot")
+
+func step(pilot):
+	if cue_gain <= 0. or not clips.has("sole-a"): return
+	foot = (foot + random.randi_range(1,2)) % 3
+	var key: String = ["sole-a","sole-b","sole-c"][foot]
+	clips[key].pitch_scale = random.randf_range(.97,1.03)
+	play(key,.07 if pilot.crouched else (.22 if pilot.sprinting else .16))
 
 func menu_cue(key: String):
 	var now := Time.get_ticks_msec()
@@ -96,9 +192,9 @@ func bind_button(button: Button):
 		var back := button.text.begins_with("Back") or button.text in ["Cancel","Done","Resume"]
 		menu_cue("back" if back else "accept"))
 
-func play(key: String):
+func play(key: String, level := 1.):
 	if key not in clips or cue_gain <= 0: return
-	clips[key].volume_linear = cue_gain
+	clips[key].volume_linear = cue_gain * level
 	if key == "pulse": clips[key].pitch_scale = random.randf_range(0.94,1.04)
 	clips[key].play()
 
@@ -117,7 +213,7 @@ func sustained_mix(state: Dictionary, local_id: int, dt: float):
 		if p.armor: armor[id] = p.position
 		if p.get("spin",0.) > 0: spinning[id] = p.position
 	_mix_voices(hums,armor,local_id,"Armor",.5,dt)
-	_mix_voices(motors,spinning,local_id,"Minigun",.7,dt)
+	_mix_voices(motors,spinning,local_id,"Minigun",.48,dt)
 	for id in spinning:
 		motors[id].pitch_scale = .45+roster[id].spin*1.25
 
@@ -125,6 +221,7 @@ func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: S
 	for id in sources:
 		if not voices.has(id):
 			var voice = AudioStreamPlayer.new() if id == local_id else AudioStreamPlayer3D.new()
+			voice.bus = &"Effects"
 			voice.stream = clips[kind].stream
 			voice.volume_db = -80
 			if id != local_id:
@@ -147,10 +244,12 @@ func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: S
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
+	if own and kind == "Heavy slash": effort("yell")
+	if kind == "hammer-impact" and not clips.has(kind): kind = "impact"
 	if kind == "Empty":
 		spatial(kind,at)
 		return
-	if own and kind not in ["Strike","Rocket"]: play(kind)
+	if own and kind not in ["Strike","Rocket","hammer-impact"]: play(kind)
 	else: spatial(kind,at)
 
 func gunshot(kind: String, at: Vector3, own: bool):
@@ -160,25 +259,28 @@ func gunshot(kind: String, at: Vector3, own: bool):
 	if not clips.has("fire") or cue_gain <= 0: return
 	var key := kind if kind in ["Shotgun","Sniper","Revolver"] else "fire"
 	var pitch := random.randf_range(.975,1.025)
+	# Sentries share the report but don't sustain the minigun's rate of fire.
+	var level := .68 if kind == "Minigun" else 1.
 	if own:
 		clips[key].pitch_scale = pitch
-		play(key)
+		play(key,level)
 	else:
-		spatial(key,at,pitch)
+		spatial(key,at,pitch,level)
 
 func remote_pulse(at: Vector3):
 	spatial("pulse",at)
 
-func spatial(key: String, at: Vector3, pitch := 1.0):
+func spatial(key: String, at: Vector3, pitch := 1.0, level := 1.):
 	if not clips.has(key) or cue_gain <= 0: return
 	var player := AudioStreamPlayer3D.new()
+	player.bus = &"Effects"
 	player.stream = clips[key].stream
 	# Keep the report directional and audible across the rifle's 245 m reach.
 	var sniper := key == "Sniper"
 	player.max_distance = 490 if sniper else 220
 	player.unit_size = 82 if sniper else (24 if key == "pulse" else 18)
 	player.pitch_scale = random.randf_range(0.91,1.03) if key == "pulse" else pitch
-	var gain := cue_gain*(.86 if sniper else .54)
+	var gain := cue_gain*(.86 if sniper else .54)*level
 
 	player.max_db = linear_to_db(gain)
 	player.volume_linear = gain
@@ -190,16 +292,37 @@ func spatial(key: String, at: Vector3, pitch := 1.0):
 func flight(speed: float, deployed: bool, dt: float):
 	if clips.is_empty(): return
 	var game = get_parent()
-	if ambient_id != game.arena_id:
-		ambient_id = game.arena_id
-		if not tracks.has(ambient_id): tracks[ambient_id] = soundscape(ambient_id)
-		ambience.stream = tracks[ambient_id]
+	var home: bool = game.in_lobby or (game.hangar and game.hangar.visible) or game.arena.pending
+	var quiet: bool = home or game.menu or game.team_view.open
+	var talking: bool = game.chat.transmitting or not game.chat.voice_until.is_empty()
+	var duck := .32 if talking else (.56 if voice.playing else 1.)
+	var score := .46 if home else (.20 if game.solo else .12)
+	if quiet and not home: score = .27
+	var mix := 1. - exp(-dt*(9. if talking or voice.playing else 1.6))
+	music.volume_linear = lerpf(music.volume_linear,score*music_gain*duck,mix) if music_gain > 0 else 0.
+	var training: bool = game.arena.training_course or game.arena.training_range or game.arena.training_world
+	var arena_id: int = game.arena.arena_id if training else game.arena_id
+	if not quiet and ambient_id != arena_id:
+		ambient_id = arena_id
+		var scene: Array = Library.ARENAS[ambient_id]
+		ambience.stream = library.sound(scene[0],true)
+		if not ambience.stream: ambience.stream = soundscape(ambient_id)
+		detail.stream = library.sound(scene[1],true)
+		ambience.volume_db = -80
+		detail.volume_db = -80
 		ambience.play()
-	ambience.volume_linear = 0.0 if game.menu or game.team_view.open else 0.55*wind_gain
-	var strength := smoothstep(5.,155.,speed)*wind_gain
+		if detail.stream: detail.play()
+	var position: Vector3 = game.camera.global_position
+	var distance_gain := 0. if quiet or training else Library.local_level(ambient_id,position)
+	var bed := 0. if quiet else .35 * wind_gain * (.67 if talking else 1.)
+	var altitude := 1. - .65*smoothstep(35.,300.,position.y)
+	var fade := 1. if wind_gain <= 0. else 1. - exp(-dt*3.)
+	ambience.volume_linear = lerpf(ambience.volume_linear,bed*altitude,fade)
+	detail.volume_linear = lerpf(detail.volume_linear,bed*distance_gain,fade)
+	var strength := smoothstep(5.,155.,speed)*bed
 	var blend := 1. if wind_gain <= 0. else 1.-exp(-dt*7.)
 	clips.wind.volume_linear = lerpf(clips.wind.volume_linear,strength,blend)
-	clips.glide.volume_linear = lerpf(clips.glide.volume_linear,strength if deployed else 0.,blend)
+	clips.glide.volume_linear = lerpf(clips.glide.volume_linear,strength*.25 if deployed else 0.,blend)
 
 # Overlap the filtered noise across the seam. The tonal layers complete
 # whole cycles, so a held trigger or long glide has no periodic dip.
@@ -263,9 +386,9 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 				var strike := fmod(t,.16)
 				if t < .48: value = (noise*.6+sin(TAU*1320*strike)*.45)*exp(-115*strike)
 			"pulse":
-				# Air displacement with a short, pitched motor tail.
+				# A rounded swell of filtered air.
 				rumble = lerpf(rumble,low,.065)
-				value = ((low-rumble)*.86+.19*sin(TAU*(178*t+1.7*(1.-exp(-37*t)))))*exp(-8*t)
+				value = (.36*rumble+.16*low)*smoothstep(0.,.025,t)*exp(-7*t)
 			"Shotgun":
 				var rack := maxf(0.,t-.145)
 				value = (low*1.15+noise*.12+.21*sin(TAU*214*t))*exp(-17*t)
@@ -289,7 +412,7 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 				var body := 1260. if key == "accept" else 840.
 				value = (.22*noise+.17*sin(TAU*body*t)+.09*sin(TAU*2400*t))*exp(-235*t)
 				value += (.21*low+.085*sin(TAU*body*.6*contact))*smoothstep(0.,.001,contact)*exp(-155*contact)
-			"deploy","Sentry": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
+			"Sentry": value = noise*0.1*exp(-14*t)+low*0.45*sin(40*t)*exp(-7*t)
 			"gate": value = (sin(TAU*660*t)+sin(TAU*990*t))*0.14*exp(-9*t)
 			"impact": value = (noise*.09+low*.81+sin(TAU*192*t)*.22)*exp(-18*t)
 			"damage":

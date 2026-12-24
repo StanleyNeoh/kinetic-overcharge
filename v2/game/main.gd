@@ -634,6 +634,7 @@ func course_tick(start: Vector3):
 		sounds.play("gate")
 		arena.mark_gate(gate)
 		if gate==points.size():
+			sounds.speak("objective",3)
 			running = false
 			tell("Assisted finish" if assisted else "Course complete")
 			if not assisted and (best==0 or clock<best):
@@ -693,7 +694,6 @@ func _physics_process(_dt):
 	previous_eye = start+pilot.eye_offset+prediction.view_offset
 	var cmd := input_frame()
 	var old_hp := pilot.hp
-	var was_deployed := pilot.deployed
 	var deaths := pilot.deaths
 	if local_room and (menu or team_view.open):
 		hud.queue_redraw()
@@ -756,7 +756,6 @@ func _physics_process(_dt):
 		# Team impacts arrive with a deduplicated incoming sequence.
 		if not pilot.team_mode and (pilot.took_damage(old_hp) or deaths != pilot.deaths):
 			sounds.play("impact")
-		if was_deployed != pilot.deployed: sounds.play("deploy")
 		if ((solo and not menu) or connected) and not (connected and not local_room and trial_index >= 0) and not pilot.team_mode and not cmd[3] & Pilot.RESET: course_tick(start)
 		if deaths != pilot.deaths or cmd[3] & Pilot.RESET: previous_eye = pilot.position+pilot.eye_offset
 		camera.position = pilot.position+pilot.eye_offset+prediction.view_offset
@@ -1530,10 +1529,13 @@ func apply_team_state(state: Dictionary):
 		for side in 2:
 			if state.wins[side] > team_state.wins[side]:
 				sounds.play("gate")
+				if state.players.get(id,{}).get("team",-1) == side: sounds.speak("objective",3)
 				tell("%s captured the hammer!   %d / 3"%[TeamMatch.TEAM_NAMES[side],state.wins[side]])
 	if state.has("race"):
 		var run: Dictionary = state.race[id]
-		if gate < run.gate: sounds.play("gate")
+		if gate < run.gate:
+			sounds.play("gate")
+			if run.gate == arena.points.size(): sounds.speak("objective",3)
 		if gate != run.gate: arena.mark_gate(run.gate)
 		gate = run.gate
 		clock = run.ticks * Pilot.DT

@@ -4,7 +4,7 @@ const PROJECTILE_RADIUS = preload("res://team_combat.gd").PROJECTILE_RADIUS
 const Suit = preload("res://flight_suit.gd")
 const PREFS = "user://comfort.cfg"
 const DEFAULTS = {"scope":4,"fov":78,"steady":true,"dim":false,"numbers":true,
-	"master":100,"voice":100,"weapon":true,"minimal":false,"wind":50,"cues":80,"reduced":false}
+	"master":100,"voice":100,"pilots":80,"music":40,"weapon":true,"minimal":false,"wind":50,"cues":80,"reduced":false}
 var preview := false
 var options := DEFAULTS.duplicate()
 var game
@@ -69,7 +69,7 @@ func setup(main):
 	fx.ability_cue.connect(func(kind, _at, own):
 		if own and kind == "Launch" and game.equipped_slot == 1: emitter.kick = 1.)
 	fx.explosion.connect(func(at: Vector3, kind: String):
-		if kind == "Hammer" and game.camera.global_position.distance_to(at) < 32: game.sounds.play("impact")
+		if kind == "Hammer": game.sounds.ability("hammer-impact",at,false)
 		pulse(at,fx.TINT.get(kind,fx.ICE),false,preload("res://team_combat.gd").BLAST_RADIUS[kind]))
 	haze.mesh = QuadMesh.new()
 	haze.mesh.size = Vector2(2,2)
@@ -98,10 +98,8 @@ func setup(main):
 			if typeof(value) == typeof(DEFAULTS[key]): options[key] = value
 		options.fov = clampi(options.fov,60,110)
 		options.scope = clampi(options.scope,2,10)
-		options.master = clampi(options.master,0,100)
-		options.voice = clampi(options.voice,0,100)
-		options.wind = clampi(options.wind,0,100)
-		options.cues = clampi(options.cues,0,100)
+		for key in ["master","voice","wind","cues","music","pilots"]:
+			options[key] = clampi(options[key],0,100)
 	apply()
 
 func apply():
@@ -112,6 +110,8 @@ func apply():
 	game.chat.voice_gain = pow(options.voice/100.,2)
 	game.sounds.wind_gain = options.wind/100.0
 	game.sounds.cue_gain = options.cues/100.0
+	game.sounds.pilot_gain = options.pilots/100.0
+	game.sounds.music_gain = options.music/100.0
 
 func persist():
 	apply()
@@ -138,6 +138,7 @@ func toggle():
 	game.hud.queue_redraw()
 
 func clear():
+	game.sounds.reset_pilot()
 	sheet.start_pending_until = 0
 	for flag in flags: flag.queue_free()
 	flags.clear()
@@ -230,6 +231,7 @@ func overcharged() -> bool:
 func _input(event: InputEvent):
 	if event.is_action_released("fire"): fire_held = false
 	if game == null or game.chat.editing: return
+	if game.chat.choosing_call(event): return
 	if game.mouse_free and event is InputEventMouse: return
 	if game.spectating and not game.menu and not open:
 		if event.is_action_pressed("fire"): cycle = true
@@ -517,11 +519,17 @@ func refresh(dt: float):
 		not state.get("active",false) or roster.get(multiplayer.get_unique_id(),{}).get("alive",false))
 	if legs.visible:
 		legs.paint(game.active_role)
+		var before := cos(legs.phase)
 		legs.present(dt,pilot,game.camera.position,game.yaw)
+		if last_ground and pilot.ground and speed > 1. and before*cos(legs.phase) < 0.:
+			game.sounds.step(pilot)
 	melee_delay = maxf(0,melee_delay-dt)
 	game.sounds.flight(0 if paused else speed,pilot.deployed,dt)
-	if pilot.ground and not last_ground and drop > 3.0:
+	if not paused and not game.in_lobby and not game.spectating and not pilot.disabled:
+		game.sounds.movement(pilot,dt)
+	if not paused and pilot.ground and not last_ground and drop > 3.0:
 		game.sounds.play("landing")
+		if drop > 15. and game.active_role == "Operator": game.sounds.effort("exhale")
 		impulse = 0.12
 	last_ground = pilot.ground
 	drop = -pilot.velocity.y
@@ -582,16 +590,23 @@ func refresh(dt: float):
 	if emitter.visible: present_emitter(dt,info)
 	marker = maxf(0,marker-dt)
 	injury = maxf(0,injury-dt)
+	var blade: bool = mine.alive and katana()
+	if blade and not last.get("blade",false): game.sounds.play("draw")
 	if not last.is_empty():
+		game.sounds.combat_feedback(mine.kills-last.kills,info.get("headshot_seq",0)>last.headshot_seq,mine.alive)
 		if info.hit_seq > last.hit_seq:
 			game.sounds.play({"MINI CRIT":"CRITICAL","CRIT":"CRITICAL","SUPER CRIT":"CRITICAL","BURN":"HIT"}.get(info.hit,info.hit))
 			marker = 0.46
 		if info.incoming_seq > last.incoming_seq:
 			if info.received == "PROTECTED": game.sounds.play("PROTECTED")
-			elif info.loss > 0: game.sounds.play("damage")
+			elif info.loss > 0:
+				game.sounds.play("boxer" if info.get("contact",false) and game.sounds.clips.has("boxer") else "damage")
+				if mine.role == "Hacker": game.sounds.effort("effort")
 			injury = 0.85
-		if info.warning and last.warning != info.warning: game.sounds.play("alert")
+		if (info.warning and last.warning != info.warning) or (state.get("scanned",false) and not last.scanned):
+			game.sounds.play("alert")
 	last = {"hit_seq":info.hit_seq,"incoming_seq":info.incoming_seq,"warning":info.warning,
+		"kills":mine.kills,"headshot_seq":info.get("headshot_seq",0),"blade":blade,"scanned":state.get("scanned",false),
 		"pulse_seq":mine.pulse_seq}
 	var vision: Dictionary = info.get("vision",{}).get(follow_slot,info)
 	for key in suits.keys():

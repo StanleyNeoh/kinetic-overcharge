@@ -304,6 +304,7 @@ func advance(start: Vector3,me: Dictionary):
 func finish():
 	if finished: return
 	finished = true
+	if map >= 4 or (map == 3 and ticks >= limit): game.sounds.speak("objective",3)
 	var value := ticks/60. if map>=3 else float(kills)
 	var improved := value>0 and (not best or (value<best if map>=4 else value>best))
 	var accuracy := "%d/%d (%d%%)"%[stats.hits,stats.shots,roundi(100.*stats.hits/stats.shots)] if stats.shots else "No shots"

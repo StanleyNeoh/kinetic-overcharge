@@ -14,7 +14,7 @@ const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
 const TINT = {"Ricochet":AMBER,"Revolver":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
 	"Sniper":VIOLET,"Missile":AMBER,
-	"Hammer":Color("ffba39"),"Strike":Color.WHITE}
+	"Hammer":Color("ffba39"),"hammer-impact":Color.WHITE,"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
 var events := []
@@ -91,11 +91,18 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		prev.burst = burst[Burst.SEQ]
 		var kind: String = burst[Burst.KIND]
 		var at: Vector3 = burst[Burst.POSITION]
+		if kind in ["coin-flick","radar-double"]:
+			ability_cue.emit(kind,at,own)
+			continue
 		if kind == "Grapple":
 			# Local tools are predicted along with movement.
 			if not own: ability_cue.emit(kind,at,false)
 			continue
-		if kind in preload("res://effects.gd").ABILITY_CUES:
+		# A dash creates a blade arc on the next sequence. Its recording
+		# already includes the sword, but the arc still needs to render.
+		if kind == "Redirect": prev.dash_arc = prev.burst + 1
+		var dash: bool = kind == "Slash" and prev.get("dash_arc",-1) == prev.burst
+		if not dash and (kind in preload("res://effects.gd").ABILITY_CUES or kind in ["Hammer","hammer-impact"]):
 			ability_cue.emit(kind,at,own)
 		if kind in ["Lock","Beacon","Charge","Smoke","Launch","Empty"]:
 			continue

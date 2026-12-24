@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio review · Kinetic Overcharge</title>
+<style>/* REVIEW_CSS */</style>
+<body>
+<header>
+  <div>
+    <h1>Kinetic Overcharge / Audio</h1>
+    <div class="meta">Sonniss · GDC 2026 · Part 9</div>
+  </div>
+  <div class="actions">
+    <button id="import">Import feedback</button>
+    <input id="upload" type="file" accept=".json,application/json" hidden>
+    <button class="primary" id="export">Export feedback ↓</button>
+  </div>
+</header>
+<div class="summary">
+  <div class="progress"><progress id="progress" aria-label="Shortlist reviewed"></progress><span id="total"></span></div>
+  <span role="status" id="storage"></span>
+</div>
+<div id="notice" role="alert"></div>
+<main>
+  <section class="library" aria-label="Recording library">
+    <nav id="groups" aria-label="Clip groups"></nav>
+    <div class="tools">
+      <input type="search" id="search" aria-label="Search recordings and feedback" placeholder="Search clips, uses and notes">
+      <select id="filter" aria-label="Filter by review">
+        <option value="">Any decision</option>
+        <option value="pending">Unreviewed</option>
+        <option value="reviewed">Reviewed</option>
+      </select>
+    </div>
+    <div class="numbers"><span id="count"></span><button class="link" id="save" hidden>Save starred list</button></div>
+    <div id="list"></div>
+  </section>
+  <section class="editor" aria-label="Clip review">
+    <div class="transport">
+      <div class="step">
+        <span id="position"></span>
+        <div>
+          <button id="previous" aria-label="Previous clip">← Prev</button>
+          <button id="next" aria-label="Next clip">Next →</button>
+        </div>
+      </div>
+      <h2 id="title"></h2>
+      <a id="source" target="_blank" rel="noopener"></a>
+      <div id="compare" hidden>
+        <button id="preview" aria-pressed="true">Play proposal</button>
+        <button id="original" aria-pressed="false">Play original</button>
+      </div>
+      <audio controls preload="metadata" id="player"></audio>
+      <div id="message" role="alert"></div>
+    </div>
+    <div class="form">
+      <div id="proposal" hidden>
+        <p id="reason"></p>
+        <details>
+          <summary id="ingredients"></summary>
+          <div id="sources"></div>
+        </details>
+      </div>
+      <fieldset>
+        <legend>What should we do with this clip?</legend>
+        <div id="decisions"></div>
+      </fieldset>
+      <label for="use">Where should it play?</label>
+      <input id="use" placeholder="e.g. Grapple release or Rogue’s victory emote" autocomplete="off">
+      <div class="notes-label">
+        <label for="notes">Comments</label>
+        <button class="link" id="stamp" title="Insert the current playback time into your comment">+ Add timestamp</button>
+      </div>
+      <textarea id="notes" rows="4" placeholder="What works? What would you cut, change or replace?"></textarea>
+      <div class="end">
+        <span id="draft"></span>
+        <button class="link" id="clear">Clear this review</button>
+      </div>
+      <details>
+        <summary>Notes for the whole collection</summary>
+        <textarea id="general" aria-label="Overall feedback" rows="3" placeholder="Direction for the voices, mix or other sounds…"></textarea>
+      </details>
+      <p>Export feedback to share your decisions, notes and stars. Leave the JSON file in Downloads and tell Codex it’s ready.</p>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="catalog">__CATALOG__</script>
+<script type="application/json" id="previews">__PREVIEWS__</script>
+<script type="application/json" id="mixes">__MIXES__</script>
+<script type="application/json" id="baseline">__REVIEW__</script>
+<script>/* REVIEW_JS */</script>
+</body>
+</html>

@@ -14,9 +14,11 @@ const DEFAULTS := {
 	"fire": -MOUSE_BUTTON_LEFT, "aim": -MOUSE_BUTTON_RIGHT,
 	"slot_1": KEY_1, "slot_2": KEY_2, "slot_3": KEY_3,
 	"practice": KEY_P, "push_to_talk": KEY_V, "match_voice": KEY_B, "fullscreen": KEY_F11, "team_chat": KEY_Y, "match_chat": KEY_ENTER,
+	"quick_chat": KEY_C,
 }
 const TITLES := {
 	"help":"Open controls",
+	"quick_chat":"Radio / emotes",
 	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
 	"jump":"Jump / hold wings",
 	"back":"Back / glide brake", "aim":"Aim / alt fire",
@@ -92,6 +94,13 @@ func load_bindings(config: ConfigFile, device: String, standard: Dictionary) -> 
 		elif not valid_binding(code):
 			return standard.duplicate()
 		if not conflict(loaded, action, code).is_empty():
+			# Keep older custom layouts that already used C.
+			if action == "quick_chat" and not config.has_section_key(device,action):
+				for candidate in range(KEY_F1,KEY_F35+1):
+					if not loaded.values().has(candidate):
+						loaded[action] = candidate
+						break
+				continue
 			if device != "pad" or config.has_section_key(device,action): return standard.duplicate()
 			# Older layouts could bind a button now used for combat.
 			for candidate in PAD.values():
@@ -220,7 +229,7 @@ func _ready():
 		"jump","boost","reset",
 		"fire","aim","reload",
 		"slot_1","slot_2","slot_3",
-		"ability","practice",
+		"ability","practice","quick_chat",
 		"push_to_talk","match_voice","tag",
 		"team_chat","match_chat","swap",
 		"field_of_view","help","fullscreen","menu",

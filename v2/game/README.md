@@ -19,9 +19,24 @@ Press **Esc** in play to review the controls. For routes, see the [arena atlas](
 
 Use the same V2 build on all machines. Direct hosting uses UDP 39126. The built-in local WebRTC service uses TCP 9081. A complete `--signal=ws://host:port` URL overrides the default. Public codes and manual invites use V2-specific identifiers. Hosts and guests must update together when these change. Start a new room and generate fresh invites.
 
+## Sound and radio
+
+**Settings → Audio** controls effects, wind and ambience, music, recorded lines and incoming voice chat separately. Use the dropdown beside **Preview effects** to audition a cue. The music stays quieter during flight and drops further when someone speaks. Each [arena mix](sound_library.gd) has a background and a local sound that fades with distance. Climbing reduces ground ambience while airspeed and deployed wings bring up wind.
+
+Press **C** to open radio and emotes. Pick a number within five seconds or press **Esc** to cancel. The radio key can be rebound in Controls. Solo play previews the calls locally. Online calls show captions, respect player mutes and have a three-second cooldown per sender.
+
+| Keys | Channel | Calls | Chat commands |
+| --- | --- | --- | --- |
+| 1–3 | Team | Standing by, need backup, attention ping | `/ready`, `/backup`, `/ping` |
+| 4–7 | Match | Laugh, chuckle, whistle, sigh | `/laugh`, `/chuckle`, `/whistle`, `/sigh` |
+
+Type a command in team chat (**Y**) to keep an emote within the team. **Enter** opens match chat. Hold **V** for team voice or **B** for match voice.
+
 ## Source and export
 
-Run all commands from the repository root. Keep the [V2 sources](../concepts/round-2/) beside the project. [The asset loader](assets.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/v2_assets/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It also synthesizes the cues and ten ambience loops once and packs the samples. Editor play builds models and sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The [Blender preview](../tooling/preview/) runs separately.
+Run all commands from the repository root. Keep the [V2 sources](../concepts/round-2/) beside the project. [The asset loader](assets.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/v2_assets/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It packs the music, synthesized fallback cues and ten fallback loops. If present, the [local recording bank](../concepts/README.md#game-audio) travels inside the game pack. Without it, calls still show captions and the game uses synthesized effects and ambience.
+
+Editor play builds models and synthesized sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The [Blender preview](../tooling/preview/) runs separately.
 
 ## Local editor setup
 
@@ -104,6 +119,8 @@ try {
     $env:APPDATA = "$PWD\build\v2-check"
     New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
     & $godot --path v2/game --headless --import
+    & $godot --path v2/game --headless --script res://tests/audio_mix.gd
+    & $godot --path v2/game --headless --script res://tests/audio_mix.gd '--' --fallback
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --configure
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --fly
     & $godot --path v2/game --headless --script res://tests/public_room.gd

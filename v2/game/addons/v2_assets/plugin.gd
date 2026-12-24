@@ -40,6 +40,9 @@ class Artwork extends EditorExportPlugin:
 			if DirAccess.copy_absolute(source,path.get_base_dir().path_join("web_input.js")) != OK:
 				push_error("Cannot export Web input helpers")
 		add_file(Effects.BANK,var_to_bytes(Effects.generate_bank()),false)
+		include(Effects.Library.SCORE)
+		if FileAccess.file_exists(Assets.source(Effects.Library.RECORDINGS)):
+			include(Effects.Library.RECORDINGS)
 		for id in Assets.Catalog.NAMES.size():
 			add_file(Effects.AMBIENCE%id,Effects.soundscape(id,true).data,false)
 		for section in ["Pilots","Arenas","Equipment"]:

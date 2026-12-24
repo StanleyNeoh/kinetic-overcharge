@@ -17,7 +17,13 @@ var cards: HBoxContainer
 var tabs := {}
 var pages := {}
 var current := "Pilot"
-var preview_index := 0
+const AUDIO := {"master":"Master","cues":"Effects","wind":"Wind and ambience","music":"Music",
+	"pilots":"Pilot and announcer","voice":"Incoming voice chat"}
+const PREVIEWS := {"pulse":"Boost","Shotgun":"Shotgun","Sniper":"Sniper","Revolver":"Revolver",
+	"Strike":"Melee contact","Redirect":"Dash slash","Parry":"Parry","Rocket":"Rocket",
+	"Grapple":"Grapple","Beacon":"Beacon","ready":"Standing by","backup":"Need backup",
+	"headshot":"Headshot","objective":"Objective complete","monster":"Monster kill"}
+var sample := OptionButton.new()
 var back: Button
 var controls: Button
 var opener: Control
@@ -98,10 +104,16 @@ func setup(main):
 	pages.Comfort = access.get_parent()
 	var levels := []
 	for i in 11: levels.append("%d%%"%(i*10))
-	for key in ["master","cues","wind","voice"]:
-		option(sound,key,{"master":"Master","cues":"Effects","wind":"Wind and ambience","voice":"Incoming voice"}[key],levels)
-	panel.button(sound,"Preview effects",preview_effect)
-	panel.text(sound,"Cycle through boost, shotgun, sniper and revolver.",15)
+	sound.add_theme_constant_override("separation",4)
+	for key in AUDIO: option(sound,key,AUDIO[key],levels)
+	var audition = panel.row(sound)
+	panel.button(audition,"Preview effects",preview_effect)
+	sample.custom_minimum_size = Vector2(206,42)
+	audition.add_child(sample)
+	for key in PREVIEWS:
+		if key in game.sounds.Library.PILOTS and not game.sounds.library.data.has(key): continue
+		sample.add_item(PREVIEWS[key])
+		sample.set_item_metadata(sample.item_count-1,key)
 	for key in ["steady","dim","numbers","minimal","weapon"]:
 		option(access,key,{"steady":"Reduced shake","dim":"Reduced flashes","numbers":"Damage numbers","minimal":"Minimal HUD","weapon":"Show weapon"}[key],["Off","On"])
 	back = panel.button(page,"Done",close.bind(true),true)
@@ -182,7 +194,7 @@ func option(parent, key: String, title: String, items: Array):
 				view.preview = false
 				view.options.fov = 60+index
 			elif key == "scope": view.options.scope = index+2
-			elif key in ["master","cues","wind","voice"]: view.options[key] = index*10
+			elif key in AUDIO: view.options[key] = index*10
 			else: view.options[key] = bool(index)
 			game.team_view.persist()
 			return
@@ -264,9 +276,11 @@ func select_page(title: String):
 	else: callsign.grab_focus()
 
 func preview_effect():
-	var cues := ["pulse","Shotgun","Sniper","Revolver"]
-	game.sounds.play(cues[preview_index])
-	preview_index = (preview_index+1)%cues.size()
+	var key: String = sample.get_item_metadata(sample.selected)
+	if key in game.sounds.Library.PILOTS:
+		game.sounds.voice.stop()
+		game.sounds.speak(key)
+	else: game.sounds.play(key)
 
 func open():
 	var returning := editing

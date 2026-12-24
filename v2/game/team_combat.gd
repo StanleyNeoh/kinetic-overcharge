@@ -126,7 +126,7 @@ var orbs := []
 var live := []
 
 func register(p: Dictionary):
-	p.merge({"hit_seq":0,"incoming_seq":0,"pulse_seq":0,"redirect_seq":0,
+	p.merge({"hit_seq":0,"headshot_seq":0,"incoming_seq":0,"pulse_seq":0,"redirect_seq":0,
 		"shot_seq":0,"refund_seq":0,"refund_fan":false,"burst_seq":0,"hit_multiplier":1.,"hit":"","amount":0,"received":"","loss":0,"incoming":Vector3.ZERO,
 		"armor_cd":0,"missile":0,"coins":DISC_CAPACITY,"charges":3,"recharge":0,"recovery":0})
 	spawn(p)
@@ -298,6 +298,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"blind":p.blind/60.0,"warning":p.warning,"obscured":p.obscured.duplicate(),"smoked":p.smoked.duplicate(),
 		"hit":p.hit,"hit_multiplier":p.hit_multiplier,"hit_seq":p.hit_seq,"amount":p.amount,"incoming":p.incoming,
 		"incoming_seq":p.incoming_seq,"received":p.received,"loss":p.loss,
+		"headshot_seq":p.headshot_seq,"contact":p.get("last_damage_kind","") == "Contact",
 		"beacon_recharge":p.beacon_cd/60.}
 
 func _can_pickup(p: Dictionary, gun: Dictionary) -> bool:
@@ -351,7 +352,7 @@ func _advance_hammers():
 			if hit:
 				var q: Dictionary = hit.player
 				_damage(p,q,ceilf(q.body.hp/q.body.damage_taken(1.)),false,false,false,"Hammer throw")
-				_burst(p,hit.point,"Strike")
+				_burst(p,hit.point,"hammer-impact")
 				hammer.position = hit.point
 				hammer.velocity = Vector3.DOWN*6.
 				hammer.falling = true
@@ -364,7 +365,7 @@ func _advance_hammers():
 			if wall.normal.y > .65:
 				hammer.landed = true
 				hammer.ticks = RETURN_TICKS
-				_burst(p,hammer.position,"Strike")
+				_burst(p,hammer.position,"hammer-impact")
 
 func _hammer_actions(p: Dictionary):
 	if p.body.hp <= 0 or p.freeze: return
@@ -871,6 +872,7 @@ func _toss_disc(p: Dictionary):
 	disc.kick = 0
 	disc.yaw = atan2(-right.z,right.x)
 	p.coins -= 1
+	_burst(p,origin,"coin-flick")
 	if not p.disc_cd: p.disc_cd = DISC_DELAY
 
 func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
@@ -930,7 +932,7 @@ func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
 	beacons.append({"owner":p.id,"team":p.team,"position":at,"hp":BEACON_HP,
 		"created":combat_tick,"normal":normal,"discovery":{}})
 	p.beacon_cd = BEACON_RETRIEVE
-	_burst(p,at,"Beacon")
+	_burst(p,at,"radar-double" if hit else "Beacon")
 
 static func cut_axis(aim: Vector3, cut: int) -> Vector3:
 	var side := aim.cross(Vector3.UP)
@@ -1376,6 +1378,7 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 	p.hit_multiplier = multiplier
 	if amount > 0 and p != q:
 		if p.team != q.team:
+			if critical and cause in ["Sniper","Revolver"]: p.headshot_seq += 1
 			p.focus[q.id] = {"until":combat_tick+HEALTH_VISIBLE+HEALTH_FADE,"spawn":q.get("spawn_id",0)}
 		# Repeat individual hits over unreliable snapshots, including lethal criticals.
 		if p.receipts.size() >= 12: p.receipts.pop_front()

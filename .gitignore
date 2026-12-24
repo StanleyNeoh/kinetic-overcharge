@@ -3,6 +3,8 @@
 /v1/game/addons/webrtc_native/lib/~*.dll
 /v1/game/addons/webrtc_native/lib/~*.dll~*.TMP
 /build/
+/v2/concepts/round-2/audio/*.bank
+/v2/concepts/round-2/audio/private/
 /.tools/
 /v2/game/.godot/
 /v2/game/addons/webrtc_native/lib/~*
