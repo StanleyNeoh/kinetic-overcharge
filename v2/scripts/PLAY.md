@@ -16,10 +16,9 @@ The Mac app leaves the microphone off by default. You can still hear teammates a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.1.2
+## Release notes · 2.1.3
 
-- Bots can now use the maintenance incline to leave Overcharge’s wind tunnel, even while carrying the hammer.
-- Bots are less likely to get stuck under ramps or pace back and forth around cover across the arenas.
+- Fixed a freeze when you or another player fired the shotgun or a Beacon Round. Shotgun pellets now stay visible in flight.
+- You can now stand still on slopes without drifting downhill and start walking uphill with a light push on the stick.
 - Rogue’s revolver deals 40 damage per shot or 30 during fan fire. Direct headshots triple those values to 120 and 90.
 - The Ricochet Coin keeps your velocity at release. Shoot it to deal double damage (80 per single shot or 60 per fan round). Two hits take down a 100 HP pilot.
-- On Windows, the game now uses the standard Godot executable to help with launch issues on PCs with Smart App Control enabled.
