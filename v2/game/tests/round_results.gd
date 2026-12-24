@@ -117,17 +117,24 @@ func _initialize():
 	teams.timer = 1
 	tick(teams)
 	check(teams.phase == "sudden","equal lives at timeout")
-	game.pilot.hp = 0
+	var bot: Dictionary = teams.players[game.bots.keys()[0]]
+	teams.combat._damage(bot,teams.players[1],100.,false,false,false,"Revolver")
 	tick(teams)
 	game.apply_team_state(game.view_for(1))
+	var feed: Array = game.team_view.death_feed
+	check(feed.size() == 1 and feed[0].killer == game.pilot_name(bot.id,bot.slot_id)
+		and feed[0].cause == game.team_state.me.death.cause,"finishing shot matches the private death recap")
 	game.team_view.toggle()
 	check("Sudden death" in sheet.title.text and "Defeat" in sheet.title.text,"sudden death reason")
 	game.team_action("settings",{"respawns":0})
 	sheet.start.pressed.emit()
-	game.pilot.hp = 0
-	teams.players[game.bots.keys()[0]].body.hp = 0
+	teams.combat._damage(teams.players[1],teams.players[1],100.,false,false,false,"Rocket launcher")
+	bot.body.hp = 0
 	tick(teams)
 	game.apply_team_state(game.view_for(1))
+	check(feed.size() == 2 and feed[0].victim == game.pilot_name(bot.id,bot.slot_id)
+		and not feed[0].has("killer") and not feed[0].self_hit and feed[1].self_hit
+		and not feed[1].has("killer"),"simultaneous deaths distinguish self hits from uncredited losses")
 	game.team_view.toggle()
 	check("Draw" in sheet.title.text,"simultaneous last lives")
 	sheet.return_lobby.pressed.emit()

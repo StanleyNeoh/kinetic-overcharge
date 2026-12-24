@@ -99,6 +99,7 @@ var spawn := Arena.START
 var safe := false
 var online := false
 var step_event := ""
+var boundary_death := false
 var pulse_origin := Vector3.ZERO
 var boosted := false
 var team_mode := false
@@ -309,6 +310,7 @@ func step(cmd: Array):
 	tool_cue = ""
 	tool_blasts.clear()
 	step_event = ""
+	boundary_death = false
 	boosted = false
 	if disabled:
 		return
@@ -509,6 +511,8 @@ func finish_motion():
 	if hp<=0 or ((online or not safe) and boundary_expired()):
 		deaths += 1
 		step_event = "death"
+		# An immediate respawn clears the boundary timer before match feedback.
+		boundary_death = boundary_expired()
 		if team_mode:
 			hp = minf(hp,0)
 		else:

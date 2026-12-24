@@ -111,6 +111,9 @@ func _initialize():
 		print("After swap ",session.tag," ",session.count," ",session.pilot.safe)
 		success = success and session.tag and session.count == 0 and session.hunter != 1 and session.pilot.safe
 		success = success and session.events == ["catch","reset","catch","catch","free","tag","free","tag","catch","swap","death","free","tag"]
+		var feed: Array = session.team_view.death_feed
+		success = success and feed.size() == 1 and feed[0].victim == session.pilot_name(1,1) \
+			and feed[0].cause == "Out of bounds" and not feed[0].has("killer")
 	else:
 		success = success and not session.pilot.safe
 	if "--dedicated-test" in OS.get_cmdline_user_args():

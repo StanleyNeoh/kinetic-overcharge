@@ -39,6 +39,7 @@ func _initialize():
 	game.team_view._input(trigger)
 	advance(1)
 	check(target.body.hp < 100 and game.team_state.me.ammo == 3,"quick mouse tap fires one sniper round")
+	check(game.team_view.death_feed.is_empty(),"nonlethal hit stays out of the death feed")
 	game.team_view.select_slot(2)
 	advance(15)
 	game.team_action("charge")
@@ -65,11 +66,25 @@ func _initialize():
 	check(game.teams.combat.beacons.size() == 1 and 2 in game.team_state.contacts,"ground beacon scans target")
 	game.pitch = pitch
 	advance(48)
+	game.assign_name(1,"Kite")
+	game.assign_name(2,"Nova")
 	game.team_action("fire")
 	advance(1)
 	check(not target.alive and target.respawn > 0,"elimination")
+	var feed: Array = game.team_view.death_feed
+	check(feed.size() == 1 and feed[0].killer == "Kite" and feed[0].victim == "Nova"
+		and feed[0].cause == "Sniper" and feed[0].killer_team == 0 and feed[0].victim_team == 1,
+		"death feed credits the fatal hit with both callsigns and teams")
+	game.assign_name(1,"New name")
 	advance(180)
 	check(target.alive and target.body.hp == 100 and game.pilot.hp == 100,"passive respawn")
+	check(feed.size() == 1 and feed[0].killer == "Kite","respawn and rename do not repeat or rewrite a kill")
+	var wide := {"victim":"W".repeat(16),"killer":"M".repeat(16),"cause":"Rocket launcher","self_hit":false}
+	game.hud.layout_death(wide)
+	check(wide.width <= 337 and wide.killer_label.ends_with("…") and wide.victim_label.ends_with("…"),
+		"both long callsigns fit below the score")
+	game.team_view.refresh(game.team_view.DEATH_FEED_SECONDS)
+	check(feed.is_empty(),"death feed expires")
 	game.team_action("class",{"role":"Operator"})
 	advance(13)
 	check(game.team_state.me.slot == 0 and game.equipped_slot == 1,"primary on class change")
@@ -204,8 +219,10 @@ func _initialize():
 	check(game.teams.players[1].incoming_seq > 0,"bot hit")
 	print(game.teams.result," ",game.team_state.effective)
 	check(game.teams.phase == "result" and game.team_state.effective.min() == 0,"bot match finishes")
+	check(game.team_view.death_feed.size() == game.team_view.DEATH_FEED_LIMIT,"rapid eliminations cap the feed")
 	game.team_action("rematch")
 	check(game.teams.phase == "live" and game.teams.timer == 7200,"fresh match")
+	check(game.team_view.death_feed.is_empty(),"rematch clears old deaths")
 	game.go_home()
 	await process_frame
 	await process_frame

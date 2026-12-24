@@ -82,6 +82,23 @@ func chase_event(kind: String, slot: int, ticks: int):
 	events.append(kind)
 	if events.size() > 256: events.pop_front()
 
+func report_death(victim: Dictionary):
+	# Capture callsigns and teams now, before a respawn, rename or disconnect.
+	# Send only the public details, once, including to observers.
+	var source: int = victim.death.get("source",0)
+	var entry := {"victim":pilot_name(victim.id,victim.slot_id),"victim_team":victim.team,
+		"cause":victim.death.cause,"self_hit":source == victim.id}
+	if source != victim.id and source in teams.players:
+		entry.killer = pilot_name(source,victim.death.slot)
+		entry.killer_team = teams.players[source].team
+	if not dedicated: death_notice(entry)
+	for peer in inbox:
+		if can_send(peer): death_notice.rpc_id(peer,entry)
+
+@rpc("authority","call_remote","reliable")
+func death_notice(entry: Dictionary):
+	team_view.add_death(entry)
+
 var remote_wings := false
 var remote_crouched := false
 var remote_yaw := 0.0
@@ -151,6 +168,7 @@ func sync_spawn_cover(phase: String):
 
 func _ready():
 	teams.phase_changed.connect(func(): sync_spawn_cover(teams.phase))
+	teams.pilot_died.connect(report_death)
 	# All pilot state travels through the host. Guests never relay to each other.
 	multiplayer.server_relay = false
 	multiplayer.peer_packet.connect(receive_roster)
@@ -1576,6 +1594,8 @@ func view_for(id: int, shared: Dictionary = {}) -> Dictionary:
 
 func apply_team_state(state: Dictionary):
 	sync_spawn_cover(state.phase)
+	if team_state and state.phase != team_state.get("phase") and state.phase in ["pursuit","sandbox","live"]:
+		team_view.death_feed.clear()
 	var id := multiplayer.get_unique_id()
 	spectating = state.get("spectating",false)
 	if spectating:

@@ -23,6 +23,9 @@ var haze := MeshInstance3D.new()
 const Damage = preload("res://team_combat.gd").Damage
 var popups := []
 var last_damage := 0
+const DEATH_FEED_LIMIT := 4
+const DEATH_FEED_SECONDS := 5.
+var death_feed: Array[Dictionary] = []
 var charging := false
 var guarding := false
 var decoys := {}
@@ -148,6 +151,7 @@ func clear():
 	flag_returns.fill(0.)
 	popups.clear()
 	last_damage = 0
+	death_feed.clear()
 	charging = false
 	guarding = false
 	for model in decoys.values(): model.queue_free()
@@ -508,7 +512,16 @@ func present_observed_pilots(state: Dictionary, dt: float):
 		suit.visible = p.alive and p.slot_id != follow_slot and game.camera.position.distance_to(p.position) > 1.5
 		suit.pose(p,dt,false,options.dim)
 
+func add_death(entry: Dictionary):
+	var row := entry.duplicate()
+	game.hud.layout_death(row)
+	row.remaining = DEATH_FEED_SECONDS
+	death_feed.push_front(row)
+	if death_feed.size() > DEATH_FEED_LIMIT: death_feed.pop_back()
+
 func refresh(dt: float):
+	for row in death_feed: row.remaining -= dt
+	while death_feed and death_feed.back().remaining <= 0: death_feed.pop_back()
 	if open: sheet.refresh()
 	var state: Dictionary = game.team_state
 	var pilot = game.pilot

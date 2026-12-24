@@ -12,6 +12,7 @@ var game
 var radar := preload("res://minimap.gd").new()
 var font := ThemeDB.fallback_font
 var bold := FontVariation.new()
+var right_y := 0.
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,17 +44,22 @@ func _draw():
 	radar.size = Vector2.ONE*clampf(size.y-405.,125.,205.)
 	radar.game = game
 	radar.queue_redraw()
+	if view.open or game.menu:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
+		return
+	# Stack the feed below the score, standings and active combat warnings.
+	right_y = 105.
+	draw_play(view)
+	for row in view.death_feed:
+		draw_death(row)
+		right_y += 32.
+	if game.link_rtt >= 150:
+		caption(Vector2(size.x-115,maxf(size.y*.5,right_y+15)),"HIGH PING   %d ms"%game.link_rtt,HOT,13)
+
+func draw_play(view):
 	var x := size.x
 	var y := size.y
 	var center := size/2
-	if view.open:
-		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
-		return
-	if game.menu:
-		draw_rect(Rect2(Vector2.ZERO,size),Color("071023c8"))
-		return
-	if game.link_rtt >= 150:
-		caption(Vector2(x-115,y*.5),"HIGH PING   %d ms"%game.link_rtt,HOT,13)
 	if game.spectating:
 		var state: Dictionary = game.team_state
 		var label := "SPECTATING    /    Waiting for pilots"
@@ -130,6 +136,38 @@ func _draw():
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
+
+func feed_name(callsign: String, limit: float) -> String:
+	if bold.get_string_size(callsign,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x <= limit: return callsign
+	var short := callsign.left(-1)
+	while short and bold.get_string_size(short+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,15).x > limit:
+		short = short.left(-1)
+	return short+"…"
+
+func layout_death(row: Dictionary):
+	# Measure once. Share the score panel width, giving a longer name any spare room.
+	row.label = ("Self  /  " if row.self_hit else "") + row.cause + ("  →" if row.has("killer") else "  •")
+	var middle := font.get_string_size(row.label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x + 10
+	var space := 337. - 24. - middle
+	row.cause_x = 0.
+	if row.has("killer"):
+		var victim_width := bold.get_string_size(row.victim,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		var names := space-10
+		row.killer_label = feed_name(row.killer,names-minf(victim_width,ceilf(names*.5)))
+		row.cause_x = bold.get_string_size(row.killer_label,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x + 10
+	row.victim_label = feed_name(row.victim,space-row.cause_x)
+	row.victim_x = row.cause_x + middle
+	row.width = row.victim_x + bold.get_string_size(row.victim_label,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x + 24
+
+func draw_death(row: Dictionary):
+	var alpha := smoothstep(0.,.6,row.remaining)
+	var at := Vector2(size.x-26-row.width,right_y)
+	draw_rect(Rect2(at,Vector2(row.width,28)),Color(BG,BG.a*alpha))
+	at += Vector2(12,19)
+	if row.has("killer"):
+		word(at,row.killer_label,15,Color(SUIT.COLORS[row.killer_team],alpha),true)
+	word(at+Vector2(row.cause_x,-1),row.label,14,Color(DIM,alpha))
+	word(at+Vector2(row.victim_x,0),row.victim_label,15,Color(SUIT.COLORS[row.victim_team],alpha),true)
 
 func draw_scope(center: Vector2, zoom: int):
 	var radius := minf(size.x,size.y)*.43
@@ -230,6 +268,7 @@ func standings(x: float):
 		var order := runs.keys()
 		order.sort_custom(func(a,b): return (runs[a].best if runs[a].best else INF) < (runs[b].best if runs[b].best else INF))
 		draw_rect(Rect2(x-265,95,239,30+order.size()*23),BG)
+		right_y = 95+30+order.size()*23+10
 		word(Vector2(x-250,115),"PILOT          GATES          BEST",13,DIM,true)
 		for i in order.size():
 			var id = order[i]
@@ -749,7 +788,9 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		if duration>0:
 			var label: String = pair[1]
 			alerts.append("%s   %.1fs"%[label,ceilf(duration*10.)/10.])
-	for i in alerts.size(): caption(Vector2(size.x-158,121+32*i),alerts[i],HOT if i==0 else W,15)
+	for i in alerts.size():
+		caption(Vector2(size.x-158,right_y+16),alerts[i],HOT if i==0 else W,15)
+		right_y += 32.
 
 static func damage_color(multiplier: float) -> Color:
 	if multiplier == Combat.SUPER_CRIT_MULTIPLIER: return Color("c375ff")

@@ -22,6 +22,7 @@ var active := false
 var armed: bool:
 	get: return active or not players.is_empty() and phase in ["pursuit","explore","trial"]
 signal phase_changed
+signal pilot_died(victim: Dictionary)
 var phase := "pursuit":
 	set(value):
 		if value == phase: return
@@ -405,18 +406,22 @@ func _round():
 		p.erase("death_site")
 		_spawn(p)
 
+func _report_death(p: Dictionary):
+	if not p.has("death"):
+		# Impacts and contact cannot take the last HP. Never reuse an earlier hit.
+		var cause := "Eliminated"
+		if p.body.boundary_death or p.body.boundary_expired(): cause = "Out of bounds"
+		elif p.body.boosted and p.body.boost_cost > 0: cause = "Boost cost"
+		p.death = {"cause":cause,"overkill":maxi(0,roundi(-p.body.hp))}
+	pilot_died.emit(p)
+
 func _death(p: Dictionary):
 	combat.clear_coins(p)
 	p.body.hammer = false
 	p.alive = false
 	p.deaths += 1
 	p.death_site = p.body.position
-	if not p.has("death"):
-		# Impacts and contact cannot take the last HP. Never reuse an earlier hit.
-		var cause := "Eliminated"
-		if p.body.boundary_expired(): cause = "Out of bounds"
-		elif p.body.boosted and p.body.boost_cost > 0: cause = "Boost cost"
-		p.death = {"cause":cause,"overkill":maxi(0,roundi(-p.body.hp))}
+	_report_death(p)
 	p.body.disabled = true
 	if phase == "sandbox" or settings.mode == "ctf" or settings.mode in TIMED:
 		p.respawn = 180
@@ -632,6 +637,7 @@ func after_tick():
 				p.body.deaths += 1
 				p.body.reset()
 				p.body.step_event = "death"
+			if p.body.step_event == "death": _report_death(p)
 			if p.body.step_event in ["reset","death"]: ready_kit(p)
 		return
 	# Allocate the last return by stable slot, independent of reconnect order.
