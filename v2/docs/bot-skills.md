@@ -186,9 +186,9 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L745) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. These arcs also move with the pilot. Coins recharge one at a time every two seconds.
 
-The [ricochet](../game/team_combat.gd#L885) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 120 ticks (two seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
+The [ricochet](../game/team_combat.gd#L885) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 90 ticks (1.5 seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
 
-| Revolver fire | Body | Coin from 0.2 to under 2 s | Coin at 2 s or later (2×) | Direct headshot (3×) |
+| Revolver fire | Body | Coin from 0.2 to under 1.5 s | Coin at 1.5 s or later (2×) | Direct headshot (3×) |
 | --- | ---: | ---: | ---: | ---: |
 | Single shot | 45 | 45 | 90 | 135 |
 | Fan round | 35 | 35 | 70 | 105 |

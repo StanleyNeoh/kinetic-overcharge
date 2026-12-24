@@ -20,5 +20,5 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 
 - Rogue’s revolver deals 45 damage per shot or 35 during fan fire. Direct headshots triple those values to 135 and 105.
 - All three Ricochet Coins now launch directly below the crosshair and follow the same arc. The hitbox matches the coin’s 12 cm radius. Wait 0.2 seconds for the marker before shooting it.
-- Ricochets deal normal damage until the coin has spent two seconds in the air. A gold ring signals double damage (90 per single shot or 70 per fan round).
+- Ricochets deal normal damage until the coin has spent 1.5 seconds in the air. A gold ring signals double damage (90 per single shot or 70 per fan round).
 - Coins expire after three seconds or stop moving when they land. Shooting a coin resets the three-second timer and preserves its airtime. Successive shots kick it right, left, then up.

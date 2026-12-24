@@ -744,7 +744,7 @@ func coin_timing() -> bool:
 	p.body.position = Vector3(0,80,0)
 	q.body.position = Vector3(6,80,-5)
 	# Use real trigger presses at the last locked tick and both time boundaries.
-	for age in [3,11,12,119,120]:
+	for age in [3,11,12,89,90]:
 		for fan in [false,true]:
 			combat.clear_coins(p)
 			p.coins = 3
@@ -759,7 +759,7 @@ func coin_timing() -> bool:
 			var coin: Dictionary = combat._owned(p,"Disc")
 			if not coin: return false
 			var ready: bool = age >= 12
-			var crit: bool = age >= 120
+			var crit: bool = age >= 90
 			var label := "tick %d fan=%s"%[age,fan]
 			check(teams.state_for(1).me.disc_active == ready and (coin in combat._cores()) == ready,"coin readiness "+label)
 			check(coin.history.size() == clampi(age-11,0,7),"only armed positions count "+label)
@@ -790,7 +790,8 @@ func coin_shots() -> bool:
 	if not disc: return false
 	var start: Vector3 = disc.position
 	p.body.ground = true
-	combat_ticks(34)
+	# Hit at ticks 29, 59 and 89 so the third shot lands just before crits start.
+	combat_ticks(28)
 	check(combat.orbs.size() == 1 and disc.position.y > start.y+1.,"coin rises")
 	shoot_coin(disc)
 	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
@@ -814,11 +815,10 @@ func coin_shots() -> bool:
 	check(q.has("death") and not q.death.critical and q.death.multiplier == 1.,"coin elimination has no crit bonus")
 	check(disc.velocity == Vector3.UP*6 and p.ammo[1] == 6,"third kick rises vertically and refunds the round")
 	teams.aim(1,PI/2,0)
-	combat_ticks(24)
-	check(disc.age == 120 and disc.time > 0,"kicks preserve total airtime")
+	check(disc.age == 90 and disc.time > 0,"kicks preserve total airtime")
 	teams._spawn(q)
 	q.body.position = Vector3(3,80,-6)
-	combat_ticks(5)
+	combat_ticks(29)
 	shoot_coin(disc)
 	check(disc.velocity.is_equal_approx(first),"fourth kick repeats the first after turning")
 	check(q.body.hp == 10 and p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"keeping the same coin aloft earns a 90 damage crit")
