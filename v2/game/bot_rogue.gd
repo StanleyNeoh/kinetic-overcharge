@@ -231,13 +231,11 @@ func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3) ->
 
 # Advance a private throw in six-tick segments with discrete gravity and
 # the game's restitution. Never consult the server's historical shot buffer.
-func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3, spare: bool) -> int:
+func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) -> int:
 	var right := aim.cross(UP).normalized()
-	var origin := eye+right*.26-UP*.32
-	if p.body.ray(eye,origin): origin = eye
-	var lane := 0.
-	if spare: lane = -1. if p.coins==2 else 1.
-	var v := Combat._disc_velocity(aim,p.body.velocity,right*lane*1.55)
+	var origin := eye+Combat._disc_offset(p.body,eye,right)
+	var motion: Vector3 = p.body.velocity
+	var v := motion+Combat._disc_velocity(aim)
 	var last := 0
 	var banked := false
 	for tick in range(6,Combat.DISC_LIFE,6):
@@ -252,7 +250,7 @@ func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3, sp
 			v -= normal*(1.+Combat.DISC_RESTITUTION)*v.dot(normal)
 		origin = end
 		if tick<maxi(18,p.cooldown): continue
-		if _clear(teams,p,eye,origin,head):
+		if _clear(teams,p,eye+motion*tick*Pilot.DT,origin,head):
 			if last==tick-6: return tick
 			last = tick
 	return 0
@@ -280,15 +278,12 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		if orb.kick and bot.tick>_follow: continue
 		var point: Vector3 = orb.position
 		if body.ray(eye,point) or teams.combat._smoke(p,eye,point): continue
-		# Fire resolves after the next flight step. Recheck both legs
-		# against the real coin, including any bounce after release.
-		var next: Vector3 = point+(orb.velocity-UP*Combat.DISC_GRAVITY*Pilot.DT)*Pilot.DT
-		if body.ray(point,next): continue
-		var radius: float = (.05+eye.distance_to(next)*.008)*bot.ESTIMATE_ERROR[bot.difficulty]
+		# Shots use the current pilot and coin positions before either moves.
+		var radius: float = (.05+eye.distance_to(point)*.008)*bot.ESTIMATE_ERROR[bot.difficulty]
 		var wave: float = bot.aim_phase+bot.tick*.09+bot.seed_value
-		var error := (eye.direction_to(next).cross(UP)*sin(wave)+UP*cos(wave*.73)*.7)*radius
-		tracking = eye.direction_to(next+error)
-		if orb.age>=14 and p.cooldown<=1 and _clear(teams,p,eye,next,head):
+		var error := (eye.direction_to(point).cross(UP)*sin(wave)+UP*cos(wave*.73)*.7)*radius
+		tracking = eye.direction_to(point+error)
+		if orb.age>=14 and p.cooldown<=1 and _clear(teams,p,eye,point,head):
 			return {"aim":tracking,"aligned":.9998,"slot":1,"action":"fire","label":"coin","hold":not visible,"busy":true}
 	if tracking!=Vector3.ZERO and bot.tick<_throw_until:
 		return {"aim":tracking,"slot":1,"hold":not visible,"busy":true}
@@ -302,7 +297,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 			var aim := (forward.rotated(UP,deg_to_rad(degrees))+UP*(.45 if degrees==0. and not visible else .09)).normalized()
 			var turn: float = p.look.angle_to(aim)/bot.TURN[bot.difficulty]
 			if turn+18.>=best: continue
-			var ticks := _window(teams,p,eye,head,aim,active)
+			var ticks := _window(teams,p,eye,head,aim)
 			if not ticks or ticks+turn>=best: continue
 			if teams.phase=="live" and teams.timer<ticks+turn+4.: continue
 			best = ticks+turn
@@ -311,7 +306,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 			_retry = bot.tick+24
 			return {}
 		_throw_until = bot.tick+ceili(best)+24
-	if p.look.dot(_throw)>.98 and not _window(teams,p,eye,head,_throw,active):
+	if p.look.dot(_throw)>.98 and not _window(teams,p,eye,head,_throw):
 		_throw = Vector3.ZERO
 		_retry = bot.tick+12
 		return {}

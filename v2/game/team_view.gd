@@ -761,6 +761,12 @@ func present_decoys(smoke: Array, dt: float):
 			decoys[key].queue_free()
 			decoys.erase(key)
 
+# Only the thrower gets the airborne offset. Use the same interpolated eye
+# for the model and its HUD marker, including between guest snapshots.
+func coin_position(coin: Dictionary) -> Vector3:
+	if coin.has("offset"): return game.camera.position + coin.offset
+	return coin.position
+
 func volumes(models: Array, state: Array, team: int, cloud: bool):
 	if not fx.active: return
 	var model_count := 0
@@ -797,13 +803,13 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				else: model = sphere(1,Color.WHITE)
 				add_child(model)
 				models[i] = model
-			model.position = item.position
+			model.position = coin_position(item) if disc else item.position
 			if disc:
 				if item.has("rest_normal"):
 					model.basis = Basis(Quaternion(Vector3.UP,item.rest_normal))
 				else:
 					model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
-				model.visible = game.camera.global_position.distance_squared_to(item.position) > .25
+				model.visible = game.camera.global_position.distance_squared_to(model.position) > .25
 				continue
 			if missile:
 				var axis: Vector3 = item.velocity.normalized()

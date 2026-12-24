@@ -569,19 +569,15 @@ func coin_motion() -> bool:
 	duel()
 	var combat = teams.combat
 	var forward := Vector3.FORWARD
-	var still: Vector3 = combat._disc_velocity(forward,Vector3.ZERO,Vector3.ZERO)
+	var still: Vector3 = combat._disc_velocity(forward)
 	check(still.is_equal_approx(Vector3(0,6,-6)),"stationary toss keeps its arc")
 	for pitch in [-1.3,0.,1.3]:
 		var aim := forward.rotated(Vector3.RIGHT,pitch)
-		var lane := Vector3.RIGHT*1.55
-		var arc: Vector3 = combat._disc_velocity(aim,Vector3.ZERO,lane)
+		var arc: Vector3 = combat._disc_velocity(aim)
 		check(arc.dot(aim) >= 3.999,"minimum throw speed relative to pilot")
-		for motion: Vector3 in [Vector3.BACK*120,forward*22,Vector3.RIGHT*180,Vector3(-42,-80,16)]:
-			var tossed: Vector3 = combat._disc_velocity(aim,motion,lane)
-			check((tossed-motion).is_equal_approx(arc),"full velocity at pitch %s and motion %s"%[pitch,motion])
 
-	# Fly at constant velocity alongside a stationary reference throw. Both
-	# pilots must be able to use the same aim on the toss and the next arc.
+	# Repeat the stationary throw while reversing and turning in flight.
+	# Move between the two combat phases, just as the pilot controller does.
 	for id in [1,2]:
 		teams.action(id,"class",{"role":"Rogue"})
 		teams.players[id].slot = 1
@@ -590,21 +586,40 @@ func coin_motion() -> bool:
 		teams.action(id,"ability",{})
 	bodies[2].velocity = Vector3(96,24,-36)
 	for shot in [1,2]:
+		var drift := 0.
 		for i in 30:
-			combat_ticks(1)
+			teams.before_tick()
+			if i == 7: bodies[2].velocity *= -1.
+			if i == 14: bodies[2].velocity = Vector3.ZERO
+			if i == 18: bodies[2].velocity = Vector3(-28,-55,80)
+			teams.aim(2,PI,.4)
 			bodies[2].position += bodies[2].velocity*Pilot.DT
+			teams.after_tick()
+			var a: Vector3 = combat.orbs[0].position-bodies[1].position
+			var b: Vector3 = combat.orbs[1].position-bodies[2].position
+			drift = maxf(drift,a.distance_to(b))
 		var reference: Dictionary = combat._owned(teams.players[1],"Disc")
 		var flying: Dictionary = combat._owned(teams.players[2],"Disc")
 		var offset: Vector3 = reference.position-bodies[1].position
-		check(offset.distance_to(flying.position-bodies[2].position) < .001,"same relative coin arc %d"%shot)
+		check(drift < .001,"coin arc %d drifted %.4f m during reversals"%[shot,drift])
 		var direction: Vector3 = (offset-bodies[1].eye_offset).normalized()
 		for id in [1,2]:
 			teams.aim(id,atan2(-direction.x,-direction.z),asin(direction.y))
 			teams.action(id,"fire",{})
-		combat_ticks(1)
+		teams.before_tick()
 		bodies[2].position += bodies[2].velocity*Pilot.DT
+		teams.after_tick()
 		check(reference.kick == shot and flying.kick == shot,"same aim hits both coins on shot %d"%shot)
-		check((flying.velocity-bodies[2].velocity).is_equal_approx(reference.velocity),"kick carries throw velocity")
+		check((flying.velocity-bodies[2].velocity).is_equal_approx(reference.velocity),"kick follows current pilot movement")
+		var own: Dictionary = teams.state_for(2).orbs[1]
+		check(own.offset.is_equal_approx(reference.offset) and not teams.state_for(1).orbs[1].has("offset"),"only the owner gets the aiming offset")
+	bodies[2].velocity = Vector3.BACK*8.
+	tick({2:Pilot.BOOST | Pilot.REAR})
+	check(bodies[2].boosted and bodies[2].velocity.z < 0,"boost reverses flight during a coin kick")
+	tick({2:Pilot.WING},16)
+	var falling: Vector3 = combat.orbs[0].position-bodies[1].position
+	var gliding: Vector3 = combat.orbs[1].position-bodies[2].position
+	check(bodies[2].deployed and falling.distance_to(gliding) < .001,"boost and glide preserve the same arc as free-fall")
 	return true
 
 func coin_bounce() -> bool:
@@ -615,30 +630,36 @@ func coin_bounce() -> bool:
 	var combat = teams.combat
 	p.slot = 1
 	p.body.ground = true
+	p.body.position.z = -9.
 	teams.action(1,"ability",{})
-	combat_ticks(1)
+	combat_ticks(20)
+	teams.before_tick()
+	p.body.velocity = Vector3.FORWARD*90.
+	p.body.position += p.body.velocity*Pilot.DT
+	teams.after_tick()
 	var disc: Dictionary = combat._owned(p,"Disc")
-	disc.position = Vector3(0,81,-11.85)
-	disc.velocity = Vector3(0,3,-12)
-	combat._projectiles()
-	check(disc in combat.orbs and disc.velocity.z > 0 and disc.velocity.y > 0,"wall reflects flying coin")
-	combat._projectiles()
+	check(disc.banked and disc.position.z > -11.9 and disc.velocity.z > 0 and disc.velocity.y > 0,"pilot travel sweeps the coin against a thin wall")
+	p.body.velocity = Vector3.ZERO
+	combat_ticks(1)
 	var eye: Vector3 = p.start+p.body.eye_offset
 	combat._hitscan(p,eye,eye.direction_to(disc.position),combat.KITS.Rogue[1],false)
 	check(disc.kick == 1 and disc.time == combat.DISC_LIFE,"revolver kicks a bounced coin")
 	# Drop onto the top face of the same box.
 	disc.position = Vector3(0,85.05,-12)
-	disc.velocity = Vector3.DOWN*6
+	disc.offset = disc.position-eye
+	disc.arc_velocity = Vector3.DOWN*6
 	disc.history = [disc.position]
-	combat._projectiles()
+	combat_ticks(1)
 	var landed: Vector3 = disc.position
 	check(disc in combat.orbs and disc.velocity == Vector3.ZERO and disc.history.is_empty(),"landing retires shot history")
 	check(not combat._owned(p,"Disc") and disc not in combat._cores(),"resting coin is no longer a target")
-	combat._projectiles()
+	p.body.position.x += 3.
+	combat_ticks(1)
+	check(not teams.state_for(1).orbs[0].has("offset"),"landed coin loses owner-relative rendering")
 	combat._hitscan(p,eye,eye.direction_to(landed),combat.KITS.Rogue[1],false)
 	check(disc.kick == 1 and disc.position == landed,"resting coin stays put when shot")
 	disc.time = 1
-	combat._projectiles()
+	combat_ticks(1)
 	check(disc not in combat.orbs,"resting coin expires")
 	wall.free()
 	return true
@@ -656,6 +677,9 @@ func coin_stack() -> bool:
 		teams.action(1,"ability",{})
 		combat_ticks(1)
 	check(combat.orbs.size() == 3 and p.coins == 0 and p.disc_cd == 117,"three throws cap without restarting timer")
+	var first: Dictionary = combat.orbs[0]
+	for i in [1,2]:
+		check(first.history[i].is_equal_approx(combat.orbs[i].position),"matching throws share the same path at equal age")
 	combat_ticks(25)
 	for i in 3:
 		var selected: Dictionary = combat.orbs[2-i]
@@ -698,7 +722,7 @@ func coin_shots() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
-	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history.is_empty(),"jump starts a fresh arc")
+	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history == [disc.position],"jump retains only the fresh arc")
 	check(q.alive and q.body.hp == 20 and p.kills == 0,"first coin shot leaves a full-health pilot at 20 HP")
 	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 80 and r.event[5] == 2.),"coin hit doubles the round once")
 	check(p.hit == "CRIT" and not p.headshot_seq,"ricochet does not announce a direct headshot")
@@ -812,7 +836,7 @@ func coin_range() -> bool:
 	p.ammo[1] = 1
 	p.cooldown = 0
 	coin.position = eye+Vector3.FORWARD*5.
-	coin.velocity = Vector3.ZERO
+	coin.history = [coin.position]
 	teams.aim(1,0,0)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
@@ -936,14 +960,19 @@ func blade_combo() -> bool:
 	teams.action(1,"class",{"role":"Rogue"})
 	var p: Dictionary = teams.players[1]
 	p.slot = 0
+	bodies[1].position = Vector3(0,90,0)
+	bodies[2].position = Vector3(0,90,-3)
+	teams.aim(1,0,0)
 	teams.action(1,"fire",{})
 	tick({},15)
+	check(bodies[2].hp == 55 and p.hit == "HIT","normal katana cut deals 45")
 	teams.action(1,"charge",{})
 	teams.action(1,"release_charge",{})
 	tick({},3)
 	check(p.cut == 1 and p.cut_buffer > 0,"early tap waits for katana recovery")
 	tick()
 	check(p.cut == 2 and p.link == 1. and not p.cut_buffer,"buffered cut chains at normal cadence")
+	check(bodies[2].hp == 10,"two quick cuts leave 10 HP")
 	tick({},41)
 	check(not p.follow and p.cut == 2,"combo ends without repeating")
 	return true
@@ -1026,12 +1055,17 @@ func sword() -> bool:
 	check(bodies[2].hp == 15,"rear shot bypasses guard")
 	teams.aim(2,PI,0)
 	teams.action(2,"unguard",{})
+	bodies[1].hp = 100
 	teams.action(2,"charge",{})
 	tick({},30)
 	check(teams.state_for(2).me.charge == 1,"sword fully charged")
 	teams.action(2,"release_charge",{})
 	tick()
-	check(not teams.players[1].alive and teams.players[2].swing > 0,"charged slash at five metres")
+	var attacker: Dictionary = teams.players[2]
+	check(teams.players[1].alive and bodies[1].hp == 10 and attacker.swing > 0,"charged slash leaves 10 HP at five metres")
+	check(attacker.hit == "CRIT" and attacker.hit_multiplier == 2. and attacker.amount == 90 and not attacker.headshot_seq,"heavy cut reports a 90 damage crit")
+	tick({},6)
+	check(bodies[1].hp == 10,"the wave cannot hit the same pilot twice")
 	teams.action(1,"sandbox",{})
 	teams.action(1,"class",{"role":"Rogue"})
 	bodies[1].position = Vector3(0,90,0)
@@ -1260,6 +1294,8 @@ func sentry_equipment() -> bool:
 	check(not beacon.hp and combat.beacons.is_empty(),"sentry destroys exposed beacon")
 	teams.action(2,"class",{"role":"Rogue"})
 	var coin := {"kind":"Disc","history":[],"owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"time":120,"velocity":Vector3.UP*4.,"trail":PackedVector3Array([Vector3(0,80,-20)]),"yaw":0.}
+	coin.offset = coin.position-bodies[2].position-bodies[2].eye_offset
+	coin.arc_velocity = coin.velocity
 	combat.orbs.append(coin)
 	combat_ticks(75)
 	check(not coin.hp and coin not in combat.orbs,"sentry shoots down flying Disc")

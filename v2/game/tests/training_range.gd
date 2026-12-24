@@ -243,6 +243,9 @@ func _initialize():
 			check(game.equipped_slot == row[3] and game.active_role == Course.CHAPTERS[c][1],"role and slot "+row[0])
 			if row[0] in ["glide","tap","wall","hook"]: await capture(row[0])
 			practice(row[0])
+			if row[0] == "heavy":
+				var target: Dictionary = game.teams.players[2]
+				check(guide.drill.complete and target.alive and target.body.hp == 10,"heavy cut completes without killing the target")
 			if row[0] == "scope":
 				var toggle: bool = game.bindings.toggle_aim
 				for mode in [true,false]:

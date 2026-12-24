@@ -310,7 +310,7 @@ func observe(cmd: Array) -> bool:
 			complete = saw_missile and source == "Missile" and p.amount == Combat.MISSILE_DAMAGE and not q.body.ground
 		"smoke": complete = not combat.clouds.is_empty()
 		"slash": complete = p.slot == 0 and hits >= 2
-		"heavy": complete = source == "Katana" and not q.alive and q.loss >= 105
+		"heavy": complete = source == "Katana" and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
 		"wave": complete = source == "Katana wave"
 		"guard": complete = p.parry > 0
 		"dash": complete = source == "Dash slash"

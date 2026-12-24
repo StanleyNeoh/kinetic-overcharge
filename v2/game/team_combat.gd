@@ -24,6 +24,7 @@ const SENTRY_DELAY := 9
 const SENTRY_TURN_RATE := deg_to_rad(180.)
 const BULLET_SPEED := 210.
 const BULLET_RADIUS := .12
+const BLADE_DAMAGE := 45.
 var bullet_sweep := PhysicsShapeQueryParameters3D.new()
 const KITS := {
 	"Hacker":[
@@ -33,7 +34,7 @@ const KITS := {
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
 		{"name":"Minigun","reach":110,"power":7,"delay":3,"capacity":120,"reload":120}],
 	"Rogue":[
-		{"name":"Katana","reach":4.2,"power":55,"delay":18,"capacity":1,"reload":0},
+		{"name":"Katana","reach":4.2,"power":BLADE_DAMAGE,"delay":18,"capacity":1,"reload":0},
 		{"name":"Revolver","reach":300,"power":40,"delay":30,"capacity":6,"reload":90}],
 }
 const ARMOR_TICKS := 30*60
@@ -50,7 +51,6 @@ const BLADE_TICKS := 30
 const FOLLOW_TICKS := 40
 const WAVE_HALF_WIDTH := 1.45
 const WAVE_SPEED := 90.
-const WAVE_DAMAGE := 45.
 const SCOPE_TICKS := 180
 const MINI_CRIT_MULTIPLIER := 1.5
 const CRITICAL_MULTIPLIER := 2.
@@ -565,6 +565,12 @@ func after():
 		for i in live.size():
 			for j in range(i+1,live.size()):
 				_contact(live[i],live[j])
+	# The pilot's final position includes boosts, tethers and contact corrections.
+	# Sweep once from the previous coin position to the new end of its arc.
+	for disc in orbs:
+		if disc.kind != "Disc" or disc.has("rest_normal"): continue
+		var body: Pilot = players[disc.owner].body
+		if body.hp > 0 and body.step_event.is_empty(): _move_disc(disc,body)
 	for p in live:
 		if p.body.hp <= 0:
 			var source = players.get(p.attacker)
@@ -847,39 +853,40 @@ func _clear_deployables(p: Dictionary):
 	var beacon := _owned(p,"Beacon")
 	if beacon: beacons.erase(beacon)
 
-static func _disc_velocity(forward: Vector3, motion: Vector3, lateral: Vector3) -> Vector3:
-	# Enforce the minimum in the pilot's frame, even when flying backwards.
-	var toss := forward * DISC_THROW_SPEED + Vector3.UP * 6.0 + lateral
-	toss += forward * maxf(0.0, DISC_MIN_FORWARD - toss.dot(forward))
-	return motion + toss
+static func _disc_velocity(forward: Vector3) -> Vector3:
+	var toss := forward * DISC_THROW_SPEED + Vector3.UP * 6.0
+	return toss + forward * maxf(0.0, DISC_MIN_FORWARD - toss.dot(forward))
+
+static func _disc_offset(body: Pilot, eye: Vector3, right: Vector3) -> Vector3:
+	var offset := right*.26-Vector3.UP*.32
+	return Vector3.ZERO if body.ray(eye,eye+offset) else offset
 
 func _toss_disc(p: Dictionary):
 	var forward: Vector3 = p.commands.ability2
-	var right: Vector3 = p.body.wing_right
+	var right := forward.cross(Vector3.UP).normalized()
+	if right.is_zero_approx(): right = p.body.wing_right
 	var eye: Vector3 = p.start+p.body.eye_offset
-	var origin := eye+right*.26-Vector3.UP*.32
-	if p.body.ray(eye,origin): origin = eye
-	# Separate coins tossed in quick succession so the player can pick one.
-	var lane := 0.
-	if _owned(p,"Disc"): lane = -1. if p.coins == 2 else 1.
-	var velocity := _disc_velocity(forward,p.body.velocity,right*lane*1.55)
-	_launch(p,"Disc",origin,velocity,DISC_LIFE)
+	var offset := _disc_offset(p.body,eye,right)
+	var arc := _disc_velocity(forward)
+	_launch(p,"Disc",eye+offset,p.body.velocity+arc,DISC_LIFE)
 	var disc: Dictionary = orbs.back()
-	disc.throw_motion = p.body.velocity
+	disc.offset = offset
+	disc.arc_velocity = arc
 	disc.hp = DISC_HP
 	disc.history = []
 	disc.age = 0
 	disc.kick = 0
 	disc.yaw = atan2(-right.z,right.x)
 	p.coins -= 1
-	_burst(p,origin,"coin-flick")
+	_burst(p,disc.position,"coin-flick")
 	if not p.disc_cd: p.disc_cd = DISC_DELAY
 
 func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	var banked: bool = disc.get("banked",false)
 	disc.banked = false
 	var kick: Vector3 = DISC_KICKS[disc.kick]
-	disc.velocity = disc.throw_motion + kick.rotated(Vector3.UP,disc.yaw)
+	disc.arc_velocity = kick.rotated(Vector3.UP,disc.yaw)
+	disc.velocity = p.body.velocity + disc.arc_velocity
 	disc.kick = (disc.kick+1)%DISC_KICKS.size()
 	disc.time = DISC_LIFE
 	# A hit on a past position redirects the round there, but rewinding the
@@ -962,14 +969,14 @@ func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
 	for b in _cores():
 		var delta: Vector3 = b.position-p.start
 		if delta.length() <= reach and delta.normalized().dot(aim) >= .5 and not p.body.ray(p.start,b.position):
-			_damage_beacon(p,b,105. if charged else kit.power)
+			_damage_beacon(p,b,kit.power*(CRITICAL_MULTIPLIER if charged else 1.))
 	for q in live:
 		if p == q or (q.team == p.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-p.start
 		if delta.length() > reach or delta.normalized().dot(aim) < .5: continue
 		if p.body.ray(p.start,q.start).is_empty():
 			var scale := _guard(q,delta.normalized())
-			_damage(p,q,(105. if charged else kit.power)*scale,false,not scale,false,"Katana")
+			_damage(p,q,kit.power*scale,charged,not scale,false,"Katana")
 			struck[q.id] = true
 	if charged:
 		_launch(p,"Wave",p.start+p.body.eye_offset,aim*WAVE_SPEED,60)
@@ -1179,7 +1186,7 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 			_reflect(orb,q)
 			return
 		var head := Pilot.Utility.head_hit(contact,q.start,q.body)
-		_damage(p,q,WAVE_DAMAGE*scale,head,false,false,"Katana wave")
+		_damage(p,q,BLADE_DAMAGE*scale,head,false,false,"Katana wave")
 		_burst(p,contact,"Slice")
 	# Project onto the traveled segment, then test the full width of the cut.
 	for core in _cores():
@@ -1187,7 +1194,7 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 		var center := Geometry3D.get_closest_point_to_segment(core.position,orb.position,end)
 		var contact := Pilot.Utility.beacon_contact(center-span,center+span,core.position,.18,DISC_HIT_RADIUS if core.get("kind") == "Disc" else 1.5)
 		if contact.is_finite() and not p.body.ray(orb.position,core.position):
-			_damage_beacon(p,core,WAVE_DAMAGE)
+			_damage_beacon(p,core,BLADE_DAMAGE)
 			if not core.hp: wave_destroyed_core.emit(p.id,core.get("kind","Beacon"))
 	orb.position = end
 	if stopped or orb.time <= 0:
@@ -1241,20 +1248,33 @@ func _reflect(orb: Dictionary, q: Dictionary):
 		orb.struck = {}
 	if orb.kind == "Missile": orb.guided = false
 
-func _move_disc(disc: Dictionary, end: Vector3, wall: Dictionary):
-	disc.position = end
+func _move_disc(disc: Dictionary, body: Pilot):
+	# Keep the arc in world axes relative to the eye. Looking around must
+	# never rotate an airborne coin or change the direction of its next kick.
+	var eye := body.position + body.eye_offset
+	disc.offset += disc.arc_velocity * Pilot.DT
+	var end: Vector3 = eye + disc.offset
+	var wall := body.ray(disc.position,end)
+	disc.velocity = body.velocity + disc.arc_velocity
 	if wall:
 		var normal: Vector3 = wall.normal
 		if normal.y > 0.65:
 			disc.rest_normal = normal
 			disc.position = wall.position + normal * DISC_RADIUS * 0.2
 			disc.velocity = Vector3.ZERO
+			disc.arc_velocity = Vector3.ZERO
 			# Retire every past shot position as soon as the coin lands.
 			disc.history.clear()
 			return
-		# Only damp the component into the wall, preserving the vertical arc.
+		# Reflect the actual approach to the surface, including pilot travel.
 		if absf(normal.y) <= 0.65: disc.banked = true
-		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)
+		var approach := (end-Vector3(disc.position)).dot(normal)/Pilot.DT
+		var impulse := normal * (1.0 + DISC_RESTITUTION) * approach
+		disc.arc_velocity -= impulse
+		disc.velocity -= impulse
+		end = wall.position + normal*.04
+		disc.offset = end-eye
+	disc.position = end
 	disc.history.push_front(end)
 	if disc.history.size() > 7: disc.history.pop_back()
 
@@ -1285,7 +1305,8 @@ func _projectiles():
 			if orb.target: target.warning = "Missile"
 		if orb.kind == "Disc":
 			orb.age = orb.get("age",0)+1
-			orb.velocity.y -= DISC_GRAVITY*Pilot.DT
+			orb.arc_velocity.y -= DISC_GRAVITY*Pilot.DT
+			continue # Move with the pilot after movement resolves.
 		var travel: Vector3 = orb.velocity*Pilot.DT
 		if bullet or orb.kind == "Pellet":
 			travel = travel.limit_length(orb.remaining)
@@ -1293,9 +1314,6 @@ func _projectiles():
 		var end: Vector3 = orb.position+travel
 		var wall: Dictionary = _bullet_wall(p.body,orb.position,travel) if bullet else p.body.ray(orb.position,end)
 		if wall: end = wall.position if bullet else wall.position+wall.normal*.04
-		if orb.kind == "Disc":
-			_move_disc(orb,end,wall)
-			continue
 		if orb.kind == "Wave":
 			_wave(p,orb,end,not wall.is_empty())
 			continue
