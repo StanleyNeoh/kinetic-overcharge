@@ -58,21 +58,30 @@ func beacon_visuals() -> bool:
 
 func coin_visuals() -> bool:
 	var view = game.team_view
+	game.team_action("class",{"role":"Rogue"})
+	view.select_slot(2)
+	advance(15)
+	for i in 3:
+		game.team_action("ability")
+		advance(8)
+	var coins: Array = game.team_state.orbs
+	var others: Array = game.view_for(2).orbs
+	if coins.size() != 3 or others.size() != 3: return false
 	var active: bool = view.fx.active
 	var eye: Vector3 = game.camera.position
-	var offset := Vector3(.26,1.1,-3.)
-	var coin := {"kind":"Disc","team":0,"own":true,"position":eye+offset,"offset":offset,"yaw":0.,"age":.5}
-	var other := coin.duplicate()
-	other.own = false
-	other.erase("offset")
+	var center := root.get_visible_rect().size.x*.5
 	view.fx.active = true
 	# The camera can move several metres between network updates.
 	for shift in [Vector3(3,-1,1),Vector3(-2,1,-2)]:
 		game.camera.position = eye+shift
-		view.volumes(view.orbs,[coin,other],0,false)
-		var marker: Vector3 = view.coin_position(coin)
-		check(view.orbs[0].position == marker and marker == game.camera.position+offset,"own coin and marker follow the interpolated eye")
-		check(view.orbs[1].position == eye+offset,"other pilot's coin remains in world space")
+		view.volumes(view.orbs,coins,0,false)
+		for i in 3:
+			var marker: Vector3 = view.coin_position(coins[i])
+			check(view.orbs[i].position == marker and marker == game.camera.position+coins[i].offset,"own coin and marker follow the interpolated eye")
+			check(absf(game.camera.unproject_position(marker).x-center) < .01,"all three markers stay centered on screen")
+		view.volumes(view.orbs,others,1,false)
+		for i in 3:
+			check(view.orbs[i].position == coins[i].position,"other pilot's coin remains in world space")
 	game.camera.position = eye
 	view.volumes(view.orbs,[],0,false)
 	view.fx.active = active
@@ -110,7 +119,6 @@ func _initialize():
 	advance(1)
 	check(game.teams.combat.orbs.size() == 10,"charged shotgun launches ten pellets")
 	check(shotgun_visuals(),"shotgun presentation completed")
-	check(coin_visuals(),"coin presentation completed")
 	game.start_practice(false)
 	advance(10)
 	target = game.teams.players[2]
@@ -207,6 +215,7 @@ func _initialize():
 	await process_frame
 	await process_frame
 	check(game.team_view.decoys.is_empty() and game.team_state.clouds.size() == 1,"decoy expires independently")
+	check(coin_visuals(),"coin presentation completed")
 	game.restart_practice()
 	await process_frame
 	game.team_action("class",{"role":"Rogue"})

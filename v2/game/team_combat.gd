@@ -857,8 +857,8 @@ static func _disc_velocity(forward: Vector3) -> Vector3:
 	var toss := forward * DISC_THROW_SPEED + Vector3.UP * 6.0
 	return toss + forward * maxf(0.0, DISC_MIN_FORWARD - toss.dot(forward))
 
-static func _disc_offset(body: Pilot, eye: Vector3, right: Vector3) -> Vector3:
-	var offset := right*.26-Vector3.UP*.32
+static func _disc_offset(body: Pilot, eye: Vector3) -> Vector3:
+	var offset := Vector3.DOWN*.32
 	return Vector3.ZERO if body.ray(eye,eye+offset) else offset
 
 func _toss_disc(p: Dictionary):
@@ -866,7 +866,7 @@ func _toss_disc(p: Dictionary):
 	var right := forward.cross(Vector3.UP).normalized()
 	if right.is_zero_approx(): right = p.body.wing_right
 	var eye: Vector3 = p.start+p.body.eye_offset
-	var offset := _disc_offset(p.body,eye,right)
+	var offset := _disc_offset(p.body,eye)
 	var arc := _disc_velocity(forward)
 	_launch(p,"Disc",eye+offset,p.body.velocity+arc,DISC_LIFE)
 	var disc: Dictionary = orbs.back()

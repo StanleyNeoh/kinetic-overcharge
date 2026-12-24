@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, coin_motion, coin_bounce, coin_stack, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, coin_motion, coin_bounce, coin_stack, coin_paths, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -696,6 +696,38 @@ func coin_stack() -> bool:
 	combat_ticks(240)
 	check(p.coins == 3 and not p.disc_cd,"sequential refill stops at three")
 	wall.free()
+	return true
+
+func coin_paths() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var p: Dictionary = teams.players[1]
+	p.slot = 1
+	p.body.position = Vector3(0,80,0)
+	teams.aim(1,.83,.24)
+	var right: Vector3 = p.look.cross(Vector3.UP).normalized()
+	var kicks := [right*3.75+Vector3.UP*5,-right*3.75+Vector3.UP*5,Vector3.UP*6]
+	var path := PackedVector3Array()
+	var sideways := 0.
+	var drift := 0.
+	# Toss on consecutive ticks, then turn away. Trigger each kick at the
+	# same flight age so the three paths can be compared tick by tick.
+	for i in 122:
+		if i < 3: teams.action(1,"ability",{})
+		else: teams.aim(1,-1.7,-.6)
+		combat_ticks(1)
+		for coin in teams.combat.orbs:
+			var age: int = coin.age
+			var point: Vector3 = coin.position-p.body.position-p.body.eye_offset
+			if age <= 30: sideways = maxf(sideways,absf(point.dot(right)))
+			if age > path.size(): path.append(point)
+			else: drift = maxf(drift,point.distance_to(path[age-1]))
+			if age in [30,60,90]:
+				teams.combat._ricochet(p,coin,coin.position)
+				check(coin.arc_velocity.is_equal_approx(kicks[age/30-1]),"fixed coin kick at tick %d"%age)
+	check(teams.combat.orbs.size() == 3 and path.size() == 122,"all three coins complete the kick cycle")
+	check(sideways < .001,"coin toss strays %.4f m from the center of aim"%sideways)
+	check(drift < .001,"successive coins diverge by %.4f m at matching ages"%drift)
 	return true
 
 func coin_shots() -> bool:

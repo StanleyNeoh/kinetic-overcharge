@@ -193,7 +193,8 @@ func _initialize():
 	block(Vector3(0,-1,0),Vector3(150,2,150))
 	block(Vector3(2.5,5,4.5),Vector3(3,10,5))
 	block(Vector3(26.5,5,4.5),Vector3(3,10,5))
-	block(Vector3(26.25,5,.775),Vector3(2.5,10,1))
+	# The centered throw grazes the near face at z = .015 before the shot.
+	block(Vector3(26.25,5,.515),Vector3(2.5,10,1))
 	for body in [player,rival]:
 		root.add_child(body)
 		body.arena_id = Pilot.Arena.Catalog.ORBIT

@@ -182,7 +182,7 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L864) follow the same arc for the same aim. The [coin](../game/team_combat.gd#L1251) moves with the pilot through boosts, stops and reversals. Turning the camera leaves the throw direction fixed. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
+**Rules.** All three [tosses](../game/team_combat.gd#L864) start directly below the crosshair and follow the same arc for the same aim. The [coin](../game/team_combat.gd#L1251) moves with the pilot through boosts, stops and reversals. Turning the camera leaves the throw direction fixed. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
 
 A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L744) refunds the round and refreshes the coin's two-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. These arcs also move with the pilot. Coins recharge one at a time every two seconds.
 

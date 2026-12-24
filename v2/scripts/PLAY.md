@@ -21,5 +21,5 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 - Fixed a freeze when you or another player fired the shotgun or a Beacon Round. Shotgun pellets now stay visible in flight.
 - You can now stand still on slopes without drifting downhill and start walking uphill with a light push on the stick.
 - Rogue’s revolver deals 40 damage per shot or 30 during fan fire. Direct headshots triple those values to 120 and 90.
-- All three Ricochet Coins follow the same arc relative to you, even if you reverse direction. Shoot a coin to deal double damage (80 per single shot or 60 per fan round).
+- All three Ricochet Coins follow the same arc straight ahead, even if you reverse direction. Each coin repeats the same pattern as you shoot it — right, left, then up. Shots through a coin deal double damage (80 per single shot or 60 per fan round).
 - A katana cut deals 45 damage. Hold Fire for half a second to crit for 90. The energy wave deals 45 body damage and skips anyone the blade already hit.

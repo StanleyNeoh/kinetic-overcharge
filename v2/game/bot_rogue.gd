@@ -232,8 +232,7 @@ func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3) ->
 # Advance a private throw in six-tick segments with discrete gravity and
 # the game's restitution. Never consult the server's historical shot buffer.
 func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) -> int:
-	var right := aim.cross(UP).normalized()
-	var origin := eye+Combat._disc_offset(p.body,eye,right)
+	var origin := eye+Combat._disc_offset(p.body,eye)
 	var motion: Vector3 = p.body.velocity
 	var v := motion+Combat._disc_velocity(aim)
 	var last := 0

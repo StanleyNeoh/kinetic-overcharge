@@ -55,7 +55,7 @@ const CHAPTERS = [
 	]],
 	["Rogue","Rogue",[
 		["revolver","Revolver","Tap {fire} to hit the bot for 40 damage. Hold {aim} and release to fan up to six rounds for 30 each. Direct headshots deal triple damage.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Toss with {ability}. The coin moves with you. Shoot it with {fire} to recover the round and hit the nearest visible bot within 28 m for 80 damage, or 60 per fan hit.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["disc","Ricochet Coin","Toss with {ability}. Shoot it with {fire} to recover the round and hit the nearest visible bot within 28 m for 80 damage (60 per fan shot). Hits kick the coin right, left, then up.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
 		["bank","Coin wall bounce","Toss with {ability} at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Each cut deals 45 damage. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A fully charged cut crits for 90 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 90 damage."],
