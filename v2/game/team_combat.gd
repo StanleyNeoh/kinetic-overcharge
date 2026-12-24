@@ -1008,14 +1008,20 @@ func _bullet_wall(body: Pilot, start: Vector3, motion: Vector3) -> Dictionary:
 	if fractions[0] < 1.: return {"position":start+motion*fractions[0]}
 	return body.ray(start,start+motion)
 
+# The planner previews the same footprint as the actual deployment. Placement
+# is validated again at the pilot's authoritative position on the cast tick.
+static func sentry_position(body: Pilot, start: Vector3, look: Vector3) -> Vector3:
+	var at := start+Vector3(look.x,0,look.z).normalized()*1.6
+	if body.ray(start,at): return Vector3.INF
+	var floor_hit := body.ray(at,at+Vector3.DOWN*4.)
+	if not floor_hit or floor_hit.normal.y < .7: return Vector3.INF
+	var origin: Vector3 = floor_hit.position+Vector3.UP
+	return Vector3.INF if body.ray(start,origin) else origin
+
 func _deploy_sentry(p: Dictionary):
 	if p.sentry_cd or not p.slot or p.commands.get("slot",p.slot) != 1 or p.body.tool_equipped or p.reload or not p.ammo[1] or _owned(p,"Sentry"): return
-	var at: Vector3 = p.start+Vector3(p.look.x,0,p.look.z).normalized()*1.6
-	if p.body.ray(p.start,at): return
-	var floor_hit: Dictionary = p.body.ray(at,at+Vector3.DOWN*4.)
-	if not floor_hit or floor_hit.normal.y < .7: return
-	var origin: Vector3 = floor_hit.position+Vector3.UP
-	if p.body.ray(p.start,origin): return
+	var origin := sentry_position(p.body,p.start,p.look)
+	if not origin.is_finite(): return
 	sentries.append({"owner":p.id,"team":p.team,"kind":"Sentry","position":origin,"hp":SENTRY_HP,
 		"ammo":p.ammo[1],"spotted":{},"next":combat_tick+SPIN_START,"aim":p.look})
 	_burst(p,origin,"Sentry")

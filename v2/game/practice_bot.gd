@@ -2,6 +2,14 @@ extends RefCounted
 
 const Pilot = preload("res://pilot.gd")
 const Tactics = preload("res://bot_tactics.gd")
+const Operator = preload("res://bot_operator.gd")
+const Hacker = preload("res://bot_hacker.gd")
+const Rogue = preload("res://bot_rogue.gd")
+var operator: Operator
+var hacker: Hacker
+var rogue: Rogue
+var skill := {}
+var _role := ""
 var flight := preload("res://bot_flight.gd").new()
 var positions := preload("res://bot_position.gd").new()
 var tactics := Tactics.new()
@@ -20,7 +28,6 @@ const DRIFT := [1.65,1.0,0.48]
 const ESTIMATE_ERROR := [1.5,1.,.82]
 const STEADY_DRIFT := [.59,.375,.31]
 const REACTION_VARIATION := [17,13,7]
-const BEACON_SETTLE := [0,5,3]
 const EQUIPMENT_DRIFT := [1.3,.84,.61]
 const TURN := [0.055,0.085,0.13]
 var difficulty := 1
@@ -34,6 +41,7 @@ var known_thief := 0
 var active: bool
 var tick := 0
 var target := 0
+var image := {} # Cloud of the tracked visual double, empty for a pilot.
 var core := {} # Selected equipment, separate from the last visible pilot.
 var core_ticks := 0
 var core_pitch := 0.
@@ -56,13 +64,10 @@ var flank_until := 0
 var hammer_contact := 0
 var hammer_ready := 0
 var last_contact := 0
-var coin_aim := false
 var previous := CENTER
 var sidestep := 0
 var tunnel_exit := 0
 var stats := {}
-var next_beacon := 0
-var next_dash := 0
 var next_swap := 0
 var next_boost := 0
 var grapple_until := 0
@@ -70,7 +75,15 @@ var grapple_until := 0
 func _init(fight: bool):
 	active = fight
 
+func _reset_skills(role: String):
+	_role = role
+	skill = {}
+	operator = Operator.new() if role=="Operator" else null
+	hacker = Hacker.new() if role=="Hacker" else null
+	rogue = Rogue.new() if role=="Rogue" else null
+
 func reset_life(p: Dictionary, retain_habits := false):
+	_reset_skills(p.role)
 	positions.reset(retain_habits)
 	tactics = Tactics.new()
 	intent = {}
@@ -81,8 +94,6 @@ func reset_life(p: Dictionary, retain_habits := false):
 	trail.clear()
 	life = p.get("spawn_id",0)
 	lives += 1
-	next_beacon = 0
-	next_dash = 0
 	next_swap = 0
 	next_boost = 0
 	grapple_until = 0
@@ -92,6 +103,7 @@ func reset_life(p: Dictionary, retain_habits := false):
 	tick = 0
 	seen = 0
 	target = 0
+	image = {}
 	sampled_at = 0
 	last_contact = 0
 	observed_velocity = Vector3.ZERO
@@ -106,7 +118,6 @@ func reset_life(p: Dictionary, retain_habits := false):
 	hammer_contact = 0
 	hammer_ready = 0
 	pitch = 0.
-	coin_aim = false
 	core = {}
 	core_ticks = 0
 	sidestep = 0
@@ -131,7 +142,7 @@ func report(teams, p: Dictionary, frame: int, allies: Array, order: Dictionary) 
 		"position":at,"velocity":body.velocity,"ground":body.ground,"carrying":body.hammer,
 		"ready":ready,"recovering":flight.recovering,"blocked":p.freeze>0 or sidestep>0,
 		"hurt":body.hp<35 and not p.armor,"contact":target,"tick":frame,
-		"cover":ready and order.has("focus") and positions.can_cover(p,order.focus),
+		"cover":ready and not skill.get("busy",false) and order.has("focus") and positions.can_cover(p,order.focus),
 		"arrived":absf(gap.y)<3. and Vector2(gap.x,gap.z).length()<3.,
 		"duration":ceili(distance*60./speed),"revision":order.get("revision",-1)}
 	if body.ground and not flight.recovering and tick%15==0:
@@ -153,7 +164,23 @@ func report(teams, p: Dictionary, frame: int, allies: Array, order: Dictionary) 
 func visible_enemy(p: Dictionary, q: Dictionary) -> bool:
 	return not p.blind and not q.is_empty() and q.body != null and q.alive and q.team != p.team and q.id not in p.smoked
 
-func perceive(p: Dictionary, players: Dictionary, priority := 0, finish := false):
+func visible_image(teams, p: Dictionary, cloud: Dictionary, context: Dictionary) -> bool:
+	if p.blind or not cloud.has("decoy") or cloud.team==p.team or not teams.players.has(cloud.owner): return false
+	var at: Vector3 = cloud.decoy.position
+	# A live scan can contradict the apparent position. An old radar
+	# sample cannot. Never look up the hidden owner's body to decide.
+	if context.get("scanned",{}).has(cloud.owner) and at.distance_to(context.contacts[cloud.owner].at)>6.: return false
+	return not teams.combat._smoke(p,p.body.position+p.body.eye_offset,at)
+
+func _still_tracking(teams, p: Dictionary, context: Dictionary) -> bool:
+	if image: return visible_image(teams,p,image,context)
+	var enemy: Dictionary = teams.players.get(target,{})
+	return visible_enemy(p,enemy) and enemy.spawn_id==target_spawn
+
+func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish := false):
+	var players: Dictionary = teams.players
+	var sample_at := Vector3.ZERO
+	var next_image := {}
 	visible_count = 0
 	wounded_target = false
 	var nearest := INF
@@ -170,7 +197,7 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0, finish := false
 		if p.body.ray(eye,q.body.position): continue
 		visible_count += 1
 		# Small range differences shouldn't restart the reaction timer.
-		var score := distance * (.85 if q.id == target else 1.)
+		var score := distance * (.85 if q.id == target and not image else 1.)
 		# Use the same temporary health readout the shooter earns on a hit.
 		var wounded: bool = q.id in p.focus and q.id not in p.obscured and p.focus[q.id].spawn == q.spawn_id and q.body.hp <= 35
 		if finish and wounded:
@@ -180,7 +207,26 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0, finish := false
 		next = q.id
 		nearest = score
 		wounded_target = wounded
-	if next != target or (next and players[next].spawn_id != target_spawn):
+		sample_at = q.body.position
+	# A visible smoke double competes at the same range and reaction delay.
+	# It cannot carry the Hammer or supply a damage readout.
+	for cloud in teams.combat.clouds:
+		if not visible_image(teams,p,cloud,context): continue
+		var at: Vector3 = cloud.decoy.position
+		var delta := at-origin
+		var distance := delta.length()
+		if distance>=90. or facing.dot(delta)<distance*.35 or p.body.ray(eye,at): continue
+		visible_count += 1
+		var score := distance*(.85 if target and is_same(image,cloud) else 1.)
+		if (next and next==priority and not next_image) or score>=nearest: continue
+		next = cloud.owner
+		nearest = score
+		next_image = cloud
+		sample_at = at
+		wounded_target = false
+	var changed: bool = (image or next_image) and not is_same(image,next_image)
+	image = next_image
+	if next != target or changed or (next and players[next].spawn_id != target_spawn):
 		target_spawn = players[next].spawn_id if next else -1
 		seen = 0
 		observed_velocity = Vector3.ZERO
@@ -193,7 +239,6 @@ func perceive(p: Dictionary, players: Dictionary, priority := 0, finish := false
 			react_at = REACTION[difficulty]+roll%REACTION_VARIATION[difficulty]
 			aim_phase = (roll%997)*TAU/997.
 	if target:
-		var sample_at: Vector3 = players[target].body.position
 		if seen and tick > sampled_at:
 			observed_velocity = ((sample_at-contact)*60./(tick-sampled_at)).limit_length(35.)
 		contact = sample_at
@@ -228,58 +273,60 @@ func lead(p: Dictionary, distance: float) -> Vector3:
 func count(key: String):
 	stats[key] = stats.get(key,0)+1
 
-func request(teams, p: Dictionary, command: String, label: String):
+func request(teams, p: Dictionary, command: String, label: String) -> bool:
 	count(label+"_eligible")
 	if teams.action(p.id,command,{}) == "":
 		count(label+"_issued")
+		return true
+	count("blocked_"+label)
+	return false
+
+# A class plan may ask for a stance, facing or weapon before it can act.
+# The ordinary turn, navigation and emergency-flight checks still run.
+func choose_skill(teams, p: Dictionary, order: Dictionary) -> Dictionary:
+	if not teams.settings.abilities or p.body.hammer or p.body.tool_equipped or p.body.disabled \
+			or p.body.frozen or p.body.controlling_rocket() or p.blind or p.freeze or flight.recovering or grapple_until:
+		return {}
+	match p.role:
+		"Operator": return operator.plan(teams,p,self,order)
+		"Hacker": return hacker.plan(teams,p,self,order)
+		"Rogue": return rogue.plan(teams,p,self,order)
+	return {}
+
+# Return true when a plan owns this tick's weapon input, including a turn
+# or weapon change in progress. A queued action is not proof of a hit.
+func use_skill(teams, p: Dictionary, can_fire: bool) -> bool:
+	if skill.is_empty(): return false
+	var slot: int = skill.get("slot",p.slot)
+	if slot!=p.slot:
+		if tick>=next_swap:
+			request(teams,p,"slot_2" if slot else "slot_1","swap")
+			next_swap = tick+12
+		return true
+	var action: String = skill.get("action","")
+	if not action: return skill.get("busy",false)
+	if skill.has("aim") and p.look.dot(skill.aim)<skill.get("aligned",.999): return true
+	if skill.get("direct",false) and not can_fire: return true
+	var label: String = skill.get("label",action)
+	if action=="beacon":
+		if p.cooldown or p.reload or p.beacon_cd or not p.ammo[0] or teams.combat._owned(p,"Beacon"): return true
+		if not p.beacon_loaded and not request(teams,p,"ability1",label): return true
+		request(teams,p,"fire","fire")
 	else:
-		count("blocked_"+label)
+		request(teams,p,action,label)
+	return true
 
 func engage(teams, p: Dictionary, distance: float):
-	var abilities: bool = teams.settings.abilities
 	var secondary := false
-	# Separate entry and exit ranges to avoid oscillating at a boundary.
 	match p.role:
 		"Hacker":
 			secondary = distance < (35. if p.slot else 30.)
-			# Finish close shotgun duels before smoke breaks both teams' sightlines.
-			if abilities and p.slot and not p.smoke_cd and p.body.hp < 35 and (distance > 20 or not p.body.boost_lethal):
-				request(teams,p,"ability2","smoke")
-			if abilities and not p.slot and not p.beacon_cd and tick >= next_beacon and not p.reload and not p.cooldown:
-				# Take a moment to line up the one-shot beacon on a long
-				# sightline. Slow reactions already allow time to settle.
-				if distance > 60. and seen < REACTION[difficulty]+BEACON_SETTLE[difficulty]:
-					if not p.scoped: request(teams,p,"scope","scope")
-					return
-				if distance >= 30. and seen < react_at+36 and not lined_up(p): return
-				request(teams,p,"ability1","beacon")
-				if not teams.combat._owned(p,"Beacon"):
-					request(teams,p,"fire","fire")
-					next_beacon = tick+960
-				return
 		"Operator":
+			if p.casting: return
 			secondary = distance < 27. and not p.sentry_cd and not teams.combat._owned(p,"Sentry")
-			if abilities and p.slot and secondary and distance > 12. and p.body.ground and p.ammo[1]:
-				request(teams,p,"ability2","sentry")
-				return
 		"Rogue":
-			var can_dash: bool = abilities and p.charges > 0 and not p.redirect and tick >= next_dash
-			secondary = not (distance <= 4.2 or p.dash > 0 or (distance < 11 and can_dash) or (not p.slot and distance < 7))
-			# Save scarce rounds until the sights cross the sampled target.
-			if p.slot and distance > teams.combat.DISC_RANGE and p.ammo[1] and not lined_up(p): return
-			if not p.slot and can_dash and distance > 4.2 and distance < 11:
-				request(teams,p,"ability1","dash")
-				next_dash = tick+90
-				return
-			if abilities and p.slot and secondary:
-				var disc: Dictionary = teams.combat._owned(p,"Disc")
-				if disc and distance <= teams.combat.DISC_RANGE:
-					if coin_aim and not p.cooldown and p.ammo[1]:
-						request(teams,p,"fire","fire")
-					return
-				elif distance > 12 and distance <= teams.combat.DISC_RANGE and not p.disc_cd and p.ammo[1]:
-					request(teams,p,"ability2","disc")
-					return
+			secondary = not (distance<=4.2 or p.dash>0 or (not p.slot and distance<7.))
+			if p.slot and distance>teams.combat.DISC_RANGE and p.ammo[1] and not lined_up(p): return
 	if secondary != bool(p.slot) and tick >= next_swap:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
@@ -290,10 +337,6 @@ func engage(teams, p: Dictionary, distance: float):
 				request(teams,p,"guard","guard")
 			return
 		if p.guard_held: teams.action(p.id,"unguard",{})
-	if abilities and p.ready_target == target and not p.casting:
-		if p.role == "Operator" and not p.slot and not p.missile:
-			request(teams,p,"ability1","missile")
-			return
 	# Take the uncharged follow-up while the hit indicator is still fresh.
 	if p.role == "Hacker" and not p.slot and not p.reload and p.ammo[0]:
 		if distance >= 14 or (p.scoped and distance >= 11):
@@ -397,6 +440,8 @@ func guide(teams, p: Dictionary, move: Vector2, flags: int, waypoint: Vector3, d
 	teams.aim(p.id,yaw,pitch)
 	if cmd[3] & Pilot.WING: count("wing_requests")
 	if flight.recovering:
+		skill = {}
+		if p.role=="Rogue" and teams.settings.abilities: rogue.recover(teams,p,self,cmd)
 		count("recovery_ticks")
 		if p.scoped: teams.action(p.id,"unscope",{})
 		if p.guard_held: teams.action(p.id,"unguard",{})
@@ -524,6 +569,8 @@ func throw_direction(teams, p: Dictionary, order: Dictionary) -> Vector3:
 func think(teams, id: int, order := {}) -> Array:
 	var p: Dictionary = teams.players[id]
 	if p.body and life != p.get("spawn_id",0): reset_life(p)
+	elif p.role!=_role: _reset_skills(p.role)
+	skill = {}
 	if not active or not p.alive or not p.body or teams.phase in ["break","result"]:
 		seen = 0
 		return [yaw,0.0,Vector2.ZERO,0]
@@ -535,7 +582,9 @@ func think(teams, id: int, order := {}) -> Array:
 		if not target and not p.incoming.is_zero_approx():
 			goal = p.body.position+p.incoming*18.
 			investigate_until = tick+60
-	if target and (not visible_enemy(p,teams.players.get(target,{})) or teams.players[target].spawn_id!=target_spawn):
+	var context: Dictionary = order.get("context",{})
+	if target and not _still_tracking(teams,p,context):
+		image = {}
 		wounded_target = false
 		visible_count = 0
 		target = 0
@@ -551,7 +600,7 @@ func think(teams, id: int, order := {}) -> Array:
 	# enters view. The other pilots can stop to win the duel.
 	var raiding: bool = capture and not holder and not escort and order.get("supported",false) and not teams.combat.loose_hammers
 	if (tick+seed_value)%SAMPLE[difficulty] == 0:
-		perceive(p,teams.players,holder,deathmatch)
+		perceive(p,teams,context,holder,deathmatch)
 		regrouping = false
 		if not target and survival and p.body.hp < 45 and tick >= investigate_until:
 			regroup(teams,p)
@@ -576,7 +625,7 @@ func think(teams, id: int, order := {}) -> Array:
 		if holder != known_thief:
 			known_thief = holder
 			thief_until = 0
-		if holder and holder == target:
+		if holder and holder == target and not image:
 			last_thief = contact
 			thief_until = tick + teams.MEMORY_TICKS
 	var close_threat := target != 0 and (target == holder or origin.distance_to(contact) <= (40. if escort else 24.))
@@ -615,8 +664,9 @@ func think(teams, id: int, order := {}) -> Array:
 			crossing = false
 	intent = tactics.choose(teams,p,self,order,hill_goal)
 	var destination: Vector3 = hill_goal if hill else goal
-	if core and not raiding and not intent.get("assigned",false) and (intent.get("equipment",false) or (not target and not hill and not intent.get("press",false))):
+	if core and not raiding and not p.casting and not intent.get("assigned",false) and (intent.get("equipment",false) or (not target and not hill and not intent.get("press",false))):
 		return track_equipment(teams,p,destination)
+	skill = choose_skill(teams,p,order)
 	if intent.has("point"):
 		destination = intent.point
 	elif not target and not hill and not capture and not regrouping and tick>=investigate_until:
@@ -653,20 +703,38 @@ func think(teams, id: int, order := {}) -> Array:
 			if not tunnel_exit:
 				tunnel_exit = -1 if origin.x > 0 else (1 if origin.x < 0 else side)
 			waypoint = Vector3(tunnel_exit*40,1,0)
+		elif absf(origin.z)>55. and absf(origin.x)<21. and origin.y<3. and p.body.ray(origin,origin+Vector3.UP*7.):
+			# A dash or knockback can leave a pilot underneath the apron.
+			# Leave through its open side between the freight stacks.
+			waypoint = Vector3(30.*signf(origin.x if absf(origin.x)>1. else flank),1.,signf(origin.z)*63.)
+		elif not intent.has("point") and survival and tick-last_contact>480 and not context.get("contacts",{}) and context.get("effective",[])==[1,1]:
+			# With both teams down to their last pilot, sweep both sides of
+			# the ring instead of waiting forever at opposite empty exits.
+			var end := 30. if (tick-last_contact)%480>=240 else -30.
+			waypoint = Vector3(flank,1.,end*side)
 		elif origin.z*side > 0 and not intent.has("point") and absf(destination.z-origin.z)>20.:
 			waypoint = Vector3(flank,1,side*(24 if origin.z*side > 25 else -2))
 	var assigned: bool = intent.get("assigned",false)
 	if assigned: waypoint = destination
 	if return_goal.is_finite() and not intent.has("point"): destination = return_goal
 	var adjust := {}
-	if not assigned and not tunnel_exit and not regrouping and not carrying:
+	var setting_up := skill.has("point") and not assigned
+	if setting_up:
+		waypoint = skill.point
+		destination = waypoint
+	elif not assigned and not tunnel_exit and not regrouping and not carrying and not skill.get("busy",false):
 		adjust = positions.choose(p,tick,intent,destination,waypoint,contact,target,difficulty)
 		if adjust.has("waypoint"): waypoint = adjust.waypoint
 		if adjust.has("ground"): intent.ground = adjust.ground
 	var offset := waypoint-origin
 	var arrived := offset.length()< (0.9 if adjust.has("waypoint") else 2.5)
 	var holding: bool = adjust.get("hold",false) or (arrived and (intent.get("hold",false) or intent.has("point") or (not target and (hill or carrying or regrouping))))
-	var routing: bool = raiding or intent.has("point") or adjust.has("waypoint")
+	var routing: bool = raiding or intent.has("point") or adjust.has("waypoint") or setting_up
+	var locked: bool = intent.get("wait",false) or (assigned and intent.get("hold",false))
+	if setting_up: holding = offset.slide(Vector3.UP).length()<.6
+	if skill.get("hold",false) and not assigned: holding = true
+	if skill.has("move") and not locked: holding = false
+	if setting_up or (skill.get("hold",false) and p.body.ground): intent.ground = true
 	var watch: Vector3 = adjust.get("watch",intent.get("focus",Vector3.INF))
 	var tracking := target!=0
 	var distance := origin.distance_to(contact) if tracking else offset.length()
@@ -695,15 +763,9 @@ func think(teams, id: int, order := {}) -> Array:
 		# remains imperfect even when the weapon is steady.
 		sway = STEADY_DRIFT[difficulty]
 	aim += aim.cross(Vector3.UP).normalized() * sin(wave) * (.48 + distance*.018) * sway
-	if target and p.role == "Hacker" and not p.slot and teams.settings.abilities and not p.beacon_cd and tick >= next_beacon and not p.body.ground and distance < 30.:
-		# Aim below the target to plant a sensor on the terrain.
-		aim.y -= distance*.35
-	coin_aim = false
-	if target and p.role == "Rogue" and p.slot and distance > 11 and distance <= teams.combat.DISC_RANGE and teams.settings.abilities:
-		var disc: Dictionary = teams.combat._owned(p,"Disc")
-		if disc and disc.time <= teams.combat.DISC_LIFE-25:
-			coin_aim = true
-			aim = disc.position-origin-p.body.eye_offset
+	if skill.has("aim"):
+		aim = skill.aim
+		if not tracking: routing = true
 	yaw = rotate_toward(yaw,atan2(-aim.x,-aim.z),TURN[difficulty])
 	pitch = move_toward(pitch,asin(aim.normalized().y),TURN[difficulty])
 	teams.aim(id,yaw,pitch)
@@ -738,10 +800,10 @@ func think(teams, id: int, order := {}) -> Array:
 	else:
 		if p.guard_held: teams.action(id,"unguard",{})
 		if p.scoped: teams.action(id,"unscope",{})
-		if intent.job in ["cover","withdraw"] and tick>=next_swap and ((p.role=="Rogue" and not p.slot) or (p.role=="Hacker" and p.slot)):
+		if not skill and intent.job in ["cover","withdraw"] and tick>=next_swap and ((p.role=="Rogue" and not p.slot) or (p.role=="Hacker" and p.slot)):
 			request(teams,p,"slot_2" if p.role=="Rogue" else "slot_1","swap")
 			next_swap = tick+24
-		if last_contact and tick-last_contact == 30 and not carrying and not p.reload:
+		if not skill and last_contact and tick-last_contact == 30 and not carrying and not p.reload:
 			var kit: Dictionary = teams.combat.KITS[p.role][p.slot]
 			if p.ammo[p.slot]*2 <= kit.capacity and kit.reload:
 				request(teams,p,"reload","reload")
@@ -750,6 +812,11 @@ func think(teams, id: int, order := {}) -> Array:
 		escaping = true
 	if routing or defending or throw_aim!=Vector3.ZERO:
 		move = steer_to(offset)
+		settling = false
+		escaping = false
+	if skill.has("move") and not locked:
+		move = steer_to(skill.move)
+		routing = true
 		settling = false
 		escaping = false
 	if holding:
@@ -764,7 +831,7 @@ func think(teams, id: int, order := {}) -> Array:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
-			if not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
+			if not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")
@@ -795,7 +862,7 @@ func think(teams, id: int, order := {}) -> Array:
 		if p.body.stamina >= 60 and not p.freeze:
 			flags |= Pilot.SPRINT
 			count("sprint_ticks")
-	if target and seen >= react_at and not carrying and not p.blind and not p.freeze and tick >= next_boost and not holding and not assigned and not flight.recovering:
+	if target and seen >= react_at and not carrying and not p.blind and not p.freeze and tick >= next_boost and not holding and not assigned and not flight.recovering and not skill.get("busy",false):
 		# Make space for spin-up, but don't back into cover or sacrifice the last hit.
 		var make_space: bool = p.role == "Operator" and distance < 6. and p.body.hp > 65. and p.look.dot(origin.direction_to(contact)) > .9 and not p.body.ray(origin,origin-p.look*5.)
 		if escaping or make_space or (contact.y-origin.y > 6 and pitch > .32 and p.body.hp > 60):
@@ -815,8 +882,9 @@ func think(teams, id: int, order := {}) -> Array:
 	elif not carrying and not escaping and not settling and not regrouping and not tunnel_exit and not (hill and target) and not intent.get("ground",false):
 		flags |= flight_input(p,offset)
 	if holding: flags &= Pilot.UTILITY | Pilot.RELEASE_TOOL
-	var cmd := guide(teams,p,move,flags,waypoint,destination,tracking)
+	var cmd := guide(teams,p,move,flags,waypoint,destination,tracking or skill.has("aim"))
 	if not flight.guiding and not flight.recovering:
+		if use_skill(teams,p,can_fire): return cmd
 		if can_fire: engage(teams,p,distance)
 		elif throw_aim!=Vector3.ZERO and p.look.dot(throw_aim.normalized())>.999:
 			request(teams,p,"throw_hammer","throw")

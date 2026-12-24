@@ -62,6 +62,8 @@ func commands(teams, bots: Dictionary) -> Dictionary:
 				if new_round and not retain: bot.lives = 0
 				if new_round or bot.life != p.spawn_id:
 					bot.reset_life(p,retain or (not new_round and mode!="sandbox"))
+				elif bot._role!=p.role:
+					bot._reset_skills(p.role)
 				reports.append(bot.report(teams,p,frame,locations[side],orders.get(p.id,{})))
 			else:
 				# The minimap shows teammates. A human never promises readiness.
@@ -81,11 +83,24 @@ func commands(teams, bots: Dictionary) -> Dictionary:
 			if report.human: continue
 			var order: Dictionary = plan.get(report.id,{}).duplicate()
 			order.context = context
+			context.jobs[report.id] = order.get("job","solo")
+			var last: Dictionary = bots[report.id].skill
+			if last.has("claim") and not report.recovering and not report.carrying and teams.settings.abilities:
+				context.claims.append(last.claim)
 			if order.get("job","")=="steal": order.supported = support.has(order.squad)
 			next_orders[report.id] = order
 	orders = next_orders
+	# All orders already exist. Within a team use stable slot priority for
+	# simultaneous placements. A claim is a plan and never counts as cover.
+	active.sort_custom(func(a,b): return teams.players[a].slot_id<teams.players[b].slot_id)
 	for id in active:
-		result[id] = bots[id].think(teams,id,orders.get(id,{}))
+		var bot = bots[id]
+		var order: Dictionary = orders.get(id,{})
+		if order and bot.skill.has("claim"): order.context.claims.erase(bot.skill.claim)
+		result[id] = bot.think(teams,id,order)
+		if order and bot.skill.has("claim"):
+			bot.skill.claim.owner = id
+			order.context.claims.append(bot.skill.claim)
 	return result
 
 func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array) -> Dictionary:
@@ -93,8 +108,9 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 	var holder: int = teams.carriers[side] if capture else 0
 	var escort: int = teams.carriers[1-side] if capture else 0
 	var contacts := {}
-	# Use the same expiring samples as team radar. No access to the current
-	# positions of the pilots that generated them.
+	var scanned := {}
+	# Ordinary sightings are historical samples. Only a contact displayed
+	# by a friendly beacon grants a live minimap position through cover.
 	for ally in allies:
 		var seen: Dictionary = teams.sightings.get(ally.id,{})
 		for id in seen:
@@ -102,6 +118,10 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 			if teams.sight_tick-hit.tick >= teams.MEMORY_TICKS or not teams.players.has(id) or teams.players[id].team==side: continue
 			if not contacts.has(id) or hit.tick > contacts[id].tick:
 				contacts[id] = hit
+	if teams.combat.beacons and teams.settings.abilities:
+		for id in teams.combat.scan_state(allies[0]).contacts:
+			scanned[id] = true
+			contacts[id] = {"at":teams.players[id].body.position,"tick":teams.sight_tick}
 	var best := 0
 	for id in contacts:
 		if id == holder:
@@ -114,4 +134,5 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 		"reserved":counts.reserved,"hill_owner":teams.hill_owner if mode=="hill" else -1,
 		"holder":holder,"escort":escort,"locked":capture and (holder!=0 or teams.combat.loose_hammers.has(side)),
 		"home":teams.BASES[side],"away":teams.BASES[1-side],
-		"threat":contacts[best].at if best else Vector3.ZERO,"contacts":contacts}
+		"threat":contacts[best].at if best else Vector3.ZERO,"contacts":contacts,
+		"scanned":scanned,"jobs":{},"claims":[]}

@@ -8,10 +8,13 @@
 V2 combines a team state machine with a utility selector. Both offline practice and hosted matches use the same controllers. They produce normal pilot inputs and weapon requests. Difficulty still controls observation intervals, reaction, turn rate and aim error.
 
 1. [The roster](../game/bot_roster.gd) collects reports before any pilot turns or acts. Each [team coordinator](../game/bot_coordinator.gd) assigns jobs, checks whether pilots can still take part and advances any scheduled push or retreat.
-2. [Each pilot](../game/practice_bot.gd) keeps a sampled contact separate from its destination. A report can direct movement toward an entrance. Firing at a pilot requires personal contact and reaction time. A health-based finish requires the shooter's own hit readout.
+2. [Each pilot](../game/practice_bot.gd) keeps a sampled contact separate from its destination. A report can direct movement toward an entrance. Direct fire at a pilot requires personal contact and reaction time. A visible smoke double can draw the same response. A health-based finish requires the shooter's own hit readout.
 3. [Tactic selection](../game/bot_tactics.gd) compares eligible choices from the mode's 20 states every 12 ticks and on interruptions. The current choice gets a small bonus while valid. A scheduled departure, handoff or forced ground route takes priority over a local preference. Inspect `tactics.state`, `bids`, `runner_up` and the final `intent` separately.
 4. [Position selection](../game/bot_position.gd) compares nearby firing angles, cover, weapon distance and the target's apparent motion. A missed precision shot or return fire can prompt a move. Up to 12 observations of entrances inform a prediction that fades with time. A fresh match clears that history.
-5. [Flight control](../game/bot_flight.gd) checks clearance, momentum, the next surface and the cost of climbing. A dangerous fall can interrupt combat or equipment tracking. It can steer clear of a ceiling, use a Launch channel, Boost, Grapple, Glide, brake and land. A hammer carrier stays subject to the normal movement restrictions.
+5. [Class abilities](bot-skills.md) can change the next stance, facing, weapon or movement. Teammates share live beacon contacts and reserve planned placements and attack lanes. A Rogue can use a scan to line up a ricochet while staying hidden.
+6. [Flight control](../game/bot_flight.gd) checks clearance, momentum, the next surface and the cost of climbing. A dangerous fall can interrupt combat or equipment tracking. It can steer clear of a ceiling, use a Launch channel, Boost, Grapple, Glide, brake and land. A hammer carrier stays subject to the normal movement restrictions.
+
+On Overcharge, a pilot driven under the apron can leave through a side opening. In survival modes, when each team has one life left and radar is empty, a pilot out of contact for eight seconds can sweep both sides of the ring.
 
 The sections below describe design goals and examples. The current implementation uses local collision checks, route landmarks and approximate arrival times. A global route search, learned play values, persistent personalities and exact forecasts of the outcome of a fight remain design ideas. See the [measured scope](studies/bot-tactics/README.md).
 
@@ -134,7 +137,7 @@ For example, a pilot crossing a gap may be visible for only 0.4 s. A Normal bot 
 | Operator | Place a Sentry over a second approach while grounded. Aim a rocket at a visible floor or wall near a likely landing, respecting splash risk | Switch to the minigun for a sustained lane. Guide a rocket only from safety because guidance immobilizes the pilot |
 | Rogue | Hold a short blind corner, let the enemy commit, then close with Dash slash. Settle a revolver shot across a predictable exit | Guard on approach, take a side passage, or use a Ricochet Coin when direct aim is poor and a valid redirect is plausible |
 
-Abilities, ammunition, friendly fire and class restrictions gate these choices. An aggressive Rogue can still be the only defender. A cautious Hacker can still be the fastest pilot to contest.
+Abilities, ammunition, friendly fire and class restrictions gate these choices. An aggressive Rogue can still be the only defender. A cautious Hacker can still be the fastest pilot to contest. The [class guide](bot-skills.md) describes current decisions, possible combinations and tests for all six skills.
 
 ## Choosing and executing flight
 

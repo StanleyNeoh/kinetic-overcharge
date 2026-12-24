@@ -18,7 +18,7 @@ Windows x64, AMD Ryzen 7 4800H, Godot 4.8 Standard, headless at a fixed 60 Hz wi
 - [Integrated tactics](../../../game/tests/bot_tactics.gd) passed 274 checks. Constructed situations cover selection and interruption of all 120 choices. Additional checks exercise actual air and ground departures, a covered retreat, a legal hammer pass and score, and a human taking or leaving the hill. A human carrier gets an escort while the ring is open. A lock redirects the only available bot to interception.
 - [Eight-pilot timing](../../../game/tests/arena_audit.gd) sampled 1,200 ticks after 120 warm-up ticks. In one run, decision time in milliseconds at median, p95 and p99 changed from 0.282 / 0.534 / 0.738 to 0.908 / 1.945 / 2.871. Total time including simulation and one view changed from 1.845 / 3.070 / 4.008 to 2.669 / 4.604 / 5.986. These are local samples with different fight trajectories. They exclude rendering and network transport.
 
-### Short matches
+### Short matches before class planning
 
 [Bot modes](../../../game/tests/bot_modes.gd) used Normal pilots with seeds assigned by slot starting at zero. Class rotation varies with map, pair and side. Each mode ran once per map in 2v2 on all ten maps and in 4v4 on Overcharge and Velocity. The runs stop after 30 seconds, after 60 seconds in Hammer, or at the first result or round break. All 72 scrimmages passed the existing mode checks. The table shows the 2v2 runs only. Each row combines ten maps.
 
@@ -33,17 +33,53 @@ Windows x64, AMD Ryzen 7 4800H, Godot 4.8 Standard, headless at a fixed 60 Hz wi
 
 The earlier exploratory 2v2 sample had about 7% wing time on Hill and 27% on Deathmatch. The revised controller flew on every map in both modes. Flight time includes recovery. Neither flight time nor a selected tactic proves a successful play. All Hammer samples produced a pickup, but eight of ten 2v2 samples and one of two 4v4 samples ended scoreless. Turning pickups into captures against defenders remains a useful tuning target. These short runs cannot establish win rates, fairness or perceived intelligence.
 
+### Class ability checks
+
+The [class planners](../../bot-skills.md) were added after the tactical controller at `eb533a6`. The same Windows setup and timing rules apply. These checks exercise the host combat simulation.
+
+- [Hacker](../../../game/tests/bot_hacker.gd) passed 56 checks, including pre-placement on Overcharge, coverage through a wall, recall, an exposed direct hit, separate decoy and escape headings, and rejecting smoke across friendly lanes.
+- [Operator](../../../game/tests/bot_operator.gd) passed 52 checks. A gun placed behind cover fired across an entrance while the holder kept scoring. Other cases cover retrieval, reload, mobile deployment and breaking a lock when a teammate enters the shot.
+- [Rogue](../../../game/tests/bot_rogue.gd) passed 37 checks. A clear throw and a banked throw each spent a spare coin on tick 72 and hit on tick 109 for 75 damage behind cover. An evasive pair of dashes changed direction by about 73° on ticks 85 and 103. An unsafe downhill exit was rejected.
+- [Shared skills](../../../game/tests/bot_skills.gd) passed 72 checks. The hidden target of a teammate's beacon could be reached via a coin while the direct shot stayed blocked. Moving the hidden owner of a visible double preserved inputs. The tests also cover stable placement priority, interrupted setups, a role change, a new life and escaping beneath the Overcharge ramp.
+- The [offline match](../../../game/tests/practice.gd) exposed a stalled pilot under that ramp. Steering toward the side opening restored play and all 43 checks passed. [Integration](../../../game/tests/integration.gd) passed 4,307 checks.
+
+The 60 short 2v2 and 12 short 4v4 samples all passed the mode checks after class planning. Counts below are observations of [actual combat events](schema.md) for both teams combined. They measure use. Confirm damage and scoring separately. For example, a spent missile can miss and a coin can refund a round without damaging a pilot.
+
+| Sample | Smoke | Beacons | Sentries | Sentry rounds | Missiles | Dashes | Coins | Refunds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| All 60 short 2v2 matches | 45 | 86 | 26 | 286 | 139 | 154 | 122 | 48 |
+| Hill subset of 10 short 2v2 matches | 8 | 21 | 9 | 98 | 37 | 31 | 21 | 13 |
+| All 12 short 4v4 matches | 8 | 48 | 25 | 295 | 70 | 42 | 55 | 13 |
+| Hill subset of two short 4v4 matches | 4 | 11 | 5 | 87 | 13 | 5 | 9 | 3 |
+
+**Hammer remains difficult.** Every short match in this mode had a pickup. All ten 2v2 samples ended scoreless, compared with eight previously. One of the two 4v4 samples had a capture. The mode test requires a pickup. A pass therefore gives little information about the ability to get home under pressure.
+
+The separate `--full-hammer` run allows ten minutes or three captures. The remaining time affects tactical choices, so these are fresh games. The first score times are elapsed simulation ticks divided by 60. Scores are listed in team order.
+
+| Map | Players | Pickups | First capture | Final score | Duration |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Overcharge | 2v2 | 10 | 67.4 s | 0–3 | 317.4 s |
+| Velocity | 2v2 | 4 | 61.5 s | 3–0 | 112.4 s |
+| Overcharge | 4v4 | 48 | 369.8 s | 1–1 | 600 s |
+| Velocity | 4v4 | 10 | 23.3 s | 2–3 | 130.6 s |
+
+All four longer games produced captures. The contrast between the two 4v4 matches warrants investigating how teams protect the return route on Overcharge. Each result comes from one lineup per map and team size.
+
+The eight-pilot audit with class planners measured 1.022 / 1.586 / 1.916 ms for decisions and 2.448 / 3.503 / 4.063 ms total at median, p95 and p99. As in the earlier audit, the simulated encounters differ. The sample measures local cost. It cannot establish a speedup.
+
 ### Reproduction
 
-Use the [Windows setup](../../../../docs/agents/godot-windows.md) and [isolated profile](../../../game/README.md#verify) from the repository root. Check exit status, the completion line and script errors for every command. The [output schema](schema.md) defines both scrimmage record types. Keep the two roster sizes in separate logs under `build/`.
+Use the [Windows setup](../../../../docs/agents/godot-windows.md) and [isolated profile](../../../game/README.md#verify) from the repository root. Check exit status, the completion line and script errors for every command. The [output schema](schema.md) defines the three scrimmage record types. Keep the two roster sizes in separate logs under `build/`.
 
 ```powershell
-foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_tactics','bot_identity','bot_objective','arena_audit') {
+foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_tactics','bot_identity','bot_objective','bot_hacker','bot_operator','bot_rogue','bot_skills','arena_audit') {
     & $godot --path v2/game --headless --fixed-fps 60 --script "res://tests/$test.gd"
     if ($LASTEXITCODE) { throw "$test failed" }
 }
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --all --tactics
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-teams --tactics
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --all --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-teams --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-hammer --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-teams --full-hammer --tactics --skills
 ```
 
 ### External research and design implications

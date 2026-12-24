@@ -75,6 +75,23 @@ func decisions():
 				for i in 36: bot.think(teams,p.id)
 				check(p.commands.has("fire"),"carrier protects return route")
 
+# Observe combat results after simulation. Ability requests can miss,
+# be interrupted, or leave a weapon waiting for a turn or a cooldown.
+func record_skills(tally: Dictionary):
+	var combat = teams.combat
+	for p in teams.players.values():
+		if p.smoke_cd==combat.SMOKE_DELAY: tally.smoke += 1
+		if p.beacon_cd==combat.BEACON_RETRIEVE: tally.beacon += 1
+		if p.missile==combat.MISSILE_COOLDOWN: tally.missile += 1
+		for burst in p.bursts:
+			if burst.expires!=combat.combat_tick+combat.BURST_TICKS: continue
+			match burst.event[2]:
+				"Sentry": tally.sentry += 1
+				"Redirect": tally.dash += 1
+	for orb in combat.orbs:
+		if orb.kind=="Disc" and orb.age==1: tally.coins += 1
+		if orb.kind=="Sentry" and orb.remaining==combat.SENTRY_RANGE: tally.rounds += 1
+
 func scrimmage(mode: String, map: int):
 	action(1,"sandbox")
 	var controllers := {}
@@ -85,8 +102,9 @@ func scrimmage(mode: String, map: int):
 		controllers[id] = controller
 		action(id,"class",{"role":Teams.ROLES[(map+int(slot/2)+slot%2)%3]})
 		slot += 1
+	var duration: int = Teams.DEFAULTS.duration if mode=="ctf" and "--full-hammer" in OS.get_cmdline_user_args() else 60
 	if mode != "sandbox":
-		action(1,"settings",{"mode":mode,"duration":60,"respawns":1})
+		action(1,"settings",{"mode":mode,"duration":duration,"respawns":1})
 		action(1,"start")
 	teams.combat.combat_tick = 0
 	for player in teams.players.values(): player.shot_seq = 0
@@ -97,16 +115,20 @@ func scrimmage(mode: String, map: int):
 	var attempts := 0
 	var old := [0,0]
 	var first := 0
+	var skills := "--skills" in OS.get_cmdline_user_args()
+	var tally := {"smoke":0,"beacon":0,"sentry":0,"rounds":0,"missile":0,"dash":0,"coins":0,"refunds":0}
+	for p in teams.players.values(): tally.refunds -= p.refund_seq
 	var trace := "--tactics" in OS.get_cmdline_user_args()
 	var states := {}
 	var stages := {}
 	var flying := 0
 	var active_ticks := 0
-	while elapsed < (3600 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
+	while elapsed < (duration*60 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
 		var cmd: Dictionary = game.bot_roster.commands(teams,controllers)
 		var host: Array = cmd[1]
 		cmd.erase(1)
 		game.step_roster(host,cmd)
+		if skills: record_skills(tally)
 		if trace:
 			for id in controllers:
 				var p: Dictionary = teams.players[id]
@@ -129,6 +151,9 @@ func scrimmage(mode: String, map: int):
 		kills += p.kills
 		deaths += p.deaths
 		attempts += p.shot_seq
+		tally.refunds += p.refund_seq
+	if skills:
+		print("SKILLS,",map,",",mode,",",tally.smoke,",",tally.beacon,",",tally.sentry,",",tally.rounds,",",tally.missile,",",tally.dash,",",tally.coins,",",tally.refunds)
 	print("MODE,",map,",",mode,",",elapsed,",",teams.phase,",",kills,",",deaths,",",attempts,",",teams.wins[0],",",teams.wins[1],",",holds,",",contest,",",pickups,",",first)
 	if trace:
 		print("TACTICS,",map,",",mode,",",flying,",",active_ticks,","," ".join(states.keys()),","," ".join(stages.keys()))
@@ -160,7 +185,10 @@ func _initialize():
 		for body in game.roster.values(): game.configure_pilot(body)
 		await physics_frame
 		await physics_frame
-		for mode in game.BOT_MODES: scrimmage(mode,map)
+		if "--full-hammer" in OS.get_cmdline_user_args():
+			scrimmage("ctf",map)
+		else:
+			for mode in game.BOT_MODES: scrimmage(mode,map)
 	# Allow the same observational run against older controllers which
 	# predate the new decision state checked by the regression cases.
 	if "--scrimmages-only" not in OS.get_cmdline_user_args(): decisions()

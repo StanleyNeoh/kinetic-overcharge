@@ -11,6 +11,7 @@
 | Edit an asset | [Sources and generators](../concepts/README.md) · [Rebuild rigs](studies/pilots/README.md#rebuild-and-verify) · [Rebuild equipment](studies/equipment/README.md) |
 | Check a change | [Verification guides](studies/README.md) · [Test scripts](../game/tests/) · [Field kit maintenance](field-kit/README.md) |
 | Understand the bots | [Tactics and flight](bot-tactics.md) · [Team coordination](team-coordination.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Push and retreat walkthrough](studies/bot-tactics/teamwork.html) · [Hill example](studies/bot-tactics/hill.html) |
+| Understand bot abilities | [Class tactics, placement, combinations and tests](bot-skills.md) |
 
 ## Code map
 
