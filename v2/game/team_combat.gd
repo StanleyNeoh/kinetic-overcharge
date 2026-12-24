@@ -623,11 +623,11 @@ func _equipment(p: Dictionary):
 			p.charging = 0
 			if not p.body.tool_equipped and not p.reload: p.reload = kit.reload
 			return
-		if not "fire" in p.commands:
+		if "fire" not in p.commands and "spin" not in p.commands:
 			p.charging = maxi(0,p.charging-3)
 			return
 		p.charging = mini(SPIN_MAX,p.charging+1)
-		if p.charging >= SPIN_START and not p.cooldown:
+		if "fire" in p.commands and p.charging >= SPIN_START and not p.cooldown:
 			p.ammo[1] -= 1
 			p.cooldown = kit.delay+ceili((SPIN_MAX-p.charging)/10.)
 			_hitscan(p,p.start+p.body.eye_offset,p.commands.fire,kit,false)

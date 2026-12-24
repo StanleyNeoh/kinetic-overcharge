@@ -2,6 +2,7 @@ extends SceneTree
 
 const Pilot = preload("res://pilot.gd")
 const Stream = preload("res://movement_stream.gd")
+const Combat = preload("res://team_combat.gd")
 var failures := 0
 
 func check(ok: bool, title: String):
@@ -24,8 +25,56 @@ func _initialize():
 	check(first_input(),"first input checks completed")
 	for scenario in ["local","fixed","jitter","burst","guest_pause","host_pause"]:
 		check(run_route(scenario),scenario+" completed")
+	floor_body.free()
+	check(guest_minigun(),"guest minigun checks completed")
 	print("MOVEMENT LATENCY failures=",failures)
 	quit(int(failures > 0))
+
+func guest_minigun() -> bool:
+	var game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	var guest := runner()
+	guest.tool_id = 2
+	var host := Stream.new()
+	game.roster[2] = guest
+	game.inbox[2] = host
+	game.teams.action(1,"sandbox",{})
+	game.teams.join(2,guest,"")
+	game.teams.action(2,"class",{"role":"Operator"})
+	game.teams.action(2,"slot_2",{})
+	var idle := [0.,0.,Vector2.ZERO,0]
+	var fire := [0.,0.,Vector2.ZERO,Pilot.AUTO_FIRE]
+	for i in 15: game.step_roster(idle)
+	var p: Dictionary = game.teams.players[2]
+	game.handle_action(2,"fire",{"press_tick":1},Vector2.ZERO)
+	# Deliver the initial press, then every other packet with its input history.
+	var steady := true
+	var first := 0
+	for t in range(1,Combat.SPIN_MAX+1):
+		if t % 2: host.receive(t,[fire] if t == 1 else [fire,fire])
+		game.step_roster(idle)
+		var me: Dictionary = game.teams.state_for(2).me
+		if not is_equal_approx(me.charge,float(t)/Combat.SPIN_MAX): steady = false
+		if not first and p.shot_seq: first = t
+		if t == 60: check(me.capacity-me.ammo == 7,"paired inputs sustain seven rounds in one second")
+	check(steady,"guest spin rises steadily to full speed")
+	check(first == Combat.SPIN_START,"guest fires on the first eligible tick")
+	var shots: int = p.shot_seq
+	host.receive(host.tick+2,[fire,idle])
+	for i in ceili(Combat.SPIN_MAX/3.): game.step_roster(idle)
+	check(p.shot_seq == shots and not p.charging,"queued release stops the guest minigun")
+	# Lose the connection one tick before the first shot, with no buffered inputs.
+	for i in Combat.SPIN_START-1:
+		host.receive(host.tick+1,[fire])
+		game.step_roster(idle)
+	for i in Stream.HOLD_TICKS: game.step_roster(idle)
+	check(p.charging >= Combat.SPIN_START and p.shot_seq == shots,"motor alone cannot fire in silence")
+	for i in Combat.SPIN_MAX: game.step_roster(idle)
+	check(not p.charging and p.shot_seq == shots,"silence expires the held trigger")
+	guest.free()
+	game.free()
+	return true
 
 func runner() -> Pilot:
 	var pilot := Pilot.new()

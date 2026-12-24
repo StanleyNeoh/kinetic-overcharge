@@ -17,6 +17,7 @@ var next_tick := 0
 var next_command := []
 var last_release := -1
 var last_auto_tick := -1
+var fire_samples := 0
 
 func _init(first_tick := 0):
 	tick = first_tick
@@ -43,7 +44,7 @@ func receive(last: int, batch: Array):
 		var at := last - batch.size() + i + 1
 		if at > maxi(newest,tick):
 			queued[at] = batch[i]
-			if not batch[i][3] & Pilot.AUTO_FIRE:
+			if not batch[i][3] & Pilot.AUTO_FIRE or batch[i][3] & Pilot.UTILITY:
 				last_release = maxi(last_release,at)
 	newest = last
 
@@ -52,6 +53,7 @@ func receive(last: int, batch: Array):
 func prepare():
 	if queued.is_empty() or next_command: return
 	var edge := false
+	fire_samples = 0
 	for at in queued.keys():
 		var cmd: Array = queued[at]
 		if cmd[3] & ~Pilot.HELD_MASK:
@@ -60,18 +62,26 @@ func prepare():
 			next_command = cmd
 		elif not edge:
 			next_command = cmd
+		# Movement collapses a batch to one step. Keep only the trailing
+		# held trigger samples, bounded even after a long host stall.
+		if at > last_release: fire_samples = mini(HISTORY,fire_samples+1)
 		next_tick = at
 		queued.erase(at)
 
 # Combat and motion must see the same selection and release boundary.
-func combat_flags() -> int:
+func combat_flags(allow_buffered_fire := false) -> int:
 	prepare()
 	if next_command:
 		var flags: int = next_command[3]
 		# Do not replay a tap after the reliable press already fired.
 		if next_tick <= last_release: flags &= ~Pilot.AUTO_FIRE
 		return flags
+	# The first sample was spent on arrival. Spend at most one per host tick.
+	if allow_buffered_fire and missing+1 < fire_samples: return held[3]
 	return held[3] & ~Pilot.AUTO_FIRE
+
+func holding_fire() -> bool:
+	return not next_command and missing < HOLD_TICKS and tick > last_release and held[3] & Pilot.AUTO_FIRE
 
 func advance(body: Pilot):
 	prepare()

@@ -843,13 +843,19 @@ func step_roster(cmd: Array, commands := {}):
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
 			if commands.has(id): continue
-			var flags: int = cmd[3] if id == 1 else inbox[id].combat_flags()
+			var weapon: String = teams.combat.KITS[p.role][p.slot].name
 			# Never turn a held button into a charge or release on a different weapon.
-			if not p.armor and teams.combat.KITS[p.role][p.slot].name not in ["Sniper","Minigun"]: continue
+			if not p.armor and weapon not in ["Sniper","Minigun"]: continue
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
-			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY and not p.commands.has("fire"):
+			if p.commands.has("fire"): continue
+			var spinning: bool = id != 1 and weapon == "Minigun" and p.charging > 0
+			var flags: int = cmd[3] if id == 1 else inbox[id].combat_flags(spinning)
+			if flags & Pilot.AUTO_FIRE and not flags & Pilot.UTILITY:
 				if teams.action(id,"fire",{}) == "" and id != 1:
 					inbox[id].last_auto_tick = inbox[id].next_tick
+			elif spinning and inbox[id].holding_fire():
+				# A brief gap can sustain the motor, but cannot authorize a shot.
+				p.commands.spin = true
 		teams.before_tick()
 	var pilots := roster.values()
 	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
