@@ -18,6 +18,42 @@ func check(ok: bool, label: String):
 		failed += 1
 		printerr("FAIL ",label)
 
+# Inspect the baked triangles. A ray would still hit a duplicated face.
+func painted_area(site: Site, plane: Plane, paint: Color) -> float:
+	var area := 0.
+	for node in site.get_children():
+		if not node is MeshInstance3D: continue
+		var data: Array = node.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+		for i in range(0,indices.size(),3):
+			if colors[indices[i]]!=paint: continue
+			var a := points[indices[i]]
+			var b := points[indices[i+1]]
+			var c := points[indices[i+2]]
+			if plane.has_point(a) and plane.has_point(b) and plane.has_point(c):
+				area += (c-a).cross(b-a).dot(plane.normal)*.5
+	return area
+
+func check_inlays():
+	var site := Site.new()
+	# A rotated square across a cell boundary and a four-sided cylinder
+	# take 4 and 2 square metres from the 32 square metre white deck.
+	site.box(Vector3(0,-.5,0),Vector3(8,1,4),"ffffff")
+	site.box(Vector3(-2,-.25,0),Vector3(2,.5,2),"ff0000!",true,Vector3(0,.4,0))
+	site.cyl(Vector3(2,-.25,0),1.,.5,"0000ff",true,Vector3.ZERO,4)
+	# A wall inlay shares a vertical plane. The next layer is 1 mm proud.
+	site.box(Vector3(20,0,0),Vector3(1,4,4),"ffffff")
+	site.box(Vector3(20.25,0,0),Vector3(.5,2,2),"ff0000")
+	site.box(Vector3(20.251,1.5,0),Vector3(.5,.5,1),"0000ff")
+	site.assemble()
+	check(is_equal_approx(painted_area(site,Plane(Vector3.UP,0),Color.WHITE),26.),"deck inlays")
+	check(is_equal_approx(painted_area(site,Plane(Vector3.RIGHT,20.5),Color.WHITE),12.),"vertical inlay")
+	check(is_equal_approx(painted_area(site,Plane(Vector3.DOWN,1),Color.WHITE),32.),"intact underside")
+	check(site.parts==6 and site.solids==6,"inlay collision coverage")
+	site.free()
+
 # Send a full-speed hook, a rocket, a rifle trace and a standing pilot at
 # the same rendered surface. Each must stop at its near face.
 func probe(face: Vector3, aim: Vector3, label: String):
@@ -47,6 +83,7 @@ func probe(face: Vector3, aim: Vector3, label: String):
 	check(p.shot[4] and p.shot[2].distance_to(face)<.016,label+" rifle")
 
 func run():
+	check_inlays()
 	root.add_child(pilot)
 	teams.join(1,pilot,"")
 	var site := Site.new()

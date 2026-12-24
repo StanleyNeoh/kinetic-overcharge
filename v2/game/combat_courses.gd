@@ -51,7 +51,7 @@ func build(a,course: int,level: int):
 
 func deck(i: int,kind: String):
 	block(0,-1,0,24,2,24,arena.DARK)
-	block(0,.02,0,21,.04,1,arena.LIME,false)
+	block(0,.02,0,19.75,.04,1,arena.LIME,false)
 	for side in [-1,1]:
 		block(side*10,.04,0,.25,.08,24,accent,false)
 		for n in 4:
@@ -96,7 +96,7 @@ func straight(leg: Dictionary,k: String,rise: float):
 			var ceiling := 4. if k == "Tunnel" else 11.
 			for side in [-1,1]:
 				block(9*side,ceiling*.5,34,1,ceiling,44,arena.DARK)
-				block(8.45*side,1,34,.1,.2,44,accent,false)
+				block(8.45*side,1,34,.14,.2,44,accent,false)
 			if k != "Vault": block(0,ceiling,34,18,.5,44,arena.DARK)
 			for n in 3:
 				var d := 19+n*15
@@ -119,7 +119,7 @@ func straight(leg: Dictionary,k: String,rise: float):
 						block(5,4.5,41,7,1,18,arena.WHITE)
 						leg.path[1] = at(5,6.6,40)
 					if k=="Tunnel":
-						for d in [26,42]: block(0,3,d,18,1.8,3,arena.BLUE)
+						for d in [26,42]: block(0,3,d,17,1.8,3,arena.BLUE)
 				"Escape":
 					for n in 3:
 						block(0,8,19+n*15,17,5,1,arena.ORANGE)
@@ -136,14 +136,14 @@ func straight(leg: Dictionary,k: String,rise: float):
 			for n in 2:
 				var x := 3. if n else -3.
 				block(x,4,23+n*22,1,15,22,arena.WHITE)
-				block(x,4,23+n*22,1.1,.7,22,accent,false)
+				block(x,4,23+n*22,1.1,.7,21.8,accent,false)
 			block(0,-.4,34,5,.8,4,arena.DARK)
 		"Skyline","Slalom","Bridge","Cranes","Freeway","Canyon":
 			for n in 3:
 				var side := 1 if n%2 else -1
 				tower(side*(9 if k=="Slalom" else 16),18+16*n,20+5*n)
 				if k == "Cranes": block(0,18,18+16*n,27,1,2,arena.ORANGE)
-			if k == "Bridge": block(0,10,34,46,3,16,arena.WHITE)
+			if k == "Bridge": block(0,10,34,46,3,15.8,arena.WHITE)
 			if k == "Freeway":
 				block(0,-4,34,14,1,44,arena.SHADE)
 				for n in 8: block(0,-3.45,14+n*5,.26,.1,2,arena.WHITE,false)
@@ -152,7 +152,7 @@ func straight(leg: Dictionary,k: String,rise: float):
 		"Ascent","Shaft","Tower","Boost","Lift":
 			for side in [-1,1]:
 				block(12*side,10,34,2,48,43,arena.WHITE)
-			block(0,rise+14,39,26,2,4,arena.ICE)
+			block(0,rise+14,39,22,2,4,arena.ICE)
 			if k == "Lift":
 				channels.append(at(0,0,20))
 				block(0,0,20,15,.2,16,arena.ICE)

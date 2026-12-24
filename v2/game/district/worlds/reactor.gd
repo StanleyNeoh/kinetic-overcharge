@@ -724,7 +724,7 @@ func pumps(s: float):
 			var end := v-Z*22
 			beam(v,end,1.18,TEAL,true)
 			orb(end,Vector3.ONE*2.52,NICKEL)
-			beam(end,end-UP*(6+i*2.5),1.18,IRON,true)
+			beam(end,end-UP*(6+i*2.5),1.14,IRON,true)
 			for j in 4:
 				cyl(v-Z*(j*5+4),1.36,.68,NICKEL,false,FLAT)
 	stop_at("East pumps" if s>0 else "West pumps",p)
@@ -1346,7 +1346,7 @@ func stack_find(p: Vector3,level: int,s: float):
 					beam(centre+Vector3(cos(a),-sin(a),0)*.29,centre+Vector3(cos(b),-sin(b),0)*.29,.091,RED)
 				for d: float in [-1.,1.]:
 					beam(centre+X*d*.29,centre+X*d*.29+UP*.28,.094,RED)
-					beam(centre+X*d*.29+UP*.24,centre+X*d*.29+UP*.38,.094,WHITE)
+					beam(centre+X*d*.29+UP*.28,centre+X*d*.29+UP*.38,.094,WHITE)
 				cyl(centre+UP*.34,.21,.086,GOLD,false,FLAT)
 
 # The last landing of the old spiral has a direct route to the crown.
@@ -1434,7 +1434,7 @@ func collectors(s: float):
 				for j in 5:
 					var anchor := edge+Z*d*j*2.5
 					beam(anchor,anchor+UP*1.23,.068,GOLD)
-					beam(anchor+UP,anchor+UP+Z*d*2.51,.068,IRON)
+					beam(anchor+UP,anchor+UP+Z*d*2.51,.06,IRON)
 					beam(anchor+UP*1.1,anchor+UP*1.34,.085,ICE)
 				var desk_at := arm+X*k*5.52
 				if i==1:

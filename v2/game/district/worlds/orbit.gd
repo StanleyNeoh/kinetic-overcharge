@@ -507,12 +507,12 @@ func _accommodation():
 		beam(gp+Vector3(0,.1,-.31),gp+Vector3(.02*d,-.05,.2),.028,ORANGE)
 
 
-func _pilot_station(p: Vector3, aft: bool):
+func _pilot_station(p: Vector3, aft: bool, spacing := 1.7):
 	var d := -1 if aft else 1
 	var yaw := PI if aft else 0.
 	console_panel(p,yaw,NAVY)
 	for j: int in [-1,1]:
-		console_panel(p+Vector3(1.7*j,0,.4*d),yaw-j*d*.5,STEEL)
+		console_panel(p+Vector3(spacing*j,0,.4*d),yaw-j*d*.5,STEEL)
 		var grip := p+Vector3(j*.47,1.22,d*.63)
 		beam(grip-Vector3(0,.18,d*.25),grip,.038,STEEL)
 		beam(grip-Vector3.RIGHT*.11,grip+Vector3.RIGHT*.11,.067,CORAL)
@@ -1458,7 +1458,7 @@ func _pelican():
 				_bottle(shuttle+Vector3(8.54*d,0,-k*1.14),.46,MINT)
 		for j in 3:
 			var dispatch := h+Vector3(d*(4+j*5),0,-36)
-			_pilot_station(dispatch,false)
+			_pilot_station(dispatch,false,2.)
 			locker(dispatch+Vector3(0,0,8.7),PI,CORAL)
 		for j in 2:
 			_bin_wall(h+Vector3(d*12,0,23+j*8),10,5,STEEL,-1)

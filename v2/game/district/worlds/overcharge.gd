@@ -173,7 +173,7 @@ func _apron(s: int):
 		box(Vector3(17*d,12.035,100*s),Vector3(1,.05,32),tint,false)
 		for j in 12:
 			if j!=5:
-				box(Vector3(d*10,12.003,(86+2*j)*s),Vector3(2,.006,.5),GOLD,false,Vector3(0,.42*d*s,0))
+				box(Vector3(d*10,12.006,(86+2*j)*s),Vector3(2,.02,.5),GOLD,false,Vector3(0,.42*d*s,0))
 			box(Vector3(18*d,12.12*j/12+.18,(46+38*j/12.)*s),Vector3(.8,.29,.6),LIME,false)
 		for j in 6:
 			plank(Vector3(2*d,.04+2*j,(46+j*38/6.)*s),Vector3(2*d,1.2+2*j,(49.67+j*38/6.)*s),1.4,.035,WHITE,false)
@@ -419,7 +419,7 @@ func _wreck():
 	desk(seat+Vector3(-1.1,0,0),PI/2,PAINT)
 	for i in 6:
 		for j in 3:
-			box(seat+Vector3(-1.35+j*.23,.826,(i-2.5)*.25),Vector3(.231,.02,.251),WHITE if (i+j)%2 else PAINT,false)
+			box(seat+Vector3(-1.35+j*.23,.826,(i-2.5)*.25),Vector3(.23,.02,.25),WHITE if (i+j)%2 else PAINT,false)
 	for i in 3:
 		box(seat+Vector3(-1,.864+i*.05,0),Vector3(.24,.05,.24),GOLD if i!=1 else "68954a",false)
 	orb(seat+Vector3(-1.23,.935,.32),Vector3(.2,.21,.2),PAINT)
@@ -501,7 +501,7 @@ func _partition(p: Vector3,along_x: bool,span: float,h: float,gap := 0.,opening 
 		box(end+Vector3.UP*.54,axis*width+depth*.38+Vector3.UP*.94,OIL,false)
 		box(p+axis*edge+Vector3.UP*lintel*.5,axis*.16+depth*.47+Vector3.UP*lintel,GOLD,false)
 	box(p+axis*gap+Vector3.UP*(h+lintel)*.5,axis*opening+depth*.34+Vector3.UP*(h-lintel),skin)
-	box(p+axis*gap+Vector3.UP*lintel,axis*opening+depth*.47+Vector3.UP*.13,ICE,false)
+	box(p+axis*gap+Vector3.UP*lintel,axis*opening+depth*.51+Vector3.UP*.13,ICE,false)
 
 func _sign(p: Vector3,words: String,size_m: float,yaw := 0.):
 	box(p,Vector3(size_m*(words.length()*.84+1),1.64*size_m,.1),INK,false,Vector3(0,yaw,0))
@@ -535,11 +535,11 @@ func _brake_house():
 		plank(start,end,36.8,.45,STEEL if i%3==0 else CHALK)
 		for x in range(-18,19,6):
 			var off := Vector3(x,-.61,0)
-			beam(start+off,end+off,.2,PAINT)
+			beam(start+off,end+off,.22,PAINT)
 			if absi(x)==18:
 				box((start+end)*.5+Vector3(x,-2.93,0),Vector3(.38,6,absf(end.z-start.z)+.03),GLASS)
 	for x in range(-18,19,6):
-		beam(p+Vector3(x,7.4,-3),p+Vector3(x,7.4,15),.2,OIL)
+		beam(p+Vector3(x,7.4,-3),p+Vector3(x,7.4,15),.24,OIL)
 		for j in 6:
 			beam(p+Vector3(x,7.5,-3+3*j),p+Vector3(x,7.5+5*sin((j+.5)*PI/6),-1.5+3*j),.075,GOLD)
 		lamp(p+Vector3(x,7.14,6))
@@ -1352,7 +1352,7 @@ func _memento(p: Vector3, tag: int):
 			cyl(p+up*.14,.36,.28,"ad603a")
 			cyl(p+up*.29,.37,.06,WHITE)
 			for j in 7:
-				cyl(p+up*(.34+.04*j),.049,.041,PAINT if j%2 else WHITE)
+				cyl(p+up*(.34+.04*j),.049,.04,PAINT if j%2 else WHITE)
 			orb(p+up*.68,Vector3(.08,.16,.08),WARM)
 		21:
 			cyl(p+up*.11,.42,.22,OIL)

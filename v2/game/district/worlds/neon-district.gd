@@ -38,7 +38,7 @@ func _board(at: Vector3, words: String, width: float, height: float, ink: String
 	var angle := Vector3(0,yaw,0)
 	box(at,Vector3(width,height,.23),NIGHT,false,angle)
 	for s in [-1.,1.]:
-		box(at+Vector3.UP*height*.465*s+n*.124,Vector3(width,.055*height,.07),ink,false,angle)
+		box(at+Vector3.UP*height*.465*s+n*.124,Vector3(width*.97,.055*height,.07),ink,false,angle)
 	sign_text(at+n*.16,words,minf(height*.65,width/maxf(1.,words.length()*.83)),ink,yaw)
 
 func _incline(a: Vector3, b: Vector3, width: float, light: String):
@@ -1046,7 +1046,7 @@ func _deliveries():
 	_mass(-118,-2,0,16,4,182,PANEL)
 	_mass(-158,-2,0,32,4,182,PANEL)
 	_mass(-134,-3,0,16,2,182,LAKE)
-	_trim(-134,-.46,0,16,.035,182,WATER_TINT)
+	_trim(-134,-.46,0,16.2,.035,181.8,WATER_TINT)
 	for j in [-1,1]:
 		_incline(Vector3(-134,-2,j*78),Vector3(-134,0,j*90),16,ICE)
 	for z in [-65,0,65]:
@@ -1448,7 +1448,7 @@ func _baths():
 		for k in 3:
 			var z := 138.+k*11
 			_mass(x,.27,z,11,.54,6.47,TILE)
-			_trim(x,.59,z,10.37,.12,5.82,WATER_TINT)
+			_trim(x,.59,z,10.32,.12,5.82,WATER_TINT)
 			for j in [-1,1]:
 				_trim(x+5.4*j,.61,z,.56,.46,6.62,TILE)
 				_trim(x,.61,z+3.08*j,10.37,.46,.49,WOOD)

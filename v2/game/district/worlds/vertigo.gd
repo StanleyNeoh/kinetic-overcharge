@@ -1002,7 +1002,7 @@ func _showcase(at: Vector3, id: int, secret: bool, shade: String, side: float):
 					orb(ear+Vector3.BACK*.05,Vector3(.09,.72,.09),SKY,false,Vector3(0,0,-s*.14))
 			11:
 				cyl(at+Vector3.UP*.08,.77,.16,BRASS)
-				for i in 5: cyl(at+Vector3.UP*(.19+.068*i),.35,.07,SKY if i%2 else IVORY,false,Vector3.ZERO,3)
+				for i in 5: cyl(at+Vector3.UP*(.19+.068*i),.35,.068,SKY if i%2 else IVORY,false,Vector3.ZERO,3)
 				cyl(at+Vector3.UP*.64,.028,.36,IVORY)
 				orb(at+Vector3.UP*.86,Vector3(.086,.19,.086),GOLD)
 				for i in 6:

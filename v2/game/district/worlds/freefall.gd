@@ -241,7 +241,7 @@ func cascade(p: Vector3, length: float, breadth: float):
 	box(p-Vector3.UP*length*.5,Vector3(1.15,length,breadth),"3dbada@Waterfall",false)
 	var n := ceili(breadth*1.8)
 	for j in n:
-		var head := p+Vector3(randf_span(-.81,.81),0,(j-(n-1)*.5)*breadth/n)
+		var head := p+Vector3(randf_span(-.81,.81),.03*(j%3+1),(j-(n-1)*.5)*breadth/n)
 		var foot := head+Vector3(randf_span(.1,1.65),-length,0)
 		var tint := ["49cfe6@Waterfall","85f5ee!","35bbde@Waterfall","d1ffff@Waterfall"][j%4] as String
 		beam(head,foot,randf_span(.13,.44),tint)
@@ -323,7 +323,7 @@ func arch_walk(a: Vector3,b: Vector3,h: float,r: float):
 	for i in range(1,sections+1):
 		var t := i*PI/sections
 		var p := a.lerp(b,.5-.5*cos(t))+Vector3.UP*(h+sin(t)*a.distance_to(b)*.5)
-		beam(last,p,r,CHALK if i%2 else STONE,true,8)
+		beam(last,p,r if i%2 else r*.97,CHALK if i%2 else STONE,true,8)
 		last=p
 
 func distant_peaks():
@@ -1014,7 +1014,7 @@ func vendor(p: Vector3, side: float, n: int):
 			cyl(post+Vector3.UP*1.84,.11,3.68,OAK)
 			for h in [.24,3.4]: cyl(post+Vector3.UP*h,.14,.13,BRONZE)
 		beam(p+Vector3(x,3.55,-3),p+Vector3(x,3.55,3),.1,ASH)
-		beam(p+Vector3(x,3.55,0),p+Vector3(x,4.8,0),.1,OAK)
+		beam(p+Vector3(x,3.55,0),p+Vector3(x,4.8,0),.12,OAK)
 		lantern(p+Vector3(x,3.05,2.89*side))
 	beam(p+Vector3(-4.3,4.7,0),p+Vector3(4.3,4.7,0),.12,OAK)
 	var counter := p+Vector3(0,0,side*1.82)
@@ -1402,7 +1402,7 @@ func kiln(p: Vector3, height: float):
 		for k in 24:
 			var a := (k+.5*(j%2))*TAU/24.
 			var brick := p+Vector3.UP*(.26+j*.536)+radial(a)*(4.52-.026*j)
-			box(brick,Vector3(.34,.49,1.09),CLAY if (k+j)%3 else TILE,false,Vector3(0,-a,0))
+			box(brick,Vector3(.34,.49,1.07),CLAY if (k+j)%3 else TILE,false,Vector3(0,-a,0))
 	var mouth := p+Vector3(0,1.25,4.78)
 	orb(mouth,Vector3(4.51,4.46,.82),INK)
 	orb(mouth+Vector3.BACK*.19,Vector3(3.93,3.87,.68),"ff902a!")

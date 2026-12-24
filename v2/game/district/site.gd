@@ -1,6 +1,7 @@
 extends Node3D
 
 const RigidBatch = preload("res://rigid_batch.gd")
+const FlushFaces = preload("flush_faces.gd")
 const Catalog = preload("res://arena_catalog.gd")
 # Beyond the longest view distance even from the outer flight boundary.
 const HORIZON := 6000
@@ -217,26 +218,36 @@ func _finish(surface: String, transparent: bool) -> StandardMaterial3D:
 func assemble(render := true):
 	_render = render
 	build()
+	var flush := FlushFaces.new()
+	for key in _cells: flush.collect(key,_cells[key])
+	flush.resolve()
 	# Tapered crystals can have hundreds of different radii. A MultiMesh
 	# per unique mesh would submit each crystal separately. Merge singletons
 	# in the same cell, keeping moving, fading and transparent parts separate.
 	var clusters := {}
 	for key in _cells:
 		var row: Array = _cells[key]
+		var cuts: Dictionary = flush.cuts.get(key,{})
 		if row.size()==2 and key[0] is CylinderMesh and not (key[3] or key[4] or key[5]) and key[1]!="Waterfall":
-			var bucket := [key[1],key[2]]
+			cuts.get_or_add(0,{})
+		if not cuts.is_empty():
+			var bucket := [key[1],key[2],key[3],key[5]]
 			if not clusters.has(bucket): clusters[bucket] = RigidBatch.new()
-			clusters[bucket].append(key[0],row[0],row[1])
-			continue
+			for i in cuts:
+				clusters[bucket].append(key[0],row[i],row[i+1],cuts[i])
+			if cuts.size()*2==row.size(): continue
 		var group := MultiMeshInstance3D.new()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = key[0]
-		mm.instance_count = row.size()/2
-		for i in mm.instance_count:
-			mm.set_instance_transform(i,row[i*2])
-			mm.set_instance_color(i,row[i*2+1])
+		mm.instance_count = row.size()/2-cuts.size()
+		var instance := 0
+		for i in range(0,row.size(),2):
+			if cuts.has(i): continue
+			mm.set_instance_transform(instance,row[i])
+			mm.set_instance_color(instance,row[i+1])
+			instance += 1
 		group.multimesh = mm
 		if key[1]=="Waterfall": _fluids.append(group)
 		else: group.material_override = _finish(key[1],key[4])
@@ -248,11 +259,15 @@ func assemble(render := true):
 		if key[5]: key[5].add_child(group)
 		else: add_child(group)
 	for bucket in clusters:
+		if clusters[bucket].indices.is_empty(): continue
 		var group := MeshInstance3D.new()
 		group.mesh = clusters[bucket].bake()
-		group.material_override = _finish(bucket[0],false)
-		if bucket[0]=="!": group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(group)
+		if bucket[0]=="Waterfall": _fluids.append(group)
+		else: group.material_override = _finish(bucket[0],false)
+		if bucket[0]=="!" or bucket[2]: group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if bucket[2]: _fine.append(group)
+		if bucket[3]: bucket[3].add_child(group)
+		else: add_child(group)
 	_meshes.clear()
 	set_physics_process(not _rotors.is_empty())
 	_cells.clear()
@@ -377,7 +392,7 @@ func chair(at: Vector3, yaw := 0., paint := "586179"):
 	_fixture(at,yaw,Vector3(0,.48,0),Vector3(.54,.12,.52),paint)
 	_fixture(at,yaw,Vector3(0,.775,.23),Vector3(.54,.53,.075),paint)
 	_fixture(at,yaw,Vector3(0,.99,.27),Vector3(.42,.022,.02),"b9b2ac")
-	_fixture(at,yaw,Vector3(0,.417,-.015),Vector3(.515,.04,.49),"282937")
+	_fixture(at,yaw,Vector3(0,.417,0),Vector3(.515,.04,.49),"282937")
 	_fixture(at,yaw,Vector3(0,.294,.183),Vector3(.4,.034,.038),"525565")
 	for x in [-.205,.205]:
 		_fixture(at,yaw,Vector3(x,.65,.275),Vector3(.03,.266,.03),"898690")
@@ -392,7 +407,7 @@ func desk(at: Vector3,yaw := 0.,paint := "896040"):
 	for x in [-.76,.76]:
 		_fixture(at,yaw,Vector3(x,.36,0),Vector3(.085,.72,.74),"424152")
 		_fixture(at,yaw,Vector3(x,.037,0),Vector3(.114,.074,.77),"242438")
-	_fixture(at,yaw,Vector3(.53,.6,0),Vector3(.4,.22,.74),paint)
+	_fixture(at,yaw,Vector3(.53,.6,0),Vector3(.4,.22,.76),paint)
 	_fixture(at,yaw,Vector3(.53,.59,.39),Vector3(.17,.04,.04),"cec5af")
 	_fixture(at,yaw,Vector3(.66,.6,.376),Vector3(.028,.028,.01),"202030")
 

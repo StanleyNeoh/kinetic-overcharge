@@ -159,6 +159,11 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		node.transform = Transform3D(Basis.from_euler(angle),local_at)
 		add_child(node)
 	model.material_override = box_material(color,solid)
+	if floor_bounds.has_area():
+		# Draw the markings on the walkable surface at every detail level.
+		var floor_paint := model.material_override.duplicate() as ShaderMaterial
+		floor_paint.set_shader_parameter("grid_spacing",8. if training_range else 12.)
+		model.material_override = floor_paint
 	# Only cull small decorative boxes. Keep gates, cover and large landmarks.
 	if not solid and size.length() < 24.:
 		model.visibility_range_end = Graphics.profile.detail_distance()
@@ -166,7 +171,7 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
 	model.position = at
 	model.rotation = angle
-	if collecting and (solid or size.length() >= 24.):
+	if collecting and not floor_bounds.has_area() and (solid or size.length() >= 24.):
 		static_blocks.append(model)
 		var key := [(at/180.).round(),color]
 		if not block_groups.has(key):
@@ -204,7 +209,9 @@ func ring(at: Vector3, radius: float, thick: float, depth: float, tint: Color):
 		var a := TAU * i / 32
 		var c := tint if i % 8 else DARK
 		var pos := at + Vector3(cos(a), sin(a), 0) * radius
-		box(pos, Vector3(thick, radius*0.202,depth), c, true, Vector3(0,0,a))
+		# The wedges interlock. Recess the four dark joints at both ends.
+		var span := depth if i%8 else depth*.94
+		box(pos, Vector3(thick if i%8 else thick*.95, radius*0.202,span), c, true, Vector3(0,0,a))
 
 func crossed_gate(index: int, start: Vector3, end: Vector3) -> bool:
 	var center: Vector3 = points[index]
@@ -423,19 +430,10 @@ func build_arena():
 		probe.intensity = .48
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		add_child(probe)
-	var lines: Array[Transform3D] = []
-	var cross_lines: Array[Transform3D] = []
-	for i in range(-120,121,12):
-		for side in [-1,1]:
-			lines.append(Transform3D(Basis.IDENTITY,Vector3(i,-.004,70*side)))
-		if i != 0:
-			cross_lines.append(Transform3D(Basis.IDENTITY,Vector3(0,-.004,i)))
-	trim_batch(self,Vector3(.09,.01,128),WHITE,lines)
-	trim_batch(self,Vector3(268,.01,.09),WHITE,cross_lines)
 	ring(Vector3(0,24,0),23,4,13,WHITE)
 	ring(Vector3(0,24,0),20.5,1.3,8,ORANGE)
-	# Walkable bridge through the hub
-	box(Vector3(0,23,0),Vector3(119,2,7),DARK)
+	# Meet the first landing at x = +/-33. Each gap beyond it has its own span.
+	box(Vector3(0,23,0),Vector3(66,2,7),DARK)
 	for s in [-1,1]:
 		sector(s)
 		outer_district(s)
@@ -483,7 +481,7 @@ func sector(s: int):
 	# Sector marker, tunnel, and side wall
 	# One mast at 01, twin masts at 02.
 	for mast in ([0] if s==1 else [-3,3]):
-		box(Vector3(-24*s+mast,45,72*s),Vector3(2,10,2),DARK)
+		box(Vector3(-24*s+mast,44.75,72*s),Vector3(2,9.5,2),DARK)
 		box(Vector3(-24*s+mast,50,72*s),Vector3(2,1,2),ICE)
 	box(Vector3(-24*s,20,72*s),Vector3(12,40,18),WHITE)
 	insignia(Vector3(-24*s,21,62.97*s),12,s,Vector3(0,PI-yaw,0))
@@ -518,7 +516,7 @@ func sector(s: int):
 		box(q+Vector3(0,9,0),Vector3(18,1,20),WHITE)
 		box(q+Vector3(4*s,5,6*s),Vector3(3,8,3),DARK)
 		if j:
-			box(q-Vector3(s*10,0,0),Vector3(4,2,6),DARK)
+			box(q-Vector3(s*10,0,0),Vector3(2,2,7 if j==1 else 6),DARK)
 			box(q+Vector3(-s*10,9,0),Vector3(2,1,6),DARK)
 	# Keep each cluster small enough to cull independently at Low detail.
 	var stripes: Array[Transform3D] = []
@@ -528,6 +526,8 @@ func sector(s: int):
 	for i in 22:
 		var x := s * (91 + (i%3)*12) if i < 14 else s * (14+(i-14)*8)
 		var z := s * (-104+i*16) if i < 14 else s * (-78 if i%2 else -54)
+		# This lot is entirely inside the sector marker.
+		if x==22*s and z==-78*s: continue
 		var h := 25 + (i*17)%49
 		var w := 3 + i%5
 		box(Vector3(x,h*0.5,z),Vector3(w,h,w),WHITE if i%3 else DARK)
@@ -564,7 +564,7 @@ func launch_pad(pad: Vector3):
 	if pad.y > 320:
 		box(pad-Vector3.UP*4,Vector3(108,8,52),DARK)
 		for side in [-1,1]:
-			box(pad+Vector3(46*side,0,0),Vector3(16,6,52),WHITE)
+			box(pad+Vector3(46*side,1.5,0),Vector3(16,3,52),WHITE)
 	for side in [-1,1]:
 		var foot := pad+Vector3(19*side,0,19*side)
 		box(foot+Vector3.UP*24,Vector3(6,48,6),DARK)
@@ -579,7 +579,8 @@ func sky_portal(center: Vector3, radius: float, accent: Color):
 		var offset := Vector3(cos(a),sin(a),0)
 		var angle := Vector3(0,0,a)
 		var width := radius*0.12
-		box(center+offset*radius,Vector3(width,radius*0.88,24),WHITE if i%2 else DARK,true,angle)
+		var span := Vector3(width,radius*.88,24) if i%2 else Vector3(width,radius*.87,23)
+		box(center+offset*radius,span,WHITE if i%2 else DARK,true,angle)
 		box(center+offset*radius,Vector3(width+2,radius*0.62,27),accent,false,angle)
 
 func outer_district(s: int):
@@ -601,7 +602,8 @@ func outer_district(s: int):
 		box(Vector3(x*s,h-5,0),Vector3(62,10,246),DARK)
 		for side in [-1,1]:
 			var base := Vector3(x*s,0,106*side)
-			box(base+Vector3.UP*h*0.5,Vector3(56,h,34),WHITE)
+			# Stop at the underside of the ten-metre deck, including the end wall.
+			box(base+Vector3.UP*(h-10)*.5,Vector3(56,h-10,34),WHITE)
 			box(base+Vector3.UP*(h-30),Vector3(59,18,37),accent,false)
 			box(base+Vector3.UP*(h+25),Vector3(20,50,20),accent)
 	# Keep a continuous square express lane at ±460, with gaps between
@@ -613,13 +615,10 @@ func outer_district(s: int):
 			var h: float = tower.y
 			box(base+Vector3.UP*h*0.5,Vector3(54,h,54),WHITE)
 			box(base+Vector3.UP*(h-24),Vector3(57,34,57),accent,false)
-			box(base+Vector3.UP*(h+21),Vector3(30,42,30),DARK)
+			box(base+Vector3.UP*(h+20.25),Vector3(30,40.5,30),DARK)
 			box(base+Vector3.UP*(h+42),Vector3(30,3,30),ICE)
 		box(Vector3(600*s,245,426*side),Vector3(30,8,302),DARK)
-		box(Vector3(600*s,249,426*side),Vector3(9,0.15,302),accent,false)
-		for lane in [0,460,-460]:
-			box(Vector3(lane+24*side,-.039,469*s),Vector3(1,0.08,660),accent,false)
-			box(Vector3(469*s,-.039,lane+24*side),Vector3(660,0.08,1),accent,false)
+		box(Vector3(600*s,249.0375,426*side),Vector3(9,.075,301.8),accent,false)
 	# Perimeter banks lead back into free flight. Striped beacons mark
 	# the corners at altitude without closing off the recovery space.
 	for yaw in [0.0,PI/2]:
@@ -644,7 +643,7 @@ func underpass():
 	for s in [-1,1]:
 		# Recessed strip housings and floor guides follow the existing passage.
 		box(Vector3(0,-5.96,4.7*s),Vector3(23.8,.025,.1),ORANGE,false)
-		box(Vector3(0,-1.04,5.5*s),Vector3(24,.1,.95),INK,false)
+		box(Vector3(0,-1.04,5.5*s),Vector3(23.8,.1,.95),INK,false)
 		for k in [-1,1]:
 			box(Vector3(6*k,-1.105,5.5*s),Vector3(5,.04,.14),ICE,false)
 		var extent := District.Site.HORIZON
@@ -654,7 +653,7 @@ func underpass():
 		# Place the top face exactly between the street and the passage floor.
 		var tilt: float = s*atan(0.25)
 		var center := Vector3(24*s,-3,0) - Vector3.UP.rotated(Vector3.BACK,tilt)
-		box(center,Vector3(Vector2(24,6).length(),2,12),DARK,true,Vector3(0,0,tilt))
+		box(center,Vector3(Vector2(24,6).length(),2,12.2),DARK,true,Vector3(0,0,tilt))
 		fixture(Vector3(s*6,-3,s*4.8),ICE,5.,.62)
 		for i in range(-10,11,5):
 			box(Vector3(i,-3.5,s*5.96),Vector3(0.25,4,0.08),ICE,false)

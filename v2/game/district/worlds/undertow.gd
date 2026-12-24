@@ -246,7 +246,7 @@ func mast(p: Vector3,h: float):
 			beam(cable,pt,.05,INK)
 			if j<7:
 				box(pt+v(.9,0,.1),v(1.85,1.04,.09),[SUN,EMBER,PEARL,SKY][j%4],false,v(.2,-.16,.16))
-				box(pt+v(1.65,.12,.22),v(.25,1.05,.1),[INK,PEARL,EMBER,TEAL][j%4],false,v(.2,-.16,.16))
+				box(pt+v(1.65,.12,.22),v(.25,1.01,.1),[INK,PEARL,EMBER,TEAL][j%4],false,v(.2,-.16,.16))
 			cable = pt
 
 func gull(p: Vector3,worker := false):
@@ -1229,7 +1229,7 @@ func trawler(p: Vector3,lot: int):
 		for j in 3:
 			box(p+v(j*1.68-1.68,3.88,3+s*2.91),v(1.68,1.56,.22),PEARL,false)
 			if j==1: continue
-			box(p+v(j*1.68-1.68,5.5,3+s*2.91),v(.17,2,.22),NAVY,false)
+			box(p+v(j*1.68-1.68,5.58,3+s*2.91),v(.17,1.84,.22),NAVY,false)
 		crate(p+v(s*1.94,3.1,-4.3),1.72,TEAL)
 		for j in 3: cyl(p+v(s*1.91,3.81,-6.6+j*.63),.3,1.4,BRASS)
 	box(p+v(0,7,3),v(6.32,.52,7),paint)
