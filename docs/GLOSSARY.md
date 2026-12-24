@@ -107,16 +107,16 @@ A class with a rocket launcher and a minigun. Holding Aim takes control of the l
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap. In V2, a fresh guard reflects frontal shots for one second, then halves frontal damage.
+A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap. In V2, a fresh guard reflects frontal shots for one second, then halves frontal damage. A single revolver shot deals 40 body damage or 120 on a direct headshot (Super Crit).
 
 **Fan fire**:
-Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. Each round does less damage than a single shot.
+Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. In V2, each round deals 30 body damage or 90 on a direct headshot.
 
 **Dash slash**:
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Ricochet Coin**:
-A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy in range of the coin. In V2, the range is 28 m and a ricochet doubles the round's damage. A single shot deals 100 damage and each fan round deals 60 before defenses. V1 uses a 25 m range.
+A coin tossed by a **Rogue**. It stays active through wall and ceiling bounces until it lands or expires. Each hit from its owner's revolver returns one round and kicks the coin into another arc. The shot redirects to the nearest visible enemy in range of the coin. In V2, the toss and each kick inherit the pilot's full velocity at release. Within 28 m, a ricochet doubles the round's base damage to 80 for a single shot or 60 for a fan round before defenses. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

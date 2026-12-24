@@ -43,12 +43,12 @@ The earlier exploratory 2v2 sample had about 7% wing time on Hill and 27% on Dea
 
 ### Class ability checks
 
-The [class planners](../../bot-skills.md) were added after the tactical controller at `eb533a6`. The same Windows setup and timing rules apply. These checks exercise the host combat simulation.
+The [class planners](../../bot-skills.md) were added after the tactical controller at `eb533a6`. The same Windows setup and timing rules apply. These checks exercise the host combat simulation. The Rogue and shared skill results below reflect the V2 2.1.2 revolver changes tested on 25 December 2026.
 
 - [Hacker](../../../game/tests/bot_hacker.gd) passed 56 checks, including pre-placement on Overcharge, coverage through a wall, recall, an exposed direct hit, separate decoy and escape headings, and rejecting smoke across friendly lanes.
 - [Operator](../../../game/tests/bot_operator.gd) passed 52 checks. A gun placed behind cover fired across an entrance while the holder kept scoring. Other cases cover retrieval, reload, mobile deployment and breaking a lock when a teammate enters the shot.
-- [Rogue](../../../game/tests/bot_rogue.gd) passed 37 checks. A clear throw and a banked throw each spent a spare coin on tick 72 and eliminated a 100 HP target from cover on tick 109. An evasive pair of dashes changed direction by about 73° on ticks 85 and 103. An unsafe downhill exit was rejected.
-- [Shared skills](../../../game/tests/bot_skills.gd) passed 72 checks. The hidden target of a teammate's beacon could be reached via a coin while the direct shot stayed blocked. Moving the hidden owner of a visible double preserved inputs. The tests also cover stable placement priority, interrupted setups, a role change, a new life and escaping beneath the Overcharge ramp.
+- [Rogue](../../../game/tests/bot_rogue.gd) passed 37 checks. A clear throw and a banked throw each spent a spare coin on tick 72 and hit a 100 HP target from cover on tick 109, leaving 20 HP. An evasive pair of dashes changed direction by about 73° on ticks 85 and 103. An unsafe downhill exit was rejected.
+- [Shared skills](../../../game/tests/bot_skills.gd) passed 74 checks. The Rogue dealt 80 damage via a coin to a hidden target revealed by a teammate's beacon while the direct shot stayed blocked. Moving the hidden owner of a visible double preserved inputs. The tests also cover stable placement priority, interrupted setups, a role change, a new life and escaping beneath the Overcharge ramp.
 - The [offline match](../../../game/tests/practice.gd) exposed a stalled pilot under that ramp. Steering toward the side opening restored play and all 43 checks passed. [Integration](../../../game/tests/integration.gd) passed 4,307 checks.
 
 The 60 short 2v2 and 12 short 4v4 samples all passed the mode checks after class planning. Counts below are observations of [actual combat events](schema.md) for both teams combined. They measure use. Confirm damage and scoring separately. For example, a spent missile can miss and a coin can refund a round without damaging a pilot.

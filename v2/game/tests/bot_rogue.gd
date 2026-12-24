@@ -72,7 +72,7 @@ func corner(bank := false) -> bool:
 	print("CORNER thrown=",thrown," hit=",bot.tick," hp=",rival.hp," pos=",player.position," stats=",bot.stats)
 	check(hidden and player.position.distance_to(at)<.2,"stepped out of cover")
 	check(thrown>=bot.react_at and thrown<120,"did not spend a spare during recharge after reaction")
-	check(p.disc_used and p.refund_seq>0 and rival.hp==0.,"no lethal ricochet from cover")
+	check(p.disc_used and p.refund_seq>0 and rival.hp==20.,"expected 80 ricochet damage from cover")
 	if bank: check(p.disc_bank_hit,"no wall bounce before the corner shot")
 	if not step(bot,enemy): return false
 	check(bot.stats.get("coin_damage",0)==1,"missing confirmed coin damage")

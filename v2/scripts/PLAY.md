@@ -20,5 +20,6 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 
 - Bots can now use the maintenance incline to leave Overcharge’s wind tunnel, even while carrying the hammer.
 - Bots are less likely to get stuck under ramps or pace back and forth around cover across the arenas.
-- Rogue’s Ricochet Coin critical hits deal 100 damage with a single shot and 60 per shot during fan fire.
+- Rogue’s revolver deals 40 damage per shot or 30 during fan fire. Direct headshots triple those values to 120 and 90.
+- The Ricochet Coin keeps your velocity at release. Shoot it to deal double damage (80 per single shot or 60 per fan round). Two hits take down a 100 HP pilot.
 - On Windows, the game now uses the standard Godot executable to help with launch issues on PCs with Smart App Control enabled.

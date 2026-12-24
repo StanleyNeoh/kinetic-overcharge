@@ -54,8 +54,8 @@ const CHAPTERS = [
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."]
 	]],
 	["Rogue","Rogue",[
-		["revolver","Revolver","Hit the bot. Tap {fire} for 50 body damage or hold {aim} and release to fan up to six shots for 30 each.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Toss with {ability}. Shoot the coin with {fire} before it lands to recover the round. A visible bot within 28 m of the coin takes 100 damage, or 60 per fan hit.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["revolver","Revolver","Tap {fire} to hit the bot for 40 damage. Hold {aim} and release to fan up to six rounds for 30 each. Direct headshots deal triple damage.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
+		["disc","Ricochet Coin","Toss with {ability}. The coin keeps your velocity. Shoot it with {fire} to recover the round and hit the nearest visible bot within 28 m for 80 damage, or 60 per fan hit.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
 		["bank","Coin wall bounce","Toss with {ability} at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Chain two 55 damage cuts. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A heavy slash deals 105 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 105 damage."],

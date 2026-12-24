@@ -34,7 +34,7 @@ const KITS := {
 		{"name":"Minigun","reach":110,"power":7,"delay":3,"capacity":120,"reload":120}],
 	"Rogue":[
 		{"name":"Katana","reach":4.2,"power":55,"delay":18,"capacity":1,"reload":0},
-		{"name":"Revolver","reach":300,"power":50,"delay":30,"capacity":6,"reload":90}],
+		{"name":"Revolver","reach":300,"power":40,"delay":30,"capacity":6,"reload":90}],
 }
 const ARMOR_TICKS := 30*60
 const BURN_INTERVAL := 20 # Three ticks per second at 60 Hz.
@@ -77,7 +77,6 @@ const DISC_HIT_RADIUS := DISC_RADIUS*1.3
 const DISC_RANGE := 28.
 const DISC_GRAVITY := 10.
 const DISC_RESTITUTION := 0.75
-const DISC_INHERITANCE := 0.25
 const DISC_THROW_SPEED := 6.0
 const DISC_MIN_FORWARD := 4.0
 # Local to the original throw, independent of subsequent aim or target changes.
@@ -760,11 +759,12 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 					bounce = point
 					newest = age
 				break
-	_shot(p,eye,bounce if bounce.is_finite() else hit.get("point",end),kit.name,bounce.is_finite() or not hit.is_empty() or not wall.is_empty(),charged)
+	var ricochet := bounce.is_finite()
+	_shot(p,eye,bounce if ricochet else hit.get("point",end),kit.name,ricochet or not hit.is_empty() or not wall.is_empty(),charged)
 	if p.has("range_stats"): p.range_stats.shots += 1
 	var amount: float = kit.power
 	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
-	if bounce.is_finite():
+	if ricochet:
 		# Return only the fired round, even when the coin finds no target.
 		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
 		p.reload = 0
@@ -784,8 +784,9 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true)
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
-		var critical := Pilot.Utility.head_hit(hit.point,q.start,q.body)
-		_damage(p,q,amount*scale,critical,false,false,kit.name)
+		# A coin targets a visible head and awards one regular crit.
+		var critical := ricochet or Pilot.Utility.head_hit(hit.point,q.start,q.body)
+		_damage(p,q,amount*scale,critical,false,false,kit.name,ricochet)
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var side := aim.cross(Vector3.UP).normalized()
@@ -847,12 +848,10 @@ func _clear_deployables(p: Dictionary):
 	if beacon: beacons.erase(beacon)
 
 static func _disc_velocity(forward: Vector3, motion: Vector3, lateral: Vector3) -> Vector3:
-	var inherited := (motion * DISC_INHERITANCE).limit_length(DISC_THROW_SPEED)
-	var velocity := forward * DISC_THROW_SPEED + Vector3.UP * 6.0 + inherited + lateral
-	# Lift alone can satisfy the aim minimum on steep upward throws.
-	var heading := forward.slide(Vector3.UP).normalized()
-	velocity -= heading * minf(0.0, velocity.dot(heading))
-	return velocity + forward * maxf(0.0, DISC_MIN_FORWARD - velocity.dot(forward))
+	# Enforce the minimum in the pilot's frame, even when flying backwards.
+	var toss := forward * DISC_THROW_SPEED + Vector3.UP * 6.0 + lateral
+	toss += forward * maxf(0.0, DISC_MIN_FORWARD - toss.dot(forward))
+	return motion + toss
 
 func _toss_disc(p: Dictionary):
 	var forward: Vector3 = p.commands.ability2
@@ -866,6 +865,7 @@ func _toss_disc(p: Dictionary):
 	var velocity := _disc_velocity(forward,p.body.velocity,right*lane*1.55)
 	_launch(p,"Disc",origin,velocity,DISC_LIFE)
 	var disc: Dictionary = orbs.back()
+	disc.throw_motion = p.body.velocity
 	disc.hp = DISC_HP
 	disc.history = []
 	disc.age = 0
@@ -879,13 +879,13 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	var banked: bool = disc.get("banked",false)
 	disc.banked = false
 	var kick: Vector3 = DISC_KICKS[disc.kick]
-	disc.velocity = kick.rotated(Vector3.UP,disc.yaw)
+	disc.velocity = disc.throw_motion + kick.rotated(Vector3.UP,disc.yaw)
 	disc.kick = (disc.kick+1)%DISC_KICKS.size()
-	disc.position = origin
 	disc.time = DISC_LIFE
-	# Do not let delayed shots hit the incoming arc after a kick.
+	# A hit on a past position redirects the round there, but rewinding the
+	# coin itself would leave it behind a moving pilot on the next arc.
 	disc.history.clear()
-	disc.trail = PackedVector3Array([origin])
+	disc.trail = PackedVector3Array([disc.position])
 	var nearest := DISC_RANGE
 	var target := {}
 	var head := Vector3.ZERO
@@ -1339,13 +1339,14 @@ func _projectiles():
 							var damage := _missile_damage(distance,direct)*(scale if direct else 1.)
 							if damage > 0: _damage(p,q,damage,false,false,false,"Missile")
 
-func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := ""):
+func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blocked := false, burning := false, cause := "", ricochet := false):
 	if q.body.hp <= 0:
 		return
+	var direct_headshot := critical and not ricochet and cause in ["Sniper","Revolver"]
 	var multiplier := 1.
 	if critical and not blocked:
 		if cause in ["Shotgun","Minigun","Katana wave"]: multiplier = MINI_CRIT_MULTIPLIER
-		elif cause == "Sniper": multiplier = SUPER_CRIT_MULTIPLIER
+		elif direct_headshot: multiplier = SUPER_CRIT_MULTIPLIER
 		else: multiplier = CRITICAL_MULTIPLIER
 	var kind := crit_label(multiplier)
 	if burning: kind = "BURN"
@@ -1378,7 +1379,7 @@ func _damage(p: Dictionary, q: Dictionary, amount: float, critical := false, blo
 	p.hit_multiplier = multiplier
 	if amount > 0 and p != q:
 		if p.team != q.team:
-			if critical and cause in ["Sniper","Revolver"]: p.headshot_seq += 1
+			if direct_headshot: p.headshot_seq += 1
 			p.focus[q.id] = {"until":combat_tick+HEALTH_VISIBLE+HEALTH_FADE,"spawn":q.get("spawn_id",0)}
 		# Repeat individual hits over unreliable snapshots, including lethal criticals.
 		if p.receipts.size() >= 12: p.receipts.pop_front()
