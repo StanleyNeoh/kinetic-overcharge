@@ -182,16 +182,16 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L864) start directly below the crosshair and follow the same arc for the same aim. The [coin](../game/team_combat.gd#L1251) moves with the pilot through boosts, stops and reversals. Turning the camera leaves the throw direction fixed. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
+**Rules.** All three [tosses](../game/team_combat.gd#L865) start directly below the crosshair and follow the same arc for the same aim. The [coin](../game/team_combat.gd#L1252) moves with the pilot through boosts, stops and reversals. Turning the camera leaves the throw direction fixed. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
 
-A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L744) refunds the round and refreshes the coin's two-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. These arcs also move with the pilot. Coins recharge one at a time every two seconds.
+The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L745) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. These arcs also move with the pilot. Coins recharge one at a time every two seconds.
 
-The [ricochet](../game/team_combat.gd#L884) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. Each shot gets one damage multiplier before defenses.
+The [ricochet](../game/team_combat.gd#L885) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 120 ticks (two seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
 
-| Revolver fire | Body | Ricochet (2×) | Direct headshot (3×) |
-| --- | ---: | ---: | ---: |
-| Single shot | 40 | 80 | 120 |
-| Fan round | 30 | 60 | 90 |
+| Revolver fire | Body | Coin from 0.2 to under 2 s | Coin at 2 s or later (2×) | Direct headshot (3×) |
+| --- | ---: | ---: | ---: | ---: |
+| Single shot | 45 | 45 | 90 | 135 |
+| Fan round | 35 | 35 | 70 | 105 |
 
 **The safe corner shot has two separate sightlines.** Measure the shot from the Rogue's eye to the coin, then from the coin to a likely enemy head position. The direct line from the Rogue to the enemy can remain blocked. A wall bounce can put the coin into position, but the revolver round still needs to reach it.
 
@@ -237,7 +237,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 
 Consider a horizontal slice through cover, with positions in metres. The Rogue is at **(0, 0)**. A recent scan placed the opponent near **(5, 9)**. A rectangular obstruction covers **x = 1 to 4** and **z = 2 to 7**. The diagonal crosses the obstruction. A coin near **(5, 0)** gives the Rogue a clear first leg along z = 0. The second leg follows x = 5 for about 9 m, inside the 28 m limit.
 
-If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. Both a clear throw and a banked throw left a full-health enemy at 20 HP while the Rogue stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
+If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. Both a clear throw and a banked throw left a full-health enemy at 55 HP while the Rogue stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
 
 ## How the objective changes the decision
 

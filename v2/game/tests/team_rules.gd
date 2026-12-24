@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, coin_motion, coin_bounce, coin_stack, coin_paths, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -436,9 +436,9 @@ func damage_tiers() -> bool:
 	var eye: Vector3 = p.start+p.body.eye_offset
 	var aim := eye.direction_to(q.start+Vector3.UP*.76)
 	combat._hitscan(p,eye,eye.direction_to(q.start),combat.KITS.Rogue[1],true)
-	check(q.body.hp == 70 and p.amount == 30 and p.hit == "HIT","fan body hit deals 30")
+	check(q.body.hp == 65 and p.amount == 35 and p.hit == "HIT","fan body hit deals 35")
 	for row in [[combat.KITS.Hacker[0],false,255],[combat.KITS.Hacker[0],true,300],
-			[combat.KITS.Rogue[1],false,120],[combat.KITS.Rogue[1],true,90]]:
+			[combat.KITS.Rogue[1],false,135],[combat.KITS.Rogue[1],true,105]]:
 		q.body.hp = 100
 		var headshots: int = p.headshot_seq
 		combat._hitscan(p,eye,aim,row[0],row[1])
@@ -462,11 +462,11 @@ func revolver() -> bool:
 	p.body.position = Vector3(0,80,0)
 	q.body.position = Vector3(0,80,-12)
 	teams.aim(1,0,-.05)
-	for hp in [60,20,0]:
+	for hp in [55,10,0]:
 		if p.cooldown: combat_ticks(p.cooldown-1)
 		teams.action(1,"fire",{})
 		combat_ticks(1)
-		check(p.amount == 40 and maxf(0.,q.body.hp) == hp and q.alive == (hp > 0),"revolver body hit leaves %d HP"%hp)
+		check(p.amount == 45 and maxf(0.,q.body.hp) == hp and q.alive == (hp > 0),"revolver body hit leaves %d HP"%hp)
 	check(p.kills == 1 and p.ammo[1] == 3,"three regular rounds eliminate a full-health pilot")
 	return true
 
@@ -664,6 +664,13 @@ func coin_bounce() -> bool:
 	wall.free()
 	return true
 
+func shoot_coin(coin: Dictionary, fan := false):
+	var eye: Vector3 = bodies[1].position+bodies[1].eye_offset
+	var aim := eye.direction_to(coin.position)
+	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
+	teams.action(1,"release_charge" if fan else "fire",{})
+	combat_ticks(1)
+
 func coin_stack() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
@@ -677,16 +684,13 @@ func coin_stack() -> bool:
 		teams.action(1,"ability",{})
 		combat_ticks(1)
 	check(combat.orbs.size() == 3 and p.coins == 0 and p.disc_cd == 117,"three throws cap without restarting timer")
+	combat_ticks(25)
 	var first: Dictionary = combat.orbs[0]
 	for i in [1,2]:
 		check(first.history[i].is_equal_approx(combat.orbs[i].position),"matching throws share the same path at equal age")
-	combat_ticks(25)
 	for i in 3:
 		var selected: Dictionary = combat.orbs[2-i]
-		var aim: Vector3 = selected.position-p.start-p.body.eye_offset
-		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
-		teams.action(1,"fire",{})
-		combat_ticks(1)
+		shoot_coin(selected)
 		check(combat.orbs.size() == 3 and selected.time == combat.DISC_LIFE,"hit only selected coin")
 		check(selected.velocity.is_equal_approx(Vector3(3.75,5,0)),"each coin starts right in the original throw frame")
 		combat_ticks(29)
@@ -730,6 +734,45 @@ func coin_paths() -> bool:
 	check(drift < .001,"successive coins diverge by %.4f m at matching ages"%drift)
 	return true
 
+func coin_timing() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue"})
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.slot = 1
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(6,80,-5)
+	# Use real trigger presses at the last locked tick and both time boundaries.
+	for age in [3,11,12,119,120]:
+		for fan in [false,true]:
+			combat.clear_coins(p)
+			p.coins = 3
+			p.cooldown = 0
+			p.ammo[1] = 6
+			q.body.hp = 100
+			teams.aim(1,0,.95)
+			teams.action(1,"ability",{})
+			combat_ticks(age-1)
+			if fan: teams.action(1,"charge",{})
+			combat_ticks(1)
+			var coin: Dictionary = combat._owned(p,"Disc")
+			if not coin: return false
+			var ready: bool = age >= 12
+			var crit: bool = age >= 120
+			var label := "tick %d fan=%s"%[age,fan]
+			check(teams.state_for(1).me.disc_active == ready and (coin in combat._cores()) == ready,"coin readiness "+label)
+			check(coin.history.size() == clampi(age-11,0,7),"only armed positions count "+label)
+			var refunds: int = p.refund_seq
+			shoot_coin(coin,fan)
+			if not ready:
+				check(coin.kick == 0 and p.refund_seq == refunds and p.ammo[1] == 5 and q.body.hp == 100,"early shot passes through "+label)
+				continue
+			var damage := (35 if fan else 45)*(2 if crit else 1)
+			check(coin.kick == 1 and p.refund_seq == refunds+1 and q.body.hp == 100-damage,"ricochet damage "+label)
+			check(p.hit == ("CRIT" if crit else "HIT") and not p.headshot_seq,"ricochet feedback "+label)
+	return true
+
 func coin_shots() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue"})
@@ -749,35 +792,36 @@ func coin_shots() -> bool:
 	p.body.ground = true
 	combat_ticks(34)
 	check(combat.orbs.size() == 1 and disc.position.y > start.y+1.,"coin rises")
-	var aim: Vector3 = disc.position-p.start-p.body.eye_offset
-	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
-	teams.action(1,"fire",{})
-	combat_ticks(1)
+	shoot_coin(disc)
 	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
 	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history == [disc.position],"jump retains only the fresh arc")
-	check(q.alive and q.body.hp == 20 and p.kills == 0,"first coin shot leaves a full-health pilot at 20 HP")
-	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 80 and r.event[5] == 2.),"coin hit doubles the round once")
-	check(p.hit == "CRIT" and not p.headshot_seq,"ricochet does not announce a direct headshot")
+	check(q.alive and q.body.hp == 55 and p.kills == 0,"first coin shot leaves a full-health pilot at 55 HP")
+	check(p.receipts.any(func(r): return not r.event[3] and r.event[2] == 45 and r.event[5] == 1.),"coin hit reports 45 damage without a crit")
+	check(p.hit == "HIT" and q.received == "HIT" and not p.headshot_seq,"both pilots get regular hit feedback")
 	var first: Vector3 = disc.velocity
 	combat_ticks(23)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(p.ammo[1] == 6 and p.cooldown == 6,"revolver cannot repeat at the old 24 tick boundary")
 	combat_ticks(5)
-	aim = disc.position-p.start-p.body.eye_offset
-	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
-	teams.action(1,"fire",{})
-	combat_ticks(1)
+	shoot_coin(disc)
 	check(p.ammo[1] == 6 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
 	check(disc.velocity.is_equal_approx(Vector3(-3.75,5,0)) and disc.hp == combat.DISC_HP,"second kick goes left without damaging the coin")
-	check(not q.alive and p.kills == 1 and p.amount == 80,"second coin shot eliminates the same pilot")
-	check(q.has("death") and q.death.critical and q.death.multiplier == 2.,"coin elimination preserves crit feedback")
+	check(q.alive and q.body.hp == 10 and p.kills == 0,"second coin shot leaves 10 HP")
+	combat_ticks(29)
+	shoot_coin(disc)
+	check(not q.alive and p.kills == 1 and p.amount == 45,"third coin shot eliminates the same pilot")
+	check(q.has("death") and not q.death.critical and q.death.multiplier == 1.,"coin elimination has no crit bonus")
+	check(disc.velocity == Vector3.UP*6 and p.ammo[1] == 6,"third kick rises vertically and refunds the round")
 	teams.aim(1,PI/2,0)
-	combat_ticks(1)
-	combat._ricochet(p,disc,disc.position)
-	check(disc.velocity == Vector3.UP*6,"third kick rises vertically without a target")
-	combat._ricochet(p,disc,disc.position)
+	combat_ticks(24)
+	check(disc.age == 120 and disc.time > 0,"kicks preserve total airtime")
+	teams._spawn(q)
+	q.body.position = Vector3(3,80,-6)
+	combat_ticks(5)
+	shoot_coin(disc)
 	check(disc.velocity.is_equal_approx(first),"fourth kick repeats the first after turning")
+	check(q.body.hp == 10 and p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"keeping the same coin aloft earns a 90 damage crit")
 	combat_ticks(combat.DISC_LIFE)
 	check(combat.orbs.is_empty(),"unattended coin expires")
 	wall.free()
@@ -810,8 +854,8 @@ func coin_targeting() -> bool:
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
-	check(far.alive and far.body.hp == 40 and p.amount == 60,"fan ricochet doubles the 30-damage round")
-	check(p.hit == "CRIT" and p.hit_multiplier == 2.,"fan ricochet reports a full crit")
+	check(far.alive and far.body.hp == 65 and p.amount == 35,"fan ricochet deals 35 damage")
+	check(p.hit == "HIT" and p.hit_multiplier == 1. and not p.headshot_seq,"fan ricochet reports a regular hit")
 	check(near.body.hp == 100 and ally.body.hp == 100,"ricochet skips cover and allies")
 	check(p.ammo[1] == 6 and p.salvo == 0 and teams.state_for(1).me.refund_seq == 1,"fan refunds the shot without extending the burst")
 	check(teams.state_for(1).me.fanning,"last shot finishes the hammer motion")
@@ -854,16 +898,17 @@ func coin_range() -> bool:
 	teams.aim(1,0,-.007)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(q.body.hp == 60,"direct revolver deals 40 at 80 m")
+	check(q.body.hp == 55,"direct revolver deals 45 at 80 m")
 	teams.action(1,"ability",{})
-	combat_ticks(1)
+	combat_ticks(12)
 	var coin: Dictionary = combat._owned(p,"Disc")
 	var eye: Vector3 = p.start+p.body.eye_offset
-	for offset in [.157,.155]:
+	for offset in [.121,.119]:
 		coin.position = eye+Vector3.FORWARD*5.+Vector3.RIGHT*offset
 		coin.history = [coin.position]
+		check(Pilot.Utility.core_contact(eye,eye+Vector3.FORWARD*10.,coin).is_finite() == (offset < .12),"enemy coin hit boundary at %.3f m"%offset)
 		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
-		check(coin.history.is_empty() == (offset < .156),"coin hit boundary at %.3f m"%offset)
+		check(coin.history.is_empty() == (offset < .12),"coin hit boundary at %.3f m"%offset)
 	check(p.refund_seq == 1 and p.ammo[1] == 6,"only a live coin hit refunds without a target")
 	p.ammo[1] = 1
 	p.cooldown = 0
@@ -974,7 +1019,7 @@ func projectile_parry() -> bool:
 	teams.action(2,"guard",{})
 	combat_ticks(1)
 	combat._hitscan(p,p.start+p.body.eye_offset,Vector3.FORWARD,combat.KITS.Rogue[1],false)
-	check(q.body.hp == 100 and p.body.hp == 60 and q.amount == 40,"reflected precision shot credited to defender")
+	check(q.body.hp == 100 and p.body.hp == 55 and q.amount == 45,"reflected precision shot credited to defender")
 	p.body.hp = 100
 	combat._tool_blast(p,{"target":q.body,"direction":Vector3.FORWARD,"push":1.})
 	check(combat.orbs.size() == 1 and combat.orbs[0].kind == "Rocket" and combat.orbs[0].owner == 2,"parry redirects rocket")
@@ -1325,7 +1370,7 @@ func sentry_equipment() -> bool:
 	combat_ticks(90)
 	check(not beacon.hp and combat.beacons.is_empty(),"sentry destroys exposed beacon")
 	teams.action(2,"class",{"role":"Rogue"})
-	var coin := {"kind":"Disc","history":[],"owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"time":120,"velocity":Vector3.UP*4.,"trail":PackedVector3Array([Vector3(0,80,-20)]),"yaw":0.}
+	var coin := {"kind":"Disc","history":[],"owner":2,"team":1,"position":Vector3(0,80,-20),"hp":30,"time":combat.DISC_LIFE,"age":0,"velocity":Vector3.UP*4.,"trail":PackedVector3Array([Vector3(0,80,-20)]),"yaw":0.}
 	coin.offset = coin.position-bodies[2].position-bodies[2].eye_offset
 	coin.arc_velocity = coin.velocity
 	combat.orbs.append(coin)

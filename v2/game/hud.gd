@@ -354,13 +354,15 @@ func marker_visible(point: Vector3, clouds: Array, own := false) -> bool:
 
 func scan_markers(state: Dictionary, mine: Dictionary):
 	for orb in state.get("orbs",[]):
-		if orb.kind != "Disc" or orb.has("rest_normal"): continue
+		if orb.kind != "Disc" or orb.has("rest_normal") or orb.age < Combat.DISC_ARM_TICKS*Pilot.DT: continue
 		var point: Vector3 = game.team_view.coin_position(orb)
 		if not marker_visible(point,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(point)
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
+		if orb.own and orb.age >= Combat.DISC_CRIT_TICKS*Pilot.DT:
+			draw_arc(at,10.,0.,TAU,28,Emitter.DISC_LIGHT,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
 		if not orb.own: caption(at-Vector2(0,27),"COIN   %d HP"%orb.hp,tint,13)

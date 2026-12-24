@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ROCKET_RADIUS := .4
+const DISC_RADIUS := .12
 const WING_SCALE := 1.5
 const WING_RISE := .21
 const MAX_PULSES := 9
@@ -223,8 +224,9 @@ static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, cr
 	return {"at":at,"tail":rocket_tail(rocket[0],rocket[1],ticks),"target":target,
 		"critical":critical,"direction":direction,"push":push}
 
-static func beacon_contact(start: Vector3, end: Vector3, center: Vector3, projectile_radius := 0., core_radius := 1.5) -> Vector3:
-	var radius := core_radius + projectile_radius
+static func core_contact(start: Vector3, end: Vector3, core: Dictionary, projectile_radius := 0.) -> Vector3:
+	var center: Vector3 = core.position
+	var radius := projectile_radius + (DISC_RADIUS if core.get("kind") == "Disc" else 1.5)
 	if start.distance_squared_to(center) <= radius*radius: return start
 	if start.is_equal_approx(end): return Vector3.INF
 	var hit := Geometry3D.segment_intersects_sphere(start,end,center,radius)
@@ -251,7 +253,7 @@ static func advance_pulses(p):
 				collided = true
 		var beacon := {}
 		for b in p.rocket_beacons:
-			var contact := beacon_contact(start,end,b.position,ROCKET_RADIUS)
+			var contact := core_contact(start,end,b,ROCKET_RADIUS)
 			if contact.is_finite() and not p.ray(start,b.position):
 				end = contact
 				direct = null

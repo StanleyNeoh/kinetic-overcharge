@@ -35,7 +35,7 @@ const KITS := {
 		{"name":"Minigun","reach":110,"power":7,"delay":3,"capacity":120,"reload":120}],
 	"Rogue":[
 		{"name":"Katana","reach":4.2,"power":BLADE_DAMAGE,"delay":18,"capacity":1,"reload":0},
-		{"name":"Revolver","reach":300,"power":40,"delay":30,"capacity":6,"reload":90}],
+		{"name":"Revolver","reach":300,"power":45,"delay":30,"capacity":6,"reload":90}],
 }
 const ARMOR_TICKS := 30*60
 const BURN_INTERVAL := 20 # Three ticks per second at 60 Hz.
@@ -67,13 +67,14 @@ const PARRY_DELAY := 39
 const FAN_LOAD_TICKS := 8
 const FAN_INTERVAL := 5
 const SHOT_VISIBLE_TICKS := 10
-const FAN_DAMAGE := 30.
+const FAN_DAMAGE := 35.
 const DISC_HP := 30
 const DISC_DELAY := 120
 const DISC_CAPACITY := 3
-const DISC_LIFE := 120
-const DISC_RADIUS := .12
-const DISC_HIT_RADIUS := DISC_RADIUS*1.3
+const DISC_ARM_TICKS := 12
+const DISC_CRIT_TICKS := 120
+const DISC_LIFE := 180
+const DISC_RADIUS := Pilot.Utility.DISC_RADIUS
 const DISC_RANGE := 28.
 const DISC_GRAVITY := 10.
 const DISC_RESTITUTION := 0.75
@@ -285,7 +286,7 @@ func private_state(p: Dictionary) -> Dictionary:
 	var primary: int = p.missile if p.role == "Operator" else (p.beacon_cd if p.role == "Hacker" else p.redirect)
 	var secondary: int = p.sentry_cd if p.role == "Operator" else (p.disc_cd if p.role == "Rogue" else p.smoke_cd)
 	return {"sentry":not sentry.is_empty(),"pickup":_can_pickup(p,sentry),"sentry_ammo":sentry.get("ammo",-1),"beacon_loaded":p.beacon_loaded,"placed":not beacon.is_empty(),
-		"coins":p.coins,"disc_active":not disc.is_empty(),"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
+		"coins":p.coins,"disc_active":disc.get("age",0) >= DISC_ARM_TICKS,"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
 		"blade":blade_state(p) if weapon == "Katana" else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":float(p.charging)/charge_ticks(weapon),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
@@ -759,7 +760,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 			for age in mini(newest+1,coin.history.size()):
 				var point: Vector3 = coin.history[age]
 				var nearest := Geometry3D.get_closest_point_to_segment(point,eye,limit)
-				if point.distance_to(nearest) > DISC_HIT_RADIUS or p.body.ray(eye,point): continue
+				if point.distance_to(nearest) > DISC_RADIUS or p.body.ray(eye,point): continue
 				if age < newest or eye.distance_squared_to(point) < eye.distance_squared_to(bounce):
 					disc = coin
 					bounce = point
@@ -790,8 +791,8 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true)
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
-		# A coin targets a visible head and awards one regular crit.
-		var critical := ricochet or Pilot.Utility.head_hit(hit.point,q.start,q.body)
+		# Coins use the head for visibility. Only airtime earns a ricochet crit.
+		var critical: bool = disc.age >= DISC_CRIT_TICKS if ricochet else Pilot.Utility.head_hit(hit.point,q.start,q.body)
 		_damage(p,q,amount*scale,critical,false,false,kit.name,ricochet)
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
@@ -840,7 +841,7 @@ func _owned(p: Dictionary, kind: String) -> Dictionary:
 func _cores() -> Array:
 	var cores := beacons + sentries
 	for orb in orbs:
-		if orb.kind == "Disc" and not orb.has("rest_normal"): cores.append(orb)
+		if orb.kind == "Disc" and orb.age >= DISC_ARM_TICKS and not orb.has("rest_normal"): cores.append(orb)
 	return cores
 
 func clear_coins(p: Dictionary):
@@ -1162,7 +1163,7 @@ func _trace(p: Dictionary, start: Vector3, end: Vector3, radius := 0., include_c
 	if not include_cores: return hit
 	for b in _cores():
 		if b.team == p.team: continue
-		var contact := Pilot.Utility.beacon_contact(start,end,b.position,radius,DISC_HIT_RADIUS if b.get("kind") == "Disc" else 1.5)
+		var contact := Pilot.Utility.core_contact(start,end,b,radius)
 		if contact.is_finite() and not p.body.ray(start,b.position):
 			end = contact
 			hit = {"beacon":b,"point":end}
@@ -1192,7 +1193,7 @@ func _wave(p: Dictionary, orb: Dictionary, end: Vector3, stopped: bool):
 	for core in _cores():
 		if core.team == p.team: continue
 		var center := Geometry3D.get_closest_point_to_segment(core.position,orb.position,end)
-		var contact := Pilot.Utility.beacon_contact(center-span,center+span,core.position,.18,DISC_HIT_RADIUS if core.get("kind") == "Disc" else 1.5)
+		var contact := Pilot.Utility.core_contact(center-span,center+span,core,.18)
 		if contact.is_finite() and not p.body.ray(orb.position,core.position):
 			_damage_beacon(p,core,BLADE_DAMAGE)
 			if not core.hp: wave_destroyed_core.emit(p.id,core.get("kind","Beacon"))
@@ -1275,6 +1276,10 @@ func _move_disc(disc: Dictionary, body: Pilot):
 		end = wall.position + normal*.04
 		disc.offset = end-eye
 	disc.position = end
+	# Count completed flight ticks. Kicks refresh the lifetime, never the age.
+	disc.age += 1
+	# Launch positions must never become valid through the shot history.
+	if disc.age < DISC_ARM_TICKS: return
 	disc.history.push_front(end)
 	if disc.history.size() > 7: disc.history.pop_back()
 
@@ -1304,7 +1309,6 @@ func _projectiles():
 			_steer_missile(orb,target)
 			if orb.target: target.warning = "Missile"
 		if orb.kind == "Disc":
-			orb.age = orb.get("age",0)+1
 			orb.arc_velocity.y -= DISC_GRAVITY*Pilot.DT
 			continue # Move with the pilot after movement resolves.
 		var travel: Vector3 = orb.velocity*Pilot.DT
