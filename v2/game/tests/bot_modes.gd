@@ -97,11 +97,25 @@ func scrimmage(mode: String, map: int):
 	var attempts := 0
 	var old := [0,0]
 	var first := 0
+	var trace := "--tactics" in OS.get_cmdline_user_args()
+	var states := {}
+	var stages := {}
+	var flying := 0
+	var active_ticks := 0
 	while elapsed < (3600 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
-		var cmd := {}
-		var host: Array = controllers[1].think(teams,1)
-		for id in game.bots: cmd[id] = controllers[id].think(teams,id)
+		var cmd: Dictionary = game.bot_roster.commands(teams,controllers)
+		var host: Array = cmd[1]
+		cmd.erase(1)
 		game.step_roster(host,cmd)
+		if trace:
+			for id in controllers:
+				var p: Dictionary = teams.players[id]
+				if not p.alive or not controllers[id].intent: continue
+				active_ticks += 1
+				if p.body.deployed: flying += 1
+				var intent: Dictionary = controllers[id].intent
+				states[intent.state] = true
+				stages[intent.stage] = true
 		elapsed += 1
 		for team in 2:
 			if not old[team] and teams.carriers[team]: pickups += 1
@@ -116,6 +130,8 @@ func scrimmage(mode: String, map: int):
 		deaths += p.deaths
 		attempts += p.shot_seq
 	print("MODE,",map,",",mode,",",elapsed,",",teams.phase,",",kills,",",deaths,",",attempts,",",teams.wins[0],",",teams.wins[1],",",holds,",",contest,",",pickups,",",first)
+	if trace:
+		print("TACTICS,",map,",",mode,",",flying,",",active_ticks,","," ".join(states.keys()),","," ".join(stages.keys()))
 	if mode == "deathmatch" and kills != teams.wins[0]+teams.wins[1]: failed = true
 	if mode == "hill" and holds != teams.hill_ticks[0]+teams.hill_ticks[1]: failed = true
 	if mode == "sandbox" and (teams.phase != "sandbox" or teams.wins.max()): failed = true
@@ -134,6 +150,9 @@ func _initialize():
 	game.create_lobby()
 	for side in [1,0,1]:
 		if game.add_bot(side): failed = true
+	if "--full-teams" in OS.get_cmdline_user_args():
+		for side in [0,1,0,1]:
+			if game.add_bot(side): failed = true
 	teams = game.teams
 	var maps := range(game.Catalog.NAMES.size()) if "--all" in OS.get_cmdline_user_args() else [0,3]
 	for map in maps:

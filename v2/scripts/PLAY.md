@@ -12,8 +12,8 @@ Choose **Create lobby → Time trial** to race a course. In team modes you can a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.0.1
+## Release notes · 2.0.2
 
-- Fixed a multiplayer issue that could pull guests back to spawn after the host stalled. The host now processes movement sooner, and small position corrections appear smoother.
-- Fixed a strip of the pilot’s suit that blocked the view when looking up. This affected all three classes.
-- Hacker’s smoke decoy now carries your name, class and team symbol. Opponents can see the tag as the decoy leaves the smoke while you stay hidden.
+- Bots can recover from falls below Orbit’s ramps and fly back to the fight.
+- Bot teammates coordinate air and ground attacks, cover retreats and adjust their roles as players move. If you carry the hammer, a teammate can move ahead to screen your return.
+- Bots watch for repeated approaches and change firing positions after misses or incoming fire. They still need to spot you and take time to aim.

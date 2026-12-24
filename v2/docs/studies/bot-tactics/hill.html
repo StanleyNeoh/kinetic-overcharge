@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hold or fly? · Kinetic Overcharge V2</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#141321;--panel:#201f32;--ink:#fff8ec;--quiet:#c8c6d6;--line:#48475e;--gold:#ffc449;--mint:#63edc0;--red:#ff8981}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif;border-top:5px solid var(--gold)}
+main{width:min(1150px,92%);margin:32px auto}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Arial Black","Segoe UI",sans-serif;font-weight:900;font-style:italic;letter-spacing:-.045em;line-height:1.1}
+h1{font-size:clamp(40px,6vw,68px);margin:10px 0}
+h2{font-size:clamp(25px,3.2vw,36px);margin:7px 0 12px}
+.eyebrow,output,.score{font:bold 14px/1.35 Consolas,monospace;letter-spacing:.06em;color:var(--gold)}
+.lede{max-width:76ch;color:var(--quiet);font-size:17px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:23px 0}
+button{font:600 15px "Segoe UI",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:10px 15px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:var(--bg);background:var(--gold);border-color:var(--gold)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+.layout{display:grid;grid-template-columns:minmax(250px,32%) 1fr;gap:20px}
+form,.choice{background:var(--panel);padding:24px}
+form{display:grid;align-content:start;gap:22px}
+label{display:flex;align-items:center;gap:10px;font-weight:600}
+output{margin-left:auto;text-align:right}
+input{accent-color:var(--gold);margin:0;cursor:pointer}
+input[type=range]{width:100%;margin-top:8px;display:block;height:23px}
+input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
+small,.note,details{color:var(--quiet);font-size:14px}
+.choice{border-left:4px solid var(--mint);margin-bottom:16px}
+.choice .eyebrow{color:var(--mint)}
+.lines{display:grid;gap:5px}
+.row{padding:10px 12px;border:1px solid transparent}
+.row.best{border-color:var(--mint)}
+.legend,.title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.legend{color:var(--quiet);font-size:13px;margin:0 12px 4px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--tone);margin-right:5px}
+.title strong{margin-right:auto}
+.score{font-size:13px;color:var(--ink)}
+.track{display:flex;height:10px;background:var(--line);margin:8px 0}
+.track span{background:var(--tone)}
+.w{--tone:var(--mint)}.d{--tone:var(--gold)}.l{--tone:var(--red)}
+details{margin-top:22px;border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:16px}
+details p,.note{margin-top:10px}
+@media(max-width:750px){.layout{grid-template-columns:1fr}form{gap:14px}form,.choice{padding:17px}main{margin:20px auto}.score{font-size:12px}nav{margin:16px 0}button{padding:9px 11px}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">KINETIC OVERCHARGE V2 &nbsp; / &nbsp; KING OF THE HILL &nbsp; / &nbsp; DESIGN STUDY</div>
+<h1>Hold or fly?</h1>
+<p class="lede">You’re inside the circle. One rival has entered and stopped your team scoring. Another is retreating, wounded. Can you afford to leave for an easier shot?</p>
+<nav aria-label="Situations">
+<button type="button">Protect a lead</button>
+<button type="button">Down by one</button>
+<button type="button">Ally covers</button>
+<button type="button">Watched crossing</button>
+</nav>
+<div class="layout">
+<form id="inputs">
+<div><label for="lead">Score difference <output id="diff" for="lead"></output></label><input type="range" min="-3" max="3" value="1" id="lead"></div>
+<div><label for="time">Time left <output id="clock" for="time"></output></label><input type="range" min="2" max="9" value="4" id="time"></div>
+<div><label for="aim">Shot from here <output id="odds" for="aim"></output></label><input type="range" min="10" max="90" step="5" value="30" id="aim"><small>Estimated chance of clearing the rival from this angle.</small></div>
+<label><input type="checkbox" id="cover">An ally stays inside</label>
+<label><input type="checkbox" id="watched">An enemy covers the air route</label>
+<p class="note">Illustrative choices using assumed timings and chances. This page runs independently of the game.</p>
+</form>
+<section aria-live="polite" aria-atomic="true" aria-label="Decision">
+<div class="choice"><div class="eyebrow">RECOMMENDED PLAY</div><h2 id="pick"></h2><p id="why"></p></div>
+<div class="legend"><span class="w">Win</span><span class="d">Draw</span><span class="l">Loss</span></div>
+<div class="lines" id="rows"></div>
+</section>
+</div>
+<details><summary>How the example works</summary>
+<p>Each team starts with zero partial seconds. The hill earns one point per second for the sole occupying team. A contest freezes both scores. Only the final exchange is modeled. The wounded rival leaves, and nobody else arrives before time expires.</p>
+<p>Holding takes one second to attempt a clear. A miss leaves you inside contesting. The low Glide takes two seconds to return and the covered ramp takes three. With no ally, the opposing team scores for every second you are outside. If the rotation fails, assume you are pinned outside for the rest of the clock. An ally keeps the zone contested during your absence. Chasing the wounded pilot takes you out for the rest of the exchange.</p>
+<p>On a successful clear, your team scores every remaining second. The Glide turns half the misses from the current angle into successes, then applies a crossing survival factor of 90% or 35% under fire. The ramp turns 65% of those misses into successes with a 95% survival factor. These values demonstrate the tradeoff. A real bot would need estimates from play.</p>
+<p>Each bar groups the possible final results. Rank a win as 1, a draw as 0.5 and a loss as 0. Protect a sure win with the shortest commitment. Otherwise break ties by expected final score difference, then by shorter commitment. The model skips partial seconds, relief, extra attempts and other later events.</p>
+</details>
+<noscript>Enable JavaScript to compare the four decisions.</noscript>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const presets = [[1,4,30,false,false],[-1,4,30,false,false],[-1,4,30,true,false],[-1,4,30,true,true]]
+const buttons = [...document.querySelectorAll('nav button')]
+const sign = n => n > 0 ? '+' + n : String(n)
+function compare(lead, time, aim, cover, watched) {
+  const p = aim / 100
+  const plays = [
+    ['Hold the inside angle', 1, p, true],
+    ['Glide to the side angle', 2, (p + (1-p)*.5) * (watched ? .35 : .90), false],
+    ['Rotate along the ramp', 3, (p + (1-p)*.65) * .95, false],
+    ['Chase the wounded rival', time, 0, false]
+  ]
+  return plays.map(([name, delay, chance, inside], index) => {
+    const conceded = cover || inside ? 0 : Math.min(time,delay)
+    const success = lead - conceded + Math.max(0,time-delay)
+    const miss = lead - (cover || inside ? 0 : time)
+    if (delay > time) chance = 0
+    const probs = [0,0,0]
+    probs[1-Math.sign(success)] += chance
+    probs[1-Math.sign(miss)] += 1-chance
+    const value = probs[0] + probs[1]*.5
+    const margin = success*chance + miss*(1-chance)
+    return {index,name,delay,chance,conceded,success,miss,probs,value,margin}
+  }).sort((a,b) => b.value-a.value || (a.value===1 ? a.delay-b.delay : b.margin-a.margin) || a.delay-b.delay)
+}
+function draw(){
+  const args = [+byId('lead').value,+byId('time').value,+byId('aim').value,byId('cover').checked,byId('watched').checked]
+  const [lead,time,aim,cover,watched] = args
+  byId('diff').textContent = lead ? sign(lead) : 'Tied'
+  byId('clock').textContent = time+' s'
+  byId('odds').textContent = aim+'%'
+  buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',presets[i].every((n,k)=>n===args[k])))
+  const plays = compare(...args)
+  const best = plays[0]
+  byId('pick').textContent = best.name
+  let reason = ''
+  if (!best.value) reason = 'Every modeled choice loses. Minimize the deficit here and look for a faster coordinated play in a real match.'
+  else if (best.index===0 && lead>0) reason = 'A contest protects the lead even if you miss. Keep the rival inside your sights and let the wounded pilot go.'
+  else if (best.index===0) reason = 'Take the quick shot. '+ (cover ? 'The extra time or exposure on a rotation outweighs the easier angle.' : 'Stepping outside gives the rival free scoring time.')
+  else reason = (cover ? 'Your ally can deny points while you move. ' : 'You can afford to concede '+best.conceded+' seconds for a better shot. ') + (best.index===1 ? 'Cross low and fire from the side before the clock runs out.' : (watched ? 'The air route is exposed. ' : '')+'Use the protected ramp for the best shot.')
+  byId('why').textContent = reason
+  byId('rows').replaceChildren(...plays.map((play,i)=>{
+    const row = document.createElement('div')
+    row.className = i===0 ? 'row best' : 'row'
+    const colors=['w','d','l']
+    const win=Math.round(play.probs[0]*100), loss=100-Math.round((play.probs[0]+play.probs[1])*100)
+    const pct=[win,100-win-loss,loss]
+    const detail = play.index===3 ? 'A kill outside earns no hill points. Final margin '+sign(play.miss)+'.' :
+      (play.delay>time ? 'Too late to return before time expires.' : play.delay+' s · '+Math.round(play.chance*100)+'% clear chance · Final margin if clear '+sign(play.success)+', otherwise '+sign(play.miss)+'.')
+    row.innerHTML = '<div class="title"><strong>'+play.name+'</strong><span class="score">'+pct[0]+'% W · '+pct[1]+'% D · '+pct[2]+'% L</span></div><div class="track" aria-hidden="true">'+pct.map((v,k)=>'<span class="'+colors[k]+'" style="width:'+v+'%"></span>').join('')+'</div><small>'+detail+'</small>'
+    return row
+  }))
+}
+buttons.forEach((btn,i)=>btn.addEventListener('click',()=>{
+  const p = presets[i]
+  ;['lead','time','aim'].forEach((id,k)=>byId(id).value=p[k])
+  byId('cover').checked=p[3]
+  byId('watched').checked=p[4]
+  draw()
+}))
+byId('inputs').addEventListener('input',draw)
+draw()
+</script>
+</body>
+</html>

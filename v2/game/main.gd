@@ -48,6 +48,7 @@ var practice_mode := ""
 var tutorial
 var training
 var bots := {}
+var bot_roster := preload("res://bot_roster.gd").new()
 var parked_bots := []
 var dedicated := false
 var connected := false
@@ -706,8 +707,10 @@ func _physics_process(_dt):
 			return
 		var commands := {}
 		if training: training.prepare()
-		for id in bots:
-			commands[id] = tutorial.bot(id) if tutorial else bots[id].think(teams,id)
+		if tutorial:
+			for id in bots: commands[id] = tutorial.bot(id)
+		else:
+			commands = bot_roster.commands(teams,bots)
 		if tutorial: tutorial.drill.before_tick()
 		step_roster(cmd,commands)
 		if training: training.observe(start)
@@ -900,8 +903,7 @@ func host_tick(cmd: Array):
 	for id in roster: starts[id] = roster[id].position
 	expire_joins()
 	action_budget.clear()
-	var commands := {}
-	for id in bots: commands[id] = bots[id].think(teams,id)
+	var commands := bot_roster.commands(teams,bots)
 	step_roster(cmd,commands)
 	if teams.phase == "trial": race_tick(starts)
 	if not dedicated: apply_team_state(view_for(1))
@@ -998,6 +1000,7 @@ func offline(reason: String, defer_world := false):
 	wait_for_jump_release = false
 	practice_mode = ""
 	bots.clear()
+	bot_roster.reset()
 	parked_bots.clear()
 	pending_boosts.clear()
 	pending_flight = 0
@@ -1851,8 +1854,7 @@ func room_action(action: String, data: Dictionary) -> String:
 	return ""
 
 func publish_round():
-	for id in bots:
-		bots[id].reset_life(teams.players[id])
+	bot_roster.reset()
 	# Keep movement acknowledgments above any packets still in flight.
 	round_tick = chase_ticks + 1024
 	for stream in inbox.values(): round_tick = maxi(round_tick,stream.tick+1024)

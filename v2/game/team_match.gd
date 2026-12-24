@@ -40,6 +40,7 @@ var sightings := {}
 var sight_tick := 0
 var carriers := [0,0]
 var timer := 0
+var round_id := 0 # Includes sandbox restarts and tied Elimination replays.
 var result := ""
 var final_mode := ""
 var final_score := [0,0]
@@ -385,6 +386,7 @@ func _host_action(command: String, data: Dictionary) -> String:
 	return ""
 
 func _round():
+	round_id += 1
 	sightings.clear()
 	carriers = [0,0]
 	hill_ticks = [0,0]

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Push and retreat · Kinetic Overcharge V2</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#141321;--panel:#211f33;--ink:#fff8ec;--muted:#cdcbdc;--line:#48465b;--gold:#ffc449;--mint:#63edc0;--sky:#86caff;--coral:#ff9386}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 "Segoe UI",Arial,sans-serif;border-top:5px solid var(--gold)}
+main{width:min(1080px,92%);margin:30px auto}
+h1,h2,h3,p,fieldset{margin:0}
+h1,h2{font:italic 900 clamp(28px,4vw,40px)/1.1 "Arial Black","Segoe UI",sans-serif;letter-spacing:-.04em}
+h1{font-size:clamp(40px,6vw,65px);margin:8px 0 12px}
+h2{margin-bottom:8px}
+h3{font-size:21px;line-height:1.24;margin:4px 0 7px}
+p{max-width:78ch;color:var(--muted)}
+.tag,output,.time{font:700 14px/1.4 Consolas,monospace;color:var(--gold);letter-spacing:.04em}
+section{border-top:1px solid var(--line);margin-top:24px;padding-top:19px}
+.layout{display:grid;grid-template-columns:31% minmax(0,1fr);gap:24px;margin:18px 0}
+form,fieldset{border:none;background:var(--panel);padding:20px;min-width:0;display:flex;flex-direction:column;gap:15px}
+label,.inputsTitle{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.inputsTitle{justify-content:space-between}
+input{accent-color:var(--gold);width:19px;height:19px;flex-shrink:0;margin:0;cursor:pointer}
+input[type=range]{width:100%;display:block;margin-top:6px}
+button{background:none;color:var(--ink);padding:8px 12px;border:1px solid var(--line);cursor:pointer;font:600 15px "Segoe UI",sans-serif}
+button:hover{background:var(--gold);color:var(--bg)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+small,.axis,footer{font-size:14px;color:var(--muted)}
+.row,.axis{display:grid;grid-template-columns:145px minmax(0,1fr);gap:12px;align-items:center}
+.row{margin:7px 0}
+.scale{display:flex;justify-content:space-between}
+.time{font-weight:400;color:var(--muted);display:block;font-size:13px;letter-spacing:0}
+.track{position:relative;height:28px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 25%),var(--panel);border-right:1px solid var(--line)}
+.track i{position:absolute;height:14px;top:7px;background:var(--tone)}
+.track b{position:absolute;top:13px;border-top:2px dashed var(--tone);opacity:.7}
+.row:last-child{border-top:1px solid var(--line);padding-top:8px;color:var(--tone)}
+.call{margin-top:16px;padding:14px 18px;border-left:4px solid var(--tone);background:var(--panel)}
+.call .tag{color:var(--tone)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.role{padding-top:10px;border-top:3px solid var(--tone)}
+.role .tag{color:var(--tone)}
+aside{margin-top:14px;font-size:14px;color:var(--muted)}
+a{color:var(--sky)}
+footer{border-top:1px solid var(--line);margin-top:20px;padding:16px 0}
+@media(max-width:760px){
+.layout{grid-template-columns:minmax(0,1fr);gap:14px}form,fieldset{padding:15px;gap:12px}
+.row,.axis{grid-template-columns:106px minmax(0,1fr);gap:5px}
+.row strong{font-size:14px}.time,.axis{font-size:12px}
+.roles{grid-template-columns:1fr}main{margin-top:19px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="tag">KINETIC OVERCHARGE V2 &nbsp; / &nbsp; TEAM AI STUDY</div>
+<h1>Push and retreat</h1>
+<p>Change the timing of a hill retake on Orbit. Then see what happens when a retreating teammate makes it to safety but cannot cover the next crossing.</p>
+</header>
+<section>
+<h2>01 &nbsp; Can the pilots attack together?</h2>
+<p>Two Rogues approach the hill by air and ground. An Operator applies pressure while a Hacker covers the exit. The plan needs 0.4 seconds of overlap. Try a half-second delay.</p>
+<div class="layout">
+<form id="approach">
+<div>
+<label for="delay" class="inputsTitle">Air delay <output for="delay" id="added">0.0 s</output></label>
+<input id="delay" type="range" min="0" max="10" step="1" value="0" aria-describedby="hint">
+<small id="hint">Extra flight time in tenths of a second</small>
+</div>
+<label><input type="checkbox" id="lost">Air pilot falls below the ramp</label>
+<label><input type="checkbox" id="late">Only 1 s left to contest</label>
+<button type="button" id="reset">Reset the approach</button>
+</form>
+<div>
+<small>Proposed schedule in seconds. Dashes show preparation or travel. Solid bars show useful pressure.</small>
+<div class="axis"><span>Time from start</span><div class="scale"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div></div>
+<div id="chart"></div>
+<div id="order" aria-live="polite" class="call"></div>
+</div>
+</div>
+</section>
+<section>
+<h2>02 &nbsp; Who covers the last pilot?</h2>
+<p>Suppose the push fails. The two Rogues leave first. The Operator watches their crossing and the Hacker covers a second approach. Choose what the Operator learns next.</p>
+<div class="layout">
+<fieldset aria-label="Report from the crossing" id="withdraw">
+<label><input type="radio" name="step" value="moving" checked>Rogues still crossing</label>
+<label><input type="radio" name="step" value="clear">Safe but reloading</label>
+<label><input type="radio" name="step" value="ready">Replacement can cover</label>
+<label><input type="radio" name="step" value="smoke">Smoke blocks the angle</label>
+<label><input type="radio" name="step" value="trapped">Operator under attack</label>
+<label><input type="radio" name="step" value="out">Everyone reaches cover</label>
+</fieldset>
+<div aria-live="polite" aria-atomic="true">
+<div class="roles">
+<div class="role" style="--tone:var(--sky)"><div class="tag">FIRST PAIR · ROGUES</div><h3 id="first"></h3><p id="a"></p></div>
+<div class="role" style="--tone:var(--gold)"><div class="tag">SECOND PAIR · OPERATOR AND HACKER</div><h3 id="second"></h3><p id="b"></p></div>
+</div>
+<div class="call" id="handoff"></div>
+</div>
+</div>
+</section>
+<footer>Design walkthrough with illustrative timing and scripted responses. The page runs independently of the game. <a href="hill.html">Compare individual hill decisions</a></footer>
+</main>
+<script>
+const get = id => document.getElementById(id)
+const seconds = n => (n/10).toFixed(1)
+function message(id, tag, title, reason, color) {
+  const box = get(id)
+  box.style.setProperty('--tone','var(--'+color+')')
+  box.innerHTML='<div class="tag">'+tag+'</div><h3>'+title+'</h3><p>'+reason+'</p>'
+}
+function schedule(delay, lost, late) {
+  const jobs = [
+    ['Air approach',0,20+delay,26+delay,'sky'],
+    ['Operator',9,17,27,'gold'],
+    ['Ground entry',14,20,30,'mint']
+  ]
+  const start = Math.max(...jobs.map(job=>job[2]))
+  const end = Math.min(...jobs.map(job=>job[3]))
+  const overlap = lost ? 0 : Math.max(0,end-start)
+  const action = late ? 'urgent' : lost ? 'recover' : overlap>=4 ? 'commit' : 'revise'
+  return {jobs,start,end,overlap,action}
+}
+const orders = {
+  urgent:['CONTEST NOW','Send the ground pilot immediately. The 0.6 s entry can beat the deadline. The original schedule cannot. Support from available cover.','gold'],
+  recover:['RECOVER','The airborne Rogue controls their own recovery. Cancel the split. The other three can try a covered entry if they still have a safe exit.','coral'],
+  commit:['COMMIT','Keep the staggered departures. The pilots can pressure the defenders together. Confirm actual entry before switching to defense.','mint'],
+  revise:['REPLAN','Hold the ground pilot behind cover. Check whether the Operator can sustain pressure later. If the window cannot be repaired, use a smaller supported entry.','coral']
+}
+function approach() {
+  const delay=Number(get('delay').value), lost=get('lost').checked, late=get('late').checked
+  const {jobs,start,end,overlap,action}=schedule(delay,lost,late)
+  get('added').textContent=seconds(delay)+' s'
+  get('delay').setAttribute('aria-valuetext',seconds(delay)+' seconds')
+  get('delay').disabled=lost
+  const rows=[...jobs,['Overlap',start,start,end,overlap>=4?'mint':'coral']]
+  get('chart').innerHTML=rows.map(([name,depart,begin,stop,color],i)=>{
+    const blocked = i===0 && lost
+    const label = blocked ? 'Unavailable' : i===3 ? seconds(overlap)+' s' : seconds(begin)+'–'+seconds(stop)+' s'
+    const duration = blocked ? 0 : i===3 ? overlap : stop-begin
+    const bar = blocked ? '' : '<b style="left:'+depart*2.5+'%;width:'+(begin-depart)*2.5+'%"></b><i style="left:'+begin*2.5+'%;width:'+duration*2.5+'%"></i>'
+    return '<div class="row" style="--tone:var(--'+color+')"><div><strong>'+name+'</strong><span class="time">'+label+'</span></div><div class="track" aria-hidden="true">'+bar+'</div></div>'
+  }).join('')
+  const [title,reason,color]=orders[action]
+  message('order','TEAM CALL',title,reason+(lost&&late?' The airborne Rogue recovers independently.':''),color)
+}
+const reports = {
+  moving:['Reach shelter','Use separate landing spots. The injured pilot takes the protected path.','Watch both approaches','Keep the crossing clear. Resist chasing a wounded rival.','Wait for the crossing','The first pair is still exposed. Check that the covering pilots have time to move out too.','gold'],
+  clear:['Report clear','Both reached cover. The healthy Rogue is reloading and the injured pilot is healing.','Hold the exit','The Operator keeps watching the original crossing. The Hacker checks a backup route.','No handoff yet','Reaching shelter proves the first pair made it. Neither pilot can protect the next crossing yet. Wait only while the position is safe.','gold'],
+  ready:['Take over','The healthy Rogue has reloaded, turned and confirmed a clear angle on the approach.','Move in turn','The Operator crosses first, then helps the Hacker out if the second lane is still dangerous.','Release the Operator','The new angle protects the crossing. Confirm the Operator is clear before moving the Hacker through an exposed lane.','mint'],
+  smoke:['Find another angle','Withdraw the earlier promise. Check a side opening without exposing the injured pilot.','Check the alternate exit','The Hacker checks the new crossing. The Operator stays only while safe.','Cancel the handoff','Smoke blocks the promised line of fire. Use an independent sheltered exit if nobody can restore cover in time.','coral'],
+  trapped:['Stay protected','Cover a clear exit if one is visible. Avoid rushing back through the same danger.','Break away now','The Operator leaves the exposed spot immediately. The Hacker uses a separate exit if needed.','Prioritize survival','An unsafe post ends the wait. Release the old assignments and choose a reachable meeting point.','coral'],
+  out:['Prepare to rejoin','Recover health and reload in turns. Watch for a pursuer over the next landing.','Reassess the objective','Check the clock and numbers. Fill the most urgent job before considering a new approach.','Regroup','Counter only a visible, isolated pursuer with support. Otherwise change the entry or return directly to contest.','mint']
+}
+function withdrawal(key){
+  const [first,a,second,b,title,reason,color]=reports[key]
+  for(const [id,copy] of Object.entries({first,a,second,b})) get(id).textContent=copy
+  message('handoff','TEAM CALL',title,reason,color)
+}
+get('approach').addEventListener('input',approach)
+get('reset').addEventListener('click',()=>{get('approach').reset();approach()})
+get('withdraw').addEventListener('change',e=>withdrawal(e.target.value))
+approach()
+withdrawal(document.querySelector('input[name=step]:checked').value)
+</script>
+</body>
+</html>
