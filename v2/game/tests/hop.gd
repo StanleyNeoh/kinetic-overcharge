@@ -17,6 +17,38 @@ func strafe(side: float, turn: float, speed := 40.0) -> Vector3:
 		p.step([-side * turn * tick * Pilot.DT, 0.0, Vector2(side, 0), 0])
 	return p.velocity.slide(Vector3.UP)
 
+func slope_starts(platform: StaticBody3D) -> bool:
+	# Forward climbs the ramp. Team movement brakes before reversing direction.
+	p.spawn.y = 1.5
+	for grade in [.5, 1.0]:
+		platform.rotation.x = atan(grade)
+		await physics_frame
+		for team in [false, true]:
+			var label := " (grade %s, team %s)" % [grade, team]
+			p.team_mode = team
+			p.reset()
+			for tick in 30: p.step([0., 0., Vector2.ZERO, 0])
+			var rest := p.position
+			for tick in 180: p.step([0., 0., Vector2.ZERO, 0])
+			check(p.ground and p.position.distance_to(rest) < .001 and p.velocity.is_zero_approx(),
+				"stand still on a slope" + label)
+			var start := p.position
+			p.step([0., 0., Vector2.UP, 0])
+			check(p.ground and p.position.z < start.z and p.position.y > start.y,
+				"move uphill on the first tick" + label)
+			for tick in 10: p.step([0., 0., Vector2.ZERO, 0])
+			start = p.position
+			for tick in 30: p.step([0., 0., Vector2.UP * .03, 0])
+			check(p.ground and p.position.z < start.z - .01 and p.position.y > start.y,
+				"climb with light stick input" + label)
+			for tick in 20: p.step([0., 0., Vector2.DOWN, 0])
+			check(p.position.z > start.z, "walk downhill" + label)
+			var turn := p.position
+			for tick in 30: p.step([0., 0., Vector2.UP, 0])
+			check(p.ground and p.position.y > turn.y and p.position.z < turn.z - 1.,
+				"reverse and climb uphill" + label)
+	return true
+
 func _initialize():
 	await physics_frame
 	p.spawn = Vector3(100, 0.92, 100)
@@ -70,5 +102,6 @@ func _initialize():
 		p.step([0.0,0.0,Vector2.UP,hold | Pilot.BOOST])
 		print("Boost landing flags=",hold," speed=",-p.velocity.z)
 		check(p.ground and is_equal_approx(-p.velocity.z,64.3 if hold == Pilot.JUMP else 8.0),"landing grip")
+	check(await slope_starts(platform), "slope checks completed")
 	print("HOP failures=", failures)
 	quit(1 if failures else 0)

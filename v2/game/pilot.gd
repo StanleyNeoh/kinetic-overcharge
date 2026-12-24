@@ -377,12 +377,18 @@ func step(cmd: Array):
 			# Brake to zero before accelerating the other way. Preserve the
 			# normal coast and turn rates for releases and shallow turns.
 			var along_floor := velocity.slide(floor_axis)
+			var acceleration := 108. if sprinting else 76.
 			if team_mode and tangent.dot(along_floor.normalized()) < -.65:
 				velocity = along_floor.move_toward(Vector3.ZERO,180.*motion_dt)
 			else:
-				velocity = velocity.move_toward(target,(108 if sprinting else 76)*motion_dt)
-		velocity.y -= gravity*motion_dt
-		if takeoff:
+				velocity = velocity.move_toward(target,acceleration*motion_dt)
+			# Below one tick of acceleration, scale gravity with speed so it
+			# cannot reverse light uphill input or restart a downhill slide.
+			var ground_dt := motion_dt
+			if floor_axis != Vector3.UP and not flags & BOOST:
+				ground_dt = minf(ground_dt, velocity.length()/acceleration)
+			velocity.y -= gravity*ground_dt
+		else:
 			velocity.y = JUMP_SPEED
 			ground = false
 			jump_buffer = 0
@@ -519,10 +525,17 @@ func finish_motion():
 			reset()
 
 func resolve_motion(flags: int):
-	var jumping := bool(flags & JUMP)
-	var travel := velocity*motion_dt
 	var was_ground := ground
 	var was_flat := floor_axis.y > .9999
+	# Probe a slope without nudging a stationary capsule downhill. Flat
+	# landings still need the height correction below on large slabs.
+	if was_ground and not was_flat and velocity == Vector3.ZERO:
+		var support := move_and_collide(Vector3.DOWN * .01, true)
+		if support and support.get_normal().y > .65:
+			floor_axis = support.get_normal()
+			return
+	var jumping := bool(flags & JUMP)
+	var travel := velocity*motion_dt
 	ground = false
 	var worst := 0.0
 	for i in 4:
