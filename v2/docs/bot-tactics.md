@@ -1,6 +1,6 @@
 # How a bot chooses a fight
 
-**Controller and design goals · 24 December 2026 · V2 2.0.2**
+**V2 controller and design goals · 25 December 2026**
 [Team coordination](team-coordination.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Try a hill decision](studies/bot-tactics/hill.html) · [Research and tests](studies/bot-tactics/README.md) · [Current controller](../game/practice_bot.gd)
 
 ## In the game
@@ -14,7 +14,11 @@ V2 combines a team state machine with a utility selector. Both offline practice 
 5. [Class abilities](bot-skills.md) can change the next stance, facing, weapon or movement. Teammates share live beacon contacts and reserve planned placements and attack lanes. A Rogue can use a scan to line up a ricochet while staying hidden.
 6. [Flight control](../game/bot_flight.gd) checks clearance, momentum, the next surface and the cost of climbing. A dangerous fall can interrupt combat or equipment tracking. It can steer clear of a ceiling, use a Launch channel, Boost, Grapple, Glide, brake and land. A hammer carrier stays subject to the normal movement restrictions.
 
-On Overcharge, a pilot driven under the apron can leave through a side opening. In survival modes, when each team has one life left and radar is empty, a pilot out of contact for eight seconds can sweep both sides of the ring.
+When a pilot stops making progress towards a waypoint, it can check both sides of the obstacle for a way around. It keeps steering towards the chosen corner as it turns. Under a wide roof, a pilot searching for an opening can continue past the point directly below its destination.
+
+On Overcharge, pilots leaving the wind tunnel follow the maintenance incline and skirt the opening on their way back to the hub. Hammer carriers can walk the same route. A pilot with an assignment inside the tunnel stays below ground. Pilots trapped under the apron can leave through a side opening. See the [navigation checks](studies/bot-tactics/README.md#navigation-checks-on-25-december-2026).
+
+In survival modes, when each team has one life left and radar is empty, a pilot out of contact for eight seconds can sweep both sides of the ring.
 
 The sections below describe design goals and examples. The current implementation uses local collision checks, route landmarks and approximate arrival times. A global route search, learned play values, persistent personalities and exact forecasts of the outcome of a fight remain design ideas. See the [measured scope](studies/bot-tactics/README.md).
 

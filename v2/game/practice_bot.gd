@@ -66,7 +66,11 @@ var hammer_ready := 0
 var last_contact := 0
 var previous := CENTER
 var sidestep := 0
-var tunnel_exit := 0
+var _detour := Vector3.INF
+var _back_out := Vector3.INF
+var _progress_goal := Vector3.INF
+var _best_distance := INF
+var _progress_tick := 0
 var stats := {}
 var next_swap := 0
 var next_boost := 0
@@ -121,7 +125,10 @@ func reset_life(p: Dictionary, retain_habits := false):
 	core = {}
 	core_ticks = 0
 	sidestep = 0
-	tunnel_exit = 0
+	_detour = Vector3.INF
+	_back_out = Vector3.INF
+	_progress_goal = Vector3.INF
+	_progress_tick = 0
 	yaw = 0. if side == 1 else PI
 	flight.reset(yaw,pitch)
 	previous = p.body.position
@@ -487,6 +494,64 @@ func steer_to(offset: Vector3) -> Vector2:
 	var local := offset.rotated(Vector3.UP,-yaw)
 	return Vector2(local.x,local.z).normalized()
 
+# A jump or a lap around the same prop can travel several metres without
+# getting any closer. Only compare attempts at the same travel objective.
+func _stalled(at: Vector3, destination: Vector3, travelling: bool) -> bool:
+	if not travelling or at.distance_to(destination)<4.:
+		_progress_goal = Vector3.INF
+		return false
+	if _progress_goal.distance_to(destination)>6. or at.distance_to(_progress_goal)<_best_distance-1.:
+		_progress_goal = destination
+		_best_distance = at.distance_to(destination)
+		_progress_tick = tick
+	return tick-_progress_tick >= 120
+
+# Probe along the wall in both directions. Prefer the first supported
+# corner with a clear onward step, even when it initially leads away.
+func _bypass(body: Pilot, offset: Vector3) -> Vector3:
+	_back_out = Vector3.INF
+	var forward := offset.slide(Vector3.UP).normalized()
+	var at := body.position
+	if not body.ground and not body.ray(at,at+Vector3.DOWN*1.2): return Vector3.INF
+	var head := at+body.eye_offset
+	var wall := body.ray(at,at+Vector3.UP*1.05)
+	if not wall: wall = body.ray(head,head+forward*4.)
+	var away: Vector3
+	if wall:
+		away = wall.normal
+	else:
+		var hit := body.move_and_collide(forward*4.,true)
+		if not hit or hit.get_normal().y>.65: return Vector3.INF
+		away = hit.get_normal()
+	var slope := away.y < -.1
+	away = away.slide(Vector3.UP).normalized()
+	if away.is_zero_approx(): away = -forward
+	var tangent := away.cross(Vector3.UP)
+	if tangent.dot(forward)<0.: tangent = -tangent
+	var from := body.global_transform.translated(away*.25+Vector3.UP*.02)
+	var point := _corner(body,from,offset,tangent,away*3. if slope else Vector3.ZERO)
+	if point.is_finite(): return point
+	# A door post can block the sideways step. Back up far enough
+	# to clear it, then commit to the turn before resuming the route.
+	var back := -forward*3.
+	if body.ray(at,at+back) or not body.ray(at+back,at+back+Vector3.DOWN*2.): return Vector3.INF
+	point = _corner(body,from.translated(back),offset-back,tangent,Vector3.ZERO)
+	if point.is_finite(): _back_out = at+back
+	return point
+
+func _corner(body: Pilot, from: Transform3D, offset: Vector3, tangent: Vector3, clearance: Vector3) -> Vector3:
+	for reach: float in [5.,10.,16.,24.,30.,36.,44.]:
+		for side_step: Vector3 in [tangent,-tangent]:
+			var travel := side_step*reach+clearance
+			if body.test_move(from,travel): continue
+			var point := from.origin+travel
+			var floor_hit := body.ray(point,point+Vector3.DOWN*2.)
+			if not floor_hit or floor_hit.normal.y<.7: continue
+			if not body.ray(from.origin+travel*.5,from.origin+travel*.5+Vector3.DOWN*2.): continue
+			var next := (offset-travel).slide(Vector3.UP).limit_length(8.)
+			if not body.test_move(from.translated(travel),next): return point
+	return Vector3.INF
+
 func flight_input(p: Dictionary, offset: Vector3) -> int:
 	var body: Pilot = p.body
 	if p.blind or p.freeze or body.hammer or body.tethered or body.wall_running or sidestep:
@@ -696,23 +761,11 @@ func think(teams, id: int, order := {}) -> Array:
 				waypoint = Vector3(flank*20,1,flank*(82 if origin.x*flank < 17 else 44))
 		elif depth > 46 and origin.x*flank > 15 and origin.y < 9:
 			waypoint = Vector3(flank*(31 if origin.x*flank>25.5 else 20),1,flank*42)
-	if absf(origin.z) >= 6 or absf(origin.x) >= 36:
-		tunnel_exit = 0
 	# Approach the hub from a flank before crossing. A straight line runs
 	# into the central ring and keeps both teams out of view.
 	if not hill and not capture and not target and tick >= investigate_until and p.body.arena_id == 0 and absf(origin.z) < 65 and not regrouping:
 		var flank := side*(29 if seed_value%2 else -29)
-		# The tunnel runs east-west below the hub. Commit to the far
-		# ramp so crossing the midpoint cannot reverse the route.
-		if absf(origin.z) < 6 and absf(origin.x) < 36 and origin.y < .85:
-			if not tunnel_exit:
-				tunnel_exit = -1 if origin.x > 0 else (1 if origin.x < 0 else side)
-			waypoint = Vector3(tunnel_exit*40,1,0)
-		elif absf(origin.z)>55. and absf(origin.x)<21. and origin.y<3. and p.body.ray(origin,origin+Vector3.UP*7.):
-			# A dash or knockback can leave a pilot underneath the apron.
-			# Leave through its open side between the freight stacks.
-			waypoint = Vector3(30.*signf(origin.x if absf(origin.x)>1. else flank),1.,signf(origin.z)*63.)
-		elif not intent.has("point") and survival and tick-last_contact>480 and not context.get("contacts",{}) and context.get("effective",[])==[1,1]:
+		if not intent.has("point") and survival and tick-last_contact>480 and not context.get("contacts",{}) and context.get("effective",[])==[1,1]:
 			# With both teams down to their last pilot, sweep both sides of
 			# the ring instead of waiting forever at opposite empty exits.
 			var end := 30. if (tick-last_contact)%480>=240 else -30.
@@ -727,14 +780,23 @@ func think(teams, id: int, order := {}) -> Array:
 	if setting_up:
 		waypoint = skill.point
 		destination = waypoint
-	elif not assigned and not tunnel_exit and not regrouping and not carrying and not skill.get("busy",false):
+	elif not assigned and not regrouping and not carrying and not skill.get("busy",false):
 		adjust = positions.choose(p,tick,intent,destination,waypoint,contact,target,difficulty)
 		if adjust.has("waypoint"): waypoint = adjust.waypoint
 		if adjust.has("ground"): intent.ground = adjust.ground
+	# A knockback can leave any role under the apron. Steer between the
+	# freight stacks before the sloping ceiling pins the pilot to the floor.
+	var under_apron: bool = p.body.arena_id == Pilot.Arena.Catalog.OVERCHARGE and not target and not setting_up \
+		and absf(origin.z)>55. and absf(origin.z)<84. and absf(origin.x)<19. and origin.y<3. \
+		and not p.body.ray(origin,origin+Vector3.UP*12.).is_empty()
+	if under_apron:
+		var flank := signf(origin.x) if absf(origin.x)>1. else lane
+		waypoint = Vector3(30.*flank,1.,signf(origin.z)*63.)
+		intent.ground = true
 	var offset := waypoint-origin
 	var arrived := offset.length()< (0.9 if adjust.has("waypoint") else 2.5)
 	var holding: bool = adjust.get("hold",false) or (arrived and (intent.get("hold",false) or intent.has("point") or (not target and (hill or carrying or regrouping))))
-	var routing: bool = raiding or intent.has("point") or adjust.has("waypoint") or setting_up
+	var routing: bool = under_apron or raiding or intent.has("point") or adjust.has("waypoint") or setting_up
 	var locked: bool = intent.get("wait",false) or (assigned and intent.get("hold",false))
 	if setting_up: holding = offset.slide(Vector3.UP).length()<.6
 	if skill.get("hold",false) and not assigned: holding = true
@@ -831,8 +893,20 @@ func think(teams, id: int, order := {}) -> Array:
 		escaping = false
 	# Jump low obstacles, and strafe free of taller walls before resuming pursuit.
 	var flags := 0
-	if tick%60 == 0:
-		if origin.distance_to(previous) < 0.75 and not p.freeze and not settling and move != Vector2.ZERO:
+	var lip := signf(origin.z)*Pilot.Arena.COVER_Z-origin.z
+	var vault_lip: bool = p.body.ground and absf(lip) < 4.5 and absf(origin.x) < 12 and origin.y < 14 and lip*offset.z > 0
+	var travelling: bool = not (p.freeze or settling or escaping or flight.recovering) and move != Vector2.ZERO
+	var stalled := _stalled(origin,waypoint,travelling and not tracking and not (sidestep and _detour.is_finite()))
+	var pinned := tick%60 == 0 and not sidestep and origin.distance_to(previous) < .75
+	if tick%60 == 0: previous = origin
+	if travelling and (stalled or pinned):
+		# A long turn can cost progress without an obstruction. Only
+		# interrupt it for a verified detour or if actually pinned.
+		if stalled: _progress_goal = Vector3.INF
+		_detour = _bypass(p.body,offset) if not tracking and not vault_lip and (stalled or intent.get("air",false)) else Vector3.INF
+		if _detour.is_finite():
+			sidestep = 30+ceili(origin.distance_to(_detour)/(Pilot.WALK_SPEED*Pilot.DT))
+		elif pinned:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
@@ -840,11 +914,20 @@ func think(teams, id: int, order := {}) -> Array:
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")
-		previous = origin
+	if sidestep and _detour.is_finite() and (tracking or origin.distance_to(_detour)<1.2):
+		sidestep = 0
+	var bypassing := sidestep>0 and _detour.is_finite()
 	if sidestep > 0 and not escaping:
 		count("sidestep_ticks")
-		move = Vector2.RIGHT if seed_value%2 else Vector2.LEFT
+		if bypassing:
+			if origin.distance_to(_back_out)<.75: _back_out = Vector3.INF
+			move = steer_to((_back_out if _back_out.is_finite() else _detour)-origin)
+		else:
+			move = Vector2.RIGHT if seed_value%2 else Vector2.LEFT
+		if bypassing: intent.ground = true
 		sidestep -= 1
+	if (bypassing or under_apron) and p.body.ground and p.body.ray(origin,origin+Vector3.UP*1.05):
+		flags |= Pilot.CROUCH
 	# Keep aiming at a visible enemy while entering or defending the zone.
 	if hill and target and not escaping and not sidestep and not routing and not holding:
 		var radial := Vector2(origin.x,origin.z).length()
@@ -852,18 +935,17 @@ func think(teams, id: int, order := {}) -> Array:
 			var path := ramp_approach(origin,hill_goal) if split_ramp and absf(origin.z)>24. else hill_goal
 			move = steer_to(path-origin)
 			settling = false
-	if p.body.ground and (sidestep == 35 or (target and not settling and (tick+seed_value*71)%216 == 0)):
+	if p.body.ground and ((sidestep == 35 and not bypassing) or (target and not settling and (tick+seed_value*71)%216 == 0)):
 		flags |= Pilot.JUMP | Pilot.PRESS
 	# Vault the lip from either side, including a flag return up the ramp.
-	var lip := signf(origin.z)*Pilot.Arena.COVER_Z-origin.z
-	if p.body.ground and absf(lip) < 4.5 and absf(origin.x) < 12 and origin.y < 14 and lip*offset.z > 0:
+	if vault_lip:
 		flags |= Pilot.JUMP | Pilot.PRESS
 	if crossing and p.body.ground and absf(origin.z) < 9 and origin.z*goal.z <= 0:
 		flags |= Pilot.JUMP | Pilot.PRESS
 	if capture and p.body.ground and offset.y > 4 and absf(origin.z) < 45 and tick%45 == 0:
 		flags |= Pilot.JUMP | Pilot.PRESS
 	var running_route: bool = not holding and (raiding or (not tracking and origin.distance_to(destination)>24. and (intent.get("ground",false) or intent.get("press",false))))
-	if escaping or running_route or (capture and not target and waypoint != goal and distance > 10) or (crossing and absf(origin.z) < 19) or (distance > 30 and not target and absf(lip) > 8):
+	if bypassing or escaping or running_route or (capture and not target and waypoint != goal and distance > 10) or (crossing and absf(origin.z) < 19) or (distance > 30 and not target and absf(lip) > 8):
 		if p.body.stamina >= 60 and not p.freeze:
 			flags |= Pilot.SPRINT
 			count("sprint_ticks")
@@ -884,7 +966,7 @@ func think(teams, id: int, order := {}) -> Array:
 			grapple_until = 0
 		else:
 			flags |= Pilot.UTILITY | Pilot.REEL
-	elif not carrying and not escaping and not settling and not regrouping and not tunnel_exit and not (hill and target) and not intent.get("ground",false):
+	elif not carrying and not escaping and not settling and not regrouping and not (hill and target) and not intent.get("ground",false):
 		flags |= flight_input(p,offset)
 	if holding: flags &= Pilot.UTILITY | Pilot.RELEASE_TOOL
 	var cmd := guide(teams,p,move,flags,waypoint,destination,tracking or skill.has("aim"))

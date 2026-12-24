@@ -16,6 +16,9 @@ var _pitch := 0.
 var _turn := 0.
 var _pulse_wait := 0
 var _escape_ticks := 0
+var _duct_route: Array[Vector3] = []
+var _duct_best := INF
+var _duct_ticks := 0
 
 func reset(yaw := INF, pitch := 0.):
 	recovering = false
@@ -26,6 +29,8 @@ func reset(yaw := INF, pitch := 0.):
 	_exit = Vector3.INF
 	_escape_ticks = 0
 	_pulse_wait = 0
+	_duct_route.clear()
+	_duct_best = INF
 
 func steer(p: Dictionary, yaw: float, pitch: float, move: Vector2, flags: int, waypoint: Vector3, destination: Vector3, intent: Dictionary, turn: float, combat: bool) -> Array:
 	var body: Pilot = p.body
@@ -37,6 +42,9 @@ func steer(p: Dictionary, yaw: float, pitch: float, move: Vector2, flags: int, w
 		_pitch = pitch
 	_pulse_wait = maxi(0,_pulse_wait-1)
 	if body.boost_lethal: flags &= ~(PULSE | Pilot.FORWARD)
+	if body.arena_id == Pilot.Arena.Catalog.OVERCHARGE and not body.frozen and not p.get("freeze",0):
+		var route := _duct_exit(body,destination,waypoint,combat)
+		if route: return route
 	if body.hammer:
 		reset(yaw,pitch)
 		flags &= Pilot.SPRINT | Pilot.JUMP | Pilot.PRESS | Pilot.CROUCH
@@ -74,6 +82,65 @@ func steer(p: Dictionary, yaw: float, pitch: float, move: Vector2, flags: int, w
 	_pitch = pitch
 	return [yaw,pitch,move,flags]
 
+# Overcharge's wind tunnels share the lower barrier's height. From the
+# crossover the hub is directly overhead, with no shaft to climb through.
+# Use the maintenance incline, which also works for a hammer carrier.
+func _duct_exit(body: Pilot, destination: Vector3, waypoint: Vector3, combat: bool) -> Array:
+	var at := body.position
+	if minf(destination.y,waypoint.y) < -2. or at.y > 5. or (combat and at.y>=.5):
+		if _duct_route:
+			_duct_route.clear()
+			recovering = false
+		return []
+	if _duct_route.is_empty():
+		if not body.ground or at.y >= 0. or absf(at.z) >= 42. or absf(at.x) > 248.: return []
+		# Leave the open mouths available for a direct climb.
+		if (at.x>108. or at.x< -152.) and not body.hammer and not body.boost_lethal:
+			if not body.test_move(body.global_transform,Vector3.UP*(6.-at.y)): return []
+		var lane := -1. if at.z < 0. else 1.
+		var on_ramp := at.x < -44. and at.x > -105. and absf(at.z) < 6. and at.y > -29.
+		if not on_ramp:
+			# Along each outer wall there is a narrow walk behind the
+			# blocks spaced every 24 m. Turn in through a gap first.
+			if absf(at.x)<=152. and absf(at.z)>34.:
+				var gap := at.x
+				if absf(at.z)>39.:
+					gap = clampf(snappedf(at.x-12.,24.)+12.,-150.,150.)
+					_duct_route.append(Vector3(gap,-29.,40.25*lane))
+				_duct_route.append(Vector3(gap,-29.,29.*lane))
+			# Pass the dividers and the underside of the incline in the
+			# same duct before turning across to the foot of the ramp.
+			if absf(at.x) > 152.: _duct_route.append(Vector3(144.*signf(at.x),-29.,21.*lane))
+			elif at.x < -44. and absf(at.z) < 9.: _duct_route.append(Vector3(at.x,-29.,14.*lane))
+			if at.x < -44. or at.x > 48.: _duct_route.append(Vector3(-34.,-29.,14.*lane))
+			_duct_route.append(Vector3(-36.,-29.,0.))
+		_duct_route.append(Vector3(-110.,1.,0.))
+		# Turn clear of the open cut before heading back towards the hub.
+		var flank := -18. if destination.z < 0. else 18.
+		_duct_route.append(Vector3(-110.,1.,flank))
+		_duct_route.append(Vector3(-39.,1.,flank))
+		_exit = Vector3.INF
+		_duct_best = INF
+		recovering = true
+	while _duct_route and at.distance_to(_duct_route.front()) < 2.:
+		_duct_route.pop_front()
+		_duct_best = INF
+	if not _duct_route:
+		recovering = false
+		return []
+	# A knockback can put the pilot on the wrong side of a divider.
+	var distance := at.distance_to(_duct_route[0])
+	if distance<_duct_best-.5:
+		_duct_best = distance
+		_duct_ticks = 0
+	_duct_ticks += 1
+	if _duct_ticks>120:
+		_duct_route.clear()
+		recovering = false
+		return []
+	var release := Pilot.UTILITY | Pilot.RELEASE_TOOL if not body.hammer and (body.tethered or body.hook_flying) else 0
+	return _walk("Maintenance incline",_duct_route[0]-at,release)
+
 func _landing_near(body: Pilot, end: Vector3) -> Vector3:
 	# Land on a nearer section of the route when available. The team can
 	# assign a new job while the pilot is climbing towards a distant base.
@@ -102,7 +169,11 @@ func _unsafe(body: Pilot, intended_y: float) -> bool:
 	if at.y < body.lower_limit+2. and at.y < -8. and not body.ray(at,at+Vector3.DOWN*2.):
 		return true
 	if body.ground:
-		return at.y < floor_y-14. and (at.y < body.lower_limit+2. or body.ray(at,at+Vector3.UP*9.).is_empty())
+		# A pilot on the waterline can be only one jump below a sheer
+		# deck. Leave deliberately low routes alone.
+		var bottom := at.y < body.lower_limit+2.
+		if bottom and at.y < floor_y-14.: return true
+		return at.y < floor_y-(4. if bottom else 8.) and body.ray(at,at+Vector3.UP*9.).is_empty()
 	if body.velocity.y >= -2. or body.wall_running: return false
 	var horizon := .65
 	var projected := at + body.velocity*horizon
@@ -181,6 +252,7 @@ func _escape(body: Pilot, height: float, direction: Vector3, release: int) -> Ar
 	# Reuse the selected edge, so crossing the centre of the obstruction
 	# cannot reverse the escape. Probe alternatives only after a timeout.
 	if not _exit.is_finite() or _escape_ticks<=0 or at.distance_to(_exit)<1.:
+		var onward := body.velocity.slide(Vector3.UP).normalized() if _exit.is_finite() else Vector3.ZERO
 		_escape_ticks = 180
 		if direction.is_zero_approx(): direction = Vector3.RIGHT
 		_exit = Vector3.INF
@@ -192,11 +264,24 @@ func _escape(body: Pilot, height: float, direction: Vector3, release: int) -> Ar
 				_exit = point
 				break
 			if _exit.is_finite(): break
-		if not _exit.is_finite(): _exit = at+direction*10.
+		if not _exit.is_finite():
+			# A roof can extend past every probe. Keep exploring down the
+			# passage even after crossing underneath the landing point.
+			if onward.is_zero_approx(): onward = direction
+			for eighth: int in [0,1,-1,2,-2,3,-3,4]:
+				var step := onward.rotated(Vector3.UP,eighth*PI/4.)*16.
+				if not body.test_move(body.global_transform,step):
+					_exit = at+step
+					break
+			if not _exit.is_finite(): _exit = at+direction*3.
 	_escape_ticks -= 1
-	var delta := (_exit-at).slide(Vector3.UP)
+	return _walk("Clear ceiling",_exit-at,release)
+
+func _walk(state: String, delta: Vector3, release: int) -> Array:
+	var cmd := _guide(state,delta,0.,Vector2.ZERO,Pilot.SPRINT | release)
 	var local := delta.rotated(Vector3.UP,-_yaw)
-	return _guide("Clear ceiling",delta,0.,Vector2(local.x,local.z).normalized(),Pilot.SPRINT | release)
+	cmd[2] = Vector2(local.x,local.z).normalized()
+	return cmd
 
 func _low_health(body: Pilot, direction: Vector3, release: int) -> Array:
 	if body.wall_running:

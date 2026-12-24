@@ -1,12 +1,20 @@
 # How to evaluate tactical bots
 
-**Controller checks and research · 24 December 2026** · [Design](../../bot-tactics.md) · [Team coordination](../../team-coordination.md) · [Playbooks](playbooks.md) · [Hill example](hill.html) · [Study index](../README.md)
+**Controller checks and research · 25 December 2026** · [Design](../../bot-tactics.md) · [Team coordination](../../team-coordination.md) · [Playbooks](playbooks.md) · [Hill example](hill.html) · [Study index](../README.md)
 
 ## Question
 
 Can V2 bots win more useful fights through positioning, coordinated flight and recognition of opposing strategies while retaining the same imperfect aim? The reference is V2 2.0.1, workspace revision `0f6b3d1a21f7`. The candidate is [V2 2.0.2](../../../game/project.godot#L18) with the [shared roster](../../../game/bot_roster.gd), [team coordinator](../../../game/bot_coordinator.gd) and [pilot tactics](../../../game/bot_tactics.gd). The evidence below comes from automated play. Human evaluation is still open.
 
 ## Evidence
+
+### Navigation checks on 25 December 2026
+
+The [navigation test](../../../game/tests/bot_navigation.gd) runs one pilot at a time against arena collisions with an idle rival out of reach. The controller at `110a01d` failed to reach the hill from the Overcharge wind tunnel crossover on all three difficulties. A hammer carrier was still underground after 1,800 ticks. The old route aimed for a point under solid decking.
+
+With the maintenance incline route, all 26 checks passed in Godot 4.8 at 60 Hz. From the crossover, Easy, Normal and Hard reached the surface on tick 308 (5.1 s) and scored on tick 918 (15.3 s). The Normal carrier scored on tick 1,341 without flight or tools. A separate order kept the pilot underground. From behind the blocks along the tunnel wall, the pilot reached the surface on ticks 793 and 1,085.
+
+Other starts cover both ducts, the apron, freight stacks, the lower stop on Vertigo, a passage on Velocity, the waterline and ship on Undertow, and the ramps on Neon District. A synthetic roof tests travel beyond the controller's 70 m search range. These scenarios check specific routes. The short matches below check team outcomes and can pass even if an individual pilot stalls.
 
 ### Controller checks on 24 December 2026
 
@@ -72,7 +80,7 @@ The eight-pilot audit with class planners measured 1.022 / 1.586 / 1.916 ms for 
 Use the [Windows setup](../../../../docs/agents/godot-windows.md) and [isolated profile](../../../game/README.md#verify) from the repository root. Check exit status, the completion line and script errors for every command. The [output schema](schema.md) defines the three scrimmage record types. Keep the two roster sizes in separate logs under `build/`.
 
 ```powershell
-foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_tactics','bot_identity','bot_objective','bot_hacker','bot_operator','bot_rogue','bot_skills','arena_audit') {
+foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_navigation','bot_tactics','bot_identity','bot_objective','bot_hacker','bot_operator','bot_rogue','bot_skills','arena_audit') {
     & $godot --path v2/game --headless --fixed-fps 60 --script "res://tests/$test.gd"
     if ($LASTEXITCODE) { throw "$test failed" }
 }

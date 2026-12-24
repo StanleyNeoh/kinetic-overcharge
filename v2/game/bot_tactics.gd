@@ -250,7 +250,7 @@ func _hammer(teams, p: Dictionary, bot):
 	var escort: int = teams.carriers[1-p.team]
 	if _carrier:
 		_offer("C06",.6,{"ground":true})
-		if bot.sidestep or bot.tunnel_exit: _offer("C07",.82,{"vault":true})
+		if bot.sidestep: _offer("C07",.82,{"vault":true})
 		if _distance<teams.combat.HAMMER_REACH: _offer("C08",.98,{"fight":true})
 		if _locked and home.distance_to(_origin)<10.:
 			_offer("C11",.86,{"ground":true,"hold":true})
