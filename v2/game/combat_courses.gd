@@ -46,8 +46,12 @@ func build(a,course: int,level: int):
 			straight(leg,kind,rise)
 		origin = leg.end
 	deck(route.size(),"FINISH")
+	var obstacles := []
+	for tile in moving: obstacles.append(tile.node)
 	for leg in legs:
 		leg.path.append(leg.end+UP*3)
+		for hazard in leg.hazards: obstacles.append(hazard.blade)
+	arena.finish_practice(obstacles)
 
 func deck(i: int,kind: String):
 	block(0,-1,0,24,2,24,arena.DARK)

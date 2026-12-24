@@ -21,7 +21,9 @@ func append(mesh: Mesh, pose: Transform3D, tint: Color, cuts := {}):
 		if not cuts.is_empty():
 			var n := local[index]
 			var axis := n.abs().max_axis_index()
-			if cuts.has(axis*2+int(n[axis]>0)): continue
+			# A steep taper can have a mostly vertical side normal. Only
+			# vertices on the flat cap belong to the replacement polygon.
+			if cuts.has(axis*2+int(n[axis]>0)) and (mesh is BoxMesh or absf(n.y)>.999999): continue
 		indices.append(index+offset)
 	for face: int in cuts:
 		var normal := pose.basis[face/2].normalized()*(1. if face%2 else -1.)

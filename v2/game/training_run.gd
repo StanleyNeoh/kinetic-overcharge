@@ -121,6 +121,7 @@ func build_room(a):
 		for i in 8:
 			var turn := TAU*i/8.
 			a.label(Vector3.BACK.rotated(Vector3.UP,turn)*60+Vector3.UP*10,"%03d°"%(i*45),a.WHITE,.04,turn+PI)
+	a.finish_practice()
 
 func drill():
 	stage = mini(4,int(ticks/720)) if options.drill==0 else options.drill-1

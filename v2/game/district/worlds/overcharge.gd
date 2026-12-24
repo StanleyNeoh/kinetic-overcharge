@@ -976,10 +976,12 @@ func _outer_pan():
 			var u: Vector3 = route[0]
 			var v: Vector3 = route[1]
 			var across := u.direction_to(v).cross(Vector3.UP)
-			plank(u+.007*Vector3.UP,v+.007*Vector3.UP,18,.005,TARMAC,false)
+			# Seat each finish in the one beneath so its footprint can be
+			# removed from the backing without leaving a gap at the edges.
+			plank(u+.007*Vector3.UP,v+.007*Vector3.UP,18,.007,TARMAC,false)
 			for d in [-1,1]:
 				var off: Vector3 = across*8*d + .014*Vector3.UP
-				plank(u+off,v+off,.27,.006,GOLD,false)
+				plank(u+off,v+off,.27,.007,GOLD,false)
 				var n := int(u.distance_to(v)/12)
 				for i in n:
 					var p: Vector3 = u.lerp(v,(i+.5)/n)+off+across*1.75*d
@@ -987,7 +989,7 @@ func _outer_pan():
 					box(p+Vector3.UP*.345,Vector3(.84,.14,.84),LIME if i%5==0 else WHITE,false)
 					if d==1:
 						var mid := u.lerp(v,(i+.5)/n)+.016*Vector3.UP
-						plank(mid,mid+u.direction_to(v)*5,.29,.007,WHITE,false)
+						plank(mid,mid+u.direction_to(v)*5,.29,.009,WHITE,false)
 		for i in 31:
 			var p := Vector3(-600+i*40,-4,493*s)
 			rock(p,Vector3(57,32+27*sin(i*1.4),47),ROCK,false,Vector3(.14,i,.16))

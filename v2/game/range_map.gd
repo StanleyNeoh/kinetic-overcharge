@@ -28,17 +28,19 @@ static func build(a):
 		a.box(Vector3(x,5.8875,-99),Vector3(19,11.775,2),a.DARK)
 		a.box(Vector3(x,12,-99),Vector3(19,.45,2),tint)
 		a.label(Vector3(x,8,-97.9),lane[1],a.WHITE,.018)
+		# Seat the lane paint on the floor so the finish can replace the
+		# surface underneath. Keep the original walking heights.
 		for side in [-1,1]:
-			a.box(Vector3(x+side*7,.018,-26),Vector3(.22,.025,144),tint,false)
+			a.box(Vector3(x+side*7,.01525,-26),Vector3(.22,.0305,144),tint,false)
 			for z in range(-88,42,10):
-				a.box(Vector3(x+side*6.5,.025,z),Vector3(1,.02,.24),a.WHITE,false)
-		a.box(Vector3(x,.018,42),Vector3(13.78,.025,.24),a.LIME,false)
+				a.box(Vector3(x+side*6.5,.0175,z),Vector3(1,.035,.24),a.WHITE,false)
+		a.box(Vector3(x,.01525,42),Vector3(13.78,.0305,.24),a.LIME,false)
 	for z in [28,10,-8]:
 		a.box(Vector3(-48,.48,z),Vector3(12,.96,1),a.DARK)
 		a.box(Vector3(-48,.975,z),Vector3(12,.03,1),a.LIME,false)
 	a.box(Vector3(-26,6,9),Vector3(2,12,70),a.WHITE)
 	for y in [2,4,6]:
-		a.box(Vector3(-27.02,y,9),Vector3(.025,.19,70),a.BLUE,false)
+		a.box(Vector3(-27.01625,y,9),Vector3(.0325,.19,70),a.BLUE,false)
 	for side in [-1,1]:
 		for d in [10,25,50,75,100]:
 			var x: float = side*8.5

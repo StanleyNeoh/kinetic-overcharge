@@ -57,15 +57,18 @@ const CHANNELS = [
 	Vector3(-460,1220,460), Vector3(460,1220,-460)
 ]
 const Finish = preload("res://surfaces/finish.gd")
+const FlushFaces = preload("res://district/flush_faces.gd")
+const BEVEL := .105
 var shells := {}
 var materials := {}
 var slabs := {}
 var footprints: Array[AABB] = []
 var gates := []
 var static_blocks: Array[MeshInstance3D] = []
-var block_groups := {}
+var block_colors := {}
 var basic_blocks: Node3D
 var collecting := false
+var trim_poses := {}
 
 func box_material(color: Color, solid: bool) -> Material:
 	if solid and color in [WHITE,SHADE,DARK,INK,ORANGE,BLUE] and not slabs.has(color):
@@ -88,7 +91,7 @@ func box_material(color: Color, solid: bool) -> Material:
 		materials[color] = mat
 	return slabs.get(color, materials[color]) if solid else materials[color]
 
-# Group only repeated, non-colliding detail with the same lifetime and cull range.
+# Group repeated detail with the same lifetime and cull range.
 func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Transform3D], cull := true):
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -106,6 +109,8 @@ func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Tr
 		Graphics.profile.decor_range.connect(model.set_visibility_range_end)
 	parent.add_child(model)
 	if parent != basic_blocks:
+		# The headless rendering server does not retain MultiMesh transforms.
+		trim_poses[model] = transforms.duplicate()
 		# Trim batches have independent placements, including window frames and
 		# cover vents. Use the displayed scale for each physical shape.
 		var body := StaticBody3D.new()
@@ -117,14 +122,61 @@ func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Tr
 			body.shape_owner_add_shape(owner_id,shape)
 		parent.add_child(body)
 
+# Wait for the builder to finish rotating and placing its parts. Only fixed
+# geometry can mask another face. Dynamic obstacles keep their own meshes.
+func finish_practice(moving := []):
+	var flush := FlushFaces.new()
+	for block in get_children():
+		if not block is MeshInstance3D or block in moving: continue
+		var mesh: Mesh = block.mesh
+		if not (mesh is BoxMesh or mesh is ArrayMesh or mesh is QuadMesh): continue
+		var bevel := Finish.bevel(mesh.get_aabb().size,BEVEL) if mesh is ArrayMesh else 0.
+		flush.collect_block(block,mesh,[block.transform],bevel)
+	apply_inlays(flush)
+	# A replacement cube would fill the cutouts or widen the bevel of a
+	# covering part. Keep both meshes together on every detail setting.
+	static_blocks = static_blocks.filter(func(block): return not flush.inlays.has(block))
+
+func apply_inlays(flush: FlushFaces, root_block: MeshInstance3D = null):
+	for group in trim_poses:
+		flush.collect_block(group,group.multimesh.mesh,trim_poses[group])
+	flush.resolve()
+	for block in flush.inlays:
+		if Graphics.profile.decor_range.is_connected(block.set_visibility_range_end):
+			Graphics.profile.decor_range.disconnect(block.set_visibility_range_end)
+			block.visibility_range_end = 0.
+	for key in flush.cuts:
+		var block: GeometryInstance3D = key[1]
+		var cuts: Dictionary = flush.cuts[key]
+		if block is MultiMeshInstance3D:
+			var batch := preload("res://rigid_batch.gd").new()
+			var mesh: Mesh = block.multimesh.mesh
+			var poses: Array = trim_poses[block]
+			for i in poses.size():
+				batch.append(mesh,poses[i],Color.WHITE,cuts.get(i*2,{}))
+			var model := MeshInstance3D.new()
+			if not batch.indices.is_empty(): model.mesh = batch.bake()
+			model.material_override = mesh.surface_get_material(0)
+			block.get_parent().add_child(model)
+			block.free()
+		else:
+			var local := Transform3D.IDENTITY if block==root_block else block.transform.affine_inverse()
+			block.mesh = Finish.cut_faces(block.mesh,local,cuts[0])
+	trim_poses.clear()
+
 # Basic detail replaces the bevels and concrete shader with flat boxes. Keep
 # physics on the originals, and split the visuals into cells for frustum culling.
 func build_basic_blocks():
 	basic_blocks = Node3D.new()
 	add_child(basic_blocks)
-	for key in block_groups:
-		trim_batch(basic_blocks,Vector3.ONE,key[1],block_groups[key],false)
-	block_groups.clear()
+	var batches := {}
+	for block in static_blocks:
+		var key := [(block.position/180.).round(),block_colors[block]]
+		var poses: Array[Transform3D] = batches.get_or_add(key,[] as Array[Transform3D])
+		poses.append(Transform3D(block.basis*Basis.from_scale(block.mesh.get_aabb().size),block.position))
+	for key in batches:
+		trim_batch(basic_blocks,Vector3.ONE,key[1],batches[key],false)
+	block_colors.clear()
 
 func show_basic(enabled: bool):
 	if enabled and not basic_blocks: build_basic_blocks()
@@ -143,7 +195,7 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 		local_at = Vector3(area.get_center().x,at.y,area.get_center().y)
 	var model := MeshInstance3D.new()
 	if solid and minf(size.x,minf(size.y,size.z)) >= .35:
-		if not shells.has(size): shells[size] = Finish.shell(size,.105)
+		if not shells.has(size): shells[size] = Finish.shell(size,BEVEL)
 		model.mesh = shells[size]
 	else:
 		var mesh := BoxMesh.new()
@@ -173,11 +225,7 @@ func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vecto
 	model.rotation = angle
 	if collecting and not floor_bounds.has_area() and (solid or size.length() >= 24.):
 		static_blocks.append(model)
-		var key := [(at/180.).round(),color]
-		if not block_groups.has(key):
-			var poses: Array[Transform3D] = []
-			block_groups[key] = poses
-		block_groups[key].append(Transform3D(model.basis*Basis.from_scale(size),at))
+		block_colors[model] = color
 	add_child(model)
 	if solid:
 		var bounds := model.transform*AABB(-size*.5,size)
@@ -293,6 +341,11 @@ func set_spawn_cover(enabled: bool):
 					vents.append(Transform3D(Basis(Vector3.BACK,-.42),Vector3(x+.24*(j-1),-.16,.55*face)))
 		trim_batch(wall,Vector3(4.26,1.67,.055),SHADE,plates)
 		trim_batch(wall,Vector3(.105,.47,.03),INK,vents)
+		# The shield can be removed mid-match. Never cut the map behind it.
+		var flush := FlushFaces.new()
+		flush.collect_block(wall,wall.mesh,[Transform3D.IDENTITY],BEVEL)
+		flush.collect_block(stripe,stripe.mesh,[stripe.transform])
+		apply_inlays(flush,wall)
 
 # Keep interior pools small and unshadowed. The sun handles occlusion.
 func fixture(at: Vector3, tint: Color, reach: float, energy: float):
@@ -413,6 +466,7 @@ func build_arena():
 	if training_range:
 		District.Site.enclose(self,Vector2(120,160),0.,Vector2(0,-40))
 		preload("res://range_map.gd").build(self)
+		finish_practice()
 		return
 	District.Site.enclose(self,Vector2.ONE*LIMIT,-6.)
 	custom = {"channels": CHANNELS}
@@ -444,6 +498,7 @@ func build_arena():
 		if i != 1:
 			sky_portal(Vector3(0,650+350*i,600*i-600), 118, ICE)
 	collecting = false
+	finish_practice()
 	Graphics.profile.basic.connect(show_basic.bind(true))
 	Graphics.profile.textured.connect(show_basic.bind(false))
 	if not Graphics.profile.values.detail: show_basic(true)
@@ -454,16 +509,16 @@ func sector(s: int):
 	var yaw := 0.0 if s == 1 else PI
 	var number := "01" if s == 1 else "02"
 	var inward := Vector3(0,PI-yaw,0)
-	insignia(Vector3(36*s,13,48.47*s),3,s,inward)
-	insignia(Vector3(36*s,13,83.53*s),3,s,Vector3(0,yaw,0))
+	insignia(Vector3(36*s,13,48.5*s),3,s,inward)
+	insignia(Vector3(36*s,13,83.5*s),3,s,Vector3(0,yaw,0))
 	for lane in [-96,-60,-24,24,60,96]:
-		insignia(Vector3(lane,0.035,126*s),13,s,Vector3(-PI/2,PI-yaw,0))
+		insignia(Vector3(lane,0,126*s),13,s,Vector3(-PI/2,PI-yaw,0))
 	for x in [-2.5,2.5]:
-		insignia(Vector3(x,-3.5,5.97*s),4,s,inward)
+		insignia(Vector3(x,-3.5,6*s),4,s,inward)
 	for x in [42,62,82]:
-		insignia(Vector3(-x*s,32.53,0),12,s,Vector3(-PI/2,PI-yaw,0))
-		insignia(Vector3(-x*s,28,7.47*s),3.95,s,inward)
-		insignia(Vector3(-x*s,28,10.53*s),3.95,s,Vector3(0,yaw,0))
+		insignia(Vector3(-x*s,32.5,0),12,s,Vector3(-PI/2,PI-yaw,0))
+		insignia(Vector3(-x*s,28,7.5*s),3.95,s,inward)
+		insignia(Vector3(-x*s,28,10.5*s),3.95,s,Vector3(0,yaw,0))
 	label(Vector3(-17.96*s,19,72*s),number,DARK,0.095,PI*0.5*s)
 	label(Vector3(-17.94*s,10,72*s),"S E C T O R",DARK,0.014,PI*0.5*s)
 	# Surf the outside bank around the pillar field.
@@ -476,7 +531,7 @@ func sector(s: int):
 	for side in [-1,1]:
 		box(Vector3(side*6,12.03,111*s),Vector3(0.15,0.02,46),ORANGE,false)
 		for j in 8:
-			box(Vector3(side*3,12.04,s*(89+3*j)),Vector3(1.65,0.02,0.32),WHITE,false,Vector3(0,side*s*0.45,0))
+			box(Vector3(side*3,12.035,s*(89+3*j)),Vector3(1.65,0.03,0.32),WHITE,false,Vector3(0,side*s*0.45,0))
 	box(Vector3(0,5.55,70*s),Vector3(30,1,38.3),WHITE,true,Vector3(-s*atan(1.0/3.0),0,0))
 	# Sector marker, tunnel, and side wall
 	# One mast at 01, twin masts at 02.
@@ -484,7 +539,7 @@ func sector(s: int):
 		box(Vector3(-24*s+mast,44.75,72*s),Vector3(2,9.5,2),DARK)
 		box(Vector3(-24*s+mast,50,72*s),Vector3(2,1,2),ICE)
 	box(Vector3(-24*s,20,72*s),Vector3(12,40,18),WHITE)
-	insignia(Vector3(-24*s,21,62.97*s),12,s,Vector3(0,PI-yaw,0))
+	insignia(Vector3(-24*s,21,63*s),12,s,Vector3(0,PI-yaw,0))
 	box(Vector3(-24*s,23,81.05*s),Vector3(12,22,0.1),accent,false)
 	label(Vector3(-24*s,24,81.15*s),number,WHITE,0.065,yaw)
 	label(Vector3(-24*s,17,81.15*s),"S E C T O R",WHITE,0.012,yaw)
@@ -493,7 +548,7 @@ func sector(s: int):
 	box(Vector3(s*36,13,s*66),Vector3(26,2,35),accent)
 	for z in [56,76]: fixture(Vector3(s*36,10,s*z),ICE,12.,.8)
 	for j in 6:
-		box(Vector3(s*36,11.92,s*(51+5*j)),Vector3(13,0.1,0.3),ICE,false)
+		box(Vector3(s*36,11.935,s*(51+5*j)),Vector3(13,0.13,0.3),ICE,false)
 	# Channel with side openings
 	var p: Vector3 = CHANNELS[0 if s==1 else 1]
 	for x in [-6,6]:
@@ -642,7 +697,7 @@ func underpass():
 	box(Vector3(0,-0.5,0), Vector3(24,1,12), SHADE)
 	for s in [-1,1]:
 		# Recessed strip housings and floor guides follow the existing passage.
-		box(Vector3(0,-5.96,4.7*s),Vector3(23.8,.025,.1),ORANGE,false)
+		box(Vector3(0,-5.97375,4.7*s),Vector3(23.8,.0525,.1),ORANGE,false)
 		box(Vector3(0,-1.04,5.5*s),Vector3(23.8,.1,.95),INK,false)
 		for k in [-1,1]:
 			box(Vector3(6*k,-1.105,5.5*s),Vector3(5,.04,.14),ICE,false)

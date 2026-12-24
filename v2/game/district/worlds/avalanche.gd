@@ -428,7 +428,10 @@ func _snowcat(p: Vector3,marmot: bool):
 			beam(axle,axle+Vector3(s*.084,0,0),.33,STEEL)
 			beam(axle,axle+Vector3(s*.116,0,0),.115,RUST)
 		for i in 17:
-			box(p+Vector3(s*1.84,.55,-2.6+i*.32),Vector3(.88,1.14,.081),STEEL,false)
+			# Give the end treads the same visible relief on both ends
+			# of the 5.28 m track, including when viewed head-on.
+			var z := lerpf(-2.62,2.62,i/16.)
+			box(p+Vector3(s*1.84,.55,z),Vector3(.88,1.14,.081),STEEL,false)
 		for z in [-.55,2.28]:
 			box(p+Vector3(s*1.5,3.16,z),Vector3(.2,1.2,.21),RUST,false)
 		box(p+Vector3(s*1.54,3.16,.87),Vector3(.04,1.05,2.8),"4894bc42",false)

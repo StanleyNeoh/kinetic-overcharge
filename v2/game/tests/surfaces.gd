@@ -1,6 +1,9 @@
 extends SceneTree
 
 const Site = preload("res://district/site.gd")
+const Arena = preload("res://arena.gd")
+const Courses = preload("res://combat_courses.gd")
+const Training = preload("res://training_run.gd")
 const Pilot = preload("res://pilot.gd")
 const Match = preload("res://team_match.gd")
 var pilot := Pilot.new()
@@ -32,7 +35,7 @@ func painted_area(site: Site, plane: Plane, paint: Color) -> float:
 			var a := points[indices[i]]
 			var b := points[indices[i+1]]
 			var c := points[indices[i+2]]
-			if plane.has_point(a) and plane.has_point(b) and plane.has_point(c):
+			if plane.has_point(a,.0001) and plane.has_point(b,.0001) and plane.has_point(c,.0001):
 				area += (c-a).cross(b-a).dot(plane.normal)*.5
 	return area
 
@@ -47,12 +50,81 @@ func check_inlays():
 	site.box(Vector3(20,0,0),Vector3(1,4,4),"ffffff")
 	site.box(Vector3(20.25,0,0),Vector3(.5,2,2),"ff0000")
 	site.box(Vector3(20.251,1.5,0),Vector3(.5,.5,1),"0000ff")
+	# A detached plate has an air gap. Neither it nor a detail that is
+	# culled at distance may leave a hole in the permanent wall.
+	site.box(Vector3(20.52,-1.5,0),Vector3(.02,.5,1),"00ff00")
+	site.box(Vector3(20.26,0,1.5),Vector3(.5,1,.5),"00ff00",false)
+	# The cap crosses a depth bin. At y=3.12 its radius is .75, halfway
+	# from the lower rim to the smaller upper rim.
+	site.box(Vector3(10,2.62,0),Vector3(4,1,4),"ffffff")
+	site.cyl(Vector3(10,3.12,0),1.,.1,"ff0000",true,Vector3.ZERO,4,.5)
+	# Avalanche's telescope has a long barrel and a short collar. Both
+	# start at the same point but their computed axes differ slightly.
+	var start := Vector3(378,204.45,-53.16)
+	var end := Vector3(378,215.5,-72.4)
+	site.beam(start,end,1.23,"ffffff",true)
+	site.beam(start,start.lerp(end,.025),1.38,"ff0000")
 	site.assemble()
 	check(is_equal_approx(painted_area(site,Plane(Vector3.UP,0),Color.WHITE),26.),"deck inlays")
-	check(is_equal_approx(painted_area(site,Plane(Vector3.RIGHT,20.5),Color.WHITE),12.),"vertical inlay")
+	check(is_equal_approx(painted_area(site,Plane(Vector3.RIGHT,20.5),Color.WHITE),11.5),"flush and raised wall finishes")
+	check(is_equal_approx(painted_area(site,Plane(Vector3.UP,3.12),Color.WHITE),14.875),"taper footprint at deck height")
 	check(is_equal_approx(painted_area(site,Plane(Vector3.DOWN,1),Color.WHITE),32.),"intact underside")
-	check(site.parts==6 and site.solids==6,"inlay collision coverage")
+	var rim := painted_area(site,Plane(end.direction_to(start),start),Color.RED)
+	check(absf(rim-5.*sin(TAU/10.)*(1.38*1.38-1.23*1.23))<.001,"tilted collar retains only the rim")
+	check(site.parts==12 and site.solids==12,"inlay collision coverage")
 	site.free()
+
+# Count actual front-facing triangles at a point inside the paint. Physics
+# still includes the complete backing and cannot detect a duplicate layer.
+func one_finish(arena: Arena, point: Vector3, note: String):
+	var start := point+Vector3.UP*.12
+	var end := point-Vector3.UP*.12
+	var hits := 0
+	for node in arena.get_children():
+		if not node is MeshInstance3D or not node.visible or not node.mesh: continue
+		if (node.transform*node.mesh.get_aabb()).intersects_segment(start,end)==null: continue
+		var faces: PackedVector3Array = node.transform*node.mesh.get_faces()
+		for i in range(0,faces.size(),3):
+			var a := faces[i]
+			var b := faces[i+1]
+			var c := faces[i+2]
+			if (c-a).cross(b-a).y<=0.: continue
+			if Geometry3D.segment_intersects_triangle(start,end,a,b,c)!=null:
+				hits += 1
+				check(node.visibility_range_end==0.,note+" covering face stays visible")
+	check(hits==1,note+" expected one finish, got "+str(hits))
+
+func practice_finishes():
+	var arena := Arena.new()
+	arena.training_world = true
+	root.add_child(arena)
+	for basic in [false,true,false]:
+		arena.show_basic(basic)
+		one_finish(arena,Vector3(60.32,0,126.12),"Free World insignia")
+		one_finish(arena,Vector3(3.01,12.05,95.02),"Free World runway arrow")
+		one_finish(arena,Vector3(42.3,32.5,.1),"Free World roof")
+	arena.free()
+	arena = Arena.new()
+	arena.training_range = true
+	root.add_child(arena)
+	one_finish(arena,Vector3(6.94,.035,-37.97),"School tick over lane")
+	arena.free()
+	for room in range(1,4):
+		arena = Arena.new()
+		var run := Training.new()
+		run.map = room
+		run.build_room(arena)
+		one_finish(arena,Vector3(.023,0,-36.13),"drill room "+str(room))
+		arena.free()
+	for route in Courses.ROUTES.size():
+		for difficulty in 3:
+			arena = Arena.new()
+			var course := Courses.new()
+			course.build(arena,route,difficulty)
+			for leg in course.legs:
+				var mark: Vector3 = leg.start+leg.basis*Vector3(.03,.07,-3.62)
+				one_finish(arena,mark,"course %d/%d %s" % [route,difficulty,leg.name])
+			arena.free()
 
 # Send a full-speed hook, a rocket, a rifle trace and a standing pilot at
 # the same rendered surface. Each must stop at its near face.
@@ -84,6 +156,7 @@ func probe(face: Vector3, aim: Vector3, label: String):
 
 func run():
 	check_inlays()
+	practice_finishes()
 	root.add_child(pilot)
 	teams.join(1,pilot,"")
 	var site := Site.new()

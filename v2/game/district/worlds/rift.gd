@@ -515,7 +515,9 @@ func stations():
 
 func shell(at: Vector3,title: String,trim: String,pump := false):
 	stop_at(title,at)
-	box(at-UP*.12,Vector3(16,.26,14),OCHRE)
+	# The four basin stations already stand on level sandstone triangles.
+	# Only the cliff workshops need a separate finish on the terrace.
+	if at.y>12.: box(at-UP*.12,Vector3(16,.26,14),OCHRE)
 	box(at+UP*4.48,Vector3(17,.36,15),ADOBE)
 	for side in [-1.,1.]:
 		var s := float(side)
@@ -555,7 +557,7 @@ func shell(at: Vector3,title: String,trim: String,pump := false):
 			lantern(beam_at-UP*1.25,.43)
 
 func mat(at: Vector3,tint: String):
-	box(at+UP*.035,Vector3(4.6,.04,3.),tint,false)
+	box(at+UP*.0275,Vector3(4.6,.055,3.),tint,false)
 	for side in [-1.,1.]:
 		for j in 4: box(at+Vector3((2.12-.13*j)*side,.06,0),Vector3(.065,.02,3),TWINE if j%2 else COAL,false)
 		for j in 14: beam(at+Vector3(side*2.21,.03,-1.4+j*.21),at+Vector3(side*2.47,.028,-1.4+j*.21),.02,CREAM)
@@ -574,7 +576,9 @@ func bench(at: Vector3,tint := WOOD):
 
 func barrel(at: Vector3,tint := PINE):
 	cyl(at+UP*.65,.49,1.3,tint,true)
-	for y in [.09,.38,1.12,1.27]: cyl(at+UP*y,.515,.064,IRON)
+	# The iron lid fades at distance. Leave enough clearance to keep
+	# the barrel top behind it throughout its visible range.
+	for y in [.09,.38,1.12,1.3]: cyl(at+UP*y,.515,.064,IRON)
 	cyl(at+Vector3(.19,1.32,0),.084,.08,COAL)
 
 func fort(at: Vector3):
@@ -1112,9 +1116,11 @@ func ledge(p: Vector3,i: int,tint: String):
 	for n in 10:
 		var toe := p+Vector3(-39+n*8.6,0,roll(-7.,-5.))
 		var width := roll(5.,6.8)
+		# Adjacent layers can have almost identical radii. Meet at a
+		# single height so their coloured side walls never overlap.
+		var h := drop/8.
 		for k in 8:
-			var h := drop/8.
-			cyl(toe-UP*(2+h*(k+.5)),width+roll(-.6,.6),h+.2,
+			cyl(toe-UP*(2+h*(k+.5)),width+roll(-.6,.6),h,
 				[OCHRE,RED,RUSSET,RED,PLUM,OCHRE,RED,RUSSET][k],true,Vector3.ZERO,8)
 		for k in 4:
 			var q := toe+Vector3(roll(-4,4),-roll(4.,drop),-5.6)
