@@ -3,7 +3,7 @@ param([switch]$Installing)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
 $game = Join-Path $root 'v2\game'
-$logs = Join-Path $root 'build\ink-game\setup\windows'
+$logs = Join-Path $root 'build\v2-game\setup\windows'
 $tools = Join-Path $root '.tools\windows\godot\4.8'
 $editor = Join-Path $tools 'Godot_v4.8-stable_win64.exe'
 $console = Join-Path $tools 'Godot_v4.8-stable_win64_console.exe'

@@ -1,7 +1,7 @@
 extends PanelContainer
 
-const Style = preload("res://ink_ui.gd")
-const Ink = preload("res://ink.gd")
+const Style = preload("res://ui_style.gd")
+const Assets = preload("res://assets.gd")
 var backdrop := Control.new()
 var painting: Texture2D
 var page_number: Label
@@ -36,7 +36,7 @@ func setup(main):
 	backdrop.draw.connect(func(): Style.poster(backdrop,painting))
 	visibility_changed.connect(func():
 		if visible and not painting:
-			painting = Ink.painting("maps/overcharge/study-01.png")
+			painting = Assets.painting("maps/overcharge/study-01.png")
 		backdrop.visible = visible)
 	var stock = panel.surface(panel.INK,26)
 	stock.border_width_top = 6
@@ -148,7 +148,7 @@ func build_graphics(card: VBoxContainer):
 	var distances := Graphics.RENDER_DISTANCES.map(func(m): return "%d m"%m)
 	option(list,"distance","Render distance",distances)
 	game.panel.text(list,"Shorter distances can hide faraway pilots and gates.",15)
-	option(list,"detail","Surface detail",["Basic","Ink + textures","Full materials"])
+	option(list,"detail","Surface detail",["Basic","Outlines + textures","Full materials"])
 	option(list,"decor","Architecture",["Basic","Detailed","Detailed + skyline"])
 	option(list,"filtering","Anisotropic filtering",["Off","2x","4x","8x","16x"])
 	option(list,"lights","Local lights",["Off","Nearby","Full"])

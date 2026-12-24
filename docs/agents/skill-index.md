@@ -1,10 +1,10 @@
 # Game development skill index
 
-Kinetic Overcharge uses [Godot 4.8 Standard](../../v2/game/project.godot), GDScript and a 3D arena. Use [V2.2 Ink](../../v2/game/README.md) for current work. [DR 0009](decisions/0009-ink-flight-routes.md) covers class loadouts and collision in Ink.
+Kinetic Overcharge uses [Godot 4.8 Standard](../../v2/game/project.godot), GDScript and a 3D arena. Use [V2](../../v2/game/README.md) for current work. [DR 0009](decisions/0009-flight-routes.md) covers class loadouts and collision in V2.
 
 Choose the row that matches the problem and read the linked `SKILL.md`. Add another skill only when it covers a separate part of the task. If the request spans several disciplines and the starting point is unclear, use [router](../../.agents/skills/router/SKILL.md).
 
-## V2.2 Ink
+## V2
 
 ### FPS player experience
 
@@ -53,11 +53,11 @@ For example, if a Reversal stutters only for the guest, start with multiplayer a
 | Change how [main.tscn](../../v2/game/main.tscn) and [main.gd](../../v2/game/main.gd) instantiate nodes, split out scenes or repair resource paths | [godot-nodes-scenes](../../.agents/skills/godot-nodes-scenes/SKILL.md) |
 | Connect signals, handle node groups or debug duplicate event callbacks | [godot-signals-groups](../../.agents/skills/godot-signals-groups/SKILL.md) |
 | Move tuning data into custom Resources or diagnose shared mutable data | [godot-resources](../../.agents/skills/godot-resources/SKILL.md) |
-| Add a regression to [v2/game/tests](../../v2/game/tests/) or debug [the integration check](../../v2/game/tests/ink.gd) and its exit status | [godot-gdscript-headless-testing](../../.agents/skills/godot-gdscript-headless-testing/SKILL.md) |
+| Add a regression to [v2/game/tests](../../v2/game/tests/) or debug [the integration check](../../v2/game/tests/integration.gd) and its exit status | [godot-gdscript-headless-testing](../../.agents/skills/godot-gdscript-headless-testing/SKILL.md) |
 | Measure frame drops and isolate CPU or GPU costs before optimizing | [performance-optimization](../../.agents/skills/performance-optimization/SKILL.md) |
 | Fix export templates, [presets](../../v2/game/export_presets.cfg) or command-line desktop builds | [godot-export](../../.agents/skills/godot-export/SKILL.md) |
 
-Use [Ink verification](../../v2/game/README.md#verify) for headless tests and [desktop builds and releases](../../v2/game/README.md#desktop-builds-and-releases) for packaging. See [multiplayer checks](../../v2/docs/round-2/studies/multiplayer/README.md#reproduce) for local WebRTC sessions.
+Use [V2 verification](../../v2/game/README.md#verify) for headless tests and [desktop builds and releases](../../v2/game/README.md#desktop-builds-and-releases) for packaging. See [multiplayer checks](../../v2/docs/studies/multiplayer/README.md#reproduce) for local WebRTC sessions.
 
 ### Planning and iteration
 

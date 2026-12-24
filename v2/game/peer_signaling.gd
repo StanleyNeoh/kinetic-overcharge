@@ -4,6 +4,7 @@ extends RefCounted
 # messages carry RTC signaling. PeerServer never assigns multiplayer IDs.
 signal received(packet: Dictionary)
 const CLOUD := "wss://0.peerjs.com"
+const GUEST_PREFIX := "ko-v2-guest-"
 const SERVICE_ERROR := "Room service unavailable. Try again."
 var socket := WebSocketPeer.new()
 var crypto := Crypto.new()
@@ -21,8 +22,9 @@ var reconnect_deadline := 0
 
 func open(create: bool, code: String) -> String:
 	key = code.to_utf8_buffer()
-	host = "koh-" + ("ko-room-v1-" + code).sha256_text().left(32)
-	local = host if create else "kog-" + random_token()
+	# PeerServer has one global ID space. Scope discovery to V2 before pairing.
+	host = "ko-v2-host-" + ("ko-v2-room-" + code).sha256_text().left(32)
+	local = host if create else GUEST_PREFIX + random_token()
 	if not create: routes[1] = [host,random_token()]
 	return connect_service()
 
@@ -138,7 +140,7 @@ func accept(message: Dictionary, capacity: int):
 	if not session is String or not body is String: return
 	if not RegEx.create_from_string("^[a-f0-9]{32}\\z").search(session): return
 	if local == host:
-		if not RegEx.create_from_string("^kog-[a-f0-9]{32}\\z").search(src): return
+		if not RegEx.create_from_string("^" + GUEST_PREFIX + "[a-f0-9]{32}\\z").search(src): return
 	elif src != host: return
 	if metadata.get("tag") != signature(src,local,session,body): return
 	var parsed := JSON.new()

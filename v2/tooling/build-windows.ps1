@@ -4,5 +4,5 @@ param([switch]$Zip)
 
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot\..\scripts\powershell\build.ps1" -Platform Windows -Zip:$Zip
-$output = "$PSScriptRoot\..\..\build\ink"
+$output = "$PSScriptRoot\..\..\build\v2"
 Get-ChildItem -LiteralPath "$output\windows" -File | Copy-Item -Destination $output -Force

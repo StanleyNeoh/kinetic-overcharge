@@ -7,73 +7,63 @@
 <link rel="icon" href="../v2/game/kinetic.svg">
 <style>
 *{box-sizing:border-box}
-body{margin:auto;padding:0 5vw 2rem;max-width:1500px;background:#10141b;color:#f9f6ed;font:16px/1.5 system-ui,sans-serif}
+body{margin:auto;max-width:1440px;padding:0 5vw 3rem;background:#111724;color:#faf7ee;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
 a{color:inherit;text-underline-offset:.24em}
-header,footer,nav,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.4rem}
-header,footer{justify-content:space-between;padding:1.3rem 0;font-size:.94rem}
-header{border-bottom:1px solid #39404c}
-.brand,h1,h3{font-weight:950;font-style:italic;letter-spacing:-.04em;line-height:1}
-.brand{gap:.55rem;font-size:1.15rem;text-transform:uppercase}
-h1{margin:2rem 0 1.6rem;font-size:clamp(3rem,5.2vw,5rem)}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:2rem}
-section{display:grid;gap:1rem}
-h2,small{margin:0;font:bold .87rem/1.4 monospace;text-transform:uppercase;letter-spacing:.095em}
-h2{color:#c3cbd9}small,a:hover{color:#ffda55}
-.kit{display:grid;grid-template-columns:40% 1fr;align-items:stretch;text-decoration:none;background:#1b222d;border:1px solid #354050;border-radius:6px;overflow:hidden}
-.kit:hover,.kit:focus-visible{outline:2px solid #ffda55;outline-offset:3px}
-.frame{position:relative;min-height:8.6rem;overflow:hidden;background:#cdd5dc}
-.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.copy{padding:1.1rem 1.25rem;align-self:center}
-h3{margin:.4rem 0 .5rem;font-size:clamp(1.45rem,2vw,2rem)}
-h3:after{content:" ↗";font-size:.7em;color:#ffda55}
-p{margin:0;color:#cad1db}
-.play{grid-template-columns:1fr;grid-template-rows:minmax(14rem,1fr) auto}
-.active{border-color:#ffda55}
-.active img,.studio img{object-fit:contain}
-.studio .frame{background:#aeb8c4}
-footer{margin-top:1.7rem;border-top:1px solid #39404c;color:#c3cbd9}
-@media(max-width:850px){main{grid-template-columns:1fr}.play{grid-template-columns:40% 1fr;grid-template-rows:auto}}
-@media(max-width:560px){.kit{grid-template-columns:1fr}.frame{aspect-ratio:1.9}.copy{padding:1rem}header,footer{font-size:.87rem}}
+a:hover,.version:focus-visible{color:#ffcf45}
+a:focus-visible{outline:3px solid #82e2ff;outline-offset:5px}
+header,footer,.brand{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #475368;padding:1.4rem 0}
+.brand,h1,h2{font:italic 950 clamp(2rem,4vw,3.6rem)/1 "Arial Black",system-ui,sans-serif;letter-spacing:-.055em}
+.brand{font-size:1.22rem;gap:.6rem}
+h1{margin:.68em 0 .52em;font-size:clamp(3rem,7vw,6rem)}
+h2{margin:.16em 0}
+main{display:grid;grid-template-columns:1.65fr 1fr;gap:2.8vw}
+.version{display:block;text-decoration:none}
+.frame{display:block;aspect-ratio:16/9;overflow:hidden;background:#222c42;border-bottom:5px solid #ffcf45}
+.frame img{width:100%;height:100%;object-fit:cover}
+.version:hover img{filter:brightness(1.08)}
+.v1 .frame{border-color:#7cbce6}
+small{display:block;font-size:1rem;font-weight:700;margin-top:1em;color:#ffcf45}
+.v1 small{color:#99cfee}
+p{color:#c7d0de;margin:.6rem 0 1rem;max-width:52ch}
+footer{border-top:1px solid #475368;margin-top:2em;padding-top:1.4rem;gap:1.5rem}
+@media(max-width:720px){main{grid-template-columns:1fr;gap:2.5rem}header{font-size:.9rem}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="../v2/game/kinetic.svg" width="34" height="34" alt="">Kinetic Overcharge</div>
-  <nav aria-label="Documentation"><a href="../v2/docs/round-2/studies/arena-plans/index.html#flights">50 Ink courses</a><a href="../v2/docs/round-2/field-kit/index.html#trio/hitbox">Free World</a><a href="README.md">Documentation</a><a href="../v2/docs/round-2/studies/build-process/index.html">Build comparisons</a></nav>
+  <div class="brand"><img src="../v2/game/kinetic.svg" width="35" height="35" alt="">Kinetic Overcharge</div>
+  <a href="README.md">Documentation</a>
 </header>
 <h1>Field kits</h1>
 <main>
-<section aria-labelledby="game">
-  <h2 id="game">Current game · V2.2</h2>
-  <a class="kit play active" id="v2.2" href="../v2/docs/round-2/field-kit/index.html">
-    <div class="frame"><img src="../v2/concepts/round-2/characters/trio/ink-02.png" alt=""></div>
-    <div class="copy"><small>V2.2 · Round 2 · Current</small><h3>Ink</h3><p>Compare the Free World lineup and pilot hitboxes. Explore ten arenas, 50 timed routes and 300 hidden discoveries.</p></div>
-  </a>
-</section>
-<section aria-labelledby="concepts">
-  <h2 id="concepts">Archived field kits</h2>
-  <a class="kit" id="v2.0" href="../v2/docs/round-0/field-kit/index.html">
-    <div class="frame"><img src="../v2/concepts/round-0/worlds/overcharge/study-01.png" alt=""></div>
-    <div class="copy"><small>V2.0 · Round 0 · Archive</small><h3>Original worlds</h3><p>Explore the fifteen worlds, their storyboards and the first pilot designs.</p></div>
-  </a>
-  <a class="kit studio" id="v2.1" href="../v2/docs/round-1/field-kit/index.html">
-    <div class="frame"><img src="../v2/concepts/round-1/characters/trio/flight-01.png" alt=""></div>
-    <div class="copy"><small>V2.1 · Round 1 · Archive</small><h3>Studio</h3><p>Inspect the Flight 01 rigs, unfolding wings and Rogue’s first-person coin toss.</p></div>
-  </a>
-  <a class="kit" id="v1.0" href="../v1/docs/v1.0/field-kit/index.html">
-    <div class="frame"><img src="../v1/docs/v1.0/field-kit/captures/sniper.png" alt=""></div>
-    <div class="copy"><small>V1.0 · Archive</small><h3>Original game</h3><p>Browse the original pilots, weapons and arenas. Find 14 time trials and five combat courses, or listen to the sound library.</p></div>
-  </a>
-</section>
+  <section>
+    <a class="version" id="v2" href="../v2/docs/field-kit/index.html">
+      <span class="frame"><img src="../v2/concepts/round-2/characters/trio/ink.png" alt="Hacker, Operator and Rogue in flight gear"></span>
+      <small>Current game</small><h2>V2</h2>
+    </a>
+    <p>Inspect the three pilots and their equipment, then trace a flight through one of ten playable worlds.</p>
+    <a href="../v2/docs/field-kit/pilots.html">Pilots</a> ·
+    <a href="../v2/docs/studies/arena-plans/index.html">Arena atlas</a> ·
+    <a href="../v2/docs/studies/arena-plans/index.html#flights">50 flight courses</a>
+  </section>
+  <section>
+    <a class="version v1" id="v1" href="../v1/docs/v1.0/field-kit/index.html">
+      <span class="frame"><img src="../v1/docs/v1.0/field-kit/captures/sniper.png" alt="First-person view in the original game"></span>
+      <small>Original game</small><h2>V1</h2>
+    </a>
+    <p>Browse the original loadouts, arenas, time trials, combat courses and sounds.</p>
+    <a href="../v1/docs/v1.0/PLAY.md">Play guide</a> · <a href="../v1/docs/v1.0/SETUP.md">Setup</a>
+  </section>
 </main>
-<footer><span>Developer references</span><nav aria-label="Developer references"><a href="../v2/game/README.md#local-editor-setup">Ink setup</a><a href="../v2/game/README.md">Play Ink</a><a href="../v2/docs/round-2/studies/arena-plans/index.html">Arena atlas</a><a href="../v2/docs/round-2/studies/ink-02/README.md">Art checks</a><a href="agents/decisions/README.md">Decisions</a></nav></footer>
+<footer><a href="../v2/docs/README.md">V2 code map</a><a href="../v2/game/README.md">Play and build V2</a><a href="GLOSSARY.md">Glossary</a></footer>
 <script>
-// A version bookmark opens its kit directly. Only the four links above can redirect.
 function openKit() {
-  const kit = document.getElementById(location.hash.slice(1).toLowerCase());
-  if (kit && kit.matches("a.kit")) location.replace(kit.href);
+  const id = location.hash.slice(1).toLowerCase();
+  const target = {"v1":"v1","v1.0":"v1","v2":"v2","v2.2":"v2"};
+  if (Object.hasOwn(target, id)) location.replace(document.getElementById(target[id]).href);
 }
-window.addEventListener("hashchange", openKit);
+addEventListener("hashchange", openKit);
 openKit();
 </script>
 </body>

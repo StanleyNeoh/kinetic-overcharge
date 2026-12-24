@@ -1,8 +1,8 @@
 extends Node3D
 const Utility = preload("res://movement_utility.gd")
-const InkPilot = preload("res://ink_pilot.gd")
+const PilotRig = preload("res://pilot_rig.gd")
 
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 const COLORS = [Color("53e3ff"),Color("ff725e")]
 const DISC_LIGHT = Color("ffbf29")
 var role: String
@@ -23,7 +23,7 @@ var stride := 0.
 var spread := 0.
 var wall_lean := Vector3.ZERO
 var spine := Node3D.new()
-var actor: InkPilot
+var actor: PilotRig
 var gear: Node3D
 var equipped := ""
 var grips := {}
@@ -45,7 +45,7 @@ func _init(data: Dictionary):
 	status.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	outline.set_shader_parameter("team",COLORS[team])
 	add_child(spine)
-	actor = InkPilot.new(role,team)
+	actor = PilotRig.new(role,team)
 	actor.position.y = -Utility.FOOT_OFFSET
 	actor.rotation.y = PI
 	spine.add_child(actor)
@@ -72,7 +72,7 @@ func equip(key: String):
 	if gear: gear.free()
 	grips.clear()
 	if key.is_empty(): return
-	gear = Ink.equipment(key)
+	gear = Assets.equipment(key)
 	spine.add_child(gear)
 	for side in ["R","L"]:
 		var grip := gear.find_child("Grip"+side,true,false)
@@ -101,7 +101,7 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
 	var paint: Material = highlight if amplified else (outline if show_outline else null)
 	flare = maxf(0,flare-dt)
-	# Leave through-wall visibility to V1's outline and scanner rules.
+	# TeamView handles through-wall visibility for outlines and scanners.
 	if not paint:
 		var tint := Color.TRANSPARENT
 		if p.get("armor",0)>0: tint = Color("fff45942") if p.armor>.5 else Color("ffa93342")

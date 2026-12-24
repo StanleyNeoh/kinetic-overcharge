@@ -7,7 +7,7 @@ const Catalog = preload("res://arena_catalog.gd")
 
 func _initialize():
 	if not FileAccess.file_exists(Effects.BANK):
-		push_error("Pass an exported Ink pack with --main-pack.")
+		push_error("Pass an exported V2 pack with --main-pack.")
 		quit(2)
 		return
 	for run in 3:

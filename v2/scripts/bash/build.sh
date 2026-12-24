@@ -24,14 +24,14 @@ select_target() {
 check_pack() (
     # Keep the host debug library, source artwork and player data out of the game.
     cd "$stage/smoke"
-    unset KO_INK_ART
+    unset KO_V2_ART
     export HOME="$work/profile"
     export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
     mkdir -p "$HOME"
     flags=(--headless --audio-driver Dummy --main-pack "$pack")
-    for test in ink pilot_hits sound_bank; do
+    for test in integration pilot_hits sound_bank; do
         case "$test" in
-            ink) marker='INK COMPLETE [1-9][0-9]* passed, 0 failed' ;;
+            integration) marker='V2 COMPLETE [1-9][0-9]* passed, 0 failed' ;;
             pilot_hits) marker='PILOT HITS [1-9][0-9]* passed, 0 failed' ;;
             sound_bank) marker='SOUND BANK COMPLETE [1-9][0-9]* cues and [1-9][0-9]* loops' ;;
         esac
@@ -48,7 +48,7 @@ check_pack() (
 
 export_game() {
     local platform=$1 work="$stage/$1" arch=x86_64
-    local output="$BUILD/ink/$1" destination="$BUILD" archive runtime
+    local output="$BUILD/v2/$1" destination="$BUILD" archive runtime
     select_target "$platform"
     local exe="$name.$ext" pack="$work/$name.pck"
     mkdir "$work"
@@ -74,7 +74,7 @@ export_game() {
     (
         cd "$work"
         cp "$GAME/addons/webrtc_native"/LICENSE.* "$stage/Godot-Licenses.txt" "$ROOT/v2/scripts/PLAY.md" .
-        printf 'Kinetic Overcharge Ink v%s\n%s %s\nGodot %s\nRevision %s\n' \
+        printf 'Kinetic Overcharge v%s\n%s %s\nGodot %s\nRevision %s\n' \
             "$version" "$platform" "${arch/_/-}" "$engine" "$revision" > BUILD.txt
         files=(LICENSE.* Godot-Licenses.txt PLAY.md BUILD.txt)
         if [[ $platform == macos ]]; then
@@ -103,15 +103,15 @@ for platform in "${targets[@]}"; do
     [[ -s $TEMPLATES/$template ]] || fail "Missing $TEMPLATES/$template. Run bash v2/scripts/bash/setup-godot.sh first."
 done
 
-name=KineticOverchargeInk
-logs="$BUILD/ink-game/export/$HOST_PLATFORM"
+name=KineticOverchargeV2
+logs="$BUILD/v2-game/export/$HOST_PLATFORM"
 mkdir -p "$logs"
-stage=$(mktemp -d "$BUILD/.ink-XXXXXXXX")
+stage=$(mktemp -d "$BUILD/.v2-XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 GAME="$stage/game"
 mkdir "$GAME" "$stage/smoke"
 tar -C "$ROOT/v2/game" --exclude=.godot --exclude='~*' -cf - . | tar -C "$GAME" -xf -
-export KO_INK_ART="$ROOT/v2/concepts/round-2"
+export KO_V2_ART="$ROOT/v2/concepts/round-2"
 version=$(tr -d '\r' < "$GAME/project.godot" | sed -nE 's/^config\/version="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p')
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Set config/version in v2/game/project.godot to a version such as "2.2.0".'
 revision=$(git -C "$ROOT" describe --always --dirty --match 'v2.*' 2>/dev/null || echo unknown)

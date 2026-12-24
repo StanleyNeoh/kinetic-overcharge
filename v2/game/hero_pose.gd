@@ -1,5 +1,5 @@
 extends Node3D
-const InkPilot = preload("res://ink_pilot.gd")
+const PilotRig = preload("res://pilot_rig.gd")
 
 
 const PALETTE = {
@@ -8,7 +8,7 @@ const PALETTE = {
 	"Rogue":[Color("8343de"),Color("ffa1ff")]
 }
 
-var pilot: InkPilot
+var pilot: PilotRig
 var current := ""
 var turn := 0.
 
@@ -16,7 +16,7 @@ func pose(role: String, team := 2, action := "Portrait"):
 	var key := role+str(team)
 	if current != key:
 		if pilot: pilot.free()
-		pilot = InkPilot.new(role,team)
+		pilot = PilotRig.new(role,team)
 		add_child(pilot)
 		current = key
 	pilot.preview(action)

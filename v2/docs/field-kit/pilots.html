@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilots · Kinetic Overcharge V2</title>
+<link rel="icon" href="../../game/kinetic.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffda55;--line:#3a404a;--muted:#bec6d1}
+body{max-width:1560px;margin:auto;padding:0 4vw 2rem;background:#10141b;color:#f8f6ed;font:16px/1.5 system-ui,sans-serif}
+nav,.links,footer{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.25rem}
+footer{justify-content:space-between;padding:1.25rem 0;font-size:.92rem}
+a{color:inherit;text-decoration-color:#717783;text-underline-offset:.22em}
+a:hover{color:var(--gold)}
+:focus-visible{outline:3px solid #85d9ff;outline-offset:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,23%);gap:2.6vw;margin:1.7rem 0}
+aside{grid-column:2;grid-row:1}
+figure{margin:0;min-width:0}
+#full{background:#cdd5dc;position:relative;display:block;aspect-ratio:1.81;cursor:zoom-in}
+#full img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+#full.portrait{aspect-ratio:auto;background:none}
+#full.portrait img{position:static;height:auto;max-height:85vh}
+figcaption{font-size:.92rem;margin-top:.8rem}
+p,figcaption,footer{color:var(--muted)}
+small{color:var(--gold);text-transform:uppercase;font:bold .8rem/1.5 monospace;letter-spacing:.1em}
+h1{font:italic 950 clamp(2.7rem,4vw,4rem)/1 system-ui;letter-spacing:-.055em;margin:.3rem 0 .8rem}
+#pilots,#views{gap:.4rem}
+#pilots{margin:1.5rem 0 0}
+#pilots a,#views a{font-size:.93rem;font-weight:650;padding:.44rem .84rem;border:1px solid var(--line);text-decoration:none;border-radius:4px}
+#pilots a[aria-current],#views a[aria-current]{background:var(--gold);color:#181711;border-color:var(--gold)}
+#views{padding:1rem 0;border-block:1px solid var(--line)}
+#views a{font-size:.87rem;padding:.35rem .55rem}
+.links{margin-top:1rem;font-weight:600;color:var(--gold)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:920px){
+ main{display:flex;flex-direction:column;gap:1.2rem}
+ #views{border-bottom:0;padding:.8rem 0 0}
+ h1{font-size:2.45rem}
+ .links{font-size:.95rem}
+ #pilots a{padding:.4rem .6rem}
+ footer{font-size:.86rem}
+}
+</style>
+<script src="kit.js" defer></script>
+</head>
+<body>
+<div class="kit-path" role="navigation" aria-label="Field kit path">
+  <a href="../../../docs/index.html">All field kits</a><a href="index.html">V2</a><span aria-current="page">Pilots</span>
+  <a class="kit-switch" href="../../../docs/index.html#v1">Switch to V1</a>
+</div>
+<nav id="pilots" aria-label="Pilot">
+  <a href="#trio">Trio</a><a href="#hacker">Hacker</a><a href="#operator">Operator</a><a href="#rogue">Rogue</a>
+</nav>
+<main>
+  <aside>
+    <small>V2 pilots</small>
+    <h1 id="title">The trio</h1>
+    <p id="brief">Compare the pilots on one floor with the same camera.</p>
+    <nav id="views" aria-label="View"></nav>
+    <div class="links" id="files"><a href="../../concepts/round-2/characters/README.md">Pilot files</a></div>
+  </aside>
+  <figure>
+    <a id="full" href="../../concepts/round-2/characters/trio/ink-02.png" target="_blank" rel="noopener">
+      <img id="art" src="../../concepts/round-2/characters/trio/ink-02.png" alt="Hacker, Operator and Rogue at their exported heights">
+    </a>
+    <figcaption id="caption" aria-live="polite">Hacker, Operator and Rogue at their exported heights. Open the image for full resolution.</figcaption>
+  </figure>
+</main>
+<footer>
+  <a href="#trio/hitbox">Free World lineup and hitboxes</a>
+  <nav aria-label="More resources">
+    <a href="gallery.html#equipment">Equipment</a>
+    <a href="../studies/arena-plans/index.html">Arena atlas</a>
+    <a href="../../game/README.md">Play V2</a>
+    <a href="../studies/pilots/README.md">Measurements and checks</a>
+  </nav>
+</footer>
+</body>
+</html>

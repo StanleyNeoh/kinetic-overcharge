@@ -1,7 +1,7 @@
 extends Control
 
-const Style = preload("res://ink_ui.gd")
-const Ink = preload("res://ink.gd")
+const Style = preload("res://ui_style.gd")
+const Assets = preload("res://assets.gd")
 const LIME = Style.GOLD
 const WHITE = Style.PAPER
 const DIM = Style.MUTED
@@ -120,7 +120,7 @@ func setup(main):
 	strong.base_font = ThemeDB.fallback_font
 	strong.variation_embolden = .75
 	display_font = Style.display()
-	lineup = Ink.painting(Ink.ART.Pilots["The lineup"])
+	lineup = Assets.painting(Assets.ART.Pilots["The lineup"])
 	place(self,stage,0,0,1280,720)
 	resized.connect(layout)
 	layout()
@@ -201,7 +201,7 @@ func choose_destination(id: int):
 	for i in destinations.size(): mark_selection(destinations[i],i==id)
 	destination_title.text = Catalog.NAMES[id].to_upper()
 	destination_note.text = Catalog.DESCRIPTIONS[id]
-	art_view.texture = Ink.preview(id)
+	art_view.texture = Assets.preview(id)
 
 func explore():
 	hide()

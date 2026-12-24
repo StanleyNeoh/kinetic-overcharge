@@ -1,7 +1,7 @@
 extends Node3D
 # First-person view model. Keep proportions but fit the whole stride within
 # the pilot's collision radius so nearby walls cannot cut through the boots.
-const InkPilot = preload("res://ink_pilot.gd")
+const PilotRig = preload("res://pilot_rig.gd")
 const LENGTH = 0.516
 const HIP_CENTER := Vector3(0,-0.442,-0.411)
 var rig: Skeleton3D
@@ -19,7 +19,7 @@ func paint(selected: String):
 	if selected == role: return
 	role = selected
 	if rig: rig.free()
-	rig = InkPilot.limbs(role,["Legs"])
+	rig = PilotRig.limbs(role,["Legs"])
 	add_child(rig)
 	# The waist shares vertices with both thighs. Move their parent into
 	# eye-relative space too, preserving each class's pelvis-to-hip offset.
@@ -60,7 +60,7 @@ func present(dt: float, pilot, eye: Vector3, yaw: float):
 		var thigh := rig.find_bone("thigh"+suffix)
 		var shin := rig.find_bone("shin"+suffix)
 		var foot := rig.find_bone("foot"+suffix)
-		InkPilot.fit_segment(rig,thigh,shin,hip,knee)
-		InkPilot.fit_segment(rig,shin,foot,knee,ankle)
+		PilotRig.fit_segment(rig,thigh,shin,hip,knee)
+		PilotRig.fit_segment(rig,shin,foot,knee,ankle)
 		var boot := Basis.from_euler(Vector3(.46*airborne+lift,side*.13,0))
 		rig.set_bone_global_pose(foot,Transform3D(boot*rig.get_bone_global_rest(foot).basis,ankle))

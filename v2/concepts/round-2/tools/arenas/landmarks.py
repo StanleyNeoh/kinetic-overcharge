@@ -6,7 +6,7 @@ HORIZONTAL = turn(X, pi/2)
 
 
 def cliff(p,r,t,h,n,rot,paint,kind):
-    # Break up the flanks between the exact V1 polygon corners. End caps remain level.
+    # Break up the flanks between the polygon corners. End caps remain level.
     from mathutils import noise
     length = 4 if kind=='Alpine' else 2
     count = n*length

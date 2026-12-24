@@ -4,8 +4,8 @@ const ChaseSuit = preload("res://flight_suit.gd")
 const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
-const PORT = 39125
-const VERSION = "ko-ink-2"
+const PORT = 39126
+const VERSION = "ko-v2-2"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -1124,8 +1124,8 @@ func start_rtc(create: bool, signal_url := ""):
 	elif create and target == "127.0.0.1":
 		signaling = Signaling.new()
 		add_child(signaling)
-		if signaling.start("0.0.0.0",9080) != OK:
-			return_to_menu("Signaling port 9080 unavailable")
+		if signaling.start("0.0.0.0",RtcRoom.SIGNAL_PORT) != OK:
+			return_to_menu("Signaling port %d unavailable" % RtcRoom.SIGNAL_PORT)
 			return
 	rtc_endpoint = target
 	rtc = RtcRoom.new()
@@ -1171,7 +1171,7 @@ func host():
 	multiplayer.multiplayer_peer = peer
 	begin_host()
 	show_menu(false)
-	tell("Hosting on UDP 39125")
+	tell("Hosting on UDP %d" % PORT)
 
 var pilot_names := {}
 var rename_after := {}

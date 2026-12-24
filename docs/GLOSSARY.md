@@ -1,6 +1,6 @@
 # Kinetic Overcharge
 
-[Documentation](README.md) · [Play Ink](../v2/game/README.md#play) · [Entry format](agents/domain.md#glossary-entries)
+[Documentation](README.md) · [Play V2](../v2/game/README.md#play) · [Entry format](agents/domain.md#glossary-entries)
 
 Armoured infantry use momentum and terrain to chase opponents and reverse the advantage in team arena matches.
 
@@ -74,7 +74,7 @@ A proximity tag during an optional **Pursuit** exercise. A catch can occur witho
 _Avoid_: Kill
 
 **Sprint**
-A stamina-powered ground run at 26 m/s. A full bar lasts six seconds.
+A stamina-powered ground run. In [V2](../v2/game/pilot.gd), sprint speed is 22 m/s and a full bar lasts six seconds.
 
 **Bunny hopping**:
 A sequence of jumps that carries momentum across successive landings. Hold jump through touchdown to repeat on landing.

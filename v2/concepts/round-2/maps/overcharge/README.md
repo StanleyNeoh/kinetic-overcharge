@@ -1,8 +1,8 @@
 # Overcharge · Central ring and runway
 
-[Arena index](../README.md) · [Gallery](../../../../docs/round-2/field-kit/gallery.html#overcharge) · [Study schema](../../../../../docs/agents/schemas/art-study.md)
+[Arena index](../README.md) · [Gallery](../../../../docs/field-kit/gallery.html#overcharge) · [Study schema](../../../../../docs/agents/schemas/art-study.md)
 
-Revision 01 · Draft for review · [Original sheet](../city-01.png), upper panel · Rogue for scale
+Concept painting · [Original sheet](../city-01.png), upper panel · Rogue for scale
 
 ![Rogue approaching central ring and runway in Overcharge](study-01.png)
 
@@ -14,8 +14,8 @@ Set the white concrete ring against cobalt sky. Keep the bridge horizontal and l
 
 Fly under the bridge or climb toward the ring. Test the concrete lip above the underpass for a grapple.
 
-## Review
+## Readability check
 
 Does the core draw attention away from pilots on the bridge?
 
-Pending in first person — verify the route and grapple surface against the playable geometry, then compare pilot silhouettes, team colours and ability cues at speed. No revision selected.
+[Playable layout](../../../../docs/studies/arena-plans/index.html#overcharge)

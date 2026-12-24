@@ -70,7 +70,7 @@ func column(parent, text: String, width: int) -> VBoxContainer:
 func setup(owner_view):
 	view = owner_view
 	game = view.game
-	theme = preload("res://ink_ui.gd").theme()
+	theme = preload("res://ui_style.gd").theme()
 	theme.default_font_size = 15
 	for key in ["normal","hover","pressed","disabled","focus"]:
 		var color := Color("343347")

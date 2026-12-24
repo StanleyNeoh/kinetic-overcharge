@@ -1,0 +1,20 @@
+.kit-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  padding-block: 1.1rem;
+  color: #ecf0f6;
+  border-bottom: 1px solid #475368;
+  font: 600 .95rem/1.5 "Segoe UI",system-ui,sans-serif;
+}
+.kit-path a {color: inherit; text-decoration: underline; text-underline-offset: .22em}
+.kit-path a:hover, .kit-path [aria-current] {color: #ffcf45}
+.kit-path a:focus-visible {outline: 3px solid #82e2ff; outline-offset: 4px}
+.kit-path > :not(:first-child, .kit-switch)::before {content: "/"; margin-right: .6rem; color: #95a2b4; display: inline-block}
+.kit-path .kit-switch {margin-left: auto}
+@media (max-width: 540px) {
+  .kit-path {font-size: .86rem; gap: .4rem}
+  .kit-path > :not(:first-child, .kit-switch)::before {margin-right: .4rem}
+}
+@media print {.kit-path {display: none}}

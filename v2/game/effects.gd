@@ -1,12 +1,12 @@
 extends Node
 
-const InkCache = preload("res://ink_cache.gd")
+const AssetCache = preload("res://asset_cache.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
 const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","deploy","gate","impact",
 	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"]
-const BANK := "res://round-2/audio/cues.bin"
-const AMBIENCE := "res://round-2/audio/arena-%d.pcm"
+const BANK := "res://assets/audio/cues.bin"
+const AMBIENCE := "res://assets/audio/arena-%d.pcm"
 var ambience: AudioStreamPlayer
 var tracks := {}
 var ambient_id := -1
@@ -46,7 +46,7 @@ static func read_bank() -> Dictionary:
 	if FileAccess.file_exists(BANK):
 		return bytes_to_var(FileAccess.get_file_as_bytes(BANK))
 	if OS.has_feature("template"): return generate_bank()
-	var cache := InkCache.new("cues.bin",["res://effects.gd"])
+	var cache := AssetCache.new("cues.bin",["res://effects.gd"])
 	if cache.current():
 		var saved = bytes_to_var(FileAccess.get_file_as_bytes(cache.path))
 		if saved is Dictionary and saved.has("state") and saved.has_all(CUES): return saved
@@ -350,9 +350,9 @@ static func soundscape(id: int, generate := false) -> AudioStreamWAV:
 	if not generate and FileAccess.file_exists(AMBIENCE%id):
 		sound.data = FileAccess.get_file_as_bytes(AMBIENCE%id)
 		return sound
-	var cache: InkCache
+	var cache: AssetCache
 	if not generate and not OS.has_feature("template"):
-		cache = InkCache.new("arena-%d.pcm"%id,["res://effects.gd"])
+		cache = AssetCache.new("arena-%d.pcm"%id,["res://effects.gd"])
 		if cache.current():
 			var samples := FileAccess.get_file_as_bytes(cache.path)
 			if samples.size()==sound.loop_end*2:

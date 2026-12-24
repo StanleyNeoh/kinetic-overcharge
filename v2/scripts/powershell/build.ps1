@@ -8,8 +8,8 @@ param(
 
 . "$PSScriptRoot\common.ps1"
 . "$PSScriptRoot\package.ps1"
-$name = 'KineticOverchargeInk'
-$logs = "$root\build\ink-game\export"
+$name = 'KineticOverchargeV2'
+$logs = "$root\build\v2-game\export"
 $targets = @(
     if ($Platform -in 'Windows','Both','All') {
         @{ Folder = 'windows'; Preset = 'Windows Desktop'; Ext = 'exe'; Lib = 'dll'; Template = 'windows_release_x86_64.exe' }
@@ -22,9 +22,9 @@ $targets = @(
     }
 )
 
-function Test-InkPack([string]$Folder, [string]$Pack, [string]$Executable) {
+function Test-V2Pack([string]$Folder, [string]$Pack, [string]$Executable) {
     $tests = [ordered]@{
-        ink = 'INK COMPLETE [1-9]\d* passed, 0 failed'
+        integration = 'V2 COMPLETE [1-9]\d* passed, 0 failed'
         pilot_hits = 'PILOT HITS [1-9]\d* passed, 0 failed'
         sound_bank = 'SOUND BANK COMPLETE [1-9]\d* cues and [1-9]\d* loops'
     }
@@ -33,7 +33,7 @@ function Test-InkPack([string]$Folder, [string]$Pack, [string]$Executable) {
     $game = "$stage\smoke"
     $editor = "$game\godot.exe"
     $env:APPDATA = "$stage\$Folder\profile"
-    $env:KO_INK_ART = $null
+    $env:KO_V2_ART = $null
     try {
         [void][IO.Directory]::CreateDirectory($env:APPDATA)
         $flags = @('--audio-driver','Dummy','--main-pack',$Pack)
@@ -48,11 +48,11 @@ function Test-InkPack([string]$Folder, [string]$Pack, [string]$Executable) {
         Invoke-GodotCheck "$Folder-smoke" ($flags + @('--quit-after','120'))
     } finally {
         $env:APPDATA = $data
-        $env:KO_INK_ART = $art
+        $env:KO_V2_ART = $art
     }
 }
 
-function Export-InkGame($Target) {
+function Export-V2Game($Target) {
     $folder = $Target.Folder
     $work = "$stage\$folder"
     $payload = "$work\payload"
@@ -77,10 +77,10 @@ function Export-InkGame($Target) {
         $pack = "$payload\$name.pck"
         if ($folder -eq 'linux') { $zipOptions.LinuxExecutable = "$name.x86_64" }
     }
-    Test-InkPack $folder $pack $exe
+    Test-V2Pack $folder $pack $exe
     Copy-Item "$game\addons\webrtc_native\LICENSE.*" -Destination $payload
     Copy-Item -LiteralPath "$stage\Godot-Licenses.txt","$root\v2\scripts\PLAY.md" -Destination $payload
-    $lines = @("Kinetic Overcharge Ink v$version", "$folder $($arch.Replace('_','-'))", "Godot $engine", "Revision $revision")
+    $lines = @("Kinetic Overcharge v$version", "$folder $($arch.Replace('_','-'))", "Godot $engine", "Revision $revision")
     [IO.File]::WriteAllText("$payload\BUILD.txt", ($lines -join "`n") + "`n")
 
     if ($Release -or $Zip) {
@@ -97,14 +97,14 @@ function Export-InkGame($Target) {
     }
     # Keep the raw macOS ZIP intact alongside the loose notices.
     if ($folder -eq 'macos') { Move-Item -LiteralPath $exe -Destination $payload }
-    $output = "$root\build\ink\$folder"
+    $output = "$root\build\v2\$folder"
     [void][IO.Directory]::CreateDirectory($output)
     Get-ChildItem -LiteralPath $payload -File | Move-Item -Destination $output -Force
     Write-Host "Built $output"
 }
 
 $originalData = $env:APPDATA
-$originalArt = $env:KO_INK_ART
+$originalArt = $env:KO_V2_ART
 $templates = 'Godot\export_templates\4.8.stable'
 $data = "$tools\data"
 if ($targets | Where-Object { !(Test-Path -LiteralPath "$data\$templates\$($_.Template)" -PathType Leaf) }) {
@@ -117,15 +117,15 @@ foreach ($target in $targets) {
 }
 
 $art = "$root\v2\concepts\round-2"
-$stage = "$root\build\.ink-$([IO.Path]::GetRandomFileName())"
+$stage = "$root\build\.v2-$([IO.Path]::GetRandomFileName())"
 $game = "$stage\game"
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     # Isolate the WebRTC DLL and import cache from a running editor.
     $env:APPDATA = $data
-    $env:KO_INK_ART = $art
+    $env:KO_V2_ART = $art
     robocopy.exe "$root\v2\game" $game /E /XD .godot /XF '~*' /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw 'Could not stage Ink for export.' }
+    if ($LASTEXITCODE -ge 8) { throw 'Could not stage V2 for export.' }
     $version = Get-ReleaseVersion
     $revision = 'unknown'
     if (Get-Command git -ErrorAction SilentlyContinue) {
@@ -139,10 +139,10 @@ try {
     [void][IO.Directory]::CreateDirectory("$stage\smoke")
     Copy-Item -LiteralPath $editor -Destination "$stage\smoke\godot.exe"
     Copy-Item -LiteralPath "$game\addons\webrtc_native\lib\libwebrtc_native.windows.template_debug.x86_64.dll" -Destination "$stage\smoke"
-    foreach ($target in $targets) { Export-InkGame $target }
+    foreach ($target in $targets) { Export-V2Game $target }
 } finally {
     $env:APPDATA = $originalData
-    $env:KO_INK_ART = $originalArt
+    $env:KO_V2_ART = $originalArt
     Remove-Item -LiteralPath $stage -Recurse -Force
 }
 exit 0

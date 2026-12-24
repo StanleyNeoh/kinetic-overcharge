@@ -8,6 +8,7 @@ signal progress(message: String)
 const OFFLINE_NOTICE := "Room service offline. Reconnecting to accept new players..."
 
 const Invite = preload("res://internet_invite.gd")
+const SIGNAL_PORT := 9081
 const EXCHANGE_MS := 120000
 var manual := false
 var public_room := false
@@ -45,7 +46,7 @@ func open(create: bool, address: String, requested: String) -> String:
 		return broker.open(create,code)
 	var url := address.strip_edges()
 	if not url.contains("://"):
-		url = "ws://" + url + ":9080"
+		url = "ws://%s:%d" % [url, SIGNAL_PORT]
 	if not (url.begins_with("ws://") or url.begins_with("wss://")):
 		return "Use a ws:// or wss:// URL"
 	if socket.connect_to_url(url) != OK: return "Invalid signaling URL"

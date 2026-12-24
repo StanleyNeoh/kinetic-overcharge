@@ -1,7 +1,7 @@
 extends Control
 
-const Ink = preload("res://ink.gd")
-const Style = preload("res://ink_ui.gd")
+const Assets = preload("res://assets.gd")
+const Style = preload("res://ui_style.gd")
 const GalleryPilot = preload("res://hero_pose.gd")
 const STANCES := ["Portrait","Standing","Wings"]
 const UNIFORMS := ["Original","Blue","Red"]
@@ -85,12 +85,12 @@ func show_art(button: Button):
 
 func browse(key: String, n: int):
 	section = key
-	var items := Ink.collection(section)
+	var items := Assets.collection(section)
 	index = posmod(n,items.size())
 	for tab in sections: ui.mark_selection(sections[tab],tab==section)
 	counter.text = "%02d   /   %02d"%[index+1,items.size()]
 	title.text = items.keys()[index]
-	picture.texture = Ink.painting(items[title.text])
+	picture.texture = Assets.painting(items[title.text])
 	if full.visible: full.queue_redraw()
 
 func step(direction: int):
@@ -121,7 +121,7 @@ func _input(event: InputEvent):
 
 func build_pilots():
 	ui.label(pilots,"PILOT SHOWCASE",44,19,370,37,Style.PAPER).add_theme_font_override("font",Style.display())
-	for key in Ink.ROLES:
+	for key in Assets.ROLES:
 		roles[key] = ui.button(pilots,key,410+roles.size()*154,25,143,44,inspect.bind(key),17)
 	pilots.draw.connect(draw_stage)
 	ui.place(pilots,frame,25,100,678,501)
@@ -188,7 +188,7 @@ func show_pilots(button: Button):
 func inspect(key: String):
 	role = key
 	for tab in roles: ui.mark_selection(roles[tab],tab==key)
-	profile.text = "0%d    /    %s"%[Ink.ROLES.find(key)+1,MOTIVES[key]]
+	profile.text = "0%d    /    %s"%[Assets.ROLES.find(key)+1,MOTIVES[key]]
 	nameplate.text = role.to_upper()
 	bio.text = BIOS[role]
 	for i in 2:

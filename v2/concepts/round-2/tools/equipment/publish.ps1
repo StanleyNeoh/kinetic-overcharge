@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $source = 'build/ink-equipment'
 $gear = 'v2/concepts/round-2/equipment'
-$proof = 'v2/docs/round-2/studies/equipment'
+$proof = 'v2/docs/studies/equipment'
 $items = 'sniper','launcher','revolver','shotgun','minigun','katana','grapple','sentry','beacon','coin','hammer'
 $log = Get-Content -LiteralPath "$source/review.log" -Raw
 if ($log -match 'ERROR' -or $log -notmatch 'Equipment review PASS 11') { throw 'Review failed' }

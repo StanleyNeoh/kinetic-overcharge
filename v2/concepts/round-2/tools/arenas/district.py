@@ -11,7 +11,7 @@ import json
 import features
 import streets
 
-SOURCE = Path(__file__).resolve().parents[4]/'docs/round-2/studies/arena-plans/plans.js'
+SOURCE = Path(__file__).with_name('plans.js')
 # Wall paint, floor paint, frame, guide lights, primary material, floor material.
 PAINT = {
     'overcharge':(WHITE,'525e73',GUN,MINT,'Porcelain','Road'),

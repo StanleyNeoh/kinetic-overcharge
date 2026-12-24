@@ -14,7 +14,6 @@
 | Field kit assets | [Gallery records](../../../v1/docs/v1.0/field-kit/schema.md) | [V1.0 field kit](../../../v1/docs/v1.0/field-kit/README.md) |
 | Domain terms | [Glossary entries](../domain.md#glossary-entries) | [Glossary](../../GLOSSARY.md) |
 | Playtest builds and sessions | [Build and session records](../../../v1/docs/v1.0/research/private-playtest/schema.md) | [Field sheets](../../../v1/docs/v1.0/research/private-playtest/field-checks.md) |
-| Archived worlds | [V2.0 world schema](../../../v2/docs/round-0/studies/world-schema.md) | Historical reference only |
 | Owner guidance | [Preference table](../preferences.md) | One row per scope and direction |
 
-Use the matching fields for new work. Keep source data in its native format. The [V1 research](../../../v1/docs/v1.0/research/README.md) and [V2 studies](../../../v2/docs/round-2/studies/README.md) indexes list topic, question and main evidence. Add a topic when there is material to record.
+Use the matching fields for new work. Keep source data in its native format. The [V1 research](../../../v1/docs/v1.0/research/README.md) and [V2 studies](../../../v2/docs/studies/README.md) indexes list topic, question and main evidence. Add a topic when there is material to record.

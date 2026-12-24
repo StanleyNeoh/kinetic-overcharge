@@ -1,9 +1,0 @@
-pair,build,elapsed_ms
-0,baseline,4344
-0,candidate,3115
-1,candidate,2268
-1,baseline,3617
-2,baseline,3700
-2,candidate,2201
-3,candidate,2137
-3,baseline,3452

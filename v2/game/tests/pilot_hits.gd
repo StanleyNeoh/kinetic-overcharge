@@ -2,7 +2,7 @@ extends SceneTree
 
 const Pilot = preload("res://pilot.gd")
 const Suit = preload("res://flight_suit.gd")
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 const Utility = Pilot.Utility
 const Match = preload("res://team_match.gd")
 var passed := 0
@@ -140,7 +140,7 @@ func _initialize():
 		for team in [0,1]:
 			var suit := Suit.new({"role":role,"team":team,"position":body.position,"pulse_seq":0,"redirect_seq":0})
 			root.add_child(suit)
-			if FileAccess.file_exists(Ink.scene_path(Ink.rig_path(role,team))):
+			if FileAccess.file_exists(Assets.scene_path(Assets.rig_path(role,team))):
 				suit.detail(true)
 				var mesh := suit.distant_mesh
 				check(mesh!=null and suit.panels[0].mesh==mesh,role+" distant skin")

@@ -1,6 +1,6 @@
 # DR 0002 · Evaluate team combat separately
 
-**Scope and standing** — Private playtesting · Accepted
+**Scope and standing** — V1 private playtesting · Accepted
 
 ## Context
 

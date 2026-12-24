@@ -1,6 +1,0 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
-AIRSHOT 16.0 m opener=45.0 follow-up=45.0 height=11.3935240478516
-AIRSHOT 32.0 m opener=37.0 follow-up=45.0 height=12.5906828613281
-AIRSHOT 56.0 m opener=37.0 follow-up=45.0 height=11.8565634460449
-TEAM RULES 1062 checks, 0 failures

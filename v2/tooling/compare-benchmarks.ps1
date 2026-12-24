@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-function Read-InkSeries([string]$Directory,[string]$Scenario) {
+function Read-V2Series([string]$Directory,[string]$Scenario) {
     $files = @(Get-ChildItem -LiteralPath $Directory -File | Where-Object { $_.Name -match "^$Scenario-\d+\.(txt|log)$" } | Sort-Object Name)
     if (!$files.Count) { throw "Missing $Scenario runs in $Directory." }
     foreach ($file in $files) {
@@ -22,7 +22,7 @@ function Read-InkSeries([string]$Directory,[string]$Scenario) {
     }
 }
 
-function Get-InkMetric([array]$Rows) {
+function Get-V2Metric([array]$Rows) {
     $times = [long[]]($Rows | ForEach-Object { $_.intervals_us })
     [array]::Sort($times)
     $n = $times.Length
@@ -40,9 +40,9 @@ function Get-InkMetric([array]$Rows) {
     }
 }
 
-function Compare-InkSeries([string]$Name,[array]$Before,[array]$After) {
-    $a = Get-InkMetric $Before
-    $b = Get-InkMetric $After
+function Compare-V2Series([string]$Name,[array]$Before,[array]$After) {
+    $a = Get-V2Metric $Before
+    $b = Get-V2Metric $After
     if ($a.Frames -ne $b.Frames) { throw "Different sample sizes for $Name." }
     [pscustomobject]@{
         Scenario = $Name
@@ -65,8 +65,8 @@ function Compare-InkSeries([string]$Name,[array]$Before,[array]$After) {
 }
 
 foreach ($case in 'maps','move','live','crowd') {
-    $before = @(Read-InkSeries $Baseline $case)
-    $after = @(Read-InkSeries $Candidate $case)
+    $before = @(Read-V2Series $Baseline $case)
+    $after = @(Read-V2Series $Candidate $case)
     if ($before.Count -ne $after.Count) { throw "Different row counts for $case." }
     for ($i = 0; $i -lt $before.Count; $i++) {
         $a = $before[$i]
@@ -77,10 +77,10 @@ foreach ($case in 'maps','move','live','crowd') {
             throw "Workload mismatch in $case at row $i."
         }
     }
-    Compare-InkSeries $case $before $after
+    Compare-V2Series $case $before $after
     if ($case -in 'maps','move') {
         foreach ($map in ($before.map | Select-Object -Unique)) {
-            Compare-InkSeries "$case/$map" ($before | Where-Object map -eq $map) ($after | Where-Object map -eq $map)
+            Compare-V2Series "$case/$map" ($before | Where-Object map -eq $map) ($after | Where-Object map -eq $map)
         }
     }
 }

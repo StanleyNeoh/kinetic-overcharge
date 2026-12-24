@@ -46,7 +46,7 @@ var cycle := false
 var timed := Node3D.new()
 const Graphics = preload("res://graphics.gd")
 const Billow = preload("res://billow.gd")
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 var banks := Node3D.new()
 var post := MeshInstance3D.new()
 var filter := ShaderMaterial.new()
@@ -441,7 +441,7 @@ func present_flags(state: Dictionary, dt: float):
 			var flag := Node3D.new()
 			add_child(flag)
 			flags.append(flag)
-			var hammer := Ink.equipment("hammer")
+			var hammer := Assets.equipment("hammer")
 			hammer.scale = Vector3.ONE*3.6
 			hammer.position.y = 2.37
 			flag.add_child(hammer)
@@ -768,7 +768,7 @@ func disc_model() -> Node3D:
 	var coin := Node3D.new()
 	coin.set_meta("disc",true)
 	var radius := preload("res://team_combat.gd").DISC_RADIUS
-	var stamp := Ink.equipment("coin")
+	var stamp := Assets.equipment("coin")
 	stamp.scale = Vector3.ONE*radius/.026
 	stamp.rotation.x = -PI/2
 	coin.add_child(stamp)

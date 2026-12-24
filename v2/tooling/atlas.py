@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLANS = ROOT / 'v2/docs/round-2/studies/arena-plans'
+PLANS = ROOT / 'v2/docs/studies/arena-plans'
 
 
 def hints(notes):
@@ -43,7 +43,7 @@ def course_table(notes, slug, labels, paths):
 
 
 def write(slug):
-    path = ROOT / 'build/ink-game/worlds' / slug
+    path = ROOT / 'build/v2-game/worlds' / slug
     data = json.loads((path / 'drawing.json').read_text(encoding='utf8'))
     note = PLANS / 'worlds' / (slug+'.md')
     notes = note.read_text(encoding='utf-8-sig')

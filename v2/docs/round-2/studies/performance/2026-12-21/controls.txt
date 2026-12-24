@@ -1,4 +1,0 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
-CONTROLS flight (-1.769893, 4.161811, -15.38662) axis (-0.48585, -0.145524, -0.861842)
-CONTROLS tools and wheel

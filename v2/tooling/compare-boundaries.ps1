@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $viewport = if ($Mode -eq 'cpu') { '(64, 64)' } else { '(1280, 720)' }
 
-function Read-InkSample([string]$File) {
+function Read-V2Sample([string]$File) {
     $lines = Get-Content -LiteralPath $File
     $ready = @($lines -like 'READY *')
     if ($ready.Count -ne 1 -or $ready[0] -notlike "*$viewport scale=0.85* preset=1") {
@@ -21,7 +21,7 @@ function Read-InkSample([string]$File) {
     $rows
 }
 
-function Get-InkTimes([array]$Rows) {
+function Get-V2Times([array]$Rows) {
     $times = [long[]]($Rows | ForEach-Object { $_.intervals_us })
     [array]::Sort($times)
     $n = $times.Length
@@ -43,7 +43,7 @@ function Get-InkTimes([array]$Rows) {
 
 # One-sided paired t bound on the log ratio, using independent process
 # pairs as replicates. A single interval is not an independent trial.
-function Get-InkUpperBound([double[]]$Ratios) {
+function Get-V2UpperBound([double[]]$Ratios) {
     $critical = @{ 3=2.920; 4=2.353; 5=2.132; 6=2.015; 8=1.895; 10=1.833; 12=1.796 }
     $n = $Ratios.Count
     if (!$critical.ContainsKey($n)) { return $null }
@@ -60,8 +60,8 @@ if (!$count -or $count -ne @(Get-ChildItem -LiteralPath $Directory -Filter 'cand
     throw 'Expected complete process pairs.'
 }
 $pairs = for ($i=1; $i -le $count; $i++) {
-    $a = @(Read-InkSample "$Directory/baseline-$i.txt")
-    $b = @(Read-InkSample "$Directory/candidate-$i.txt")
+    $a = @(Read-V2Sample "$Directory/baseline-$i.txt")
+    $b = @(Read-V2Sample "$Directory/candidate-$i.txt")
     if ($i -eq 1) { $maps = @($a.map); $frames = $a[0].intervals_us.Count }
     if ($a.Count -ne $maps.Count -or $b.Count -ne $maps.Count) { throw "Missing maps in pair $i" }
     for ($j=0; $j -lt $maps.Count; $j++) {
@@ -94,13 +94,13 @@ foreach ($name in @('districts')+$maps) {
         if (!$old.Count) { continue }
         $before += $old
         $after += $new
-        $x = Get-InkTimes $old
-        $y = Get-InkTimes $new
+        $x = Get-V2Times $old
+        $y = Get-V2Times $new
         foreach ($field in @($ratios.Keys)) { $ratios[$field] += $y.$field/$x.$field }
     }
     if (!$before.Count) { continue }
-    $x = Get-InkTimes $before
-    $y = Get-InkTimes $after
+    $x = Get-V2Times $before
+    $y = Get-V2Times $after
     $result = [ordered]@{Map=$name; Pairs=$count; Frames=$x.Frames}
     foreach ($field in 'P50','P95','P99','Over','Calls','Primitives','VideoMB','EntryMs','TransitionMs') {
         $scale = if ($field -eq 'TransitionMs') { $count } else { 1 }
@@ -108,7 +108,7 @@ foreach ($name in @('districts')+$maps) {
         $result["New$field"] = [Math]::Round($y.$field/$scale,3)
         if ($ratios.ContainsKey($field)) {
             $result["${field}Change"] = [Math]::Round(100*($y.$field/$x.$field-1),2)
-            $result["${field}Upper95"] = Get-InkUpperBound $ratios[$field]
+            $result["${field}Upper95"] = Get-V2UpperBound $ratios[$field]
             $result["${field}Below5"] = @($ratios[$field] | Where-Object { $_ -lt 1.05 }).Count
         }
     }

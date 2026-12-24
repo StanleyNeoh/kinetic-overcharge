@@ -1,6 +1,6 @@
 # Arena materials · 21 December 2026
 
-[Map sources](../README.md) · [Preview](../../../../docs/round-2/studies/arenas/README.md)
+[Map sources](../README.md) · [Preview project](../../../../tooling/preview/project.godot)
 
 The [Poly Haven asset license](https://polyhaven.com/license) identifies these scans and the sky as [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They permit modification and redistribution, including commercial use, without required attribution. Artist credits follow the original entries.
 
@@ -17,4 +17,4 @@ The [Poly Haven asset license](https://polyhaven.com/license) identifies these s
 
 The seven colour maps use the original 1K diffuse JPEGs. ImageMagick 7 recompressed them at quality 91. It converted the 2K Radiance HDR sky to an sRGB JPEG at quality 95. The original files are available from the asset pages. Keep this folder next to the arena folders for Blender’s relative image paths. Godot generates mipmaps at load time and applies the colour treatments in [finish.gdshader](../../../../tooling/preview/arenas/finish.gdshader).
 
-The [Blender generator](../../tools/arenas/build.py) builds the environment meshes from project layouts and Study-01 references. The paintings are for comparison. The 3D preview uses the project’s existing [Rogue Ink 02](../../characters/rogue/ink-02/rogue.glb) as an optional scale reference. All arena revisions remain open for review.
+The [Blender generator](../../tools/arenas/build.py) builds the environment meshes from project layouts and Study-01 references. The paintings are for comparison. The 3D preview uses the project’s existing [Rogue pilot rig](../../characters/rogue/ink-02/rogue.glb) as an optional scale reference. All arena revisions remain open for review.

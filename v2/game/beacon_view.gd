@@ -4,11 +4,11 @@ extends Node3D
 var outline := MeshInstance3D.new()
 var lines := MeshInstance3D.new()
 var field := StandardMaterial3D.new()
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 var marker := ShaderMaterial.new()
 var mount := Node3D.new()
-var sensor := Ink.equipment("beacon")
-var turret := Ink.equipment("sentry")
+var sensor := Assets.equipment("beacon")
+var turret := Assets.equipment("sentry")
 var sweep: Node3D
 var swivel: Node3D
 var elevation: Node3D

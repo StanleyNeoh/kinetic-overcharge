@@ -64,7 +64,9 @@ func capture(name: String, size: float, height: float, ink: bool):
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
-	assert(img.save_png(study.path_join("../../../../docs/round-2/studies/rogue-ink-01/"+name+".png")) == OK)
+	var output := study.path_join("../../../../../build/rogue-ink-01").simplify_path()
+	DirAccess.make_dir_recursive_absolute(output)
+	assert(img.save_png(output.path_join(name+".png")) == OK)
 
 func run():
 	root.msaa_3d = Viewport.MSAA_4X

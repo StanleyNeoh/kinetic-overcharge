@@ -16,7 +16,7 @@ Compare the SHA-256 and Authenticode status of the working and blocked executabl
 
 - Re-exporting tag `v1.2.1` with Godot 4.8 produced the same unsigned EXE as the archived 1.7.2 stock build (SHA-256 `582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb`). The separate 1.1.3 ZIP contains a signed Godot editor. Its signature covers that executable.
 - The default Windows export started changing the icon and version resources in 1.2.2. Restoring the stock EXE for 1.7.3 preserved all 13 other files and passed local headless launch checks. This does not establish publisher trust.
-- The [local browser package](../../SETUP.md#browser-build-on-windows) opened from disk and started a Last Team Standing bot match in Chrome with page networking disabled. Remote play and native acceptance remain unverified.
+- The [local browser package](../../SETUP.md#browser-builds) opened from disk and started a Last Team Standing bot match in Chrome with page networking disabled. Remote play and native acceptance remain unverified.
 
 ### Default to a browser ZIP for local play and itch.io
 

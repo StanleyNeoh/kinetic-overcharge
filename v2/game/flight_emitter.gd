@@ -1,9 +1,9 @@
 extends Node3D
 
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 const Suit = preload("res://flight_suit.gd")
 const Finish = preload("res://surfaces/finish.gd")
-const InkPilot = preload("res://ink_pilot.gd")
+const PilotRig = preload("res://pilot_rig.gd")
 # The team study's camera is 58 degrees vertical. Keep its silhouette as
 # the player changes FOV, and shrink camera-local geometry for wall clearance.
 const CARRY := {
@@ -209,8 +209,8 @@ func pose_arm(side: int, hand: Node3D, sleeve: Node3D, centered: float):
 	elbow = at+outward*(.25 if weapon=="katana" else .31)
 	var seam := elbow
 	if role=="Rogue" and weapon=="katana": seam = at.lerp(elbow,KATANA_SLEEVE_REACH[side])
-	InkPilot.fit_segment(arms,upper,forearm,seam+outward*.31,seam)
-	InkPilot.fit_segment(arms,forearm,wrist,elbow,at)
+	PilotRig.fit_segment(arms,upper,forearm,seam+outward*.31,seam)
+	PilotRig.fit_segment(arms,forearm,wrist,elbow,at)
 	arms.set_bone_global_pose(wrist,wrist_pose)
 
 func fit_weapon(key: String, pilot: String):
@@ -220,7 +220,7 @@ func fit_weapon(key: String, pilot: String):
 	if role != pilot:
 		role = pilot
 		if arms: arms.free()
-		arms = InkPilot.limbs(role,["Gloves","Sleeves"])
+		arms = PilotRig.limbs(role,["Gloves","Sleeves"])
 		add_child(arms)
 		full_gloves = arms.get_node("Gloves").mesh
 		sword_gloves = null
@@ -235,10 +235,10 @@ func fit_weapon(key: String, pilot: String):
 	fit_glove(1,".R")
 	parts.clear()
 	rest.clear()
-	model = Ink.equipment(key)
+	model = Assets.equipment(key)
 	add_child(model)
 	if key=="katana":
-		# Round 2 trio, ink-hands-ready-2. Stack both hands under the guard.
+		# Trio reference, ink-hands-ready-2. Stack both hands under the guard.
 		model.find_child("GripR",true,false).position.x = .065
 		model.find_child("GripL",true,false).position.x = .141
 	for node in model.find_children("*","MeshInstance3D",true,false):
@@ -255,7 +255,7 @@ func fit_weapon(key: String, pilot: String):
 func present(dt: float, info: Dictionary, options: Dictionary,
 		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int, boost_lethal: bool,
 		pilot := "Hacker", aiming := false):
-	var next: String = Ink.weapon_key(info.get("weapon","Grapple"))
+	var next: String = Assets.weapon_key(info.get("weapon","Grapple"))
 	if info.is_empty(): info = {"slot":slot-1,"reload":0,"ammo":hp,"capacity":100}
 	if not previous.is_empty():
 		if previous.slot != info.slot or previous.get("weapon","") != info.get("weapon",""):
@@ -347,7 +347,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			roll *= 1.-motion.weight
 		model.rotation = Vector3(0,-PI/2+yaw,-pitch)
 		model.rotate_object_local(Vector3.RIGHT,roll)
-		# Broaden the spine when seen edge-on in the Ink ready pose.
+		# Broaden the spine when seen edge-on in the ready pose.
 		parts.Blade.scale.z = lerpf(1.,3.,centered_grip)
 	for side in [-1,1]:
 		var hand: Node3D = hands[side]

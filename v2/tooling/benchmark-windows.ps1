@@ -17,16 +17,16 @@ $tools = "$root\.tools\windows\godot\4.8"
 $editor = "$tools\Godot_v4.8-stable_win64_console.exe"
 if (!$Source) { $Source = "$root\v2\game" }
 $sourcePath = (Resolve-Path -LiteralPath $Source).Path
-$work = "$root\build\ink-perf\$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
+$work = "$root\build\v2-perf\$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
 $game = "$work\game"
 $oldData = $env:APPDATA
-$oldArt = $env:KO_INK_ART
+$oldArt = $env:KO_V2_ART
 if (!(Test-Path -LiteralPath "$sourcePath\project.godot")) { throw 'Source must be a V2 game folder.' }
 if ($Suite -and ($Maps -or $Move -or $RealTime -or $PSBoundParameters.ContainsKey('Frames'))) {
     throw 'Suite supplies the maps, movement, frame counts and time settings.'
 }
 
-function Invoke-InkExport([string]$Name,[string[]]$Flags) {
+function Invoke-V2Export([string]$Name,[string[]]$Flags) {
     $log = "$work\$Name.log"
     & $editor --headless --audio-driver Dummy --path $game --log-file $log @Flags > $null
     if ($LASTEXITCODE -or (Select-String -LiteralPath $log -Pattern 'ERROR:' -Quiet)) {
@@ -34,7 +34,7 @@ function Invoke-InkExport([string]$Name,[string[]]$Flags) {
     }
 }
 
-function Measure-InkRun([string]$Name,[string[]]$Arenas,[int]$Count,[bool]$Moving,[bool]$Live) {
+function Measure-V2Run([string]$Name,[string[]]$Arenas,[int]$Count,[bool]$Moving,[bool]$Live) {
     $log = "$work\$Name.log"
     $flags = '--audio-driver Dummy --resolution 1280x720 --log-file "' + $log + '"'
     if (!$Live) { $flags += ' --fixed-fps 60' }
@@ -65,7 +65,7 @@ try {
     if (Test-Path "$tools\data\Godot\export_templates\4.8.stable\windows_release_x86_64.exe") {
         $env:APPDATA = "$tools\data"
     }
-    $env:KO_INK_ART = "$root\v2\concepts\round-2"
+    $env:KO_V2_ART = "$root\v2\concepts\round-2"
     New-Item -ItemType Directory -Path $game,"$work\profile" | Out-Null
     robocopy.exe $sourcePath $game /E /XD .godot /XF '~*' /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'Could not stage the game.' }
@@ -77,21 +77,21 @@ try {
     [IO.File]::WriteAllText("$game\benchmark.tscn",$scene,$utf8)
     $project = [IO.File]::ReadAllText("$game\project.godot").Replace('res://main.tscn','res://benchmark.tscn')
     [IO.File]::WriteAllText("$game\project.godot",$project,$utf8)
-    Invoke-InkExport 'import' @('--import')
-    Invoke-InkExport 'export' @('--export-release','Windows Desktop',"$work\timing.exe")
+    Invoke-V2Export 'import' @('--import')
+    Invoke-V2Export 'export' @('--export-release','Windows Desktop',"$work\timing.exe")
     $env:APPDATA = "$work\profile"
-    $env:KO_INK_ART = $null
+    $env:KO_V2_ART = $null
     for ($run = 1; $run -le $Runs; $run++) {
         if ($Suite) {
-            Measure-InkRun "maps-$run" @() 180 $false $false
-            Measure-InkRun "move-$run" @('overcharge','vertigo','reactor','avalanche','free-world') 300 $true $false
-            Measure-InkRun "live-$run" @('overcharge','vertigo','reactor') 360 $false $true
-            Measure-InkRun "crowd-$run" @('free-world') 360 $false $true
+            Measure-V2Run "maps-$run" @() 180 $false $false
+            Measure-V2Run "move-$run" @('overcharge','vertigo','reactor','avalanche','free-world') 300 $true $false
+            Measure-V2Run "live-$run" @('overcharge','vertigo','reactor') 360 $false $true
+            Measure-V2Run "crowd-$run" @('free-world') 360 $false $true
         } else {
-            Measure-InkRun "sample-$run" $Maps $Frames $Move.IsPresent $RealTime.IsPresent
+            Measure-V2Run "sample-$run" $Maps $Frames $Move.IsPresent $RealTime.IsPresent
         }
     }
 } finally {
     $env:APPDATA = $oldData
-    $env:KO_INK_ART = $oldArt
+    $env:KO_V2_ART = $oldArt
 }

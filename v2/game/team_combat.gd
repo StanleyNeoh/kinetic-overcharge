@@ -225,7 +225,7 @@ func public_state(p: Dictionary) -> Dictionary:
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 	if p.body and not p.body.hammer:
-		state.prop = "grapple" if p.body.tool_equipped else preload("res://ink.gd").weapon_key(KITS[p.role][p.slot].name)
+		state.prop = "grapple" if p.body.tool_equipped else preload("res://assets.gd").weapon_key(KITS[p.role][p.slot].name)
 	if p.role == "Rogue" and p.slot == 0 and p.body and not p.body.hammer and not p.body.tool_equipped:
 		state.blade = blade_state(p)
 	if p.role == "Operator" and p.slot and p.charging:

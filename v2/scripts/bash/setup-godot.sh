@@ -82,4 +82,4 @@ if $web || [[ -z $mode ]]; then
 fi
 if [[ $mode == --install-only ]]; then exit 0; fi
 import_game
-echo "Ink imported. See v2/game/README.md for verification commands."
+echo "V2 imported. See v2/game/README.md for verification commands."

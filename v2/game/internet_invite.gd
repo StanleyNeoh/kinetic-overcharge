@@ -4,16 +4,17 @@ extends RefCounted
 # Only share privately. The checksum detects truncation, not impersonation.
 const LIMIT := 24000
 const MAX_ICE := 32
+const PREFIX := "KO-V2-"
 
 static func encode(packet: Dictionary) -> String:
 	var body := Marshalls.raw_to_base64(JSON.stringify(packet).to_utf8_buffer())
-	var text: String = "KO6-" + packet.type + "." + body + "." + body.sha256_text().left(16)
+	var text: String = PREFIX + packet.type + "." + body + "." + body.sha256_text().left(16)
 	return text if text.length() <= LIMIT else ""
 
 static func decode(text: String, kind: String) -> Dictionary:
 	if text.length() > LIMIT: return {}
 	var parts := text.strip_edges().split(".",true,2)
-	if parts.size() != 3 or parts[0] != "KO6-" + kind: return {}
+	if parts.size() != 3 or parts[0] != PREFIX + kind: return {}
 	var body := parts[1]
 	if parts[2] != body.sha256_text().left(16): return {}
 	if body.length()%4 or not RegEx.create_from_string("^[a-zA-Z0-9+/]+=*$").search(body): return {}

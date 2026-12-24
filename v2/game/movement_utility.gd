@@ -116,7 +116,7 @@ static func follow_target(p):
 	p.reel_speed = 0.0
 	return null
 
-# Model-space measurements in metres, taken from the Ink 02 jaw, temples,
+# Model-space measurements in metres, taken from the model’s jaw, temples,
 # face and crown. The GLBs face +Z, but the suit turns them towards -Z.
 # Keep these independent of the common 1.8 m movement capsule.
 const HEAD = {

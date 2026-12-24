@@ -1,6 +1,6 @@
 # DR 0001 · Keep Pursuit unarmed
 
-**Scope and standing** — Gameplay · Accepted
+**Scope and standing** — V1 gameplay · Accepted. V2 uses [class equipment in all modes](0009-flight-routes.md).
 
 ## Context
 

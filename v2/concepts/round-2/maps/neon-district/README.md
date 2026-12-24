@@ -1,8 +1,8 @@
 # Neon District · Rooftop gap
 
-[Arena index](../README.md) · [Gallery](../../../../docs/round-2/field-kit/gallery.html#neon-district) · [Study schema](../../../../../docs/agents/schemas/art-study.md)
+[Arena index](../README.md) · [Gallery](../../../../docs/field-kit/gallery.html#neon-district) · [Study schema](../../../../../docs/agents/schemas/art-study.md)
 
-Revision 01 · Draft for review · [Original sheet](../night-01.png), lower panel · Rogue for scale
+Concept painting · [Original sheet](../night-01.png), lower panel · Rogue for scale
 
 ![Rogue approaching rooftop gap in Neon District](study-01.png)
 
@@ -14,8 +14,8 @@ Separate the magenta takeoff lip from the cyan landing deck. Keep violet signs b
 
 Cross the gap diagonally toward the tunnel. Try the corner of the landing deck for a late recovery.
 
-## Review
+## Readability check
 
 Do team colours stay legible against the signs?
 
-Pending in first person — verify the route and grapple surface against the playable geometry, then compare pilot silhouettes, team colours and ability cues at speed. No revision selected.
+[Playable layout](../../../../docs/studies/arena-plans/index.html#neon-district)

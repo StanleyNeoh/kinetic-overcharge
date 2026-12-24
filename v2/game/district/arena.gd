@@ -1,6 +1,6 @@
 extends Node3D
 
-const Ink = preload("res://ink.gd")
+const Assets = preload("res://assets.gd")
 const NAMES = preload("res://arena_catalog.gd").FOLDERS
 # Zenith, horizon, shade, key light, elevation, azimuth, energy, haze.
 const LIGHT := [
@@ -43,7 +43,7 @@ var lamps: Node3D
 
 func scan(asset: String) -> Texture2D:
 	if not scans.has(asset):
-		scans[asset] = Ink.painting("maps/materials/"+asset+".jpg",true)
+		scans[asset] = Assets.painting("maps/materials/"+asset+".jpg",true)
 	return scans[asset]
 
 func finish(kind: String) -> Material:

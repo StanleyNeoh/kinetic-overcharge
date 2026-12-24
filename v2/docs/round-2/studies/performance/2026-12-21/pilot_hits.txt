@@ -1,9 +1,0 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
-EYES Hacker team 0 1.5322585105896 m
-EYES Hacker team 1 1.5322585105896 m
-EYES Operator team 0 1.8973400592804 m
-EYES Operator team 1 1.8973400592804 m
-EYES Rogue team 0 1.69407975673676 m
-EYES Rogue team 1 1.69407975673676 m
-PILOT HITS 330 passed, 0 failed

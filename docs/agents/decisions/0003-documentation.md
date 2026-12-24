@@ -12,4 +12,4 @@ Keep shared instructions, schemas, preferences and general decision records unde
 
 ## Consequences and evidence
 
-The [research guide](../research.md) defines the workflow. Both package scripts source the [V1.0 trial sheet](../../../v1/docs/v1.0/research/private-playtest/trial.md). Update those scripts if that sheet moves.
+The [research guide](../research.md) defines the workflow. Both V1 package scripts source the [V1.0 trial sheet](../../../v1/docs/v1.0/research/private-playtest/trial.md). Update those scripts if that sheet moves.

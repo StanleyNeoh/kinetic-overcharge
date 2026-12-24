@@ -1,6 +1,6 @@
 # Character and map study schema
 
-Use one entry per revision. Keep artwork in the relevant pilot or map folder. Link to [the round’s studies](../../../v2/docs/round-2/studies/README.md) for comparisons and test findings.
+Use one entry per revision. Keep artwork in the relevant pilot or map folder. Link to [the round’s studies](../../../v2/docs/studies/README.md) for comparisons and test findings.
 
 | Field | Character | Map |
 | --- | --- | --- |

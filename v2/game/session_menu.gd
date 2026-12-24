@@ -1,6 +1,6 @@
 extends PanelContainer
 # The menu never reads clipboard contents or starts discovery on its own.
-const Style = preload("res://ink_ui.gd")
+const Style = preload("res://ui_style.gd")
 const INK = Style.INK
 const LIME = Style.GOLD
 const ICE = Style.CYAN
@@ -512,7 +512,7 @@ func refresh():
 		var racing: bool = game.lobby_mode == "trial"
 		if preview.get_meta("arena",-1) != game.lobby_map:
 			preview.visible = game.lobby_map < Hangar.Catalog.NAMES.size()
-			if preview.visible: preview.texture = preload("res://ink.gd").preview(game.lobby_map)
+			if preview.visible: preview.texture = preload("res://assets.gd").preview(game.lobby_map)
 			preview.set_meta("arena",game.lobby_map)
 			course_pick.clear()
 			for track in Hangar.Catalog.tracks(game.lobby_map):

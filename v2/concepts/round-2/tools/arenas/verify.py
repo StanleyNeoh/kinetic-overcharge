@@ -1,7 +1,7 @@
 from pathlib import Path
 import bpy, json
 root=Path(__file__).resolve().parents[5]
-source=(root/"v2/docs/round-2/studies/arena-plans/plans.js").read_text(encoding="utf8")
+source=Path(__file__).with_name('plans.js').read_text(encoding="utf8")
 districts=json.loads(source.split("const plans = ",1)[1].strip().removesuffix(";"))
 for p in districts:
     d=root/"v2/concepts/round-2/maps"/p["id"]

@@ -1,6 +1,0 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
-AUDIO {"cues_load_us":3170,"cues_synth_us":825641,"loops_load_us":5661,"loops_synth_us":594287}
-AUDIO {"cues_load_us":2087,"cues_synth_us":800288,"loops_load_us":3364,"loops_synth_us":588611}
-AUDIO {"cues_load_us":2168,"cues_synth_us":803105,"loops_load_us":2826,"loops_synth_us":591451}
-SOUND BANK COMPLETE 38 cues and 10 loops

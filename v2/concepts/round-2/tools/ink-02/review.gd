@@ -208,7 +208,7 @@ func run():
 				var size := 760 if kind=="turn" else 576
 				crop.resize(size,size,Image.INTERPOLATE_LANCZOS)
 				assert(crop.save_png(frames.path_join(kind+"%02d.png" % i)) == OK)
-	print(which," Ink review PASS")
+	print(which," V2 review PASS")
 	quit()
 
 func portraits(file: String):

@@ -20,6 +20,12 @@ var relay_only := false
 var relayed_candidates := 0
 
 func _initialize():
+	var offer := {"type":"offer","code":"V2TEST05","id":2,"sdp":"v=0\nm=application 9","ice":[["0",0,"candidate:1"]]}
+	var invite := Room.Invite.encode(offer)
+	if not invite.begins_with("KO-V2-") or Room.Invite.decode(invite,"offer").is_empty():
+		return finish("V2 invite failed to round-trip")
+	if not Room.Invite.decode(invite.replace("KO-V2-","KO6-"),"offer").is_empty():
+		return finish("Accepted an invite from another game")
 	if live:
 		OS.unset_environment("KO_ICE_SERVERS")
 		OS.unset_environment("KO_PEER_SERVER")
@@ -45,6 +51,8 @@ func _initialize():
 	host.progress.connect(func(message): warning = message)
 	var error := host.open(true,"public","")
 	if error: finish(error)
+	elif not host.broker.host.begins_with("ko-v2-host-"):
+		return finish("Room discovery must use the V2 namespace")
 	elif not live and host.connection_options().iceServers != []:
 		return finish("Ignored ICE override")
 
@@ -126,7 +134,7 @@ func relay():
 			if routes.has(packet.dst) and routes[packet.dst].get_ready_state() == WebSocketPeer.STATE_OPEN:
 				if packet.type == "OFFER":
 					var forged := packet.duplicate(true) as Dictionary
-					forged.src = "kog-" + "a".repeat(32)
+					forged.src = "ko-v2-guest-" + "a".repeat(32)
 					routes[packet.dst].send_text(JSON.stringify(forged))
 				routes[packet.dst].send_text(JSON.stringify(packet))
 			else:

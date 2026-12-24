@@ -1,8 +1,8 @@
-# District generator · V2.2
+# Blender preview generator
 
-[Compact study](../../../../docs/round-2/studies/arena-plans/compact.html) · [Preview controls and tests](../../../../docs/round-2/studies/arenas/README.md) · [Materials](../../maps/materials/README.md)
+[Preview project](../../../../tooling/preview/project.godot) · [Materials](../../maps/materials/README.md) · [Playable worlds](../../../../game/district/worlds/)
 
-[build.py](build.py) reads the archived compact layouts from [plans.js](../../../../docs/round-2/studies/arena-plans/plans.js). Keep the array valid JSON after the assignment so Blender and the offline field kit share one source.
+[build.py](build.py) reads [plans.js](plans.js). Keep the array valid JSON after the assignment. These models feed the standalone preview. The game generates its own arenas.
 
 Run from the repository root. Substitute the installed Blender path if needed. The first command replaces the named assembly, both GLB exports and flight data. Omit the slug to rebuild all ten. Save any hand edits separately before regeneration.
 
@@ -20,4 +20,3 @@ The verifier opens all ten assemblies, checks site and link collections, materia
 - `arena.blend` uses linked scans from `../materials`. The Godot preview loads `arena.glb` and creates static collision from the playable surfaces. All three quality levels use the same solid geometry.
 - [ornament.py](ornament.py) builds the optional `Detail` collections after the base export. Blender exports just these selected meshes to `detail.glb`. Keep playable supports, walkable decks, cover and other solid geometry in the base export. The optional meshes supply visual fittings and distant scenery. The settings panel unloads them on Low.
 - `flight.json` holds the name, size, camera view, flight route, sectors, decks, routes, bridges and stops. Each sector has a centre, default arrival, dimensions, symbol, name and deck indices. A deck has a position and sector number. Route pairs refer to sectors. Each bridge gives two endpoints, width and name. Stops give candidate hill names, sectors and positions. Runtime indices start at zero.
-- `layout.json` is the earlier V1 reference snapshot from [review.gd](review.gd). Rebuilding the districts does not read or modify V1.

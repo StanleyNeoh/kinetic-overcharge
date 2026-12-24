@@ -318,7 +318,7 @@ Expect a completion line with zero failures. The [two-process test](../../game/R
 
 ## Export desktop builds
 
-On Windows, run `.\v1\scripts\powershell\setup-godot.ps1` for the matching [export templates](../../../docs/agents/godot-windows.md#export-requirements) and run `.\v1\scripts\powershell\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
+On Windows, run `.\v1\scripts\powershell\setup-godot.ps1` for the matching [export templates](#local-editor-setup) and run `.\v1\scripts\powershell\build.ps1 -Platform Both` from the repository root. Omit `-Platform Both` for Windows alone.
 
 For packaged ZIPs on Linux, use the [automation scripts](#linux-automation). For a manual export with a separately installed Godot editor, install the **4.8** export templates through Godot’s **Editor → Manage Export Templates**. Run the import step first. From the repository root, use Bash on Linux or macOS.
 

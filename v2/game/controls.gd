@@ -175,7 +175,7 @@ func _ready():
 	apply_layout()
 	Input.joy_connection_changed.connect(connection_changed)
 	add_theme_stylebox_override("panel",surface(SessionMenu.INK,20))
-	theme = preload("res://ink_ui.gd").theme()
+	theme = preload("res://ui_style.gd").theme()
 	theme.set_color("font_color","Label",SessionMenu.LIME)
 	hint.add_theme_color_override("font_color",SessionMenu.ICE)
 	var box := VBoxContainer.new()

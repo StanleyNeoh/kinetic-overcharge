@@ -1,14 +1,6 @@
-# Map concept studies
+# Arena artwork
 
-[Study schema](../../../../docs/agents/schemas/art-study.md) · [Studies](../../../docs/round-2/studies/README.md)
-
-[V2.2 direction](../../../docs/round-2/README.md) · [Playable arena catalogue](../../../game/arena_catalog.gd) · [Archived visual references](../../../docs/round-0/field-kit/index.html)
-
-The [first pass](../../../docs/round-2/field-kit/gallery.html#arenas) uses Rogue for scale across all ten arenas. Each AI-generated sheet pairs two wide views, listed top to bottom. These are proposals based on the [arena catalogue](../../../../v1/game/arena_catalog.gd), the [urban](../../../../v1/game/maps/urban.gd) and [wild](../../../../v1/game/maps/wild.gd) routes and [Early Start](../storyboard/early-start-01.png). No revision selected.
-
-## District planning
-
-The [playable version](../../../game/README.md) builds new geometry for these ten paintings. The Blender files preserve the compact preview. Open the [current site plans](../../../docs/round-2/studies/arena-plans/index.html) or read the [layout decisions](../../../docs/round-2/studies/arena-plans/README.md).
+The [gallery](../../../docs/field-kit/gallery.html#arenas) pairs each painting with the [playable layout](../../../docs/studies/arena-plans/index.html). Rogue appears for scale. Each AI-generated sheet pairs two views, listed top to bottom. Use [district scripts](../../../game/district/worlds/) to check collision and flight paths.
 
 ## Individual studies
 
@@ -25,7 +17,7 @@ The [playable version](../../../game/README.md) builds new geometry for these te
 | [Orbit](orbit/README.md) | [Transfer rings](orbit/study-01.png) |
 | [Neon District](neon-district/README.md) | [Rooftop gap](neon-district/study-01.png) |
 
-## Revision 01 · Review
+## Source sheets
 
 | Sheet | Fast line and candidate grapple edges | Readability question |
 | --- | --- | --- |
@@ -34,8 +26,3 @@ The [playable version](../../../game/README.md) builds new geometry for these te
 | [Velocity / Reactor](industry-01.png) | Follow the bank to the loading bay canopy. Spiral down past the steel service decks. | Can the eye follow the turn through yellow paint and blue spill light? |
 | [Undertow / Avalanche](weather-01.png) | Skim below the pier crossbeam. Cut beside the concrete snow shed. | Will spray and snow hide pale wings? |
 | [Orbit / Neon District](night-01.png) | Cross the transfer hoop to the bridge rim. Clear the gap to the next roof ledge. | Do station lights and signs compete with team colours? |
-
-[Compare High and Low at seven camera settings](../../../docs/round-2/studies/arenas/index.html) or [launch the standalone V2 preview](../../../docs/round-2/studies/arenas/README.md). Each assembly includes the base mesh and optional detail collections. Grapple collision, team contrast and ability checks remain pending for each arena. Confirm geometry in play before treating painted edges as usable.
-
-
-The five additional V2.0 environment pitches remain in the archive. This list follows the existing arena roster and can expand later.

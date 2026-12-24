@@ -1,6 +1,6 @@
 # Field kit
 
-[Catalogue and file schema](schema.md) · [V2.2 field kit for the Ink pilots](../../../../v2/docs/round-2/field-kit/index.html)
+[Catalogue and file schema](schema.md) · [All field kits](../../../../docs/index.html)
 
 Open [index.html](index.html) locally in a browser. The dashboard works offline from the project checkout. Keep the folder in place so the links to the game assets resolve.
 
@@ -18,7 +18,7 @@ Every class has the [grapple](captures/grapple.png) in slot 3. See the [School b
 
 ## Practice the mechanics
 
-Use the V1 guide to choose from [14 lobby time trials](../PLAY.md#time-trial) and [five combat courses](../PLAY.md#training). For the newer maps, open [Ink’s 50 flight courses](../../../../v2/docs/round-2/studies/arena-plans/index.html#flights). Shared names can have different gate counts between versions.
+Use the V1 guide to choose from [14 lobby time trials](../PLAY.md#time-trial) and [five combat courses](../PLAY.md#training).
 
 - [Reel in](captures/reel-in.png) shows how to follow the line from a strong initial pull through the slowdown below 20 m. The reel stops at 4 m. In [Swing City](captures/swing-city.png), release earlier to carry speed across a gap.
 - [Coin wall bounce](captures/coin-wall-bounce.png) teaches the timing of a bank shot. Shoot the marked coin before it lands. The [single-shot reload](captures/coin-reload.png) shows the left hand sliding a round into the side of the closed cylinder over 0.2 seconds. [Fan fire](captures/fan-fire.png) refunds every coin hit without a reload animation.

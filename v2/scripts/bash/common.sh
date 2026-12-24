@@ -66,8 +66,8 @@ run_checked() {
 import_game() {
     require_commands "$TIMEOUT_CMD"
     check_editor
-    mkdir -p "$BUILD/ink-game/setup/$HOST_PLATFORM"
-    run_checked "$BUILD/ink-game/setup/$HOST_PLATFORM/import.log" "$GODOT" --headless --path "${1:-$GAME}" --import
+    mkdir -p "$BUILD/v2-game/setup/$HOST_PLATFORM"
+    run_checked "$BUILD/v2-game/setup/$HOST_PLATFORM/import.log" "$GODOT" --headless --path "${1:-$GAME}" --import
 }
 
 use_local_fonts() {
