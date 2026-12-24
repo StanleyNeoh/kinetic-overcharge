@@ -16,6 +16,46 @@ func advance(count: int):
 	for i in count:
 		game._physics_process(1.0/60)
 
+func shotgun_visuals() -> bool:
+	var view = game.team_view
+	var fx = view.fx
+	var active: bool = fx.active
+	if not active: fx.setup()
+	var mine: Array = game.team_state.orbs
+	check(mine.size() == 10,"all ten pellets reach the view")
+	var other := mine.duplicate(true)
+	for pellet in other:
+		pellet.team = 1 - pellet.team
+		pellet.position += Vector3.RIGHT
+	# A persistent projectile must keep its model as pellets appear and expire.
+	var bullet := {"kind":"Sentry","team":0,"position":Vector3(0,2,-8),
+		"velocity":Vector3.FORWARD,"trail":PackedVector3Array([Vector3(0,2,-7)])}
+	fx.begin(view)
+	view.volumes(view.orbs,[bullet],0,false)
+	var model = view.orbs[0]
+	var nodes := get_node_count()
+	for volley in [mine,[],other,mine+other,[]]:
+		fx.begin(view)
+		view.volumes(view.orbs,volley+[bullet],0,false)
+		fx.finish(1./60.)
+		check(get_node_count() == nodes,"shotgun volleys reuse existing render nodes")
+		check(fx.pellets.visible_instance_count == volley.size(),"show only current pellets")
+		check(view.orbs == [model] and model.position == bullet.position,"pellets leave sentry rounds intact")
+	view.volumes(view.orbs,[],0,false)
+	fx.active = active
+	return true
+
+func beacon_visuals() -> bool:
+	var view = game.team_view
+	var sources: Array = game.team_state.beacons
+	view.present_beacons(sources,0)
+	var beacon = view.beacons[0]
+	view.present_beacons([],0)
+	check(not beacon.visible,"recalled beacon disappears immediately")
+	view.present_beacons(sources,0)
+	check(view.beacons[0] == beacon and beacon.visible,"replanting reuses the beacon model")
+	return true
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -47,6 +87,7 @@ func _initialize():
 	game.team_action("release_charge")
 	advance(1)
 	check(game.teams.combat.orbs.size() == 10,"charged shotgun launches ten pellets")
+	check(shotgun_visuals(),"shotgun presentation completed")
 	game.start_practice(false)
 	advance(10)
 	target = game.teams.players[2]
@@ -64,6 +105,7 @@ func _initialize():
 	game.team_action("fire")
 	advance(2)
 	check(game.teams.combat.beacons.size() == 1 and 2 in game.team_state.contacts,"ground beacon scans target")
+	check(beacon_visuals(),"beacon presentation completed")
 	game.pitch = pitch
 	advance(48)
 	game.assign_name(1,"Kite")

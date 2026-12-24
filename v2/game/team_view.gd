@@ -49,12 +49,14 @@ var cycle := false
 var timed := Node3D.new()
 const Graphics = preload("res://graphics.gd")
 const Billow = preload("res://billow.gd")
+const Beacon = preload("res://beacon_view.gd")
 const Assets = preload("res://assets.gd")
 var banks := Node3D.new()
 var post := MeshInstance3D.new()
 var filter := ShaderMaterial.new()
 var aiming_weapon := false
 var climate := -1
+var combat_effects_ready := false
 var fx := preload("res://flight_fx.gd").new()
 
 func look_scale() -> float:
@@ -104,6 +106,29 @@ func setup(main):
 		for key in ["master","voice","wind","cues","music","pilots"]:
 			options[key] = clampi(options[key],0,100)
 	apply()
+
+# Draw once with the arena's actual lighting and render settings. A separate
+# viewport can leave shader variants to compile on the first shot.
+func warm_combat_effects():
+	combat_effects_ready = true
+	var stage := Node3D.new()
+	game.camera.add_child(stage)
+	stage.position.z = 8.
+	fx.warm_batches(stage)
+	stage.add_child(Beacon.new())
+	# A scan can also reveal a pilot in the open or behind cover.
+	for shader in [preload("res://beacon_outline.gdshader"),preload("res://rim.gdshader")]:
+		var sample := MeshInstance3D.new()
+		sample.mesh = fx.pellets.mesh
+		sample.material_override = ShaderMaterial.new()
+		sample.material_override.shader = shader
+		stage.add_child(sample)
+	# Submit the samples for rendering but keep all vertices behind the camera.
+	for part in stage.find_children("*","GeometryInstance3D",true,false):
+		part.extra_cull_margin = 14.
+		part.ignore_occlusion_culling = true
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	RenderingServer.frame_post_draw.connect(stage.queue_free,CONNECT_ONE_SHOT)
 
 func apply():
 	update_ink()
@@ -160,11 +185,11 @@ func clear():
 	fx.reset()
 	if open: toggle()
 	for model in suits.values(): model.queue_free()
-	for node in clouds + beacons + orbs + timed.get_children(): node.queue_free()
+	for node in clouds + orbs + timed.get_children(): node.queue_free()
+	for beacon in beacons: beacon.hide()
 	suits.clear()
 	orbs.clear()
 	clouds.clear()
-	beacons.clear()
 	haze.hide()
 	emitter.hide()
 	emitter.kick = 0
@@ -347,6 +372,8 @@ func update_ink():
 func _process(dt: float):
 	if game == null or game.dedicated: return
 	if fx.active:
+		if not combat_effects_ready and not game.arena.pending and not get_viewport().disable_3d:
+			warm_combat_effects()
 		banks.visible = bool(Graphics.profile.values.clouds) and not game.arena.pending and not game.arena.district
 		var key: int = game.arena_id*4 + int(options.dim or options.reduced)*2 + int(banks.visible)
 		if climate != key:
@@ -671,13 +698,14 @@ func refresh(dt: float):
 		haze.material_override.set_shader_parameter("amount",clampf(vision.blind,0,1))
 
 func present_beacons(sources: Array, team: int):
-	while beacons.size() > sources.size(): beacons.pop_back().queue_free()
+	for i in range(sources.size(),beacons.size()): beacons[i].hide()
 	for i in sources.size():
 		if i == beacons.size():
-			var beacon := preload("res://beacon_view.gd").new()
+			var beacon := Beacon.new()
 			beacons.append(beacon)
 			add_child(beacon)
 		var data: Dictionary = sources[i]
+		beacons[i].show()
 		beacons[i].present(data,data.team == team,options.reduced or options.dim)
 
 func damage_feedback(info: Dictionary, dt: float):
@@ -735,16 +763,20 @@ func present_decoys(smoke: Array, dt: float):
 
 func volumes(models: Array, state: Array, team: int, cloud: bool):
 	if not fx.active: return
-	while models.size()>state.size(): models.pop_back().queue_free()
-	for i in state.size():
-		var item = state[i]
+	var model_count := 0
+	for item in state:
+		var color: Color = Suit.COLORS[item.team]
+		if not cloud and item.kind == "Pellet":
+			fx.pellet(item.position,color,item.trail)
+			continue
+		var i := model_count
+		model_count += 1
 		if i>=models.size():
 			var ball := Billow.new() if cloud else sphere(1,Color.WHITE)
 			add_child(ball)
 			models.append(ball)
 		var model = models[i]
 		model.position = item.position
-		var color: Color = Suit.COLORS[item.team]
 		if cloud:
 			# The outer fringe extends around the opaque gameplay radius.
 			model.scale = Vector3.ONE*item.radius*1.17
@@ -791,6 +823,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				continue
 			fx.path_tracer(item.trail,item.position,tint,1.)
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
+	while models.size()>model_count: models.pop_back().queue_free()
 
 func disc_model() -> Node3D:
 	var coin := Node3D.new()

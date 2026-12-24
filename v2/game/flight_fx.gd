@@ -20,6 +20,8 @@ var marks := []
 var events := []
 var seen := {}
 var used := 0
+var pellets: MultiMesh
+var pellet_count := 0
 var camera: Camera3D
 var emitter: Node3D
 var gain := 1.0
@@ -28,7 +30,9 @@ var rays: Array[Vector3] = []
 var active := false
 
 func _ready():
-	if DisplayServer.get_name() == "headless": return
+	if DisplayServer.get_name() != "headless": setup()
+
+func setup():
 	active = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE*2
@@ -45,23 +49,54 @@ func _ready():
 	feather.gradient.colors = [Color.WHITE,Color(1,1,1,0)]
 	paint.albedo_texture = feather
 	quad.material = paint
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = quad
-	multimesh.instance_count = CAP
-	multimesh.visible_instance_count = 0
+	setup_batch(self,quad)
+	# One snapshot can introduce several ten-pellet volleys at once.
+	# Keep the spheres in a separate batch so they don't consume tracer slots.
+	var ball := SphereMesh.new()
+	ball.radius = preload("res://team_combat.gd").PROJECTILE_RADIUS.Pellet
+	ball.height = ball.radius*2
+	var shell := StandardMaterial3D.new()
+	shell.vertex_color_use_as_albedo = true
+	shell.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shell.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ball.material = shell
+	var layer := MultiMeshInstance3D.new()
+	setup_batch(layer,ball)
+	pellets = layer.multimesh
+	add_child(layer)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 371
 	for i in 32:
 		rays.append(Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()*rng.randf_range(.4,1.1))
 
+func setup_batch(layer: MultiMeshInstance3D, mesh: Mesh, capacity := CAP):
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = mesh
+	batch.instance_count = capacity
+	batch.visible_instance_count = 0
+	layer.multimesh = batch
+
+func warm_batches(stage: Node3D):
+	for batch in [multimesh,pellets]:
+		var sample := MultiMeshInstance3D.new()
+		setup_batch(sample,batch.mesh,1)
+		sample.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+		sample.multimesh.set_instance_color(0,Color.WHITE)
+		sample.multimesh.visible_instance_count = 1
+		stage.add_child(sample)
+
 func reset():
 	seen.clear()
 	marks.clear()
 	events.clear()
-	if active: multimesh.visible_instance_count = 0
+	used = 0
+	pellet_count = 0
+	if active:
+		multimesh.visible_instance_count = 0
+		pellets.visible_instance_count = 0
 
 func begin(view):
 	if not active: return
@@ -70,6 +105,14 @@ func begin(view):
 	gain = .38 if view.options.dim else 1.
 	reduced = view.options.reduced
 	used = 0
+	pellet_count = 0
+
+func pellet(at: Vector3, color: Color, trail: PackedVector3Array):
+	if pellet_count >= CAP: return
+	pellets.set_instance_transform(pellet_count,Transform3D(Basis.IDENTITY,at))
+	pellets.set_instance_color(pellet_count,color)
+	pellet_count += 1
+	path_tracer(trail,at,TINT.Pellet,1.)
 
 func add_event(at: Vector3, tint: Color, size: float, shot := [], own := false):
 	if events.size() >= 48: events.pop_front()
@@ -349,3 +392,5 @@ func finish(dt: float):
 	if camera: _draw_marks(dt)
 	if used or multimesh.visible_instance_count:
 		multimesh.visible_instance_count = used
+	if pellet_count or pellets.visible_instance_count:
+		pellets.visible_instance_count = pellet_count
