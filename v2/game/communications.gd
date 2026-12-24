@@ -72,6 +72,7 @@ var voice_gain := 1.0:
 var mic := AudioStreamPlayer.new()
 var capture := AudioEffectCapture.new()
 var capture_bus := ""
+var mic_enabled: bool = ProjectSettings.get_setting_with_override("audio/driver/enable_input")
 var transmitting := false
 var first_frame := true
 var held := false
@@ -110,6 +111,10 @@ func in_game() -> bool:
 
 func has_team() -> bool:
 	return game.team_state.get("active",false) and not game.spectating
+
+func can_use_mic() -> bool:
+	return mic_enabled and in_game() and not game.menu and not game.team_view.open \
+		and not editing and not (get_viewport().gui_get_focus_owner() is LineEdit)
 
 func open(team: bool):
 	if team and not has_team():
@@ -169,7 +174,9 @@ func handle(event: InputEvent) -> bool:
 		return true
 	if quick_chat(event): return true
 	if not in_game() or game.menu or game.team_view.open: return false
-	if not held:
+	# Godot matches V even during Command+V. Keep shortcuts and typing out of voice chat.
+	var shortcut: bool = event is InputEventKey and event.meta_pressed and event.keycode != KEY_META
+	if not held and not shortcut and can_use_mic():
 		if event.is_action_pressed("push_to_talk") and has_team():
 			team_voice = true
 			held = true
@@ -362,7 +369,8 @@ func receive_voice(slot: int, raw: PackedByteArray, team := true):
 func _process(_dt):
 	if game.menu or game.team_view.open or game.in_lobby or Time.get_ticks_msec() >= radio_until: radio.hide()
 	visible = (in_game() or radio.visible) and not game.menu and not game.team_view.open
-	if held and visible and not editing and (not team_voice or has_team()) and get_window().has_focus() and Input.is_action_pressed("push_to_talk" if team_voice else "match_voice"):
+	if held and can_use_mic() and get_window().has_focus() and (not team_voice or has_team()) \
+			and Input.is_action_pressed("push_to_talk" if team_voice else "match_voice"):
 		transmit()
 	else: stop_mic()
 	var now := Time.get_ticks_msec()

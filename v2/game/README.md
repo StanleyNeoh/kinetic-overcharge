@@ -32,6 +32,8 @@ Press **C** to open radio and emotes. Pick a number within five seconds or press
 
 Type a command in team chat (**Y**) to keep an emote within the team. **Enter** opens match chat. Hold **V** for team voice or **B** for match voice.
 
+The Mac app leaves the microphone off by default. To speak in game, choose **Settings → Audio → Microphone → Push to talk** and restart the app. Switching it off stops transmission immediately. Restart to release the input driver. Incoming voice, text chat, radio and emotes work with the microphone off.
+
 ## Source and export
 
 Run all commands from the repository root. Keep the [V2 sources](../concepts/round-2/) beside the project. [The asset loader](assets.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/v2_assets/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It packs the music, synthesized fallback cues and ten fallback loops. If present, the [local recording bank](../concepts/README.md#game-audio) travels inside the game pack. Without it, calls still show captions and the game uses synthesized effects and ambience.
@@ -121,6 +123,7 @@ try {
     & $godot --path v2/game --headless --import
     & $godot --path v2/game --headless --script res://tests/audio_mix.gd
     & $godot --path v2/game --headless --script res://tests/audio_mix.gd '--' --fallback
+    & $godot --path v2/game --headless --script res://tests/microphone.gd
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --configure
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --fly
     & $godot --path v2/game --headless --script res://tests/public_room.gd

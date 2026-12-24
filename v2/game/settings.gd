@@ -106,6 +106,10 @@ func setup(main):
 	for i in 11: levels.append("%d%%"%(i*10))
 	sound.add_theme_constant_override("separation",4)
 	for key in AUDIO: option(sound,key,AUDIO[key],levels)
+	if OS.has_feature("macos"):
+		option(sound,"microphone","Microphone",["Off","Push to talk"])
+		choices.microphone.select(int(game.chat.mic_enabled))
+		panel.text(sound,"Restart the game after changing the microphone.",15)
 	var audition = panel.row(sound)
 	panel.button(audition,"Preview effects",preview_effect)
 	sample.custom_minimum_size = Vector2(206,42)
@@ -185,6 +189,9 @@ func option(parent, key: String, title: String, items: Array):
 	for item in items: pick.add_item(item)
 	choices[key] = pick
 	pick.item_selected.connect(func(index):
+		if key == "microphone":
+			set_microphone(bool(index))
+			return
 		if key == "preset":
 			if index >= Graphics.PRESETS.size()-1: return
 			for field in Graphics.QUALITY: choices[field].select(preset_value(field,index))
@@ -201,6 +208,17 @@ func option(parent, key: String, title: String, items: Array):
 		apply_graphics()
 		if key == "fullscreen": apply_display()
 		save_settings())
+
+func set_microphone(enabled: bool):
+	# CoreAudio initializes before scenes load. Save the Mac driver setting for next launch.
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio","driver/enable_input.macos",enabled)
+	if cfg.save("user://voice-input.cfg") != OK:
+		choices.microphone.select(int(not enabled))
+		game.tell("Could not save microphone settings")
+		return
+	game.chat.mic_enabled = enabled and ProjectSettings.get_setting_with_override("audio/driver/enable_input")
+	if not game.chat.mic_enabled: game.chat.stop_mic()
 
 func save_settings():
 	var cfg := ConfigFile.new()
@@ -294,7 +312,7 @@ func open():
 	choices.fov.select(clampi(opts.fov-60,0,50))
 	choices.fov.text = str(opts.fov)+"°"
 	for key in choices:
-		if key in graphics_keys or key in ["preset","fov","scope"]: continue
+		if key in graphics_keys or key in ["preset","fov","scope","microphone"]: continue
 		choices[key].select(int(opts[key]) if opts[key] is bool else roundi(opts[key]/10.))
 	choices.scope.select(opts.scope-2)
 	show()
