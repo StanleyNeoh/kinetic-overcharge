@@ -16,12 +16,9 @@ The Mac app leaves the microphone off by default. You can still hear teammates a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.1.1
+## Release notes · 2.1.2
 
-- Players and spectators can see who killed whom and which weapon they used. The upper-right death feed shows up to four entries for five seconds each.
-- Rogue’s HUD shows the time until the next Dash slash charge. The katana can reflect shots for one second after you start guarding.
-- Ricochet Coins can target enemies within 28 m. A ricochet can deal 100 damage on a critical hit, even during Fan fire.
-- The minigun keeps spinning when a guest’s inputs arrive in batches.
-- Bots can now find their way around Overcharge’s launch deck supports when they lose sight of an opponent in Last Team Standing or Elimination.
-- On macOS, microphone access is now opt-in. You can still hear teammates with the microphone off.
-- If a multiplayer connection fails, the game log now shows which step failed and why.
+- Bots can now use the maintenance incline to leave Overcharge’s wind tunnel, even while carrying the hammer.
+- Bots are less likely to get stuck under ramps or pace back and forth around cover across the arenas.
+- Rogue’s Ricochet Coin critical hits deal 100 damage with a single shot and 60 per shot during fan fire.
+- On Windows, the game now uses the standard Godot executable to help with launch issues on PCs with Smart App Control enabled.
