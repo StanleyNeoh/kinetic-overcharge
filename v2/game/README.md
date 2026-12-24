@@ -75,6 +75,8 @@ Both `build` and `release` accept `windows`, `linux`, `macos`, `both` (Windows a
 
 **Release** builds and verifies a versioned ZIP and a matching `.zip.sha256` file per platform in `build/releases/`. Set `config/version` in [project.godot](project.godot) before releasing. Rebuilding replaces only the selected version and targets. The scripts keep releases local. Each ZIP includes WebRTC, licences, [play instructions](../scripts/PLAY.md) and `BUILD.txt`. Install Git on PATH to record the revision.
 
+The [Windows preset](export_presets.cfg) keeps the Godot release executable unchanged and stores the game in a separate PCK. Explorer shows the Godot icon and engine version. Use `BUILD.txt` to identify the game build. Keep the EXE, PCK and WebRTC DLL together for the [Windows launch check](../docs/studies/standalone/README.md#windows-launch-with-smart-app-control).
+
 Each build tests the exported game data with an isolated profile. Checks cover all ten worlds, pilot meshes and hit zones, audio samples and loop boundaries. Logs stay under `build/v2-game/export/`. The Mac check inspects both Intel and Apple silicon binaries, the WebRTC framework and microphone description. For this ad hoc signed playtest build, also verify the extracted app on a Mac with `codesign --verify --deep --strict --verbose "Kinetic Overcharge V2.app"` and test voice chat. The scripts skip notarization.
 
 ## Web export
