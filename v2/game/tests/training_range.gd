@@ -229,7 +229,7 @@ func practice(key: String):
 		"smoke","dash","missile": act("ability",30)
 		"marksman":
 			act("fire",24)
-			check(not guide.drill.complete and game.teams.players[2].body.hp == 55,"one torso hit needs a follow-up")
+			check(not guide.drill.complete and game.teams.players[2].body.hp == 30,"one torso hit needs a follow-up")
 			act("fire")
 		"mark":
 			use_ability(29)
@@ -407,6 +407,12 @@ func _initialize():
 				game.inventory.loadout.shotgun = "Mirage"
 			if row[0] in ["glide","tap","wall","hook","lash","pistol","disc","mine"]: await capture(row[0])
 			practice(row[0])
+			if row[0] == "marksman":
+				guide.restart()
+				tick(5)
+				game.pitch = 0.
+				act("fire")
+				check(guide.drill.complete and game.teams.players[2].loss == 210,"one marksman headshot clears the drill")
 			if row[0] in ["whip_combo","afterimage","barrier"]: await capture(row[0])
 			if row[0] == "heavy":
 				var target: Dictionary = game.teams.players[2]

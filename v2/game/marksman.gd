@@ -1,6 +1,6 @@
 extends RefCounted
 
-const GUN := {"name":"Marksman rifle","reach":200,"power":45,"delay":24,"capacity":8,"reload":96}
+const GUN := {"name":"Marksman rifle","reach":200,"power":70,"delay":24,"capacity":8,"reload":96}
 const LOCK := 30
 const DURATION := 10*60
 const RECHARGE := 14*60

@@ -36,7 +36,7 @@ const BLADE_DAMAGE := 45.
 var bullet_sweep := PhysicsShapeQueryParameters3D.new()
 const KITS := {
 	"Hacker":[
-		{"name":"Sniper","reach":245,"power":85,"delay":48,"capacity":4,"reload":108},
+		{"name":"Sniper","reach":INF,"power":85,"delay":48,"capacity":4,"reload":108},
 		{"name":"Shotgun","reach":25,"charged_reach":60,"power":9,"delay":24,"capacity":6,"reload":66}],
 	"Operator":[
 		{"name":"Rocket launcher","reach":360,"power":Pilot.Utility.ROCKET_DAMAGE,"delay":Pilot.Utility.ROCKET_DELAY,"capacity":Pilot.Utility.MAGAZINE,"reload":Pilot.Utility.RELOAD_TICKS},
@@ -909,9 +909,14 @@ func _spread_aim(p: Dictionary, aim: Vector3, degrees: float) -> Vector3:
 	var angle := deg_to_rad(degrees)*sqrt(rng.randf())
 	return aim.rotated(axis,angle).rotated(aim,rng.randf()*TAU)
 
+static func _shot_end(eye: Vector3, aim: Vector3, reach: float) -> Vector3:
+	# Physics rays and networked tracers need a finite endpoint even on a miss.
+	if is_inf(reach): reach = 2. * Pilot.Arena.District.Site.HORIZON
+	return eye + aim * reach
+
 func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false):
 	if kit.name == "Minigun" and not reflected: aim = _spread_aim(p,aim,1.8)
-	var end: Vector3 = eye + aim * kit.reach
+	var end := _shot_end(eye,aim,kit.reach)
 	var wall: Dictionary = p.body.ray(eye,end)
 	if wall: end = wall.position
 	var hit := _trace(p,eye,end)
@@ -1120,7 +1125,7 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3) -> Dictionary:
 	return {"player":target,"point":head}
 
 func _beacon_round(p: Dictionary, eye: Vector3, aim: Vector3):
-	var end := eye+aim*KITS.Hacker[0].reach
+	var end := _shot_end(eye,aim,KITS.Hacker[0].reach)
 	var wall: Dictionary = p.body.ray(eye,end)
 	if wall: end = wall.position
 	var ready: bool = settings.abilities and not p.beacon_cd and not _owned(p,"Beacon")

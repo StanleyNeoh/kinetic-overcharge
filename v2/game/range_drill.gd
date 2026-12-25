@@ -315,8 +315,9 @@ func observe(cmd: Array) -> bool:
 		"tap","charge": complete = source == "Shotgun" and q.last_volley_charged == (key == "charge")
 		"scope","sniper": complete = source == "Sniper" and not shot.is_empty() and charged == (key == "scope") and p.slot == 0
 		"marksman","cannon":
-			if source == ("Marksman rifle" if key == "marksman" else "Autocannon"): hits += 1
-			complete = hits >= 2 or (hits == 1 and key == "marksman" and q.loss >= 135)
+			if source == ("Marksman rifle" if key == "marksman" else "Autocannon"):
+				hits += 1
+				complete = hits >= 2 or (key == "marksman" and p.hit_multiplier == Combat.SUPER_CRIT_MULTIPLIER)
 		"mark": complete = q.marked > 0 and q.id in game.team_state.contacts
 		"barrier":
 			for dome in combat.barriers:

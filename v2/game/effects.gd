@@ -313,7 +313,7 @@ func spatial(key: String, at: Vector3, pitch := 1.0, level := 1.):
 	var player := AudioStreamPlayer3D.new()
 	player.bus = &"Effects"
 	player.stream = clips[key].stream
-	# Keep the report directional and audible across the rifle's 245 m reach.
+	# Rifle reports carry farther than other gunshots.
 	var sniper := key == "Sniper"
 	player.max_distance = 490 if sniper else 220
 	player.unit_size = 82 if sniper else (24 if key == "pulse" else 18)

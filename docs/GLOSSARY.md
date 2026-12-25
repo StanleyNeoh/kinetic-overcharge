@@ -101,7 +101,7 @@ A playable character. In V2, Iris Vale is the Hacker, Bram Ward is the Operator 
 A pilot who reveals enemies with a sniper’s Beacon Round or a marksman rifle’s Mark for Death. Choose a pump shotgun with Smoke decoy or the Mirage SMG with Body switch.
 
 **Marksman rifle**
-Hacker’s semi-automatic primary. Its open sight gives 1.8× magnification. Body shots deal 45 damage and headshots deal 135.
+Hacker’s semi-automatic primary. Its open sight gives 1.8× magnification. In V2, body shots deal 70 damage and headshots deal 210.
 
 **Mark for Death**
 Track the bracketed enemy with the marksman rifle for half a second after pressing Ability. A lock reveals the pilot for 10 seconds and starts a 14-second cooldown. Death during the mark halves the remaining cooldown.

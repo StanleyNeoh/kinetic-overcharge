@@ -26,8 +26,8 @@ const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s.
 const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome. Recall after 10 s to repair 12.5 HP/s. Rebuilds in 30 s if destroyed."
 const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fang":"GRAB","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
 const PRIMARY_HINTS := {
-	"Sniper":"Aim to charge up to 100 damage. Ability loads a lethal Beacon Round. Shoot a surface or pilot to reveal nearby enemies to your team.",
-	"Marksman rifle":"Aim down sights. Tap Fire for 45 damage or 135 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
+	"Sniper":"Unlimited range. Aim to charge up to 100 damage. Ability loads a lethal Beacon Round that reveals enemies near the impact to your team.",
+	"Marksman rifle":"Aim down sights. Tap Fire for 70 damage or 210 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
 	"Katana":"Hold Fire for an energy wave. Hold Aim to reflect for 1 s, then block half damage. Ability dashes forward.",
 	"Twin Fang":"Hold Fire to hook and stop a pilot. Hold Aim to reel into contact. Tap Aim when free to sweep both blades. Ability grabs or releases.",
 	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",

@@ -22,8 +22,8 @@ Press **Esc** in play to review the controls. For routes, see the [arena atlas](
 
 Open **Practice → School → Hacker** for Follow-up shot, Mark for Death and Body switch. School lends the weapon each drill requires and keeps your saved loadout.
 
-- **Sniper** charges a scoped body shot from 85 to 100 damage. Its Beacon Round places a sensor on impact and shares nearby contacts with the team.
-- **[Marksman rifle](../concepts/round-2/equipment/marksman.png)** has an open 1.8× sight. Tap Fire once per round, up to once every 0.4 seconds. An eight-round magazine reloads in 1.6 seconds. Body shots deal 45 damage and headshots deal 135.
+- **Sniper** has unlimited range, including Beacon Rounds. Scoping charges a body shot from 85 to 100 damage. A Beacon Round places a sensor on impact and shares nearby contacts with the team.
+- **[Marksman rifle](../concepts/round-2/equipment/marksman.png)** has an open 1.8× sight. Tap Fire once per round, up to once every 0.4 seconds. An eight-round magazine reloads in 1.6 seconds. Body shots deal 70 damage and headshots deal 210.
 - **Mark for Death** works with an empty magazine. Look for brackets on a visible enemy within 200 m. Press Ability and keep them in sight for half a second. The team sees their position for 10 seconds, even behind cover. Losing sight during acquisition costs nothing. A successful mark starts a 14-second cooldown. A death during the mark halves the remaining cooldown, whoever lands the last hit.
 - **Pump shotgun** is Hacker’s default secondary. Hold Fire to tighten the spread. Ability deploys smoke and a decoy.
 - **Mirage SMG** trades the shotgun and smoke for automatic fire and Body switch. Hold Fire for 720 rounds per minute, with 30 rounds per magazine and a 1.5 second reload. Short bursts stay accurate. Within 25 m a hit deals 10 damage or 15 on a headshot.

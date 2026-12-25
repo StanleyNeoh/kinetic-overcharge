@@ -43,7 +43,7 @@ const CHAPTERS = [
 		["charge","Tighten spread","Hold {fire} for 0.8 s and release to hit the bot. The tight spread reaches 60 m.",2,36,"Strafe before the pellets arrive."],
 		["smoke","Smoke and decoy","Press {ability} for a 6 s cloud and a 4 s decoy. Smoke hides you from scans and blinds teammates too.",2,28,"Watch for the bot's name tag on the decoy as it leaves the smoke."],
 		["mirage","Body switch","Press {ability} to create a clone. Only you can fire. Press {aim} to switch bodies every 0.5 s. Keep Mirage equipped. If your body dies, both die.",2,16],
-		["marksman","Follow-up shot","{scope} to use the open sight. Tap {fire} twice, 0.4 s apart, to land two hits. Body hits deal 45. A 135 damage headshot also clears this drill.",1,38],
+		["marksman","Follow-up shot","{scope} to use the open sight. Tap {fire} twice, 0.4 s apart, to land two body hits for 70 damage each. One headshot deals 210 damage and clears the drill.",1,38],
 		["mark","Mark for Death","Aim at the bot, press {ability} and track it for 0.5 s. Your team sees it for 10 s. Losing sight before lock costs no cooldown.",1,30]
 	]],
 	["Operator","Operator",[

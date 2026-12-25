@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, demolisher, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, demolisher, blade_combo, blade_wave, sniper_charge, sniper_range, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -438,7 +438,7 @@ func damage_tiers() -> bool:
 	combat._hitscan(p,eye,eye.direction_to(q.start),combat.KITS.Rogue[1],true)
 	check(q.body.hp == 65 and p.amount == 35 and p.hit == "HIT","fan body hit deals 35")
 	for row in [[combat.KITS.Hacker[0],false,255],[combat.KITS.Hacker[0],true,300],
-			[combat.Marksman.GUN,false,135],[combat.KITS.Rogue[1],false,135],[combat.KITS.Rogue[1],true,105]]:
+			[combat.Marksman.GUN,false,210],[combat.KITS.Rogue[1],false,135],[combat.KITS.Rogue[1],true,105]]:
 		q.body.hp = 100
 		var headshots: int = p.headshot_seq
 		combat._hitscan(p,eye,aim,row[0],row[1])
@@ -622,11 +622,11 @@ func marksman() -> bool:
 	teams.aim(1,0,-.025)
 	teams.action(1,"fire",{})
 	combat_ticks(23)
-	check(p.ammo[0] == 7 and p.cooldown == 2 and q.body.hp == 55,"semi-auto 45 body damage")
+	check(p.ammo[0] == 7 and p.cooldown == 2 and q.body.hp == 30,"semi-auto 70 body damage")
 	combat_ticks(1)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.ammo[0] == 6 and q.body.hp == 10,"rifle follow-up after 0.4 s")
+	check(p.ammo[0] == 6 and not q.alive and p.amount == 70,"rifle follow-up eliminates after 0.4 s")
 	return true
 
 func autocannon() -> bool:
@@ -1734,6 +1734,34 @@ func blade_wave() -> bool:
 		if i == 12: check(teams.combat.beacons.is_empty() and owner.beacon_cd > 0,"charged katana wave breaks a beacon in flight")
 		if i == 25: check(bodies[2].hp == 100,"wave takes time to travel")
 	check(bodies[2].hp == 55 and teams.combat.orbs.is_empty(),"ranged wave hits once and expires")
+	return true
+
+func sniper_range() -> bool:
+	duel()
+	var wall := test_wall()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.body.position = Vector3(0,80,1000)
+	q.body.position = Vector3(0,80,-1000)
+	combat_ticks(1)
+	var eye: Vector3 = p.start+p.body.eye_offset
+	var aim := eye.direction_to(q.start)
+	var sniper: Dictionary = combat.KITS.Hacker[0]
+	combat._hitscan(p,eye,aim,sniper,false)
+	check(q.body.hp == 100 and p.shot[combat.Shot.HIT] and p.shot[combat.Shot.END].distance_to(wall.position) < 1.,"distant cover stops the sniper tracer")
+	combat._beacon_round(p,eye,aim)
+	check(combat.beacons.size() == 1 and combat.beacons[0].position.distance_to(wall.position) < 1.,"Beacon Round plants on distant cover")
+	wall.free()
+	combat._hitscan(p,eye,Vector3.UP,sniper,false)
+	check(not p.shot[combat.Shot.HIT] and p.shot[combat.Shot.END].is_finite(),"open sky leaves a finite tracer without an impact")
+	combat._hitscan(p,eye,aim,combat.Marksman.GUN,false)
+	check(q.body.hp == 100 and not p.shot[combat.Shot.HIT],"marksman rifle retains its range limit")
+	combat._hitscan(p,eye,aim,sniper,false)
+	check(q.body.hp == 15 and p.shot[combat.Shot.END].distance_to(q.start) < 1.,"sniper deals 85 body damage across 2 km")
+	q.body.hp = 100
+	combat._hitscan(p,eye,aim,sniper,true)
+	check(q.body.hp == 0,"charged sniper deals 100 body damage across 2 km")
 	return true
 
 func sniper_charge() -> bool:
