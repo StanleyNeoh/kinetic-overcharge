@@ -6,11 +6,12 @@ Check each weapon in two poses. Keep the centre of the screen clear while carryi
 
 ## Pose direction
 
-Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../field-kit/pilots.html#trio/ready2) with [Inspect 1](../../field-kit/pilots.html#trio/inspect) and [Inspect 2](../../field-kit/pilots.html#trio/inspect2). The numbers pair the drawings. Rogue’s katana remains his primary weapon.
+Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../field-kit/pilots.html#trio/ready2) with [Inspect 1](../../field-kit/pilots.html#trio/inspect) and [Inspect 2](../../field-kit/pilots.html#trio/inspect2). The numbers pair the drawings. Rogue can equip the katana or Plasma Whip as his primary.
 
 - Hacker supports the shotgun pump from below. Her trigger hand drops out of sight [when aiming](../../field-kit/pilots.html#trio/aim2). Only the [sniper scope](../../field-kit/pilots.html#trio/aim) blacks out the surrounding view. The [Mirage SMG](../../field-kit/pilots.html#trio/mirage) has a short fore-end and an open stock. Aim switches to the clone. The centered preview tests alignment only. The [marksman rifle](../../field-kit/pilots.html#trio/marksman) keeps the periphery open while aiming.
 - Operator rests the launcher over his shoulder. The full-width front collar ends the tube. His left hand holds the minigun’s transverse handle during carry and moves underneath during inspection. Compare the [front quarter](minigun.png) with the [rear quarter](handle.png). The crossbar appears end-on in a side view. The [Autocannon](../../field-kit/pilots.html#trio/autocannon) rests on the left palm under the red shroud.
 - Rogue centers the katana with both hands and the edge down. In [Fan Shot](../../field-kit/pilots.html#trio/fan), his left hand passes palm down over the hammer with the thumb nearest the viewer. The pose follows [fan fire](../../../game/flight_emitter.gd).
+- Rogue holds the [Plasma Whip](whip.png) in his right hand. The gallery mesh shows the hanging cord with its tip resting on the ground. In play, [the ribbon](../../../game/whip_view.gd) follows the handle under gravity. Compare [the live grip, grab, sweep and recovery](whip-play.png) in **Practice → School → Interception**. Check that the far end trails a turn and settles again. The cord straightens on attachment and slackens when released.
 - The shared [Grapple](../../field-kit/pilots.html#trio/hook) uses a single axis through the winch and anchor. Each pilot [inspects it one-handed](../../field-kit/pilots.html#trio/hookInspect).
 
 ## Inventory and evidence
@@ -19,7 +20,7 @@ Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../fie
 
 [Godot model sheet](models.png) · [Carry on left and aim on right](cameras.png) · [Sniper carry](sniper-ready.png)
 
-## Firearm details
+## Weapon details
 
 The [profile and carry sheet](firearms.png) pairs each left-facing model with the player’s view. Compare the profiles with [Inspect 1](../../field-kit/pilots.html#trio/inspect) and [Inspect 2](../../field-kit/pilots.html#trio/inspect2). The aim is to make the materials and moving parts distinct while keeping the pilots’ silhouettes and color palette.
 
@@ -38,7 +39,7 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 | [Frontier](frontier.png) | 7,324 | Long black barrel, fluted cylinder, half-moon sight, curved wood grip and star medallion |
 | [Shotgun](shotgun.png) | 10,692 | Ribbed pump, vented fore-end, receiver and iron sights |
 | [Mirage SMG](mirage.png) | 4,432 | Open stock, cyan chevrons, short shroud, separate bolt and magazine |
-| [Twin Fangs](fangs.png) | 2,256 | Hooked tips, separate grips, gold guards and red fullers |
+| [Plasma Whip](whip.png) | 3,648 | Wrapped one-hand grip, fluted collar and tapered pink cord |
 | [Sniper rifle](sniper.png) | 19,620 | Open stock, bolt, wrapped fore-end and recessed amber lens |
 | [Sentry](sentry.png) | 32,586 | Shared minigun with the belt offset around the elevation hinge |
 
@@ -46,7 +47,9 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 
 In Godot 4.8 Compatibility, check all 21 GLBs for colors, vertices and named pivots. Each rotation has 48 views. For the twelve textured models, also check UVs, texture size and vertex color use. The [pilot outline shader](../../../concepts/round-2/tools/rogue-ink-01/contour.gdshader) uses a distance-relative threshold in perspective and a fixed depth gap in orthographic views. It runs in the preview camera. The GLBs contain the materials and painted shading.
 
-The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Twin Fangs and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
+The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Plasma Whip and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
+
+[Swing checks](../../../game/tests/swing_forecast.gd) exercise the pinned grip, link lengths and settling at 30, 60 and 144 Hz. The [School checks](../../../game/tests/training_range.gd) cover manual lash, reeling, assisted grab, release and sweep.
 
 ## Rebuild and verify
 

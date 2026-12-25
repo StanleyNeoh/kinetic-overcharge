@@ -27,8 +27,7 @@ var was_wall := false
 var glided := false
 var dived := false
 var hooked := false
-var first_anchor := Vector3.INF
-var transferred := false
+var reeled := false
 var blocked_shot := false
 var rope := 0.
 var prior_height := 0.
@@ -63,12 +62,13 @@ func status() -> String:
 		if ticks < next_attack: return "BOT IN   %.1f s"%((next_attack-ticks)/60.)
 		return ("SEEN" if complete else "INCOMING")+"   /   "+Assets.pilot_label(game.teams.players[2].role).to_upper()
 	if complete: return "DRILL COMPLETE"
-	if key == "crosscut":
-		var until := next_attack-ticks if ticks < next_attack else posmod(next_attack-ticks,90)
-		return "REFLECT NOW" if until <= 14 else "SHOT IN   %.1f s"%(until/60.)
-	if key == "transfer":
-		if not hooked: return "HOOK THE BEAM"
-		return "RELEASE" if transferred else "HOOK ANOTHER POINT"
+	if key == "lash":
+		if reeled: return "RELEASE FIRE"
+		return "REEL IN" if hooked else "LASH THE BEAM"
+	if key in ["grab","whip_combo"]:
+		if reeled: return "RELEASE GRAB" if hooked else "SWEEP"
+		if not hooked and game.team_state.me.cd1: return "GRAB IN   %.1f s"%game.team_state.me.cd1
+		return "REEL IN" if hooked else "GRAB THE BOT"
 	if key == "mine":
 		if game.team_state.me.web_flying: return "BURST NEAR TARGET"
 		return "FIRE NEAR TARGET" if game.teams.players[1].mine_loaded else "LOAD WEB GRENADE"
@@ -134,7 +134,7 @@ func bot(id: int) -> Array:
 	if key in ["flash","afterimage"] and not receiving:
 		game.teams.aim(id,PI,0.)
 		return idle
-	if not receiving and key not in ["guard","crosscut","core","barrier"]:
+	if not receiving and key not in ["guard","core","barrier"]:
 		if key == "airshot" and ticks%105 == 45: idle[3] = Pilot.JUMP
 		return idle
 	if key == "barrier" and blocked_shot: return idle
@@ -158,7 +158,7 @@ func bot(id: int) -> Array:
 	game.teams.aim(id,yaw,pitch)
 	var flags := 0
 	if not receiving:
-		if key in ["guard","crosscut","barrier"] and t >= 0 and t%90 == 0:
+		if key in ["guard","barrier"] and t >= 0 and t%90 == 0:
 			act("fire")
 		if key == "core" and ticks%120 == 10 and not complete and not game.teams.combat._owned(p,"Beacon"):
 			p.beacon_cd = 0
@@ -330,15 +330,13 @@ func observe(cmd: Array) -> bool:
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
 		"coin_hit": complete = source == "Revolver" and p.disc_used and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
-		"transfer":
-			if b.tethered:
-				if not hooked: first_anchor = b.anchor
-				elif b.anchor.distance_to(first_anchor) > .5: transferred = true
-			else:
-				complete = transferred and not b.hook_flying
-				transferred = false
-		"scissor": complete = source == "Scissor Cut"
-		"intercept": complete = (source == "Twin Fangs" and q.loss >= 35) or (source == "Scissor Cut" and q.loss >= 55)
+		"sweep": complete = source == Combat.WHIP.name
+		"grab": complete = b.anchor_id == q.id and b.grab_target == q.id
+		"lash","whip_combo":
+			if b.tethered and not hooked: rope = b.rope_length
+			var correct: bool = not b.anchor_id if key == "lash" else b.anchor_id == q.id and b.grab_target == q.id
+			if b.tethered and correct and b.rope_length < rope-.3: reeled = true
+			complete = reeled and not b.tethered and (key == "lash" or source == Combat.WHIP.name)
 		"afterimage": complete = q.imprint.get("active",false)
 		"pistol":
 			if source == "Flashpoint": hits += 1
@@ -374,7 +372,6 @@ func observe(cmd: Array) -> bool:
 		"heavy": complete = source == "Katana" and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
 		"wave": complete = source == "Katana wave"
 		"guard": complete = p.blocking and p.incoming_seq > player_incoming and p.loss > 0
-		"crosscut": complete = p.parry > 0
 		"pill": complete = source == "Direct grenade"
 		"mine": complete = q.snared > 0
 		"dash": complete = source == "Dash slash"

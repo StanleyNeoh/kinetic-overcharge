@@ -187,9 +187,6 @@ func select_slot(index: int):
 		if i == slot: key = prop
 	var choices := Assets.gear_options(key)
 	var selected: String = draft.get(key,choices[0])
-	if key == "mobility" and Assets.mobility(role,draft) == "Integrated":
-		choices = ["Integrated"]
-		selected = "Integrated"
 	if key in Assets.PRIMARIES:
 		heading.text = selected.to_upper()+"    /    "+ui.PRIMARY_MODES[selected]
 		detail.text = ui.PRIMARY_HINTS[selected]
@@ -205,7 +202,7 @@ func select_slot(index: int):
 	else:
 		heading.text = "MOBILITY    /    "+selected.to_upper()
 		detail.text = "Glide by holding Jump. Equipping Grapple replaces wings." if selected == "Wings" else "Equip slot 3 to hook and reel. No wings."
-		if selected == "Integrated": detail.text = "Twin Fangs locks in Grapple. Use Ability to hook or transfer, Reload to release."
+
 	for i in variants.size():
 		var tile: Dictionary = variants[i]
 		tile.button.visible = i < choices.size()
@@ -233,6 +230,5 @@ func select_slot(index: int):
 		ui.mark_selection(tile.button,active,Style.GOLD)
 
 func equip(index: int):
-	if key == "mobility" and Assets.mobility(role,draft) == "Integrated": return
 	draft[key] = Assets.gear_options(key)[index]
 	select_slot(slot)

@@ -52,7 +52,8 @@ func choose_sidearm(weapon: String):
 	picker.confirm.pressed.emit()
 	var saved = preload("res://inventory.gd").new()
 	saved.restore()
-	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Twin Fangs","persist "+weapon)
+	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Plasma Whip","persist "+weapon)
+	check(saved.valid_loadout({"katana":"Twin Fangs"}) == {"katana":"Plasma Whip"},"migrate retired primary")
 	check(saved.valid_loadout({"revolver":"Ember","other":"Frontier","grapple":"Glacier"}) == {"grapple":"Glacier"},"reject unknown models")
 	check(entry.is_visible_in_tree() and not picker.visible,"return to caller")
 
@@ -89,7 +90,7 @@ func exercise(mode: String):
 		check(game.menu and picker.is_visible_in_tree() and "immediately" in picker.hint.text,mode+" browse from pause")
 		picker.tabs[role].pressed.emit()
 		picker.weapons[2].button.pressed.emit()
-		if role != "Rogue": picker.variants[1].button.pressed.emit()
+		picker.variants[0 if role == "Rogue" else 1].button.pressed.emit()
 		picker.confirm.pressed.emit()
 		check(game.menu and not picker.visible and entry.has_focus(),mode+" return to pause")
 		game.show_menu(false)
@@ -97,7 +98,7 @@ func exercise(mode: String):
 		check(p.role==role and game.active_role==role,mode+" "+role)
 		press("slot_3")
 		advance()
-		if role == "Rogue": check(game.pilot.integrated and game.equipped_slot!=3,mode+" locked integrated")
+		if role == "Rogue": check(game.pilot.whip_drawn and game.pilot.wings_enabled and game.equipped_slot!=3,mode+" whip with wings")
 		else: check(game.pilot.tool_equipped and game.equipped_slot==3 and not game.pilot.wings_enabled,mode+" grapple")
 		for slot in 2:
 			press("slot_"+str(slot+1))
@@ -107,7 +108,11 @@ func exercise(mode: String):
 			check(game.equipped_slot==slot+1 and game.team_state.me.weapon==weapon and not game.pilot.tool_equipped,label+" equip")
 			var ammo: int = p.ammo[slot]
 			game.pitch = .65
-			press("fire")
+			if weapon == "Plasma Whip":
+				press("aim")
+				press("aim",false)
+			else:
+				press("fire")
 			advance()
 			if weapon in ["Marksman rifle","Autocannon"]:
 				Input.action_press("fire")
@@ -121,7 +126,7 @@ func exercise(mode: String):
 					advance()
 			press("fire",false)
 			advance()
-			check(p.swing>0 if weapon in ["Katana","Twin Fangs"] else p.ammo[slot]<ammo,label+" fired")
+			check(p.swing>0 if weapon in ["Katana","Plasma Whip"] else p.ammo[slot]<ammo,label+" fired")
 			if role=="Rogue" and slot==1: check_sidearm(mode)
 	check(game.count==0,mode+" no catches from weapon use")
 	print("LOADOUT ",mode," complete")

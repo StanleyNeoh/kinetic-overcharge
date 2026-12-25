@@ -35,7 +35,7 @@ const CHAPTERS = [
 	]],
 	["Hacker","Hacker",[
 		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
-		["scope","Charged scope","{scope} to zoom. Stay scoped for 3 s, then hit the bot for 100 body damage. Headshots always deal 3x.",1,54,"The bot scopes for three seconds. With Twin Fangs, face the shot and tap {aim} just before impact to reflect it."],
+		["scope","Charged scope","{scope} to zoom. Stay scoped for 3 s, then hit the bot for 100 body damage. Headshots always deal 3x.",1,54,"The bot scopes for three seconds. With the katana, face the shot and tap {aim} just before impact to reflect it."],
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
 		["beacon","Beacon round","Press {ability} to load. Hit the bot to kill and plant a beacon, or shoot nearby to scan 60 m. Recall after 15 s.",1,22,"Press {ability} for smoke to hide from scans. Shoot the 45 HP core or cut it with a katana wave."],
 		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
@@ -71,12 +71,12 @@ const CHAPTERS = [
 		["guard","Katana guard","Hold {aim} early. After one second of reflection, block a frontal shot for half damage.",1,18,"Wait out the first second of reflection or flank the guarding bot."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."],
-		["crosscut","Twin Fangs reflect","Hold {aim} just before the shot. Reflect for one second, then guard. Release before starting another reflection.",1,18],
 	]],
 	["Interception","Rogue",[
-		["transfer","Integrated grapple","Aim at the lime panel and tap {ability}. Tap again at a different point to transfer. Hold {jump} and look up to reel or down to extend. Use {reload} to release.",1],
-		["scissor","Scissor Cut","Hold {fire} for half a second, then release within 5 m. Build speed toward the target for up to 100 damage.",1,4],
-		["intercept","Passing attack","Use {boost} to close the gap. Time a slash with {fire} while moving toward the target at 15 m/s or faster. The airborne path hints at blade reach.",1,9],
+		["sweep","Plasma Whip sweep","With the lash in, tap {aim} to sweep the space in front of you. Strike the bot within 7 m for 45 damage.",1,5],
+		["lash","Lash and reel","Hold {fire} to lash the lime beam. Hold {aim} to shorten the line. Release {fire} to let go.",1],
+		["grab","Assisted grab","Keep the bot in view. Tap {ability} when brackets appear. Grab recharges in 3 s. Tap {ability} again anytime to release.",1,21],
+		["whip_combo","Pull and sweep","Tap {ability} to grab. Hold {aim} to pull together. Release {aim}, tap {ability} to detach, then tap {aim} within 7 m to sweep.",1,12],
 		["coin_hit","Quick ricochet","Toss a coin toward the bot with {ability}. Tap {fire} on the gold ring before the coin reaches the bot to land a 90 damage crit.",2,7],
 		["afterimage","Afterimage","Press {ability} to flash the bot. Within a second, move sideways and tap {aim} to leave a fading silhouette behind. You can sidestep every second.",2,10],
 		["pistol","Flashpoint","Tap {fire} twice to hit with two pistol rounds. Each body shot deals 25 damage.",2,14]

@@ -21,14 +21,15 @@ func refresh(body: Pilot) -> bool:
 	var state := {"position":body.position,"velocity":body.velocity,"anchor":body.anchor,
 		"anchor_velocity":body.anchor_velocity,"anchor_mobility":body.anchor_mobility,
 		"motion_dt":body.motion_dt,"rope_length":body.rope_length,
-		"reel_speed":body.reel_speed,"pay_out":body.pay_out}
+		"reel_speed":body.reel_speed}
 	var transform := body.global_transform
 	var attached := body.tethered
 	var dt := body.motion_dt
 	for i in 90:
 		state.velocity = Pilot.air_step(state.velocity,body.air_wish,body.air_accel,body.air_limit,dt,body.gravity)
 		if attached:
-			Pilot.Utility.cable(state,bool(body.motion_flags & Pilot.REEL))
+			var radial: Vector3 = state.anchor.direction_to(state.position)
+			Pilot.Utility.solve_line(state,bool(body.motion_flags & Pilot.REEL),Pilot.Utility.mobility(body,radial),radial)
 			state.anchor += state.anchor_velocity*dt
 		state.velocity = Pilot.limit_speed(state.velocity,dt)
 		var travel: Vector3 = state.velocity*dt

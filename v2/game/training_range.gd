@@ -218,7 +218,7 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
 	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
 	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
-	if role == "Rogue" and slot == 1: return "Twin Fangs" if key in ["crosscut","scope","transfer","scissor","intercept"] else "Katana"
+	if role == "Rogue" and slot == 1: return "Plasma Whip" if key in ["sweep","lash","grab","whip_combo"] else "Katana"
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
 	if role == "Rogue" and slot == 2:
 		if key in ["flash","afterimage","pistol"]: return "Flashpoint"
@@ -324,6 +324,8 @@ func launch(side: bool):
 	players[1].practice_spawn = start
 	players[2].practice_spawn = start+Vector3.FORWARD*distance if row.size() > 4 else Map.LINE+Vector3.FORWARD*20
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
+	# Keep the roaming target out of the teaching lane for assisted grabs.
+	if row[0] in ["grab","whip_combo","sweep"]: players[3].practice_spawn = start + Vector3.BACK*25.
 	players[1].next = group[1]
 	players[1].loadout = game.inventory.loadout.duplicate()
 	# Drill-specific weapons stay on the training copy of the loadout.
@@ -361,7 +363,8 @@ func launch(side: bool):
 	game.equip(players[1].role)
 	game.equipped_slot = slot
 	game.yaw = 0.
-	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","transfer"] else -atan2(.6,distance)
+	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","lash"] else -atan2(.6,distance)
+	if row[0] == "grab": game.yaw = -.48
 	if row[0] == "pill": game.pitch = -.055
 	if row[0] == "mine": game.pitch = -.11
 	if row[0] == "bank":

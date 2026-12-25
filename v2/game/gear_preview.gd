@@ -37,19 +37,13 @@ func display(key: String, variant: String):
 	if current == key+variant: return
 	current = key+variant
 	if model: model.free()
-	if key == "mobility": key = "wings" if variant == "Wings" else ("winch" if variant == "Integrated" else "grapple")
+	if key == "mobility": key = "wings" if variant == "Wings" else "grapple"
 	model = Assets.equipment(key,variant)
 	studio.add_child(model)
 	model.rotation = Vector3(.24,.3,-.12)
-	if variant == "Twin Fangs": model.rotation = Vector3(.48,0,.54)
 	var bounds := AABB()
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		var box: AABB = part.global_transform * part.get_aabb()
-		if variant == "Twin Fangs":
-			# The two curved blades fill only a narrow diagonal of their mesh boxes.
-			var points: PackedVector3Array = part.global_transform*part.mesh.get_faces()
-			box = AABB(points[0],Vector3.ZERO)
-			for point in points: box = box.expand(point)
 		bounds = bounds.merge(box) if bounds.has_volume() else box
 	model.position -= bounds.get_center()
 	camera.size = maxf(bounds.size.y,bounds.size.x/studio.size.aspect())*1.1

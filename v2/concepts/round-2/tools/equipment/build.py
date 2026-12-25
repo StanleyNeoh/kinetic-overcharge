@@ -18,7 +18,7 @@ names = sys.argv[sys.argv.index('--')+1:] or list(equipment.assets)
 
 def build(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    solids.textured = name in finishes.FIREARMS
+    solids.textured = name in finishes.TEXTURED
     mat = bpy.data.materials.new('Ink enamel')
     nodes = mat.node_tree.nodes
     surface = next(n for n in nodes if n.type=='BSDF_PRINCIPLED')

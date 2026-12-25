@@ -48,26 +48,21 @@ const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index",
-	"wings_enabled","integrated","fangs_drawn","reel_pitch","pay_out","evade_ticks","evade_velocity","web_lines"]
+	"wings_enabled","whip_drawn","grab_target","evade_ticks","evade_velocity","web_lines"]
 var wings_enabled := true
-var integrated := false
-var fangs_drawn := false
-var reel_pitch := INF
-var pay_out := false
+var whip_drawn := false
+var grab_target := 0
 var evade_ticks := 0
 var evade_velocity := Vector3.ZERO
 var web_lines: Array = []
 
-func equip_mobility(mode: String, primary: bool):
-	if wings_enabled != (mode == "Wings") or integrated != (mode == "Integrated"):
-		tethered = false
-		hook_flying = false
-		reel_pitch = INF
+func equip_mobility(mode: String, whip := false):
+	if wings_enabled != (mode == "Wings") or whip != whip_drawn:
+		Utility.release_hook(self)
 	wings_enabled = mode == "Wings"
-	integrated = mode == "Integrated"
-	fangs_drawn = integrated and primary
+	whip_drawn = whip
 	if not wings_enabled: deployed = false
-	if wings_enabled or integrated: tool_equipped = false
+	if wings_enabled: tool_equipped = false
 
 var collider: CollisionShape3D
 var crouched := false:
@@ -224,7 +219,7 @@ func restore(values: Array):
 func reset():
 	web_lines.clear()
 	evade_ticks = 0
-	reel_pitch = INF
+	grab_target = 0
 	hammer = false
 	crouched = false
 	wall_exhausted = false
@@ -352,14 +347,7 @@ func step(cmd: Array):
 		return
 	var flags: int = cmd[3]
 	if not wings_enabled: flags &= ~WING
-	if wings_enabled or integrated: flags &= ~(UTILITY | USE_TOOL | RELEASE_TOOL)
-	pay_out = false
-	if integrated and tethered and flags & REEL:
-		if not is_finite(reel_pitch): reel_pitch = cmd[1]
-		# Pull the view up to shorten, down to pay out. A neutral hold reels in.
-		pay_out = cmd[1] < reel_pitch - .055
-	else:
-		reel_pitch = INF
+	if wings_enabled: flags &= ~UTILITY
 	if hammer:
 		flags &= SPRINT | CROUCH | JUMP | PRESS
 		tethered = false
@@ -542,7 +530,7 @@ func _wall_step(flags: int) -> bool:
 
 func solve_tether():
 	if motion_pending and tethered:
-		Utility.swing(self, (integrated or tool_equipped) and bool(motion_flags & REEL))
+		Utility.swing(self, (whip_drawn or tool_equipped) and bool(motion_flags & REEL))
 
 func finish_motion():
 	defer_motion = false

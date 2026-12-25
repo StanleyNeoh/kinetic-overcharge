@@ -20,7 +20,8 @@ const Demolisher = preload("res://demolisher.gd")
 const Marksman = preload("res://marksman.gd")
 const Autocannon = preload("res://autocannon.gd")
 const PISTOL := {"name":"Revolver","reach":200,"power":25,"delay":12,"capacity":15,"reload":72,"pistol":true}
-const FANGS := {"name":"Twin Fangs","reach":3.2,"power":30,"delay":11,"capacity":1,"reload":0}
+const WHIP := {"name":"Plasma Whip","reach":7.,"power":45,"delay":24,"capacity":1,"reload":0}
+const SWEEP_WINDUP := 5
 # Trial values in metres, HP and host ticks. Air and ground use the same profile.
 const SPIN_START := 15
 const SPIN_MAX := 75
@@ -103,6 +104,9 @@ var loose_hammers := {}
 const HAMMER_DELAY := 84
 const HAMMER_REACH := 4.5
 const LOCK_DOT := cos(deg_to_rad(25.))
+const GRAB_COOLDOWN := 3*60
+const GRAB_DOT := cos(deg_to_rad(52.))
+const GRAB_VERTICAL := tan(deg_to_rad(35.))
 const TRACK_DOT := cos(deg_to_rad(35.))
 const LOCK_TICKS := 12
 const MISSILE_SPEED := 78.0
@@ -113,7 +117,7 @@ const BEACON_MISSILE_SPEED_SCALE := .25
 const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
 const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","smoke_blind","flash","flash_immunity","armor","recovery","armor_cd",
-	"marked","mark_cd","barrier_cd","influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","pulse_cd","evade_cd"]
+	"marked","mark_cd","barrier_cd","influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","pulse_cd","evade_cd","grab_cd"]
 signal kill_scored(team: int)
 var players: Dictionary
 var settings: Dictionary
@@ -148,7 +152,7 @@ static func has_mirage(p: Dictionary) -> bool:
 static func primary_kit(role: String, loadout: Dictionary) -> Dictionary:
 	if role == "Hacker" and loadout.get("sniper") == "Marksman rifle": return Marksman.GUN
 	if role == "Operator" and loadout.get("launcher") == "Demolisher": return Demolisher.GUN
-	if role == "Rogue" and loadout.get("katana") == "Twin Fangs": return FANGS
+	if role == "Rogue" and loadout.get("katana") == WHIP.name: return WHIP
 	return KITS[role][0]
 
 static func secondary_kit(role: String, loadout: Dictionary) -> Dictionary:
@@ -172,7 +176,7 @@ func switch_role(p: Dictionary, choices: Dictionary):
 	var old_secondary := secondary_kit(p.role,p.loadout)
 	var same_revolver: bool = p.role != "Rogue" or choices.get("revolver",Assets.REVOLVERS[0]) == p.loadout.get("revolver",Assets.REVOLVERS[0])
 	p.loadout = choices
-	p.body.equip_mobility(Assets.mobility(p.next,choices),true)
+	p.body.equip_mobility(Assets.mobility(p.next,choices),primary == WHIP)
 	if p.role == p.next and old_primary == primary and old_secondary == secondary and same_revolver:
 		return
 	p.beacon_loaded = false
@@ -188,8 +192,6 @@ func switch_role(p: Dictionary, choices: Dictionary):
 	_reset_equipment(p)
 
 func _reset_equipment(p: Dictionary):
-	p.blade_hit = {}
-	p.edge_ticks = 0
 	p.slot = 0
 	p.scoped = false
 	p.body.scoped = false
@@ -225,8 +227,6 @@ func _vent(p: Dictionary, before_timers := true):
 
 func spawn(p: Dictionary):
 	p.erase("death")
-	p.edge_ticks = 0
-	p.blade_hit = {}
 	p.buffer_heavy = false
 	p.imprint = {}
 	p.blind = 0
@@ -239,7 +239,7 @@ func spawn(p: Dictionary):
 	p.snared = 0
 	if p.body:
 		p.body.web_lines.clear()
-		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),true)
+		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),primary_kit(p.role,p.loadout) == WHIP)
 	p.salvo_size = 0
 	p.burn_until = 0
 	p.burn_owner = 0
@@ -247,7 +247,7 @@ func spawn(p: Dictionary):
 	p.salvo = 0
 	_clear_deployables(p)
 	for timer in TIMERS:
-		if timer not in ["recovery","armor_cd","mark_cd","barrier_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","parry_cd","pulse_cd","evade_cd"] or not p.has(timer):
+		if timer not in ["recovery","armor_cd","mark_cd","barrier_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","parry_cd","pulse_cd","evade_cd","grab_cd"] or not p.has(timer):
 			p[timer] = 0
 	p.merge({"slow":0,"freeze":0,"tracked":false,"scoped":false,"guard_held":false,"blocking":false,"link":0.,"cut":0,"dash_hits":{},"slot":0,"ready_target":0,"charging":0,"spray":0,"receipts":[],"focus":{},"ammo":full_ammo(p.role,p.loadout),"magazines":{},"shot_ticks":0,"bursts":[],
 		"casting":"","target":0,"windup":0,"warning":"",
@@ -268,7 +268,7 @@ func reset():
 	live.clear()
 	for p in players.values():
 		Mirage.discard(p)
-		for key in ["mark_cd","barrier_cd","marked","beacon_cd","sentry_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","parry_cd","pulse_cd","evade_cd"]: p[key] = 0
+		for key in ["mark_cd","barrier_cd","marked","beacon_cd","sentry_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","parry_cd","pulse_cd","evade_cd","grab_cd"]: p[key] = 0
 		p.dome_hp = float(Autocannon.HP)
 		p.armor_cd = 0
 		p.missile = 0
@@ -310,13 +310,13 @@ func _burst(p: Dictionary, at: Vector3, kind: String, trail := PackedVector3Arra
 	p.bursts.append({"expires":combat_tick+BURST_TICKS,"event":event})
 
 func blade_state(p: Dictionary) -> Dictionary:
-	return {"scissors":p.get("scissors",false) and p.swing > 0,"draw":minf(1.,p.charging/float(BLADE_TICKS)),"follow":smoothstep(0.,20.,p.follow),"link":p.link,"guard":p.blocking,"cut":p.cut,"swing":p.swing/16.,"parry":p.parry/10.,"dash":p.dash/15.}
+	return {"draw":minf(1.,p.charging/float(BLADE_TICKS)),"follow":smoothstep(0.,20.,p.follow),"link":p.link,"guard":p.blocking,"cut":p.cut,"swing":p.swing/(float(WHIP.delay) if p.body and p.body.whip_drawn else 16.),"parry":p.parry/10.,"dash":p.dash/15.}
 
 func charge_ticks(weapon: String) -> int:
 	match weapon:
 		"Revolver": return FAN_LOAD_TICKS*(KITS.Rogue[1].capacity-1)
 		"Minigun": return SPIN_MAX
-		"Katana","Twin Fangs": return BLADE_TICKS
+		"Katana": return BLADE_TICKS
 		"Sniper": return SCOPE_TICKS
 		"Rocket launcher": return SALVO_LOAD_TICKS * (SALVO_LIMIT-1)
 	return CHARGE_TICKS
@@ -352,6 +352,7 @@ func private_state(p: Dictionary) -> Dictionary:
 	var disc := _owned(p,"Disc")
 	var primary: int = p.missile if p.role == "Operator" else (p.beacon_cd if p.role == "Hacker" else p.redirect)
 	if p.role == "Operator" and p.loadout.get("launcher") == "Demolisher": primary = p.mine_cd
+	if p.role == "Rogue" and p.loadout.get("katana") == WHIP.name: primary = p.grab_cd
 	var secondary: int = p.sentry_cd if p.role == "Operator" else (p.disc_cd if p.role == "Rogue" else p.smoke_cd)
 	if has_mirage(p): secondary = p.mirage_cd
 	var cannon : bool = p.role == "Operator" and p.loadout.get("minigun") == "Autocannon"
@@ -378,7 +379,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"cannon":cannon,"barrier_hp":barrier_hp,"barrier_count":barrier_count,
 		"mine_loaded":p.mine_loaded,"snared":p.snared/60.,"web_flying":not _owned(p,"Web").is_empty(),
 		"disc_active":disc.get("age",0) >= DISC_ARM_TICKS,"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
-		"blade":blade_state(p) if weapon in ["Katana","Twin Fangs"] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
+		"blade":blade_state(p) if weapon in ["Katana",WHIP.name] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"imprint":p.imprint,"evade_cd":p.evade_cd/60.,
@@ -549,7 +550,7 @@ func queue(p: Dictionary, command: String, data := {}) -> String:
 		if not x is int or not y is int: return "Invalid direction"
 		p.commands.sidearm_alt = Vector2(clampi(x,-100,100),clampi(y,-100,100)).normalized()
 		return ""
-	if command not in ["charge","release_charge","cancel_charge","fire","reload","practice","ability1","ability2"]:
+	if command not in ["sweep","charge","release_charge","cancel_charge","fire","reload","practice","ability1","ability2"]:
 		return "Unknown action"
 	if command in ["ability1","ability2"] and not settings.abilities:
 		return "Abilities off"
@@ -601,7 +602,7 @@ func before():
 		if p.body and p.alive:
 			live.append(p)
 			p.start = p.body.position
-			p.body.equip_mobility(Assets.mobility(p.role,p.loadout),p.slot == 0)
+			p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == WHIP)
 			var right: Vector3 = p.look.cross(Vector3.UP)
 			if right.length_squared() > .000001: p.body.wing_right = right.normalized()
 			p.warning = ""
@@ -631,7 +632,7 @@ func before():
 		p.body.healing_blocked = p.recovery > 0 or p.armor > 0
 		p.snared = p.body.web_lines[0].ticks if p.body.web_lines else 0
 		# Resolve shared reflect and held guard before any projectile advances.
-		if p.role != "Rogue" or p.slot != 0 or p.commands.get("slot",0) != 0 or p.body.tool_equipped or p.body.hammer:
+		if p.role != "Rogue" or p.body.whip_drawn or p.slot != 0 or p.commands.get("slot",0) != 0 or p.body.tool_equipped or p.body.hammer:
 			p.guard_held = false
 			p.reflect = 0
 		elif p.commands.has("guard"):
@@ -679,7 +680,6 @@ func after():
 				p.shield = 21
 	for p in live:
 		if p.has("image_of"): continue
-		if p.edge_ticks > 0 and p.body.hp > 0: _fang_hits(p)
 		if p.dash and not p.freeze and p.body.hp > 0: _dash_hits(p)
 		if p.melee_buffer and p.body.tool_equipped and p.body.hp > 0:
 			_melee(p)
@@ -738,7 +738,6 @@ func _equipment(p: Dictionary):
 	var kit := weapon_kit(p)
 	if p.body.tool_equipped or p.armor or p.commands.get("slot",p.slot) != p.slot or "reload" in p.commands:
 		p.salvo = 0
-		p.edge_ticks = 0
 	if p.body.tool_equipped:
 		p.scoped = false
 		p.charging = 0
@@ -749,10 +748,24 @@ func _equipment(p: Dictionary):
 		_damage(p,p,99,false,false,false,"Practice hit")
 	if p.commands.get("slot",p.slot) != p.slot:
 		p.slot = p.commands.slot
+		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == WHIP)
+		p.swing = 0
 		p.scoped = false
 		p.charging = 0
 		p.reload = 0
 		p.cooldown = maxi(12,p.cooldown)
+		return
+	if kit == WHIP:
+		if p.body.tool_equipped or p.body.tethered or p.body.hook_flying:
+			p.swing = 0
+		elif p.swing == WHIP.delay - SWEEP_WINDUP:
+			_cut_hits(p,p.sweep_aim,WHIP,false,WHIP.reach)
+		elif p.commands.has("sweep") and not p.cooldown:
+			p.ready_target = 0
+			p.sweep_aim = p.commands.sweep
+			p.swing = WHIP.delay
+			p.cooldown = WHIP.delay
+			_burst(p,p.start,"Whip sweep")
 		return
 	if kit.name == "Mirage" and not p.cooldown and not "fire" in p.commands:
 		p.spray = maxi(0,p.spray-1)
@@ -793,7 +806,7 @@ func _equipment(p: Dictionary):
 	elif "cancel_charge" in p.commands or "reload" in p.commands or "fire" in p.commands:
 		p.charging = 0
 		if kit.name == "Shotgun": p.commands.erase("fire")
-	elif kit.name in ["Shotgun","Revolver","Katana","Twin Fangs","Rocket launcher"] and not p.body.tool_equipped and not p.blocking:
+	elif kit.name in ["Shotgun","Revolver","Katana","Rocket launcher"] and not p.body.tool_equipped and not p.blocking:
 		if "charge" in p.commands and p.ammo[p.slot] and not kit.has("pistol"):
 			p.reload = 0
 			p.charging = maxi(1,p.charging)
@@ -806,8 +819,7 @@ func _equipment(p: Dictionary):
 			p.commands.fire = p.commands.release_charge
 			if _frontier(p): rounds = fan_size(p)
 			p.charging = 0
-	if kit.name in ["Katana","Twin Fangs"]:
-		if kit.name == "Twin Fangs" and p.dash: return
+	if kit.name == "Katana":
 		if p.guard_held or p.body.tool_equipped or "cancel_charge" in p.commands:
 			p.cut_buffer = 0
 		elif "fire" in p.commands and p.cooldown > 0 and p.cooldown <= 6:
@@ -1158,19 +1170,13 @@ func _blade_arc(p: Dictionary, aim: Vector3, kind: String, radius: float):
 	_burst(p,end,kind,points)
 
 func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
-	if kit.name == "Twin Fangs":
-		p.edge_ticks = 12 if charged else 5
-		p.scissors = charged
-		p.edge_aim = aim
-		p.blade_hit.clear()
-		p.cooldown = 36 if charged else kit.delay
-		p.swing = 16 if charged else 10
-		_blade_arc(p,aim,"Heavy slash" if charged else "Slash",3.5 if charged else 2.2)
-		return
 	var reach: float = 6.5 if charged else kit.reach
 	p.cooldown = 27 if charged else kit.delay
 	p.swing = 16
 	_blade_arc(p,aim,"Heavy slash" if charged else "Slash",reach*.7)
+	_cut_hits(p,aim,kit,charged,reach)
+
+func _cut_hits(p: Dictionary, aim: Vector3, kit: Dictionary, charged: bool, reach: float):
 	var struck := {}
 	for b in _cores():
 		var target := core_point(b,p.start)
@@ -1189,34 +1195,6 @@ func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
 		_launch(p,"Wave",p.start+p.body.eye_offset,aim*WAVE_SPEED,60)
 		orbs.back().axis = cut_axis(aim,p.cut)
 		orbs.back().struck = struck
-
-static func fang_damage(speed: float, heavy: bool) -> float:
-	var tier := int(speed >= 15.)+int(speed >= 30.)+int(speed >= 45.)+int(speed >= 60.)
-	return [45.,55.,70.,85.,100.][tier] if heavy else [30.,35.,40.,50.,60.][tier]
-
-func _fang_hits(p: Dictionary):
-	p.edge_ticks -= 1
-	var reach := 5. if p.scissors else 3.2
-	for q in live:
-		if q == p or p.blade_hit.has(q.id) or (q.team == p.team and not settings.friendly): continue
-		var delta: Vector3 = q.start-p.start
-		var travel: Vector3 = q.body.position-p.body.position-delta
-		var u := clampf(-delta.dot(travel)/maxf(.00001,travel.length_squared()),0.,1.)
-		var approaching := delta.normalized()
-		if (delta+travel*u).length() > reach: continue
-		if maxf(approaching.dot(p.edge_aim),(delta+travel*u).normalized().dot(p.edge_aim)) < (.25 if p.scissors else .5): continue
-		if p.body.ray(p.start.lerp(p.body.position,u),q.start.lerp(q.body.position,u)): continue
-		p.blade_hit[q.id] = true
-		var scale := _guard(q,approaching)
-		var damage := fang_damage(p.body.velocity.dot(approaching),p.scissors)
-		_damage(p,q,damage*scale,false,not scale,false,"Scissor Cut" if p.scissors else "Twin Fangs")
-	for core in _cores():
-		var point := core_point(core,p.start)
-		var delta: Vector3 = point-p.start
-		if delta.length() > reach or delta.normalized().dot(p.edge_aim) < .5 or p.body.ray(p.start,point): continue
-		if not p.blade_hit.has(point):
-			p.blade_hit[point] = true
-			_damage_beacon(p,core,fang_damage(p.body.velocity.dot(delta.normalized()),p.scissors))
 
 func _dash_hits(p: Dictionary):
 	# Sweep relative motion so two fast pilots can cross between simulation ticks.
@@ -1713,11 +1691,19 @@ func _abilities(p: Dictionary):
 				else:
 					if second: _flash_pulse(p)
 					if p.commands.has("sidearm_alt"): _evade(p,p.commands.sidearm_alt)
-			elif weapon_kit(p).name == "Twin Fangs":
-				if "reload" in p.commands:
-					p.body.tethered = false
-					p.body.hook_flying = false
-				elif first: Pilot.Utility.transfer(p.body,p.look)
+			elif p.body.whip_drawn:
+				if p.commands.get("slot",0) != 0: return
+				if p.body.tethered or p.body.hook_flying:
+					if first: Pilot.Utility.release_hook(p.body)
+				elif not p.grab_cd and not p.blind and not p.swing:
+					p.ready_target = _target(p,"Grab",p.look)
+					if first and p.ready_target:
+						var victim := _combatant(p.ready_target)
+						var eye: Vector3 = p.start + p.body.eye_offset
+						Pilot.Utility.transfer(p.body,eye.direction_to(victim.start),victim.id)
+						p.grab_cd = GRAB_COOLDOWN
+						_burst(p,p.start,"Whip grab")
+						p.ready_target = 0
 			elif first and not p.slot and p.charges and not p.redirect and not p.reflect:
 				p.charges -= 1
 				if not p.recharge: p.recharge = 180
@@ -1866,12 +1852,17 @@ func _acquire_missile(p: Dictionary, look: Vector3):
 	p.acquisition = look
 
 func _target(p: Dictionary, kind: String, look: Vector3) -> int:
-	var best := LOCK_DOT
+	var grab := kind == "Grab"
+	var best := GRAB_DOT if grab else LOCK_DOT
+	var origin: Vector3 = p.start + p.body.eye_offset if grab else p.start
+	var up := look.cross(Vector3.UP).normalized().cross(look)
 	var id := 0
 	for q in live:
 		if q.team == p.team or q.body.hp <= 0: continue
-		var alignment: float = p.start.direction_to(q.start).dot(look)
-		if alignment > best and _visible(p,q,p.start):
+		var direction := origin.direction_to(q.start)
+		var alignment := direction.dot(look)
+		if grab and (q.body.disabled or absf(direction.dot(up)) > alignment * GRAB_VERTICAL): continue
+		if alignment > best and _visible(p,q,origin):
 			id = q.id
 			best = alignment
 	return id

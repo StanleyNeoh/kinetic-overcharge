@@ -37,7 +37,8 @@ func draw_tools(game, dt: float):
 	view = game.team_view
 	var body: Pilot = game.pilot
 	if not body.disabled:
-		if body.tethered or body.hook_flying:
+		var whip_visible: bool = view and view.emitter.visible and view.emitter.weapon == "whip"
+		if (body.tethered or body.hook_flying) and not whip_visible:
 			var grip: Vector3 = game.camera.position + game.camera.basis*Vector3(0.29,-0.21,-0.42)
 			cable(grip,body.anchor if body.tethered else body.hook_position)
 			# The attached cable keeps tension until the replacement makes contact.
@@ -55,7 +56,11 @@ func draw_tools(game, dt: float):
 			if id == me or not p.online or not p.alive: continue
 			if p.has("anchor"):
 				var start: Vector3 = p.position
-				if view and id in view.suits: start = view.suits[id].position
+				if view and id in view.suits:
+					var suit = view.suits[id]
+					start = suit.position
+					if suit.equipped == "whip" and is_instance_valid(suit.lash):
+						start = suit.lash.mount.global_position - GRIP
 				# Keep distant cables legible, but don't widen cables near the camera.
 				var eye: Vector3 = game.camera.position
 				var nearest := Geometry3D.get_closest_point_to_segment(eye,start+GRIP,p.anchor)

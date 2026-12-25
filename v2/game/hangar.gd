@@ -24,12 +24,12 @@ const MODES := {
 const Pilot = preload("res://pilot.gd")
 const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s. Only you fire. Press Aim to swap every 0.5 s. Dying or stowing Mirage ends the clone."
 const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome. Recall after 10 s to repair 12.5 HP/s. Rebuilds in 30 s if destroyed."
-const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fangs":"GRAPPLE","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
+const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Plasma Whip":"GRAB","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
 const PRIMARY_HINTS := {
 	"Sniper":"Aim to charge up to 100 damage. Ability loads a lethal Beacon Round. Shoot a surface or pilot to reveal nearby enemies to your team.",
 	"Marksman rifle":"Aim down sights. Tap Fire for 45 damage or 135 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
 	"Katana":"Hold Fire for an energy wave. Hold Aim to reflect for 1 s, then block half damage. Ability dashes forward.",
-	"Twin Fangs":"Ability hooks or transfers. Reload releases. Jump reels. Attack at speed or hold Fire for Scissor Cut. Aim reflects, then guards.",
+	"Plasma Whip":"Hold Fire to lash. Hold Aim to reel or tap it with the line in to sweep. Ability grabs a visible enemy every 3 s. Tap again to release.",
 	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",
 	"Demolisher":"Fire just above the reticle. Bounced hits deal less. Ability loads a Web Grenade. Fire, then press Ability again for an airburst."
 }
@@ -348,7 +348,7 @@ func class_brief(profile: Array):
 	var primary: String = kit.equipment_name(1)
 	if primary in PRIMARY_HINTS:
 		profile = profile.duplicate()
-		if primary == "Twin Fangs": profile[1] = "Grapple"
+		if primary == "Plasma Whip": profile[1] = "Grab"
 		if primary == "Demolisher": profile[1] = "Web Grenade"
 		if primary == "Marksman rifle": profile[1] = "Mark for Death"
 		profile[2] = PRIMARY_HINTS[primary]
@@ -425,7 +425,9 @@ func deploy():
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
-	if kit.role == "Rogue": secondary = "Guard / Fan fire" if kit.revolver()=="Frontier" else "Guard / Afterimage"
+	if kit.role == "Rogue":
+		secondary = "Reel or sweep" if kit.equipment_name(1) == "Plasma Whip" else "Guard"
+		secondary += " / Fan fire" if kit.revolver()=="Frontier" else " / Afterimage"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"

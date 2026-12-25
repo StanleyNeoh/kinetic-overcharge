@@ -227,7 +227,10 @@ func launcher() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Rocket launcher"
 
 func katana() -> bool:
-	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") in ["Katana","Twin Fangs"]
+	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Katana"
+
+func whip() -> bool:
+	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Plasma Whip"
 
 func cancel_charge():
 	if guarding:
@@ -242,7 +245,7 @@ func rebuilding_minigun() -> bool:
 	return info.get("weapon","") in ["Rocket launcher","Demolisher"] and not info.get("cannon",false) and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
-	if slot == 3 and (game.pilot.integrated or game.pilot.wings_enabled):
+	if slot == 3 and game.pilot.wings_enabled:
 		if game.equipped_slot in [1,2]: return
 		slot = 1
 	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
@@ -318,7 +321,7 @@ func _input(event: InputEvent):
 			options.scope = clampi(options.scope-step,2,10)
 			persist()
 		else:
-			var next := wrapi(game.equipped_slot + step,1,3 if game.pilot.integrated or game.pilot.wings_enabled else 4)
+			var next := wrapi(game.equipped_slot + step,1,3 if game.pilot.wings_enabled else 4)
 			if next == 2 and rebuilding_minigun(): next += step
 			select_slot(next)
 		return
@@ -341,6 +344,13 @@ func _input(event: InputEvent):
 	if launcher() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
 		return
+	if whip():
+		# Fire is carried by the same movement stream as slot 3.
+		if event.is_action_pressed("fire") or event.is_action_pressed("reload"): return
+		if event.is_action_pressed("aim"):
+			if not game.pilot.tethered and not game.pilot.hook_flying and not Input.is_action_pressed("fire"):
+				game.team_action("sweep")
+			return
 	if katana():
 		if event.is_action_pressed("aim"):
 			cancel_charge()
@@ -348,7 +358,6 @@ func _input(event: InputEvent):
 			game.team_action("guard")
 			return
 		if event.is_action_pressed("reload"):
-			if game.team_state.me.weapon == "Twin Fangs": game.team_action("reload")
 			return
 	if mirage() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
@@ -368,7 +377,7 @@ func _input(event: InputEvent):
 	if not active: return
 	var action := ""
 	if event.is_action_pressed("fire") and charge_action == &"aim": return
-	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Twin Fangs","Shotgun","Rocket launcher"]:
+	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Shotgun","Rocket launcher"]:
 		if guarding: return
 		action = "charge"
 		charge_action = &"fire"
@@ -595,6 +604,8 @@ func refresh(dt: float):
 	game.sounds.flight(0 if paused else speed,pilot.deployed,dt)
 	if not paused and not game.in_lobby and not game.spectating and not pilot.disabled:
 		game.sounds.movement(pilot,dt)
+	else:
+		game.sounds.stop_reel()
 	if not paused and pilot.ground and not last_ground and drop > 3.0:
 		game.sounds.play("landing")
 		if drop > 15. and game.active_role == "Operator": game.sounds.effort("exhale")
@@ -626,14 +637,14 @@ func refresh(dt: float):
 		# Spectators use the scoreboard colors for teams 1 and 2.
 		present_beacons(state.get("beacons",[]),0)
 		return
-	if game.equipped_slot == 3 and (game.pilot.wings_enabled or game.pilot.integrated): game.equipped_slot = 1
+	if game.equipped_slot == 3 and game.pilot.wings_enabled: game.equipped_slot = 1
 	var utility: bool = game.equipped_slot == 3
 	if paused or utility or follow_slot:
 		cancel_charge()
 		aim_latched = false
 		fire_held = false
-	if overcharged() or katana() or launcher() or revolver() or mirage(): aim_latched = false
-	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	if overcharged() or katana() or whip() or launcher() or revolver() or mirage(): aim_latched = false
+	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not whip() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	aiming_weapon = aiming or (utility and Input.is_action_pressed("aim"))
 	var was_scoped := scoped
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
@@ -657,7 +668,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Twin Fangs","Rocket launcher"]: charge_action = &""
+	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher"]: charge_action = &""
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -1012,6 +1023,7 @@ func present_emitter(dt: float, info: Dictionary):
 	if game.equipped_slot == 3:
 		info = {"slot":3,"reload":0,"weapon":"Grapple","skin":info.get("skin",""),"strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
 	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot,pilot.boost_lethal,game.active_role,aiming_weapon)
+	emitter.present_whip(dt,game.camera,pilot,fx)
 
 func front_boost() -> bool:
 	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast

@@ -51,6 +51,13 @@ func use_ability(frames: int):
 	event.pressed = false
 	game.team_view._input(event)
 
+func mouse(button: MouseButton, down: bool):
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 func practice(key: String):
 	match key:
 		"crouch": move(6,Pilot.CROUCH,Vector2.UP)
@@ -144,25 +151,37 @@ func practice(key: String):
 			tick(2)
 			check(game.pilot.evade_velocity.x < 0 and game.teams.players[2].imprint.get("active",false),"right-click uses the held direction and leaves an Afterimage")
 			game.team_view.refresh(1./60.)
-		"transfer":
-			act("ability",10)
-			check(game.pilot.tethered and not game.pilot.wings_enabled,"integrated hook attaches without a tool")
-			game.pitch = 1.5
-			act("ability",32)
-			check(game.pilot.tethered and not guide.drill.transferred,"missing replacement preserves tether")
-			game.pitch = atan2(17.5,33.)
-			game.yaw = .075
-			act("ability",12)
-			check(guide.drill.transferred,"second hit transfers the integrated line")
-			act("reload",1)
-		"intercept":
-			move(2,Pilot.BOOST|Pilot.REAR|Pilot.JUMP|Pilot.PRESS,Vector2.UP)
-			move(7,0,Vector2.UP)
-			act("charge")
-			act("release_charge",6)
-		"scissor":
-			act("charge",32)
-			act("release_charge",4)
+		"lash":
+			mouse(MOUSE_BUTTON_LEFT,true)
+			tick(1)
+			check(game.pilot.hook_flying and game.pilot.tool_cue == "Whip lash","left click launches and sounds the manual lash")
+			mouse(MOUSE_BUTTON_RIGHT,true)
+			tick(9)
+			check(game.pilot.tethered and game.pilot.wings_enabled,"lash attaches with wings")
+			var start: float = game.pilot.rope_length
+			tick(12)
+			check(game.pilot.rope_length < start,"holding Aim through flight reels the lash")
+			mouse(MOUSE_BUTTON_LEFT,false)
+			tick(1)
+			check(not game.pilot.tethered and not game.teams.players[1].swing,"release while reeling never sweeps")
+			mouse(MOUSE_BUTTON_RIGHT,false)
+		"grab","whip_combo":
+			use_ability(6)
+			check(game.pilot.anchor_id == 2,"grab attaches to the bracketed bot")
+			check(game.team_state.me.cd1 > 0,"Grab timer runs while attached")
+			if key == "whip_combo":
+				for i in 80:
+					move(1,Pilot.REEL)
+					if game.pilot.position.distance_to(game.teams.players[2].body.position) < 6.5: break
+				check(guide.drill.reeled,"grab pulls the two pilots together")
+				use_ability(1)
+				check(not game.pilot.tethered,"tap ability again to detach")
+				act("sweep",7)
+		"sweep":
+			mouse(MOUSE_BUTTON_RIGHT,true)
+			tick(28)
+			mouse(MOUSE_BUTTON_RIGHT,false)
+			check(game.teams.players[2].body.hp == 55,"held right click sweeps just once")
 		"pistol":
 			act("fire",14)
 			act("fire",2)
@@ -262,19 +281,16 @@ func practice(key: String):
 			act("fire",65)
 			game.team_view.refresh(1./60.)
 			check(not game.teams.players[2].body.web_lines.is_empty(),"range target is tethered")
-		"guard","crosscut":
-			tick(112 if key == "crosscut" else 46)
+		"guard":
+			tick(46)
 			var aim := InputEventAction.new()
 			aim.action = "aim"
 			aim.pressed = true
 			game.team_view._input(aim)
-			tick(20 if key == "crosscut" else 90)
+			tick(90)
 			aim.pressed = false
 			game.team_view._input(aim)
-			if key == "crosscut":
-				check(game.team_state.me.charges == 3 and game.pilot.hp == 100,"Twin Fangs reflects without spending a charge")
-			else:
-				check(game.pilot.hp == 57.5 and game.teams.players[2].body.hp == 100,"katana guards without a reflected hit")
+			check(game.pilot.hp == 57.5 and game.teams.players[2].body.hp == 100,"katana guards without a reflected hit")
 		_: return
 	check(guide.drill.complete,"objective "+key)
 
@@ -349,7 +365,7 @@ func _initialize():
 	game.inventory.loadout.launcher = "Demolisher"
 	game.inventory.loadout.sniper = "Marksman rifle"
 	game.inventory.loadout.minigun = "Autocannon"
-	game.inventory.loadout.katana = "Twin Fangs"
+	game.inventory.loadout.katana = "Plasma Whip"
 	for c in Course.CHAPTERS.size():
 		guide.choose(c)
 		for n in Course.CHAPTERS[c][2].size():
@@ -367,9 +383,9 @@ func _initialize():
 			if row[0] == "mirage":
 				check(game.inventory.loadout.shotgun == "Pump shotgun","Mirage loan preserves shotgun preference")
 				game.inventory.loadout.shotgun = "Mirage"
-			if row[0] in ["glide","tap","wall","hook","transfer","pistol","disc","mine"]: await capture(row[0])
+			if row[0] in ["glide","tap","wall","hook","lash","pistol","disc","mine"]: await capture(row[0])
 			practice(row[0])
-			if row[0] in ["intercept","afterimage","barrier"]: await capture(row[0])
+			if row[0] in ["whip_combo","afterimage","barrier"]: await capture(row[0])
 			if row[0] == "heavy":
 				var target: Dictionary = game.teams.players[2]
 				check(guide.drill.complete and target.alive and target.body.hp == 10,"heavy cut completes without killing the target")

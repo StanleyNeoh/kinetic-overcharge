@@ -135,10 +135,10 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		prev.burst = burst[Burst.SEQ]
 		var kind: String = burst[Burst.KIND]
 		var at: Vector3 = burst[Burst.POSITION]
-		if kind in ["coin-flick","radar-double"]:
+		if kind in ["coin-flick","radar-double","Whip grab","Whip sweep"]:
 			ability_cue.emit(kind,at,own)
 			continue
-		if kind == "Grapple":
+		if kind in ["Grapple","Whip lash"]:
 			# Local tools are predicted along with movement.
 			if not own: ability_cue.emit(kind,at,false)
 			continue

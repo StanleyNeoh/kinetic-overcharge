@@ -113,7 +113,7 @@ func safety():
 	control.reset()
 	start(Vector3(0,-97.1,62),Vector3.ZERO,true)
 	teams.players[1].loadout.mobility = "Grapple"
-	pilot.equip_mobility("Grapple",true)
+	pilot.equip_mobility("Grapple")
 	pilot.hp = 8.
 	pilot.heal = 3.
 	var reeled := false

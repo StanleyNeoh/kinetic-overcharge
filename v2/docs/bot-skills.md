@@ -148,13 +148,17 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 | 7. Finish a fight | Spend a rocket when earned damage feedback makes a finish plausible | The enemy has broken sight or the last round is needed for a more urgent objective |
 | 8. Use weapon recovery | Start a legal lock during launcher recovery, preserving aim until it resolves | A reload, slot change, manual shot or charge will cancel the lock |
 | 9. Lead an ambush | Face a scanned exit and start acquisition only after a real target emerges | The sensor has no usable direct line |
-| 10. Counter a guard | Wait for a visible guard to turn toward another angle, or time a second threat after the one-second reflect window | The target is guarding with either blade and facing the launcher |
+| 10. Counter a guard | Wait for a visible guard to turn toward another angle, or time a second threat after the one-second reflect window | The target is guarding with a katana and facing the launcher |
 | 11. Cover a vertical retreat | Track a rising or descending enemy in open space where ground splash is unavailable | A known hostile beacon lies on the path or the missile cannot turn in time |
 | 12. Deliberately abandon a lock | Break off for emergency flight, lost line of sight or immediate lethal pressure | Preserve a viable cast through ordinary aim wobble instead of repeatedly switching weapons |
 
 ## Rogue
 
 Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire for a single precision shot. Flashpoint pairs a directional flash with a sidestep that recharges in one second. A flash interrupts target tracking for up to 0.8 seconds.
+
+### Plasma Whip
+
+With the whip selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and sweep. Check that the target remains in front during the five-tick windup. The whip leaves the mobility choice intact. Guard and Dash slash require the katana.
 
 ### Dash slash
 

@@ -27,11 +27,13 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	var body: Pilot = p.body
 	if p.role!="Rogue" or not teams.settings.abilities or body.hammer or body.tool_equipped or p.freeze or p.blind or body.frozen or bot.flight.recovering:
 		return {}
+	# Switching to a coin shot would cut the line and waste Grab's cooldown.
+	if body.grab_target: return {"busy":true}
 	var context: Dictionary = order.get("context",{})
 	_claims = context.get("claims",[])
 	var known := _observe(teams,p,bot,context)
 	var visible: bool = bot.target and bot.seen>=bot.react_at
-	if not body.integrated and p.charges and not p.salvo and not p.reload:
+	if p.loadout.get("katana") != "Plasma Whip" and p.charges and not p.salvo and not p.reload:
 		var dash := _dash(teams,p,bot,known,visible)
 		if dash:
 			_throw = Vector3.ZERO
@@ -214,7 +216,7 @@ func _dash(teams, p: Dictionary, bot, known: bool, visible: bool) -> Dictionary:
 # climb. Flight owns the view, the approach and every other recovery input.
 func recover(teams, p: Dictionary, bot, cmd: Array):
 	var body: Pilot = p.body
-	if p.slot or not p.charges or p.redirect>1 or p.freeze or p.blind or p.reload or body.hammer or body.tool_equipped or body.boost_cost<=0. or body.hp>35.: return
+	if body.whip_drawn or p.slot or not p.charges or p.redirect>1 or p.freeze or p.blind or p.reload or body.hammer or body.tool_equipped or body.boost_cost<=0. or body.hp>35.: return
 	if bot.flight.phase!="Climb" or not cmd[3]&Pilot.BOOST or p.look.y<.8: return
 	var travel: Vector3 = p.look*_speed(body)*.5
 	if body.test_move(body.global_transform,travel): return

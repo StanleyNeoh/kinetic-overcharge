@@ -92,7 +92,36 @@ func _initialize():
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
 	check(events == ["coin-flick","Redirect","Strike"],"no repeated bursts or doubled dash sounds")
+	row.bursts = [[5,Vector3.ZERO,"Whip lash"],[6,Vector3.ZERO,"Whip grab"],[7,Vector3.ZERO,"Whip sweep"]]
+	events.clear()
+	fx.combat(1,row,true,false)
+	fx.combat(1,row,true,false)
+	check(events == ["Whip grab","Whip sweep"],"owner hears each attack once without repeating the predicted lash")
+	events.clear()
+	fx.combat(2,row,false,false)
+	check(events == ["Whip lash","Whip grab","Whip sweep"],"other pilots hear all three whip attacks")
 	fx.free()
+	for key in mix.WHIP_CUES:
+		var player: AudioStreamPlayer = mix.clips[key]
+		var stream: AudioStreamWAV = player.stream
+		check(player.bus == &"Effects" and stream.data.count(0) < stream.data.size(),key+" has audio on the effects bus")
+	var pilot := preload("res://pilot.gd").new()
+	var reel: AudioStreamPlayer = mix.clips["Whip reel"]
+	pilot.whip_drawn = true
+	pilot.tethered = true
+	pilot.reel_speed = 4.
+	mix.movement(pilot,.1)
+	var pitch := reel.pitch_scale
+	check(mix.clips["Whip catch"].playing and reel.playing and reel.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,"whip catches and starts the reel loop")
+	pilot.reel_speed = 38.
+	mix.movement(pilot,.1)
+	check(reel.pitch_scale > pitch,"whip reel rises with speed")
+	pilot.tethered = false
+	pilot.reel_speed = 0.
+	mix.movement(pilot,.1)
+	check(not reel.playing and mix.clips["Whip release"].playing,"detach ends the hum and sounds the release")
+	mix.reset_pilot()
+	pilot.free()
 	if recorded:
 		check(mix.clips.Strike.stream == mix.library.sound("melee-hit"),"approved melee contact")
 		mix.cue_gain = 0.

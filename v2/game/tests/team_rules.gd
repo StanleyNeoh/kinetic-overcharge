@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, demolisher, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, plasma_whip, demolisher, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -1412,7 +1412,6 @@ func projectile_parry() -> bool:
 	var p: Dictionary = teams.players[1]
 	var q: Dictionary = teams.players[2]
 	var combat = teams.combat
-	q.loadout.katana = "Twin Fangs"
 	p.body.position = Vector3(0,80,0)
 	p.body.deployed = true
 	q.body.position = Vector3(0,80,-6)
@@ -1430,12 +1429,12 @@ func projectile_parry() -> bool:
 	combat_ticks(1)
 	teams.action(2,"guard",{})
 	combat_ticks(1)
-	check(not q.reflect and q.parry_cd == 114,"tapping does not extend Twin Fangs reflect")
+	check(not q.reflect and q.parry_cd == 114,"tapping does not extend katana reflect")
 	return true
 
 func reflect_gap() -> bool:
 	duel()
-	teams.action(1,"class",{"role":"Rogue","katana":"Twin Fangs"})
+	teams.action(1,"class",{"role":"Rogue"})
 	var p: Dictionary = teams.players[1]
 	var q: Dictionary = teams.players[2]
 	p.body.position = Vector3(0,80,0)
@@ -1451,13 +1450,83 @@ func reflect_gap() -> bool:
 	teams.action(1,"guard",{})
 	combat_ticks(1)
 	check(p.reflect==60,"fresh guard after cooldown")
-	teams.action(1,"unguard",{})
-	teams.action(1,"charge",{})
-	combat_ticks(30)
-	p.body.velocity = Vector3.FORWARD*65.
-	teams.action(1,"release_charge",{})
+	return true
+
+func plasma_whip() -> bool:
+	duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(0,80,-4)
+	teams.aim(1,0,0)
+	teams.action(1,"class",{"role":"Rogue","katana":"Plasma Whip"})
+	combat_ticks(25)
+	teams.action(1,"guard",{})
+	teams.action(1,"sweep",{})
+	combat_ticks(5)
+	check(not p.blocking and q.body.hp == 100,"whip winds up without guarding")
+	check(p.bursts.back().event[teams.combat.Burst.KIND] == "Whip sweep","sweep starts its own windup sound")
 	combat_ticks(1)
-	check(not q.alive and p.amount==100 and not teams.combat.orbs,"fast Scissor Cut causes 100 without wave")
+	check(q.body.hp == 55 and q.last_damage_kind == "Plasma Whip","one sweep deals 45")
+	combat_ticks(24)
+	check(q.body.hp == 55 and not teams.combat.orbs,"no repeat hits or katana wave")
+	q.body.position = Vector3(12,80,-18)
+	combat_ticks(1)
+	check(p.ready_target == 2,"grab brackets outside missile cone")
+	p.body.tool_id = 1
+	q.body.tool_id = 2
+	p.body.tool_targets = [q.body]
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(p.grab_cd == teams.combat.GRAB_COOLDOWN and teams.state_for(1).me.cd1 == 3.,"guided launch starts a three-second Grab cooldown")
+	check(p.bursts.back().event[teams.combat.Burst.KIND] == "Whip grab","guided launch broadcasts the Grab sound")
+	Pilot.Utility.advance_hook(p.body)
+	q.body.position.x += 3.
+	for i in 4:
+		if p.body.hook_flying: Pilot.Utility.advance_hook(p.body)
+	check(p.body.anchor_id == 2 and p.body.anchor == q.body.position,"assisted hook tracks a sidestep in flight")
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.body.tethered and not p.body.grab_target,"second press drops the guided line during cooldown")
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.body.hook_flying and not p.ready_target and p.grab_cd == 178,"early Grab cannot relaunch or reset the timer")
+	Pilot.Utility.step(p.body,Pilot.USE_TOOL,Vector3.FORWARD)
+	check(p.body.hook_flying and p.body.tool_cue == "Whip lash","manual lash still works during Grab cooldown")
+	Pilot.Utility.step(p.body,Pilot.RELEASE_TOOL,Vector3.FORWARD)
+	combat_ticks(p.grab_cd-1)
+	check(p.grab_cd == 1 and not p.ready_target,"no bracket on the final cooldown tick")
+	combat_ticks(1)
+	check(p.ready_target == 2 and not p.grab_cd,"bracket returns when Grab recharges")
+	var wall := test_wall()
+	q.body.position = Vector3(0,80,-18)
+	combat_ticks(1)
+	check(not p.ready_target,"cover blocks grab")
+	wall.free()
+	teams.combat.clouds.append({"position":Vector3(0,80,-9),"radius":3.,"owner":2})
+	check(not teams.combat._target(p,"Grab",p.look),"hostile smoke blocks grab")
+	teams.combat.clouds.clear()
+	var enemy: int = q.team
+	q.team = p.team
+	check(not teams.combat._target(p,"Grab",p.look),"no grab on teammates")
+	q.team = enemy
+	q.body.disabled = true
+	check(not teams.combat._target(p,"Grab",p.look),"no grab on disabled pilots")
+	q.body.disabled = false
+	q.body.position = Vector3(0,80,8)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.ready_target and not p.body.hook_flying and not p.grab_cd,"no valid target leaves Grab ready")
+	q.body.position = Vector3(0,80,-6)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(p.body.hook_flying and p.body.grab_target == 2,"ability shoots a guided hook")
+	teams.action(1,"sweep",{})
+	combat_ticks(1)
+	check(not p.swing,"no melee during flight")
+	teams.action(1,"slot_2",{})
+	combat_ticks(1)
+	check(not p.body.hook_flying and not p.body.whip_drawn,"holstering clears the lash")
 	return true
 
 func demolisher() -> bool:
@@ -2151,7 +2220,7 @@ func class_switch() -> bool:
 	check(p.loadout.shotgun == "Mirage" and teams.state_for(2).me.get("loadout_pending",false),"same-pilot match loadout waits for respawn")
 	teams.action(2,"class",{"role":"Hacker","sniper":"Marksman rifle","shotgun":"Mirage","revolver":"Flashpoint"})
 	check(not p.has("next_loadout"),"reselecting current guns cancels the pending edit even with explicit defaults")
-	teams.action(2,"class",{"role":"Rogue","katana":"Twin Fangs","revolver":"Frontier"})
+	teams.action(2,"class",{"role":"Rogue","katana":"Plasma Whip","revolver":"Frontier"})
 	for role in ["Operator","Hacker","Rogue","Rogue"]:
 		teams.action(2,"class",{"role":role})
 	check(p.role == "Hacker" and p.next == "Rogue" and p.spawn_id == spawn,"live changes only update next class")
@@ -2159,7 +2228,7 @@ func class_switch() -> bool:
 	p.body.hp = 0
 	tick({},181)
 	check(p.role == "Rogue" and p.spawn_id == spawn+1,"queued class on LTS return")
-	check(p.loadout.revolver == "Frontier" and p.loadout.katana == "Twin Fangs" and not p.has("next_loadout"),"spawn equips both queued weapons")
+	check(p.loadout.revolver == "Frontier" and p.loadout.katana == "Plasma Whip" and not p.has("next_loadout"),"spawn equips both queued weapons")
 	return true
 
 func guest_melee() -> bool:

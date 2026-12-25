@@ -8,7 +8,7 @@ Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOvercharge
 
 - **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. Look for 30 physical discoveries per map. The cyan chevrons on the minimap mark nearby Launch channels. The altitude readout beside the map name helps you find the next landing. There is no collection counter or unlock requirement.
 - **Create lobby** offers Pursuit, time trials and team modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
-- **Character select** opens from the lobby, Practice, and the in-game menu. During play, press **Esc** or **Start** and choose **Character select**. You can also open it from the roster. Hover or move focus to preview a pilot, their class and their equipment. Each player keeps their own callsign. Every pilot has two primary and two secondary weapons. Each choice changes the weapon’s handling or ability. Choose Wings or Grapple in the third tile. Twin Fangs automatically equips its own winch, even when you draw your sidearm. **Confirm** saves the pilot and equipment. **Back** discards edits.
+- **Character select** opens from the lobby, Practice, and the in-game menu. During play, press **Esc** or **Start** and choose **Character select**. You can also open it from the roster. Hover or move focus to preview a pilot, their class and their equipment. Each player keeps their own callsign. Every pilot has two primary and two secondary weapons. Each choice changes the weapon’s handling or ability. Choose Wings or Grapple in the third tile. **Confirm** saves the pilot and equipment. **Back** discards edits.
 - **Switching during play** takes effect immediately in Free World, solo training, School, Explore, Pursuit, Time Trial and the sandbox. Restart a School drill to restore its required gear. In competitive matches, your selection applies on your next spawn, round or rematch. Online play continues while you browse.
 - **Explore, Pursuit and Time Trial** keep your full loadout. Use **1** and **2** for your class equipment and **3** to draw Grapple if equipped. Hold Jump for flight with Wings. Grapple users can jump, wall run and Boost. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
 - **Death feed** shows the four most recent deaths in the upper right for five seconds each. The arrow points from the attacker and weapon to the fallen pilot. Players and spectators see the same feed.
@@ -41,21 +41,23 @@ Open **Practice → School → Operator** for Demolisher, Web Grenade, Explosive
 
 ### Rogue practice
 
-Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/round-2/equipment/sidearms.png) lessons. **Interception** teaches moving attacks, grapple transfers, coin throws and Afterimage.
+Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/round-2/equipment/sidearms.png) lessons. Open **Practice → School → Interception** for the four Plasma Whip drills, coin shots and Afterimage.
 
 - **Flashpoint** is a 15-round semi-automatic pistol. Tap Fire for 25 body or 50 head damage, up to five shots per second. Press Ability (E) for **Flash Pulse**, a 90-degree flash within 15 m that recharges in 2.5 seconds. Look away or take cover to avoid it.
 - **Afterimage** moves you up to 6 m along your movement input, or right with no input, without turning your aim. Tap Aim (right-click) once per second to sidestep. Obstacles stop the move. Use it within one second of Flash Pulse to leave an image at the flash position for affected opponents.
 - **Frontier** fires a single precision shot on Fire (left-click), dealing 45 body or 135 head damage. Hold Aim (right-click) to queue one more round every eight ticks, then release to fan up to six loaded rounds along the crosshair (35 body, 105 head).
 - **Ricochet Coin** launches on Ability (E). A gold ring appears after 0.2 seconds. Shoot the coin to recover the round, kick the coin back up and redirect the shot to the nearest visible enemy within 28 m. Every ricochet crits for 90 damage from a single shot or 70 from a fan round. If the coin hits an enemy or lands, any queued rounds still wait for you to release Aim.
-- **Katana** keeps the charged wave. Press Ability to spend one of three Dash slash charges on a forward strike for 70 damage. With either blade, hold Aim to reflect frontal shots for the first second and halve frontal damage afterward. Release and raise guard again to reflect once the one-second recovery ends.
-- **[Twin Fangs](../concepts/round-2/equipment/fangs.png)** uses an integrated grapple in place of wings. Tap Ability to hook. A new hook replaces the last one only on contact. Reload drops the cable. Hold Jump to reel, lower your view while holding to extend and raise it to reel again. Boost adds speed.
-- The forecast shows up to 1.5 seconds of flight, dotted when the line is slack or released and solid under tension. It stops at the first obstruction. The reach ring estimates a moving target's position. Time the cut yourself.
-- Tap Fire for a 3.2 m slash or hold for half a second and release for a 5 m **Scissor Cut**. Damage depends on your speed toward the target.
+- **Katana** keeps the charged wave. Press Ability to spend one of three Dash slash charges on a forward strike for 70 damage. With the katana drawn, hold Aim to reflect frontal shots for the first second and halve frontal damage afterward. Release and raise guard again to reflect once the one-second recovery ends.
+- **[Plasma Whip](../concepts/round-2/equipment/whip.png)** replaces the katana in slot 1. The handle carries a loose, gravity-driven lash. Wings or the separate Grapple remain available in the mobility slot.
 
-| Closing speed | Below 15 m/s | 15+ | 30+ | 45+ | 60+ |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Slash | 30 | 35 | 40 | 50 | 60 |
-| Scissor Cut | 45 | 55 | 70 | 85 | 100 |
+| Action | Default controls | Result |
+| --- | --- | --- |
+| Manual lash | Hold left click | Send the hook straight at terrain or a pilot. Release left click to detach. |
+| Grab | Tap **E** | Launch at the bracketed enemy closest to the crosshair within 90 m. A launch starts a 3-second cooldown. Tap **E** again to detach immediately. Cover and smoke can prevent a lock. A press without a target costs nothing. |
+| Reel | Hold right click while the lash is out | Shorten the line to pull yourself toward terrain or bring two pilots together. Release right click to stop shortening the line. |
+| Sweep | Tap right click with the lash in | Strike enemies in a 120° arc up to 7 m ahead for 45 damage each. The sweep lands after five ticks and recovers in 0.4 seconds from the press. |
+
+Try **Grab → reel → release → sweep**. Let go of right click and press it again for the strike. Holding it through detachment never starts a sweep. In midair, a dotted forecast shows slack and a solid line shows tension. The ring estimates when a moving target will enter sweep range.
 
 ## Multiplayer
 
@@ -177,6 +179,9 @@ try {
     & $godot --path v2/game --headless --script res://tests/asset_cache.gd
     & $godot --path v2/game --headless --script res://tests/pilot_hits.gd
     & $godot --path v2/game --headless --script res://tests/training.gd
+    & $godot --path v2/game --headless --script res://tests/training_range.gd
+    & $godot --path v2/game --headless --script res://tests/swing_forecast.gd
+    & $godot --path v2/game --headless --script res://tests/team_rules.gd
     & $godot --path v2/game --headless --script res://tests/surfaces.gd
     & $godot --path v2/game --headless --script res://tests/boundaries.gd
     & $godot --path v2/game --headless --script res://tests/free_loadouts.gd

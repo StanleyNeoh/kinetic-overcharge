@@ -16,12 +16,12 @@ The Mac app leaves the microphone off by default. You can still hear teammates a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.2.0
+## Release notes · 2.2.1
 
 - Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
 - **Iris Vale · Hacker** can mark a bracketed target for the team. A kill during the mark halves the remaining cooldown. Mirage deploys a moving double with your callsign every 22 seconds.
 - **Bram Ward · Operator** can load a Web Grenade with **E**, fire, then press **E** to burst it in flight. His Autocannon deploys one 250 HP dome. After 10 seconds, press **E** to recall it for repairs at 12.5 HP per second. A destroyed dome takes 30 seconds to rebuild.
-- **Ren Calder · Rogue** can reflect with either sword for one second, then guard. Katana keeps Dash slash. Twin Fangs replaces wings with an integrated grapple. **E** attaches or transfers, **R** releases and **Space** reels. Lower your view while reeling to extend the line. Time your cut with the forecast.
+- **Ren Calder · Rogue** can reflect, guard and Dash slash with the katana. Equip **Plasma Whip** in slot 1 to keep your choice of Wings or Grapple. Hold **left click** to lash and release to detach, or tap **E** to grab a bracketed enemy. Grab recharges in 3 seconds. Tap **E** again anytime to release. Hold **right click** to reel. With the lash in, tap **right click** to sweep. Listen for the crack as the sweep lands and a rising hum as the line reels in. Try **Practice → School → Interception**.
 - **Frontier** fires once on left-click. Hold right-click and release to fan. Press **E** to toss a coin. Shoot it when the gold ring appears for a guaranteed ricochet crit and a round back.
 - **Flashpoint** uses **E** for Flash Pulse and **right-click** for Afterimage. You can sidestep up to 6 m once per second. Do it within one second of a pulse to leave an image for flashed enemies.
 - Try the new weapons in **Practice → School**. Each drill lends you the gear it needs and keeps your saved loadout.

@@ -21,7 +21,8 @@ const AUDIO := {"master":"Master","cues":"Effects","wind":"Wind and ambience","m
 	"pilots":"Pilot and announcer","voice":"Incoming voice chat"}
 const PREVIEWS := {"pulse":"Boost","Shotgun":"Shotgun","Sniper":"Sniper","Revolver":"Revolver",
 	"Strike":"Melee contact","Redirect":"Dash slash","Parry":"Parry","Rocket":"Rocket",
-	"Grapple":"Grapple","Beacon":"Beacon","ready":"Standing by","backup":"Need backup",
+	"Grapple":"Grapple","Whip sweep":"Plasma Whip sweep","Whip lash":"Plasma Whip lash",
+	"Whip grab":"Plasma Whip grab","Beacon":"Beacon","ready":"Standing by","backup":"Need backup",
 	"headshot":"Headshot","objective":"Objective complete","monster":"Monster kill"}
 var sample := OptionButton.new()
 var back: Button

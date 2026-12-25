@@ -1,4 +1,4 @@
-"""Original, repeating surface paint for the Ink firearms. Blender includes NumPy."""
+"""Original, repeating surface paint for the Ink equipment. Blender includes NumPy."""
 import bpy
 import numpy as np
 
@@ -9,7 +9,7 @@ SURFACES = {
     'Checkering': (.02, .76, .083),
     'Saddle': (.0, .66, .135),
 }
-FIREARMS = {'marksman', 'autocannon', 'sniper', 'launcher', 'minigun', 'sentry', 'shotgun', 'mirage', 'demolisher', 'fangs', 'revolver', 'frontier'}
+TEXTURED = {'marksman', 'autocannon', 'sniper', 'launcher', 'minigun', 'sentry', 'shotgun', 'mirage', 'demolisher', 'whip', 'revolver', 'frontier'}
 
 
 def tile(kind):

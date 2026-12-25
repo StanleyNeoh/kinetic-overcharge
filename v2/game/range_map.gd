@@ -9,7 +9,7 @@ static func start(drill: String) -> Vector3:
 		"wall","kick": return Vector3(-27.5,.903,42)
 		"glide","look","brake","dive","fold": return Vector3(44,42.903,42)
 		"launch": return Vector3(84,.903,42)
-		"hook","reel","swing","transfer": return Vector3(24,.903,42)
+		"hook","reel","swing","lash": return Vector3(24,.903,42)
 		"run","crouch","hop","strafe","boost","stack","recover": return Vector3(-72,.903,42)
 	return LINE
 

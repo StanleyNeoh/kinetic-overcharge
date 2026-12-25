@@ -23,13 +23,31 @@ func obstacle(at: Vector3, size: Vector3):
 func _initialize():
 	call_deferred("run")
 
+func check_cord():
+	var lash := preload("res://whip_view.gd").new()
+	var grip := Vector3(4,3,-2)
+	for fps in [30,60,144]:
+		lash.chain.clear()
+		lash.dangle(1./fps,grip,1.,Vector3.ZERO)
+		var tip: Vector3 = lash.chain[-1]
+		var moved := grip + Vector3.RIGHT * .25
+		lash.dangle(1./fps,moved,1.,Vector3.ZERO)
+		check(lash.chain[-1].x < moved.x,"tip trails the moving grip")
+		for i in fps*3: lash.dangle(1./fps,moved,1.,Vector3.ZERO)
+		check(lash.chain[0] == moved,"cord remains pinned")
+		check(lash.chain[-1].distance_to(tip + Vector3.RIGHT*.25) < .01,"gravity settles the cord at %d Hz"%fps)
+		for i in lash.STEPS:
+			check(lash.chain[i].distance_to(lash.chain[i+1]) <= lash.LENGTH/lash.STEPS+.0001,"no stretched links")
+	lash.free()
+
 func run():
+	check_cord()
 	obstacle(Vector3.DOWN,Vector3(200,2,200))
 	obstacle(Vector3(0,16,-24),Vector3(40,32,1))
 	root.add_child(body)
 	await physics_frame
 	await physics_frame
-	body.equip_mobility("Integrated",true)
+	body.equip_mobility("Wings",true)
 	body.position = Vector3(0,10,0)
 	body.velocity = Vector3(0,3,-30)
 	body.ground = false
@@ -53,12 +71,12 @@ func run():
 	check(not path.taut[0] and path.taut.has(1),"slack line becomes taut")
 	for i in 42:
 		body.step(IDLE)
-		check(path.points[i].distance_to(body.position)<.01,"elastic swing tick "+str(i))
+		check(path.points[i].distance_to(body.position)<.01,"grapple swing tick "+str(i))
 	var original := body.rope_length
 	for i in 6: body.step([0.,0.,Vector2.ZERO,Pilot.REEL])
 	check(body.rope_length < original,"neutral reel shortens the rope")
 	for i in 18: body.step([0.,-.2,Vector2.ZERO,Pilot.REEL])
-	check(body.rope_length > original,"lowering the view pays out line")
+	check(body.rope_length < original,"looking down still reels in")
 	# Swing past one anchor and attach to a different point on the wall.
 	var old := body.anchor
 	var aim := (body.position+body.eye_offset).direction_to(Vector3(5,16,-24))
@@ -71,7 +89,7 @@ func run():
 	for i in 20:
 		if body.hook_flying: Pilot.Utility.advance_hook(body)
 	check(body.tethered and not body.hook_flying and body.anchor.z < -23.,"transfer completes on contact")
-	body.equip_mobility("Wings",true)
+	body.equip_mobility("Wings")
 	body.position = Vector3(0,4,0)
 	body.velocity = Vector3.DOWN
 	path = Forecast.new()

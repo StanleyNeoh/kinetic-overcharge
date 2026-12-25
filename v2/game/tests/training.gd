@@ -98,6 +98,11 @@ func check_loadouts():
 		game.team_view.select_slot(3)
 		step()
 		check(game.pilot.wings_enabled and not game.pilot.tool_equipped,"Wings blocks grapple for "+role)
+		if role == "Rogue":
+			game.team_action("class",{"role":role,"mobility":"Wings","katana":"Plasma Whip"})
+			game.team_view.select_slot(1)
+			step()
+			check(game.team_state.me.weapon == "Plasma Whip" and game.pilot.whip_drawn and game.pilot.wings_enabled,"whip available on this course")
 		game.team_action("class",{"role":role,"mobility":"Grapple","katana":"Katana"})
 		step()
 		for slot in [1,2,3]:
@@ -105,6 +110,7 @@ func check_loadouts():
 			step()
 			var expected: String = game.inventory.equipment_name(slot,role) if slot==1 or role!="Rogue" else game.inventory.equipment(slot,role)
 			check(game.active_role == role and game.equipped_slot == slot,"class and slot "+role+" "+expected)
+			if role == "Rogue" and slot == 1: expected = "Katana"
 			if slot < 3: check(game.team_state.me.weapon == expected,"equipped "+expected)
 			else: check(game.pilot.tool_equipped,"grapple available for "+role)
 	game.team_action("class",{"role":original,"mobility":"Wings"})

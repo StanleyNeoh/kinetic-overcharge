@@ -42,7 +42,7 @@ _Avoid_: Jet thrust
 A launch away from a nearby rocket impact.
 
 **Grapple**:
-In V2, choose Grapple or Wings for slot 3. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Twin Fangs supplies a separate integrated grapple with one active line, a transfer on attachment and an airborne path forecast.
+In V2, choose Grapple or Wings for slot 3. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. The Plasma Whip uses the same tether and reel while drawn in slot 1.
 
 **Melee**:
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.
@@ -134,13 +134,16 @@ Demolisher’s alternate round. Impact or a second Ability press tangles visible
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that fights with a katana or Twin Fangs in slot 1 and the Frontier revolver or Flashpoint pistol in slot 2.
+A class that fights with a katana or Plasma Whip in slot 1 and the Frontier revolver or Flashpoint pistol in slot 2.
 
 **Reflect**:
-Hold Aim with either sword to reflect frontal shots for one second, then halve frontal damage. A second reflection requires a one-second recovery and a fresh press.
+Hold Aim with the katana to reflect frontal shots for one second, then halve frontal damage. A second reflection requires a one-second recovery and a fresh press.
 
-**Scissor Cut**
-Hold Fire with Twin Fangs for half a second, then release. The blades reach 5 m and deal 45 to 100 damage based on speed toward the target.
+**Plasma Whip**
+Rogue’s alternate V2 primary. Hold Fire to lash a surface or pilot. Release Fire to detach. Hold Aim while the line is out to reel. Tap Aim with the line in for a frontal sweep that deals 45 damage within 7 m.
+
+**Grab**
+With the Plasma Whip drawn, press Ability to launch the lash at the bracketed visible enemy. Launching starts a three-second cooldown. Press Ability again to release at any time.
 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.
@@ -150,7 +153,7 @@ In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 secon
 Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, a fan round deals 35 damage to the body, 70 on a ricochet or 105 on a direct headshot.
 
 **Dash slash**:
-A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
+A **Rogue** katana ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Flash Pulse and Afterimage**
 

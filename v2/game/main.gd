@@ -426,7 +426,7 @@ func _unhandled_input(event: InputEvent):
 	if mouse_free and event is InputEventMouse: return
 	if event.is_action_pressed("boost"):
 		pending_boosts.append(Pilot.REAR)
-	if equipped_slot == 3:
+	if equipped_slot == 3 or team_view.whip():
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
 	if event is InputEventMouseMotion:
@@ -500,13 +500,11 @@ func input_frame() -> Array:
 	if held:
 		flags |= Pilot.JUMP
 		if pilot.wings_enabled: flags |= Pilot.WING
-		elif pilot.integrated and pilot.tethered: flags |= Pilot.REEL
 	var glide := pilot.wings_enabled and not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
-	if equipped_slot == 3:
-		flags |= Pilot.UTILITY
-		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
+	if equipped_slot == 3: flags |= Pilot.UTILITY
+	if (equipped_slot == 3 or team_view.whip()) and Input.is_action_pressed("aim"): flags |= Pilot.REEL
 	if pilot.ground and Input.is_action_pressed("sprint"):
 		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
