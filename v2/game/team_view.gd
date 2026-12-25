@@ -65,7 +65,7 @@ var combat_effects_ready := false
 var fx := preload("res://flight_fx.gd").new()
 
 func focusing() -> bool:
-	return charging and revolver() and game.team_state.me.get("skin") == "Frontier"
+	return revolver() and game.team_state.me.get("focusing",false)
 
 func look_scale() -> float:
 	if focusing(): return .5
@@ -196,6 +196,7 @@ func clear():
 	fx.reset()
 	if open: toggle()
 	for model in suits.values(): model.queue_free()
+	if imprint_suit: imprint_suit.hide()
 	for node in domes + clouds + orbs + timed.get_children(): node.queue_free()
 	for beacon in beacons: beacon.hide()
 	suits.clear()
@@ -245,6 +246,9 @@ func rebuilding_minigun() -> bool:
 	return info.get("weapon","") in ["Rocket launcher","Demolisher"] and not info.get("cannon",false) and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
+	if slot == 3 and (game.pilot.integrated or game.pilot.wings_enabled):
+		if game.equipped_slot in [1,2]: return
+		slot = 1
 	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
 	game.equipped_slot = slot
@@ -286,7 +290,7 @@ func _input(event: InputEvent):
 		guarding = false
 		game.team_action("unguard")
 		return
-	if charging and event.is_action_released("aim" if revolver() else "fire"):
+	if charging and event.is_action_released("fire"):
 		charging = false
 		game.team_action("cancel_charge" if game.menu or open else "release_charge")
 		return
@@ -318,7 +322,7 @@ func _input(event: InputEvent):
 			options.scope = clampi(options.scope-step,2,10)
 			persist()
 		else:
-			var next := wrapi(game.equipped_slot + step,1,4)
+			var next := wrapi(game.equipped_slot + step,1,3 if game.pilot.integrated or game.pilot.wings_enabled else 4)
 			if next == 2 and rebuilding_minigun(): next += step
 			select_slot(next)
 		return
@@ -344,28 +348,25 @@ func _input(event: InputEvent):
 	if katana():
 		if event.is_action_pressed("aim"):
 			cancel_charge()
-			if game.team_state.me.weapon == "Twin Fangs":
-				var motion := Input.get_vector("left","right","forward","back")
-				game.team_action("guard",{"x":roundi(motion.x*100),"y":roundi(motion.y*100)})
-			else:
-				guarding = true
-				game.team_action("guard")
+			guarding = true
+			game.team_action("guard")
 			return
-		if event.is_action_pressed("reload"): return
+		if event.is_action_pressed("reload"):
+			if game.team_state.me.weapon == "Twin Fangs": game.team_action("reload")
+			return
 	if mirage() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
 		if game.team_state.me.clone: game.team_action("body_switch")
 		return
 	if revolver() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
-		charging = true
-		game.team_action("charge")
+		game.team_action("sidearm_alt")
 		return
 	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
 	if not active: return
 	var action := ""
-	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Shotgun","Rocket launcher"]:
+	if event.is_action_pressed("fire") and (game.team_state.me.weapon in ["Katana","Twin Fangs","Shotgun","Rocket launcher"] or (revolver() and game.team_state.me.skin == "Frontier")):
 		if guarding: return
 		action = "charge"
 		charging = true
@@ -379,7 +380,10 @@ func _input(event: InputEvent):
 	if action != "":
 		if action in ["fire","reload"]: charging = false
 		get_viewport().set_input_as_handled()
-		game.team_action(action)
+		if action == "ability" and revolver():
+			var move := Input.get_vector("left","right","forward","back")
+			game.team_action(action,{"x":roundi(move.x*100),"y":roundi(move.y*100)})
+		else: game.team_action(action)
 
 func update_ink():
 	var q := Graphics.profile.values
@@ -623,6 +627,7 @@ func refresh(dt: float):
 		# Spectators use the scoreboard colors for teams 1 and 2.
 		present_beacons(state.get("beacons",[]),0)
 		return
+	if game.equipped_slot == 3 and (game.pilot.wings_enabled or game.pilot.integrated): game.equipped_slot = 1
 	var utility: bool = game.equipped_slot == 3
 	if paused or utility or follow_slot:
 		cancel_charge()
@@ -653,7 +658,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher"]: charging = false
+	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Twin Fangs","Rocket launcher"]: charging = false
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -722,6 +727,14 @@ func refresh(dt: float):
 	present_decoys(state,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
+	for entry in state.players.values():
+		if not fx.active: break
+		for line in entry.get("web",[]):
+			var strain := clampf((entry.position.distance_to(line.at)-line.length)/3.2,0.,1.)
+			var tint := Color("33b7dc").lerp(Color("fff5a0"),strain)
+			fx.tracer(entry.position,line.at,tint,.92,.025)
+			fx.glow(line.at,.075,tint,1.)
+	show_imprint(state.me.get("imprint",{}),mine.team)
 
 	haze.visible = vision.blind>0
 	if haze.visible:
@@ -832,6 +845,25 @@ func coin_position(coin: Dictionary) -> Vector3:
 			return wall.position if wall else end
 	return coin.previous.lerp(coin.position,fraction)
 
+var imprint_suit: Suit
+var imprint_paint := StandardMaterial3D.new()
+
+func show_imprint(image: Dictionary, team: int):
+	if not image.get("active",false):
+		if imprint_suit: imprint_suit.hide()
+		return
+	if not imprint_suit:
+		imprint_suit = Suit.new({"role":"Rogue","team":1-team,"position":image.at,"pulse_seq":0,"redirect_seq":0})
+		add_child(imprint_suit)
+		imprint_suit.equip("revolver","Flashpoint")
+		imprint_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		imprint_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for mesh in imprint_suit.find_children("*","MeshInstance3D",true,false): mesh.material_override = imprint_paint
+	imprint_suit.visible = true
+	imprint_suit.position = image.at
+	imprint_suit.rotation.y = image.yaw
+	imprint_paint.albedo_color = Color(.84,.92,1.,image.time*.012)
+
 func show_barriers(barriers: PackedVector4Array):
 	# Most snapshots repeat the same positions and health. Keep those meshes idle.
 	if barriers == displayed_domes: return
@@ -887,12 +919,12 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			if item.kind == "Wave":
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
-			var explosive: bool = item.kind in ["Grenade","Mine"]
+			var explosive: bool = item.kind in ["Grenade","Web"]
 			var missile: bool = item.kind == "Missile"
 			var disc: bool = item.kind == "Disc"
-			if explosive != model.has_meta("pill") or missile != model.has_meta("missile") or disc != model.has_meta("disc"):
+			if (explosive and model.get_meta("round_type","") != item.kind) or explosive != model.has_meta("pill") or missile != model.has_meta("missile") or disc != model.has_meta("disc"):
 				model.queue_free()
-				if explosive: model = pill_model()
+				if explosive: model = pill_model(item.kind)
 				elif disc: model = disc_model()
 				elif missile: model = missile_model()
 				else: model = sphere(1,Color.WHITE)
@@ -900,16 +932,11 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				models[i] = model
 			model.position = coin_position(item) if disc else item.position
 			if explosive:
-				var sticky: bool = item.kind == "Mine"
-				var tint: Color = Color("ffe344") if sticky else color
-				model.get_child(0).material_override.albedo_color = tint
-				if item.velocity.length_squared() > .01:
-					model.look_at(item.position+item.velocity,Vector3.RIGHT if absf(item.velocity.normalized().y) > .99 else Vector3.UP)
-				if item.has("hook"):
-					fx.tracer(item.position,item.hook,tint,1.,.045)
-					fx.glow(item.hook,.12,tint,1.)
-				if sticky and item.landed: fx.glow(item.position,.52,tint,.8)
-				else: fx.path_tracer(item.trail,item.position,tint,.85)
+				var tint: Color = Color("43e8f6") if item.kind == "Web" else color
+				var direction: Vector3 = item.velocity.normalized()
+				if direction.length_squared() > .9:
+					model.basis = Basis.looking_at(direction,Vector3.RIGHT if absf(direction.y) > .99 else Vector3.UP)*Basis(Vector3.RIGHT,item.spin)*Basis(Vector3.UP,-PI/2)
+				fx.path_tracer(item.trail,item.position,tint,.85)
 				continue
 			if disc:
 				if item.has("rest_normal"):
@@ -938,21 +965,10 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
 	while models.size()>model_count: models.pop_back().queue_free()
 
-func pill_model() -> Node3D:
-	var model := Node3D.new()
+func pill_model(kind: String) -> Node3D:
+	var model := Assets.equipment("web" if kind == "Web" else "grenade")
 	model.set_meta("pill",true)
-	var shell := sphere(.19,Color.WHITE)
-	var mesh := CapsuleMesh.new()
-	mesh.radius = .18
-	mesh.height = .58
-	shell.mesh = mesh
-	shell.rotation.x = PI/2
-	model.add_child(shell)
-	for offset in [-.12,.12]:
-		var band := sphere(.19,Color("1d1725"))
-		band.scale.z = .34
-		band.position.z = offset
-		model.add_child(band)
+	model.set_meta("round_type",kind)
 	return model
 
 func disc_model() -> Node3D:

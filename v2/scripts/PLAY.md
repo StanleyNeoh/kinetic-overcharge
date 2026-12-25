@@ -8,7 +8,7 @@ Extract the entire ZIP into a new folder. Keep the game files together.
 
 Choose **Practice → First flight** for a guided start, or **Explore → Choose arena** to fly solo. Press **Esc** to see controls, change settings or return home. In Explore, choose **Show a clue** to find a hidden detail.
 
-Choose **Create lobby → Time trial** to race a course. In team modes you can add bots to play locally. Use **1** and **2** for class equipment and **3** for the grapple.
+Choose **Create lobby → Time trial** to race a course. In team modes you can add bots to play locally. Use **1** and **2** for class equipment and choose Wings or Grapple in the mobility slot. Hold Jump to fly with Wings. Draw Grapple with **3**.
 
 Press **C** during play, then **1–3** for team radio or **4–7** for match emotes. **Esc** cancels. In solo play you hear your own calls. Hold **V** to speak to your team or **B** for the match. Adjust music, ambience, effects, recorded lines and incoming voice chat separately under **Settings → Audio**.
 
@@ -19,8 +19,9 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 ## Release notes · 2.2.0
 
 - Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
-- **Iris Vale · Hacker** can mark enemies for the team with the Marksman rifle. The Mirage SMG lets you switch bodies every 0.5 seconds. Only the body you control can fire.
-- **Bram Ward · Operator** can land direct hits with the Demolisher or trap an enemy with a Grapple mine. The Autocannon places a 250 HP dome every 20 seconds. Each dome stays until destroyed or the round ends.
-- **Ren Calder · Rogue** can guard with the Katana or reflect shots during a Twin Fangs dash. Flashpoint pairs fan fire with a coin flash. Frontier locks onto enemies and airborne coins with Bullseye. Both revolvers ricochet.
+- **Iris Vale · Hacker** can mark a bracketed target for the team. A kill during the mark halves the remaining cooldown. Mirage deploys a moving double with your callsign every 22 seconds.
+- **Bram Ward · Operator** can load a Web Grenade with **E**, fire, then press **E** to burst it in flight. His Autocannon deploys one 250 HP dome. Recall it with **E** to repair 12.5 HP per second. Destruction costs 30 seconds.
+- **Ren Calder · Rogue** can reflect with either sword for one second, then guard. Katana keeps Dash slash. Twin Fangs replaces wings with an integrated grapple. **E** attaches or transfers, **R** releases and **Space** reels. Lower your view while reeling to extend the line. Time your cut with the forecast.
+- **Frontier** fires on release. Hold Fire to queue fan shots. Aim throws a coin. **E** sweeps Bullseye across up to three enemies or coins. **Flashpoint** pairs a built-in flash on Aim with a short repositioning move on **E**.
 - Try the new weapons in **Practice → School**. Each drill lends you the gear it needs and keeps your saved loadout.
 - Everyone in a multiplayer room needs the new build.

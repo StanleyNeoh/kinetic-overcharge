@@ -504,17 +504,97 @@ def sniper():
 
 
 def revolver():
-    root = held((1,0,-10),None,(-28,0,0))
+    """Flashpoint. Its asset key is shared with older saved loadouts."""
+    root = held((1,0,-10),None,(-24.8,0,0))
+    slate, rim = '35405b','a8b7cd'
     with part('Frame',O,root):
-        detail.revolver_frame()
-        sights(-4,3)
-    with part('Cylinder',(-7,0,-1.22),root):
-        detail.drum()
-    with part('Hammer',(1,0,0),root):
-        profile([(0,-1),(2,-1),(3,1.4),(6,2.64),(6,3.45),(3,3.25),(.5,2.5)],1.6,gold)
-        plate(4.6,3.23,3.4,.6,2.6,brass)
-        for i in range(5):
-            plate(3.4+.6*i,3.63,.31,.35,2.4,gold)
+        grip(.3,-3.1)
+        profile([(-23,-1),(-22,-3.6),(-10,-3.6),(-7,-4.4),(2,-4.4),(4,-2),(3,-1)],4.3,slate)
+        tube(-15,19,1.18,iron,hole=.74)
+        tube(-24.4,.68,1.35,steel,hole=.76)
+        tube(-24.5,.54,.75,ink)
+        for s in (-1,1):
+            bolt((-.2,s*2.22,-2.8))
+            plate(-4,-3.15,3,.51,.35,gold,2.26*s)
+            plate(-15,-2.9,10,.34,.32,ink,2.25*s)
+        # Underbarrel capacitor with a deep-set lens array.
+        plate(-16.4,-5.36,11.5,4.2,4.74,ink,cut=.88)
+        plate(-16.1,-5.6,9.6,3.6,5.1,ivory,cut=.89)
+        for s in (-1,1):
+            plate(-16.1,-5.54,6.5,1.85,.2,ocean,2.6*s)
+            for n in range(5):
+                plate(-18.4+n*1.1,-5.54,.69,1.15,.23,teal,2.67*s)
+            bolt((-12.42,2.57*s,-5.56),Y,.39)
+        tube(-22,1.2,2.19,iron,z=-5.18,n=8)
+        tube(-22.64,.27,2.05,gold,z=-5.18,n=8,hole=1.65)
+        tube(-22.7,.14,1.64,teal,z=-5.18,n=16)
+        tube(-22.79,.09,1.21,shine,z=-5.18,n=16)
+    with part('Bolt',O,root):
+        plate(-10,.55,27.4,4.15,4.64,slate,cut=.94)
+        plate(-10,1.96,26.5,1.6,4.23,rim,cut=.51)
+        for s in (-1,1):
+            profile([(-23.65,1.55),(-22,2.46),(-5,2.46),(-8,-.38),(-23.65,-.38)],.31,ivory,2.37*s)
+            plate(-15,.85,9.64,.81,.24,ink,2.56*s)
+            plate(-15,.85,7.8,.36,.26,teal,2.58*s)
+            for i in range(6):
+                with turn(Y,.24,(-4.5+i*1.13,2.4*s,.57)):
+                    plate(0,0,.49,2.96,.3,iron)
+            bolt((-7.5,2.48*s,1.32),Y,.41)
+        sights(1.48,3.0)
+        plate(-21.8,3.24,1.25,1.09,.6,teal)
+        for i in range(3):
+            plate(-19+i*1.4,2.76,.79,.14,2.28,ink)
+    with part('Magazine',(2,0,-14),root):
+        with turn(Y,-.24,(.3,0,-3.1)):
+            plate(0,-8,4,12,3.12,slate)
+            plate(0,-13.9,6.3,1.1,4.6,ink)
+            plate(0,-14.57,5.96,.31,4.1,teal)
+
+
+def grenade(web=False):
+    root = node('Mount',O,None)
+    band = teal if web else gold
+    with part('Cartridge',O,root):
+        tube(0,34,13,iron,n=12)
+        tube(0,22,13.6,ocean if web else 'a43c32',n=12)
+        for side in (-1,1):
+            tube(15*side,6,14.6,ink,n=12)
+            tube(14*side,3,15,band,n=12)
+            tube(18.9*side,2.4,12.8,steel,n=12)
+            tube(20.6*side,2.4,10.7,rubber,n=12)
+            tube(22*side,1.2,7,band,n=12)
+            tube(22.7*side,.6,4,shine if web else iron,n=12)
+        for i in range(6):
+            with turn(X,tau*i/6):
+                plate(0,13.6,18,1.5,6.5,ink,cut=.61)
+                plate(0,14.5,13,.6,3.4,band)
+                if web:
+                    plate(0,16,9,3.6,6.2,ivory,cut=1.5)
+                    ring((0,0,18),Z,.6,2.6,teal,n=8)
+
+
+def wings():
+    with part('Wings',O,node('Mount',O,None)):
+        for s in (-1,1):
+            p = [(0,0),(12,12),(80,31),(47,2),(13,-6)]
+            profile([(s*x,z) for x,z in p],5,iron)
+            for i in range(4):
+                a=10+14*i
+                profile([(s*x,z) for x,z in [(a,9+i*4),(a+13,13+4*i),(a+4,-14+i*5),(a-5,-15+i*5)]],6,ivory)
+            rod((s*4,0,11),(s*77,0,32),2,teal)
+        plate(0,0,19,29,13,rubber)
+        plate(0,1,9,15,14,gold)
+
+
+def winch():
+    with part('Winch',O,node('Mount',O,None)):
+        plate(0,0,30,22,7,ink,cut=4)
+        for s in (-1,1):
+            for r,w,c in [(10,9,steel),(9,10,iron),(7,11,ink),(5,12,teal),(3.5,13,rubber)]:
+                ring((s*10,0,1),Y,w,r,c,n=16)
+            bolt((s*10,6.5,1),Y,2)
+            rod((s*17,0,5),(s*23,0,15),2,iron)
+            rod((s*23,0,15),(s*26,0,20),2.4,gold)
 
 
 def frontier():
@@ -722,7 +802,7 @@ def hammer():
     node('GripL',(0,0,-38),root)
 
 
-assets = {'grapple':grapple,'launcher':launcher,'demolisher':demolisher,'fangs':fangs,
+assets = {'grenade':grenade,'web':lambda: grenade(True),'wings':wings,'winch':winch,'grapple':grapple,'launcher':launcher,'demolisher':demolisher,'fangs':fangs,
           'marksman':marksman,'autocannon':autocannon,
           'minigun':minigun,'sentry':sentry,
           'shotgun':shotgun,'mirage':mirage,'sniper':sniper,'revolver':revolver,'frontier':frontier,

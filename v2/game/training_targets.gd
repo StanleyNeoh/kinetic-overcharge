@@ -21,6 +21,7 @@ func add(id: int,role: String):
 	var p: Dictionary = game.teams.players[id]
 	p.team = 1
 	p.next = role
+	if role == "Rogue": p.loadout.revolver = "Frontier"
 	p.practice_spawn = Vector3(0,1,30)
 
 func place(id: int,kind: int,base: Vector3,axis := Vector3.RIGHT,span := 6.,health := 100.):

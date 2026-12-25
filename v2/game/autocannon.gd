@@ -4,9 +4,15 @@ const GUN := {"name":"Autocannon","reach":150,"power":24,"delay":15,"capacity":1
 const SPEED := 150.
 const SPLASH := 4.5
 const DAMAGE := 14.
-const RADIUS := 4.
+const RADIUS := 5.
 const HP := 250
-const RECHARGE := 20*60
+const RECHARGE := 30*60
+const REPAIR := 12.5 / 60.
+
+static func repair(combat, p: Dictionary):
+	if p.barrier_cd == 1: p.dome_hp = float(HP)
+	elif not p.barrier_cd and p.dome_hp < HP and not combat._owned(p,"Barrier"):
+		p.dome_hp = minf(HP,p.dome_hp + REPAIR)
 
 static func fire(combat, p: Dictionary, eye: Vector3, aim: Vector3):
 	combat._shot(p,eye,eye+aim,GUN.name,false,false)
@@ -34,6 +40,12 @@ static func explode(combat, p: Dictionary, orb: Dictionary, hit: Dictionary, sca
 
 static func deploy(combat, p: Dictionary):
 	if p.barrier_cd or p.slot != 1 or p.commands.get("slot",1) != 1 or p.body.tool_equipped: return
+	var dome: Dictionary = combat._owned(p,"Barrier")
+	if dome:
+		p.dome_hp = float(dome.hp)
+		combat.barriers.erase(dome)
+		combat._burst(p,dome.position,"Pickup")
+		return
 	var normal := Vector3(p.look.x,0,p.look.z).normalized()
 	if normal.is_zero_approx(): return
 	var at: Vector3 = p.start+normal*2.5
@@ -42,8 +54,7 @@ static func deploy(combat, p: Dictionary):
 	if not floor_hit or floor_hit.normal.y < .7: return
 	var center: Vector3 = floor_hit.position
 	if p.body.ray(p.start,center+Vector3.UP*.1): return
-	combat.barriers.append({"kind":"Barrier","owner":p.id,"team":p.team,"position":center,"hp":HP})
-	p.barrier_cd = RECHARGE
+	combat.barriers.append({"kind":"Barrier","owner":p.id,"team":p.team,"position":center,"hp":maxi(1,floori(p.dome_hp))})
 	combat._burst(p,center,"Barrier")
 
 # Sweep the outer half-sphere. Only an entry can block fire. A blast that starts

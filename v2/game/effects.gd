@@ -244,7 +244,10 @@ func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: S
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
-	if own and kind == "Heavy slash": effort("yell")
+	if kind in ["Slash","Heavy slash","Parry","Slice"]:
+		if own: play(kind,.65)
+		else: spatial(kind,at,1.,.65)
+		return
 	if kind == "hammer-impact" and not clips.has(kind): kind = "impact"
 	if kind == "Empty":
 		spatial(kind,at)
@@ -451,8 +454,8 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 				value = .029*sin(TAU*152*t)+.013*sin(TAU*228*t)+.008*sin(TAU*304*t)
 			"Vent","Pickup": value = sin(TAU*(88*t-34*t*t))*.085*exp(-7*t)
 			"Rocket": value = (low*1.05+sin(TAU*(245*t-175*t*t))*.24)*exp(-7*t)
-			"Slash": value = low*2.2*sin(PI*minf(1.,t*6.))*exp(-9*t)
-			"Heavy slash": value = (low*2.6+sin(TAU*188*t)*.23)*sin(PI*minf(1.,t*4.))*exp(-6*t)
+			"Slash": value = low*.92*sin(PI*minf(1.,t*6.))*exp(-9*t)
+			"Heavy slash": value = (low*1.15+sin(TAU*188*t)*.11)*sin(PI*minf(1.,t*4.))*exp(-6*t)
 			"Parry": value = (sin(TAU*1180*t)+sin(TAU*1790*t)*.42+noise*.45)*.32*exp(-16*t)
 			"Slice": value = (low*2.+noise*.18)*exp(-20*t)
 			"fire": value = (low*.85+.17*sin(TAU*272*t))*exp(-21*t)

@@ -15,7 +15,7 @@ Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../fie
 
 ## Inventory and evidence
 
-[The asset loader](../../../game/assets.gd) loads the twelve class weapons, Grapple, Beacon, sentry, Ricochet Coin and Power hammer. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
+[The asset loader](../../../game/assets.gd) loads the twelve class weapons, Grapple, Beacon, sentry, Ricochet Coin, Power hammer, two grenade types, Wings and winch. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
 
 [Godot model sheet](models.png) · [Carry on left and aim on right](cameras.png) · [Sniper carry](sniper-ready.png)
 
@@ -30,7 +30,11 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 | [Minigun](minigun.png) | 32,774 | Barrel clamps, feed cover, belt links and transverse grip |
 | [Autocannon](autocannon.png) | 5,140 | Split red shroud, exposed shells, sliding barrel and paired sight posts |
 | [Marksman rifle](marksman.png) | 6,196 | Open aperture, cyan inserts, magazine and reciprocating bolt |
-| [Flashpoint](revolver.png) | 8,164 | Checkered grip, cylinder recesses and visible front sight above the hammer |
+| [Flashpoint](revolver.png) | 3,140 | Separate slide, magazine and cyan underbarrel emitter |
+| [Demolisher grenade](grenade.png) | 952 | Raised gold bands around the barrel |
+| [Web Grenade](web.png) | 1,288 | Six cyan anchor ports |
+| [Wings](wings.png) | 256 | Segmented flight surfaces and central mount |
+| [Winch](winch.png) | 940 | Two spools and cable guides |
 | [Frontier](frontier.png) | 7,324 | Long black barrel, fluted cylinder, half-moon sight, curved wood grip and star medallion |
 | [Shotgun](shotgun.png) | 10,692 | Ribbed pump, vented fore-end, receiver and iron sights |
 | [Mirage SMG](mirage.png) | 4,432 | Open stock, cyan chevrons, short shroud, separate bolt and magazine |
@@ -40,7 +44,7 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 
 [Procedural materials](../../../concepts/round-2/tools/equipment/finishes.py) use repeating local UVs and 512 × 512 color maps. Each finish has its own roughness and metallic values. In Blender 5.3.1, reopen the twelve textured files and check the packed images, UV layer, vertex colors, finite positions and nonzero triangle areas. The generator checks manifold edges per solid. Separate solids intersect by design.
 
-In Godot 4.8 Compatibility, check all seventeen GLBs for colors, vertices and named pivots. Each rotation has 48 views. For the twelve textured models, also check UVs, texture size and vertex color use. The [pilot outline shader](../../../concepts/round-2/tools/rogue-ink-01/contour.gdshader) uses a distance-relative threshold in perspective and a fixed depth gap in orthographic views. It runs in the preview camera. The GLBs contain the materials and painted shading.
+In Godot 4.8 Compatibility, check all 21 GLBs for colors, vertices and named pivots. Each rotation has 48 views. For the twelve textured models, also check UVs, texture size and vertex color use. The [pilot outline shader](../../../concepts/round-2/tools/rogue-ink-01/contour.gdshader) uses a distance-relative threshold in perspective and a fixed depth gap in orthographic views. It runs in the preview camera. The GLBs contain the materials and painted shading.
 
 The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Twin Fangs and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
 
@@ -60,5 +64,9 @@ if ($LASTEXITCODE) { throw 'Equipment build failed' }
 if ($LASTEXITCODE) { throw 'Godot review failed' }
 & .tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe --rendering-method gl_compatibility --windowed --resolution 1920x560 --audio-driver Dummy --quit-after 30 --path v2/tooling/preview --script "$study/sidearms.gd" '--' $models
 if ($LASTEXITCODE) { throw 'Sidearm sheet failed' }
+foreach ($sheet in 'ordnance','mobility') {
+    & .tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe --rendering-method gl_compatibility --windowed --resolution 1920x560 --audio-driver Dummy --quit-after 30 --path v2/tooling/preview --script "$study/sidearms.gd" '--' $models $sheet
+    if ($LASTEXITCODE) { throw "Sheet failed for $sheet" }
+}
 & "$study/publish.ps1"
 ```

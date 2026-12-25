@@ -878,7 +878,7 @@ func think(teams, id: int, order := {}) -> Array:
 			request(teams,p,"slot_2" if p.role=="Rogue" else "slot_1","swap")
 			next_swap = tick+24
 		if not skill and last_contact and tick-last_contact == 30 and not carrying and not p.reload:
-			var kit: Dictionary = teams.combat.KITS[p.role][p.slot]
+			var kit: Dictionary = teams.combat.weapon_kit(p)
 			if p.ammo[p.slot]*2 <= kit.capacity and kit.reload:
 				request(teams,p,"reload","reload")
 	if tracking and intent.get("evade",false) and not routing:
@@ -917,7 +917,7 @@ func think(teams, id: int, order := {}) -> Array:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
-			if not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
+			if not p.body.wings_enabled and not p.body.integrated and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")

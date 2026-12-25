@@ -140,16 +140,16 @@ func refresh():
 	if selected == 0:
 		result.position.y = 566
 		if kit.role == "Rogue":
-			result.text = "Frontier   /   Hold Aim to lock on. Shoot a coin for a ricochet."
+			result.text = "Frontier   /   Hold Fire and release to fan. Aim tosses a coin. Ability locks on."
 			if kit.revolver() == "Flashpoint":
-				result.text = "Flashpoint   /   Shoot your coin to ricochet and flash foes facing it."
+				result.text = "Flashpoint   /   Aim to flash. Ability repositions with Afterimage."
 		elif kit.role == "Hacker":
 			var primary := "Mark for Death" if kit.equipment_name(1) == "Marksman rifle" else "Beacon round"
 			var secondary := "Deploy clone, Aim to swap" if kit.equipment_name(2) == "Mirage" else "Smoke decoy"
 			result.text = "Ability     /     1    "+primary+"      2    "+secondary
 		elif kit.role == "Operator":
-			var primary := "Grapple mine" if kit.equipment_name(1) == "Demolisher" else "Lock-on"
-			var secondary := "Dome on open ground" if kit.equipment_name(2) == "Autocannon" else "Deploy sentry"
+			var primary := "Web Grenade" if kit.equipment_name(1) == "Demolisher" else "Lock-on"
+			var secondary := "Deploy or recall dome" if kit.equipment_name(2) == "Autocannon" else "Deploy sentry"
 			result.text = "Ability     /     1    "+primary+"      2    "+secondary
 		return
 	var record := Record.new(selected,config,ui.game.practice_tuning)

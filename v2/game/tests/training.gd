@@ -39,6 +39,7 @@ func check_return_fire(ui, index: int):
 func check_swing(run):
 	var corner: Dictionary = run.course.legs[1]
 	var pilot = game.pilot
+	pilot.equip_mobility("Grapple",true)
 	pilot.position = corner.start+Vector3.UP*4
 	var anchor: Vector3 = corner.start+Vector3(13,19,-22)
 	var aim: Vector3 = (pilot.position+pilot.eye_offset).direction_to(anchor)
@@ -92,7 +93,13 @@ func check_pause_loadout():
 func check_loadouts():
 	var original: String = game.active_role
 	for role in game.inventory.ROLES:
-		game.team_action("class",{"role":role})
+		game.team_action("class",{"role":role,"mobility":"Wings"})
+		step()
+		game.team_view.select_slot(3)
+		step()
+		check(game.pilot.wings_enabled and not game.pilot.tool_equipped,"Wings blocks grapple for "+role)
+		game.team_action("class",{"role":role,"mobility":"Grapple","katana":"Katana"})
+		step()
 		for slot in [1,2,3]:
 			game.team_view.select_slot(slot)
 			step()
@@ -100,7 +107,7 @@ func check_loadouts():
 			check(game.active_role == role and game.equipped_slot == slot,"class and slot "+role+" "+expected)
 			if slot < 3: check(game.team_state.me.weapon == expected,"equipped "+expected)
 			else: check(game.pilot.tool_equipped,"grapple available for "+role)
-	game.team_action("class",{"role":original})
+	game.team_action("class",{"role":original,"mobility":"Wings"})
 	game.team_view.select_slot(1)
 	step()
 
@@ -113,10 +120,10 @@ func check_marker_accuracy():
 	game.team_action("fire")
 	step()
 	check(game.team_state.me.placed and not stats.shots,"beacon excluded from accuracy")
-	game.team_action("class",{"role":"Rogue"})
+	game.team_action("class",{"role":"Rogue","revolver":"Frontier"})
 	game.team_view.select_slot(2)
 	step(50)
-	game.team_action("ability")
+	game.team_action("sidearm_alt")
 	step(18)
 	check(game.team_state.me.disc_active and not stats.shots,"Disc toss excluded from accuracy")
 	step(5)
@@ -127,13 +134,14 @@ func check_marker_accuracy():
 	step()
 	click.pressed = false
 	game.team_view._input(click)
+	step()
 	check(stats.shots == 1 and game.team_state.me.ammo == 5,"left click fires one precision shot")
 	step(24)
-	click.button_index = MOUSE_BUTTON_RIGHT
+	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	game.team_view._input(click)
 	step(17)
-	check(game.team_state.me.fan == 3 and stats.shots == 1,"right click queues rounds")
+	check(game.team_state.me.fan == 3 and stats.shots == 1,"held Fire queues without firing")
 	click.pressed = false
 	game.team_view._input(click)
 	step(11)
@@ -279,10 +287,10 @@ func _initialize():
 	game.training_menu()
 	game.inventory.loadout.revolver = "Frontier"
 	ui.start()
-	game.team_action("class",{"role":"Rogue"})
+	game.team_action("class",{"role":"Rogue","revolver":"Frontier"})
 	game.team_view.select_slot(2)
 	step(10)
-	game.team_action("ability")
+	game.team_action("sidearm_alt")
 	step(18)
 	check(game.team_state.me.skin == "Frontier" and game.team_state.orbs.size() == 1 and not game.training.stats.shots,"Free World coin excluded from accuracy")
 	game.training_menu()

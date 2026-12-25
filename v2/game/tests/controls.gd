@@ -159,6 +159,8 @@ func _initialize():
 		assert(session.menu)
 		print("CONTROLS saved")
 	else:
+		session.team_action("class",{"role":"Hacker","mobility":"Grapple"})
+		await physics_frame
 		key(KEY_3)
 		key(KEY_3,false)
 		session.pitch = -1.5
@@ -205,6 +207,8 @@ func _initialize():
 		key(KEY_O)
 		assert(Input.is_action_pressed("aim"))
 		key(KEY_O, false)
+		session.team_action("class",{"role":"Hacker","mobility":"Wings"})
+		await physics_frame
 		var pilot = session.pilot
 		key(KEY_J)
 		for i in 3: await physics_frame
@@ -222,7 +226,9 @@ func _initialize():
 		key(KEY_J,false)
 		print("CONTROLS flight ", pilot.velocity, " axis ", pilot.axis)
 		session.show_menu(true)
-		assert(session.inventory.equipment(3) == "Grapple")
+		session.team_action("class",{"role":"Hacker","mobility":"Grapple"})
+		await physics_frame
+		assert(not session.pilot.wings_enabled)
 		press("Settings")
 		press("Controls")
 		press("Defaults")

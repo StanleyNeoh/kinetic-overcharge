@@ -5,7 +5,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39126
-const VERSION = "ko-v2-5"
+const VERSION = "ko-v2-6"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -497,8 +497,11 @@ func input_frame() -> Array:
 	pending_flight = 0
 	if not Input.is_action_pressed("jump"): wait_for_jump_release = false
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
-	if held: flags |= Pilot.JUMP | Pilot.WING
-	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
+	if held:
+		flags |= Pilot.JUMP
+		if pilot.wings_enabled: flags |= Pilot.WING
+		elif pilot.integrated and pilot.tethered: flags |= Pilot.REEL
+	var glide := pilot.wings_enabled and not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3:
@@ -1661,7 +1664,6 @@ func apply_team_state(state: Dictionary):
 		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
 	team_view.active = state.armed
 	if state.armed and not current.is_empty():
-		pilot.snare = state.me.snare if state.me.get("snare") != null else Vector3.INF
 		if current.alive and state.me.get("switch_seq",0) > team_state.get("me",{}).get("switch_seq",0) and state.me.get("clone"):
 			yaw = state.me.switch_view.x
 			pitch = state.me.switch_view.y
@@ -1879,7 +1881,7 @@ func add_bot(side: int, role := "", difficulty := 1) -> String:
 	var free_seed := 1
 	while used_seeds.has(free_seed): free_seed += 1
 	bots[id].seed_value = free_seed
-	teams.action(id,"class",{"role":role if role else TeamMatch.ROLES[(bots.size()-1)%3]})
+	teams.action(id,"class",{"role":role if role else TeamMatch.ROLES[(bots.size()-1)%3],"revolver":"Frontier"})
 	return ""
 
 func room_action(action: String, data: Dictionary) -> String:

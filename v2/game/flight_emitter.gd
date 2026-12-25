@@ -145,9 +145,10 @@ func fit_glove(side: int, suffix: String):
 	var along := wrist.origin.direction_to(middle.origin)
 	var across := index.origin.direction_to(pinky.origin).slide(along).normalized()
 	var frame := Basis(across.cross(along),-across,-along)
-	var length := SWORD_PALM_LENGTH if weapon=="katana" else .077
+	var sword := weapon in ["katana","fangs"]
+	var length := SWORD_PALM_LENGTH if sword else .077
 	var palm := frame.inverse()*wrist.basis*(length/wrist.origin.distance_to(middle.origin))
-	if weapon=="katana":
+	if sword:
 		fit_sword_grip(side,suffix,palm)
 		return
 	wrist_poses[side] = Transform3D(palm,Vector3(.033*side,0,.05))
@@ -223,6 +224,7 @@ func fit_weapon(key: String, pilot: String, selected := ""):
 	skin = selected
 	if model: model.free()
 	weapon = key
+	fan_weight = 0.
 	if role != pilot:
 		role = pilot
 		if arms: arms.free()
@@ -315,12 +317,13 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var centered_grip := 0.
 	var slap := 0.
 	if weapon=="demolisher":
+		if info.get("mine_loaded",false): core.albedo_color = Color("20ddeb")
 		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/4.+progress)
 		parts.Drum.position.y = rest.Drum.origin.y-.13*fold
 	if weapon=="fangs": Suit.fang_pose(parts,rest,info.get("blade",{}),reduced)
 	if weapon=="minigun" and not reduced: parts.Rotor.rotation.x += dt*info.get("charge",0.)*18.
 	if weapon=="shotgun": parts.Pump.position.x = rest.Pump.origin.x+.1*sin(kick*PI)
-	if weapon in ["mirage","marksman","autocannon"]:
+	if weapon in ["mirage","marksman","autocannon"] or (weapon == "revolver" and parts.has("Bolt")):
 		parts.Bolt.position.x = rest.Bolt.origin.x+.032*kick
 		parts.Magazine.position = rest.Magazine.origin+Vector3(-.05,-.21,0)*fold
 	if weapon=="grapple":
@@ -335,7 +338,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		var swing := sin(PI*hammer_motion)*(.25 if reduced else 1.)
 		model.rotation = Vector3(-.3-swing*1.1,-.35,.16+.72*swing)
 		model.position.x -= .3*swing
-	if weapon=="revolver":
+	if weapon=="revolver" and parts.has("Hammer"):
 		var fanning: bool = info.get("fanning",false)
 		var ready: bool = info.reload==0 and (fanning or info.get("fan",0)>0)
 		fan_weight = move_toward(fan_weight,float(ready),dt*8.)
@@ -359,8 +362,8 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		centered_grip = 1.-raised
 		model.position = at + Vector3(.33*draw_weight,0,.05*raised)
 		var yaw := lerpf(.37*draw_weight,.85,guard_weight)
-		var pitch := .175
-		var roll := .48*raised
+		var pitch := lerpf(.175,.105,raised)
+		var roll := .58*raised
 		if not reduced and b.get("follow",0)>0:
 			var motion := Suit.blade_motion(b)
 			# Keep the full lateral cut but limit the rise of the first-person
@@ -374,12 +377,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		model.rotation = Vector3(0,-PI/2+yaw,-pitch)
 		model.rotate_object_local(Vector3.RIGHT,roll)
 		# Broaden the spine when seen edge-on in the ready pose.
-		parts.Blade.scale.z = lerpf(1.,3.,centered_grip)
+		parts.Blade.scale.z = lerpf(1.,1.4,centered_grip)
 	for side in [-1,1]:
 		var hand: Node3D = hands[side]
 		var sleeve: Node3D = sleeves[side]
 		var marker := "GripR" if side==1 else "GripL"
-		hand.visible = marker in parts or (weapon=="revolver" and fan_weight>.01)
+		hand.visible = marker in parts or (weapon=="revolver" and parts.has("Hammer") and fan_weight>.01)
 		sleeve.visible = hand.visible and role!="Rogue"
 		if not hand.visible:
 			pose_arm(side,hand,sleeve,centered_grip)
@@ -396,5 +399,5 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		if weapon=="katana": hand.basis = model.basis*sword_grip(side)
 		if weapon=="fangs":
 			var fang: Node3D = parts["FangR" if side==1 else "FangL"]
-			hand.basis = model.basis*fang.basis*Basis(Vector3.FORWARD,.54)*sword_grip(side)
+			hand.basis = model.basis*fang.basis*Basis(Vector3.UP,-side*.21)*Basis(Vector3.FORWARD,.54)*sword_grip(side)
 		pose_arm(side,hand,sleeve,centered_grip)

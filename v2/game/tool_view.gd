@@ -16,7 +16,9 @@ var view
 static func describe(body: Pilot, state: Dictionary):
 	if body.disabled: return
 	if body.tethered: state.anchor = body.anchor
-	if body.hook_flying: state.anchor = body.hook_position
+	if body.hook_flying:
+		if body.tethered: state.transfer = body.hook_position
+		else: state.anchor = body.hook_position
 	if body.rockets:
 		var pulses := PackedVector3Array()
 		for i in body.rockets.size():
@@ -38,6 +40,9 @@ func draw_tools(game, dt: float):
 		if body.tethered or body.hook_flying:
 			var grip: Vector3 = game.camera.position + game.camera.basis*Vector3(0.29,-0.21,-0.42)
 			cable(grip,body.anchor if body.tethered else body.hook_position)
+			# The attached cable keeps tension until the replacement makes contact.
+			if body.tethered and body.hook_flying:
+				cable(grip-game.camera.basis.x*.58,body.hook_position,.022)
 		for i in body.rockets.size():
 			var pair: Array = body.rockets[i]
 			var at: Vector3 = game.rocket_position(Engine.get_physics_interpolation_fraction()) if body.controlling_rocket() and i == body.remote_index else pair[0]
@@ -55,6 +60,7 @@ func draw_tools(game, dt: float):
 				var eye: Vector3 = game.camera.position
 				var nearest := Geometry3D.get_closest_point_to_segment(eye,start+GRIP,p.anchor)
 				cable(start+GRIP,p.anchor,clampf(eye.distance_to(nearest)*.003,.038,.36))
+				if p.has("transfer"): cable(start+GRIP,p.transfer,.022)
 			if p.has("pulses"):
 				var pulses: PackedVector3Array = p.pulses
 				for i in range(0,pulses.size(),3):

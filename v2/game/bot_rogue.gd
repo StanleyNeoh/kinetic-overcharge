@@ -31,7 +31,7 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	_claims = context.get("claims",[])
 	var known := _observe(teams,p,bot,context)
 	var visible: bool = bot.target and bot.seen>=bot.react_at
-	if p.charges and not p.salvo and not p.reload:
+	if not body.integrated and p.charges and not p.salvo and not p.reload:
 		var dash := _dash(teams,p,bot,known,visible)
 		if dash:
 			_throw = Vector3.ZERO
@@ -40,6 +40,14 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	if not known or p.reload or p.salvo or not p.ammo[1] or p.dash or p.guard_held:
 		return {}
 	var distance := body.position.distance_to(_at)
+	if p.loadout.get("revolver") != "Frontier":
+		if visible and p.slot and distance < 14. and not p.pulse_cd:
+			return {"action":"sidearm_alt","aim":body.position.direction_to(_at),"aligned":.9,"label":"flash"}
+		if visible and p.slot and p.pulse_cd and not p.evade_cd and distance < 8.:
+			return {"action":"ability2","label":"afterimage"}
+		return {}
+	if visible and p.slot and distance > 32. and p.ammo[1] >= 2 and not p.bull_cd and not p.scan:
+		return {"action":"ability2","aim":body.position.direction_to(_at),"aligned":.999,"label":"bullseye"}
 	if distance>32. or distance<(11. if visible else 4.) or bot.intent.get("evade",false):
 		return {}
 	if bot.intent.get("assigned",false) or (teams.phase=="live" and teams.timer<35): return {}
@@ -311,6 +319,6 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		return {}
 	var intent := {"aim":_throw,"aligned":.9993,"slot":1,"busy":true,"hold":not visible}
 	if p.slot:
-		intent.merge({"action":"ability2","label":"disc"})
+		intent.merge({"action":"sidearm_alt","label":"disc"})
 		_retry = bot.tick+36
 	return intent

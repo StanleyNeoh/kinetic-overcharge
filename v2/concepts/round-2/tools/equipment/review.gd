@@ -15,7 +15,7 @@ const CARRY = {
 	"katana": Vector3(0,-.14,-.49),
 }
 const SIGHTS = {"marksman":.104,"autocannon":.14,"fangs":.12,"demolisher":.14,"grapple":.095,"launcher":.145,"sniper":.104,"shotgun":.069,"mirage":.074,"minigun":.21,"revolver":.056,"frontier":.056,"katana":.14}
-const ITEMS = ["sniper","marksman","autocannon","launcher","revolver","frontier","shotgun","mirage","demolisher","fangs","minigun","katana","grapple","sentry","beacon","coin","hammer"]
+const ITEMS = ["sniper","marksman","autocannon","launcher","revolver","frontier","shotgun","mirage","demolisher","fangs","minigun","katana","grapple","sentry","beacon","coin","hammer","web","grenade","wings","winch"]
 const TEXTURED = ["sniper","marksman","autocannon","launcher","revolver","frontier","shotgun","mirage","demolisher","fangs","minigun","sentry"]
 var cam := Camera3D.new()
 var contour := MeshInstance3D.new()
@@ -93,7 +93,8 @@ func check_item(folder: String, key: String):
 	if key=="sentry" or key=="beacon":
 		assert(absf(bounds.position.y)<.0001)
 	for part in {"sentry":["Swivel","Elevation","Rotor"],"minigun":["Rotor"],
-			"beacon":["Sweep"],"grapple":["Reel","Anchor"],"revolver":["Hammer","Cylinder"],
+			"beacon":["Sweep"],"grapple":["Reel","Anchor"],"revolver":["Bolt","Magazine"],
+			"web":["Cartridge"],"grenade":["Cartridge"],"wings":["Wings"],"winch":["Winch"],
 			"frontier":["Hammer","Cylinder"],
 			"demolisher":["Drum","GripL"],"fangs":["FangR","FangL","GripL"],
 			"marksman":["Bolt","Magazine","GripL"],"autocannon":["Bolt","Magazine","GripL"],

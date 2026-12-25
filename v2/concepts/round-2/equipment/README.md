@@ -15,11 +15,15 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 | [Minigun](../../../docs/studies/equipment/minigun.png) | [Turn](minigun.webp) · [Blender](minigun.blend) · [GLB](minigun.glb) | GripL sits over the transverse handle. GripR sits behind the motor. Rotor turns about X. |
 | [Autocannon](../../../docs/studies/equipment/autocannon.png) | [Profile](autocannon.png) · [Turn](autocannon.webp) · [Blender](autocannon.blend) · [GLB](autocannon.glb) | The heavy barrel recoils inside the split shroud. Magazine drops with the exposed rounds. GripL sits under the front heat shield. |
 | [Sentry](../../../docs/studies/equipment/sentry.png) | [Turn](sentry.webp) · [Blender](sentry.blend) · [GLB](sentry.glb) | The same motor and rotor sit on Elevation and Swivel. The base stays on the floor. |
-| [Flashpoint](../../../docs/studies/equipment/revolver.png) | [Turn](revolver.webp) · [Blender](revolver.blend) · [GLB](revolver.glb) | Rogue’s modern revolver supports fan fire and flashes opponents on coin hits. Hammer and Cylinder move separately. Leave room over the spur for the left palm. |
-| [Frontier](../../../docs/studies/equipment/frontier.png) | [Turn](frontier.webp) · [Blender](frontier.blend) · [GLB](frontier.glb) | Rogue’s black Western revolver uses Bullseye. Both revolvers share the GripR, Cylinder and Hammer pivots for firing and reloading. |
+| [Flashpoint](../../../docs/studies/equipment/revolver.png) | [Turn](revolver.webp) · [Blender](revolver.blend) · [GLB](revolver.glb) | Rogue’s semi-automatic pistol has an underbarrel flash emitter, moving Bolt and detachable Magazine. The file key stays compatible with existing inventories. |
+| [Frontier](../../../docs/studies/equipment/frontier.png) | [Turn](frontier.webp) · [Blender](frontier.blend) · [GLB](frontier.glb) | Rogue’s black Western revolver uses Bullseye. The fan animation uses the GripR, Cylinder and Hammer pivots. |
 | [Katana](../../../docs/studies/equipment/katana.png) | [Turn](katana.webp) · [Blender](katana.blend) · [GLB](katana.glb) | GripR is near the guard. GripL is near the pommel. Keep the cutting edge down. |
-| [Twin Fangs](../../../docs/studies/equipment/fangs.png) | [Profile](fangs.png) · [Turn](fangs.webp) · [Blender](fangs.blend) · [GLB](fangs.glb) | FangL and FangR pivot at each hand. Alternate them on normal cuts and cross both on Rogue’s reflecting dash. |
+| [Twin Fangs](../../../docs/studies/equipment/fangs.png) | [Profile](fangs.png) · [Turn](fangs.webp) · [Blender](fangs.blend) · [GLB](fangs.glb) | FangL and FangR pivot at each hand. Alternate them on normal cuts and cross both on Rogue’s charged Scissor Cut. |
 | [Ricochet Coin](../../../docs/studies/equipment/coin.png) | [Turn](coin.webp) · [Blender](coin.blend) · [GLB](coin.glb) | The origin sits at the center of the reeded rim. Both faces carry the wing and orbit mark. |
+| [Demolisher grenade](../../../docs/studies/equipment/grenade.png) | [Turn](grenade.webp) · [Blender](grenade.blend) · [GLB](grenade.glb) | Gold bands and raised ribs show tumble and bounce. |
+| [Web Grenade](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | Cyan anchors mark the breakable lines deployed at impact or on an airburst. |
+| [Wings](../../../docs/studies/equipment/wings.png) | [Turn](wings.webp) · [Blender](wings.blend) · [GLB](wings.glb) | The open wings identify the flight option in Character select. |
+| [Grapple winch](../../../docs/studies/equipment/winch.png) | [Turn](winch.webp) · [Blender](winch.blend) · [GLB](winch.glb) | Paired spools replace the flight pack on grapple loadouts. |
 | [Grapple](../../../docs/studies/equipment/grapple.png) | [Turn](grapple.webp) · [Blender](grapple.blend) · [GLB](grapple.glb) | Reel and Anchor move independently. Keep the tip on the winch axis. |
 | [Beacon](../../../docs/studies/equipment/beacon.png) | [Turn](beacon.webp) · [Blender](beacon.blend) · [GLB](beacon.glb) | Sweep rotates above the housing. The origin sits on the mounting plane. |
 | [Power hammer](../../../docs/studies/equipment/hammer.png) | [Turn](hammer.webp) · [Blender](hammer.blend) · [GLB](hammer.glb) | Both grips sit on the shaft at right angles to the head. |
@@ -32,7 +36,7 @@ The [surface generator](../tools/equipment/finishes.py) creates the original 512
 
 ## Image references
 
-[Rogue’s sidearms](sidearms.png) shows the shared Ricochet Coin beside both revolvers. The [Godot sheet generator](../tools/equipment/sidearms.gd) renders the original Blender models for the gallery. Character select previews the same models in the inventory. The earlier hand studies below show Flashpoint.
+[Rogue’s sidearms](sidearms.png) shows Frontier with the Ricochet Coin and the Flashpoint pistol. Compare [grenade silhouettes](ordnance.png) and [mobility gear](mobility.png). The [Godot sheet generator](../tools/equipment/sidearms.gd) renders the original Blender models for the gallery. Character select previews the same models in the inventory. The earlier hand studies below show a pre-redesign revolver.
 
 | Pose | Hacker rifle, Operator launcher, Rogue revolver | Hacker shotgun, Operator minigun, Rogue katana | Grapple |
 | --- | --- | --- | --- |

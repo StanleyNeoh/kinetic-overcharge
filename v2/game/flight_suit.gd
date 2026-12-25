@@ -107,20 +107,34 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
 
 static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, reduced: bool):
-	var progress := clampf(blade.get("swing",0.)*16./11.,0.,1.)
-	var dual: bool = blade.get("dash",0.) > 0.
-	var arc := sin(PI*(float(blade.dash) if dual else progress)) if not reduced else 0.
+	var heavy: bool = blade.get("scissors",false)
+	var progress := 1.-clampf(blade.get("swing",0.)*16./(16. if heavy else 10.),0.,1.)
+	var arc := sin(PI*smoothstep(0.,1.,progress))*(.35 if reduced else 1.)
+	var draw: float = blade.get("draw",0.)
+	var guard: float = float(blade.get("guard",false))
 	for side in ["L","R"]:
-		var sign_x := 1. if side == "R" else -1.
-		var active: bool = dual or (int(blade.get("cut",0))%2 == int(side == "R"))
-		var weight := arc if active else 0.
+		var s := 1. if side == "R" else -1.
+		var active: bool = heavy or (int(blade.get("cut",0))%2 == int(side=="R"))
+		var w := arc if active else 0.
 		var label: String = "Fang"+side
-		var blade_part: Node3D = parts[label]
-		blade_part.position = rest[label].origin + Vector3(-.14,.045,-.115*sign_x)*weight
-		blade_part.rotation = Vector3(sign_x*(.46+.12*weight),sign_x*1.3*weight,.23*weight)
-		parts["Grip"+side].position = blade_part.position
+		var part: Node3D = parts[label]
+		var spread := .11*draw-.16*guard-(.28 if heavy else .19)*w
+		part.position = rest[label].origin + Vector3(-.14*w+.04*draw,.12*guard+.055*w-.04,spread*s)
+		part.rotation = Vector3(s*(.26+.25*w),s*(1.17*w+.84*guard-.38*draw),.25*w+.15*guard)
+		parts["Grip"+side].position = part.position
+
+var winch: Node3D
 
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
+	var mode: String = p.get("mobility","Wings")
+	if mode != "Wings" and not winch:
+		winch = Assets.equipment("winch")
+		spine.add_child(winch)
+		winch.position = Vector3(0,.1,.25)
+		winch.rotation.y = PI
+	if winch:
+		winch.visible = mode != "Wings"
+		winch.scale = Vector3.ONE*(1.0 if mode == "Integrated" else .72)
 	var paint: Material = highlight if amplified else (outline if show_outline else null)
 	flare = maxf(0,flare-dt)
 	# TeamView handles through-wall visibility for outlines and scanners.
@@ -183,7 +197,7 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		if equipped == "launcher": gear.position += Vector3(.15,.19,0)
 		if equipped == "minigun": gear.position += Vector3(0,-.32,-.09)
 		if equipped == "katana" and p.has("blade"):
-			gear.position = Vector3(0,.17,-.43)
+			gear.position = Vector3(.08,.14,-.41).lerp(Vector3(.32,.31,-.24),p.blade.get("draw",0.))
 			gear.rotation = Vector3(.18,-PI/2,0)
 			if p.blade.guard: gear.rotation = Vector3(0,0,-.85)
 			if not reduced and p.blade.follow>0:

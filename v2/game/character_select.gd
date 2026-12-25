@@ -3,7 +3,7 @@ extends Control
 const Style = preload("res://ui_style.gd")
 const Assets = preload("res://assets.gd")
 const Preview = preload("res://gear_preview.gd")
-const SLOTS := ["PRIMARY","SECONDARY","UTILITY"]
+const SLOTS := ["PRIMARY","SECONDARY","MOBILITY"]
 
 var game
 var ui
@@ -176,17 +176,20 @@ func select_slot(index: int):
 	var profile: Array = ui.PROFILE[role]
 	for i in weapons.size():
 		var weapon: String = game.inventory.equipment(i+1,role)
-		var prop := Assets.weapon_key(weapon)
+		var prop := "mobility" if i == 2 else Assets.weapon_key(weapon)
 		var choice: String = draft.get(prop,Assets.gear_options(prop)[0])
 		var tile: Dictionary = weapons[i]
 		tile.title.text = SLOTS[i]
-		tile.item.text = choice if prop != "grapple" else weapon
-		tile.button.accessibility_name = SLOTS[i]+" "+weapon+" "+choice
-		tile.image.display(prop,choice)
+		tile.item.text = Assets.mobility(role,draft) if i == 2 else choice
+		tile.button.accessibility_name = SLOTS[i]+" "+tile.item.text
+		tile.image.display(prop,tile.item.text)
 		ui.mark_selection(tile.button,i==slot,profile[5])
 		if i == slot: key = prop
 	var choices := Assets.gear_options(key)
 	var selected: String = draft.get(key,choices[0])
+	if key == "mobility" and Assets.mobility(role,draft) == "Integrated":
+		choices = ["Integrated"]
+		selected = "Integrated"
 	if key in Assets.PRIMARIES:
 		heading.text = selected.to_upper()+"    /    "+ui.PRIMARY_MODES[selected]
 		detail.text = ui.PRIMARY_HINTS[selected]
@@ -197,11 +200,12 @@ func select_slot(index: int):
 		heading.text = "MIRAGE SMG    /    BODY SWITCH" if selected=="Mirage" else "PUMP SHOTGUN    /    SMOKE DECOY"
 		detail.text = ui.MIRAGE_HINT if selected=="Mirage" else "Hold Fire to tighten the spread of ten pellets. "+profile[4]
 	elif key == "revolver":
-		heading.text = "REVOLVER    /    "+("BULLSEYE" if selected == "Frontier" else "FAN FIRE")
+		heading.text = selected.to_upper()+"    /    "+("BULLSEYE" if selected == "Frontier" else "AFTERIMAGE")
 		detail.text = ui.revolver_hint(selected)
 	else:
-		heading.text = "GRAPPLE    /    SKINS"
-		detail.text = "Hook a surface and reel in to swing. This skin applies to every pilot."
+		heading.text = "MOBILITY    /    "+selected.to_upper()
+		detail.text = "Glide by holding Jump. Equipping Grapple replaces wings." if selected == "Wings" else "Equip slot 3 to hook and reel. No wings."
+		if selected == "Integrated": detail.text = "Twin Fangs locks in Grapple. Use Ability to hook or transfer, Reload to release."
 	for i in variants.size():
 		var tile: Dictionary = variants[i]
 		tile.button.visible = i < choices.size()
@@ -215,7 +219,8 @@ func select_slot(index: int):
 		tile.title.size.x = width-24
 		tile.title.text = "SELECTED" if active else "SKIN"
 		if key != "grapple":
-			var mode := "BULLSEYE" if choice == "Frontier" else "FAN FIRE"
+			var mode := "BULLSEYE" if choice == "Frontier" else "AFTERIMAGE"
+			if key == "mobility": mode = "TRAVERSAL"
 			if key == "shotgun": mode = "BODY SWITCH" if choice == "Mirage" else "SMOKE DECOY"
 			if key == "minigun": mode = "BARRIER DOME" if choice == "Autocannon" else "SENTRY"
 			if key in Assets.PRIMARIES: mode = ui.PRIMARY_MODES[choice]
@@ -227,5 +232,6 @@ func select_slot(index: int):
 		ui.mark_selection(tile.button,active,Style.GOLD)
 
 func equip(index: int):
+	if key == "mobility" and Assets.mobility(role,draft) == "Integrated": return
 	draft[key] = Assets.gear_options(key)[index]
 	select_slot(slot)

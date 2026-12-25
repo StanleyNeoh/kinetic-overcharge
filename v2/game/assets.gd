@@ -13,7 +13,7 @@ const OPERATOR_SECONDARIES := ["Minigun","Autocannon"]
 const PRIMARIES := {"sniper":["Sniper","Marksman rifle"],"katana":["Katana","Twin Fangs"],"launcher":["Rocket launcher","Demolisher"]}
 const FINISHES := {"Standard":Color.WHITE,"Glacier":Color("55cfff"),"Ember":Color("ff6548")}
 const ITEMS = ["sniper","marksman","autocannon","shotgun","mirage","launcher","demolisher","fangs","minigun","katana","revolver","frontier",
-	"grapple","beacon","coin","hammer","sentry"]
+	"grapple","beacon","coin","hammer","sentry","grenade","web","wings","winch"]
 const ART = {
 	"Pilots": {
 		"The lineup":"characters/trio/ink.png",
@@ -36,6 +36,8 @@ const ART = {
 		"Marksman rifle":"equipment/marksman.png",
 		"Autocannon":"equipment/autocannon.png",
 		"Demolisher":"equipment/demolisher.png",
+		"Grenades":"equipment/ordnance.png",
+		"Wings and winch":"equipment/mobility.png",
 		"Twin Fangs":"equipment/fangs.png",
 		"Field tools":"equipment/utilities.png",
 		"Power hammer":"equipment/power-hammer.png"
@@ -129,7 +131,12 @@ static func model(path: String) -> Node3D:
 		models[path] = load(scene) if FileAccess.file_exists(scene) else source_model(path)
 	return models[path].instantiate()
 
+static func mobility(role: String, choices: Dictionary) -> String:
+	if role == "Rogue" and choices.get("katana") == "Twin Fangs": return "Integrated"
+	return choices.get("mobility","Wings")
+
 static func gear_options(key: String) -> Array:
+	if key == "mobility": return ["Wings","Grapple"]
 	if key in PRIMARIES: return PRIMARIES[key]
 	if key == "shotgun": return HACKER_SECONDARIES
 	if key == "minigun": return OPERATOR_SECONDARIES
@@ -138,7 +145,7 @@ static func gear_options(key: String) -> Array:
 # Only catalog choices can cross the save or match boundary.
 static func valid_loadout(choices: Dictionary, include_defaults := false) -> Dictionary:
 	var result := {}
-	for key in WEAPONS:
+	for key in WEAPONS + ["mobility"]:
 		var options := gear_options(key)
 		if choices.get(key) in options: result[key] = choices[key]
 		elif include_defaults: result[key] = options[0]

@@ -27,7 +27,7 @@ func block(at: Vector3, size: Vector3):
 func start(at: Vector3, enemy: Vector3, mode := "deathmatch") -> Bot:
 	teams.action(1,"sandbox",{})
 	teams.action(1,"settings",{"mode":mode,"abilities":true})
-	teams.action(1,"class",{"role":"Rogue"})
+	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	teams.action(1,"start",{})
 	player.position = at
 	rival.position = enemy
@@ -171,7 +171,7 @@ func options() -> bool:
 	claim.kind = "coin"
 	claim.at = player.position
 	check(not bot.rogue.plan(teams,p,bot,order),"duplicated protected shot")
-	check(bot.rogue.plan(teams,p,bot,{}).get("action","")=="ability2","declined direct combat toss")
+	check(bot.rogue.plan(teams,p,bot,{}).get("action","")=="sidearm_alt","declined direct combat toss")
 	claim.kind = "smoke"
 	claim.at = player.position
 	check(not bot.rogue.plan(teams,p,bot,order),"tossed into incoming smoke")

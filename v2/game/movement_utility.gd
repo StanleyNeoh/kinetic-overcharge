@@ -19,6 +19,13 @@ const RELOAD_TICKS := 90
 const HOOK_SPEED := 540.0
 const HOOK_TICKS := 28
 
+static func transfer(p, look: Vector3):
+	p.tool_cue = "Grapple"
+	p.hook_position = p.position + p.eye_offset
+	p.hook_velocity = look * HOOK_SPEED
+	p.hook_ticks = HOOK_TICKS
+	p.hook_flying = true
+
 static func step(p, flags: int, look: Vector3):
 	p.tool_equipped = bool(flags & p.UTILITY)
 	if p.tool_equipped:
@@ -27,11 +34,7 @@ static func step(p, flags: int, look: Vector3):
 				p.tethered = false
 				p.hook_flying = false
 			else:
-				p.tool_cue = "Grapple"
-				p.hook_flying = true
-				p.hook_position = p.position + p.eye_offset
-				p.hook_velocity = look*HOOK_SPEED
-				p.hook_ticks = HOOK_TICKS
+				transfer(p,look)
 		if flags & p.RELEASE_TOOL:
 			p.tethered = false
 			p.hook_flying = false
@@ -79,28 +82,30 @@ static func advance_hook(p):
 	var surface: Dictionary = p.ray(origin, end)
 	if surface:
 		end = surface.position
-	p.anchor_id = 0
+	var hit_id := 0
 	for target in p.tool_targets:
 		if target == p or target.disabled or not target.tool_id or target.hp <= 0:
 			continue
 		var hit := body_contact(origin,end,target.position,target)
 		if hit.is_finite() and not p.ray(origin, target.position):
 			end = hit
-			p.anchor_id = target.tool_id
+			hit_id = target.tool_id
 			p.anchor_deaths = target.deaths
 			p.anchor = target.position
 	p.hook_position = end
 	p.hook_ticks -= 1
 	if p.hook_ticks <= 0:
 		p.hook_flying = false
-	if surface or p.anchor_id:
+	if surface or hit_id:
+		p.anchor_id = hit_id
+		p.reel_speed = 0.
 		p.hook_flying = false
 		if not p.anchor_id:
 			p.anchor = end
 		p.anchor_velocity = Vector3.ZERO
 		p.anchor_mobility = 0.0
 		p.tethered = true
-		p.rope_length = maxf(MIN_LENGTH, p.position.distance_to(p.anchor))
+		p.rope_length = maxf(2.5 if p.integrated else MIN_LENGTH, p.position.distance_to(p.anchor))
 
 static func follow_target(p):
 	for target in p.tool_targets:
@@ -303,6 +308,11 @@ static func swing(p, reel: bool):
 	if target:
 		p.anchor_velocity = Vector3.ZERO if target.frozen else target.velocity
 		p.anchor_mobility = mobility(target, radial)
+	if p.integrated:
+		cable(p, reel, mobility(p,radial))
+		if target and not target.frozen: target.velocity = p.anchor_velocity
+		elif not target and p.anchor_id: p.anchor += p.anchor_velocity * p.motion_dt
+		return
 	var remaining: float = maxf(0.0, p.rope_length - MIN_LENGTH)
 	# Ease the winch under lateral load. Late reeling on a tight arc
 	# gives less leverage than building momentum on a wider approach.
@@ -360,3 +370,33 @@ static func swing(p, reel: bool):
 			target.velocity = p.anchor_velocity
 	elif p.anchor_id:
 		p.anchor += p.anchor_velocity * p.motion_dt
+
+# Shared by Twin Fangs and the HUD. Resolve only separation along the line.
+# Integrate the critically damped radial mode analytically over the step.
+static func cable(p, reel: bool, own := 1.0):
+	var dt: float = p.motion_dt
+	var requested := (-REEL_SPEED if p.pay_out else REEL_SPEED) if reel else 0.
+	p.reel_speed = move_toward(p.reel_speed,requested,REEL_ACCEL*dt) if reel else 0.
+	var length: float = clampf(p.rope_length-p.reel_speed*dt,2.5,HOOK_SPEED*HOOK_TICKS/60.)
+	p.reel_speed = (p.rope_length-length)/dt
+	var offset: Vector3 = p.position-p.anchor
+	var v: Vector3 = p.velocity-p.anchor_velocity
+	var d := offset.length()
+	var x: float = d-p.rope_length
+	p.rope_length = length
+	var next := (offset+v*dt).length()
+	if next <= length or d < .001 or own == 0.: return
+	var normal := offset/d
+	var radial := v.dot(normal)
+	var rate: float = radial+p.reel_speed
+	var omega := 48.
+	var start := maxf(x,0.)
+	var stretch := (start+(rate+omega*start)*dt)*exp(-omega*dt)
+	# Use the chord at the end of this step to include centripetal acceleration.
+	var transverse := v.slide(normal).length_squared()
+	var end_radius := length + maxf(stretch,0.)
+	var target_speed := (sqrt(maxf(0.,end_radius*end_radius-transverse*dt*dt))-d)/dt
+	var pull := clampf(radial-target_speed,0.,maxf(0.,rate+10.+transverse*dt/d))
+	var share: float = own/(own+p.anchor_mobility)
+	p.velocity -= normal*pull*share
+	p.anchor_velocity += normal*pull*(1.-share)

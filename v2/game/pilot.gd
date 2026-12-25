@@ -47,7 +47,28 @@ const HELD_MASK := AUTO_FIRE | GUIDE | UTILITY | REEL | SPRINT | JUMP | WING | B
 const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
-	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index"]
+	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index",
+	"wings_enabled","integrated","fangs_drawn","reel_pitch","pay_out","evade_ticks","evade_velocity","web_lines"]
+var wings_enabled := true
+var integrated := false
+var fangs_drawn := false
+var reel_pitch := INF
+var pay_out := false
+var evade_ticks := 0
+var evade_velocity := Vector3.ZERO
+var web_lines: Array = []
+
+func equip_mobility(mode: String, primary: bool):
+	if wings_enabled != (mode == "Wings") or integrated != (mode == "Integrated"):
+		tethered = false
+		hook_flying = false
+		reel_pitch = INF
+	wings_enabled = mode == "Wings"
+	integrated = mode == "Integrated"
+	fangs_drawn = integrated and primary
+	if not wings_enabled: deployed = false
+	if wings_enabled or integrated: tool_equipped = false
+
 var collider: CollisionShape3D
 var crouched := false:
 	set(value):
@@ -66,7 +87,6 @@ var deployed := false
 # Horizontal suit orientation for authoritative weapon sweeps.
 var wing_right := Vector3.RIGHT
 var hp := 100.0
-var snare := Vector3.INF
 var heal := 0.0
 var ground := false
 var jump_buffer := 0.0
@@ -133,6 +153,18 @@ var anchor_mobility := 0.0
 var defer_motion := false
 var motion_pending := false
 var motion_flags := 0
+var air_wish := Vector3.ZERO
+var air_accel := 0.
+var air_limit := 0.
+
+static func air_step(v: Vector3, direction: Vector3, accel: float, limit: float, dt: float, g: float) -> Vector3:
+	return v+direction*clampf(limit-v.dot(direction),0.,accel*dt)+Vector3.DOWN*g*dt
+
+static func limit_speed(v: Vector3, dt: float) -> Vector3:
+	if v.length() <= SOFT_LIMIT: return v
+	v = v.limit_length(MAX_SPEED)
+	return v.move_toward(Vector3.ZERO,(v.length()-SOFT_LIMIT)*dt*1.7)
+
 # -1 is idle. -2 waits for release after impact so an older rocket cannot take over.
 var remote_index := -1
 var rockets := []
@@ -190,7 +222,9 @@ func restore(values: Array):
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
-	snare = Vector3.INF
+	web_lines.clear()
+	evade_ticks = 0
+	reel_pitch = INF
 	hammer = false
 	crouched = false
 	wall_exhausted = false
@@ -317,6 +351,15 @@ func step(cmd: Array):
 	if disabled:
 		return
 	var flags: int = cmd[3]
+	if not wings_enabled: flags &= ~WING
+	if wings_enabled or integrated: flags &= ~(UTILITY | USE_TOOL | RELEASE_TOOL)
+	pay_out = false
+	if integrated and tethered and flags & REEL:
+		if not is_finite(reel_pitch): reel_pitch = cmd[1]
+		# Pull the view up to shorten, down to pay out. A neutral hold reels in.
+		pay_out = cmd[1] < reel_pitch - .055
+	else:
+		reel_pitch = INF
 	if hammer:
 		flags &= SPRINT | CROUCH | JUMP | PRESS
 		tethered = false
@@ -397,7 +440,7 @@ func step(cmd: Array):
 			try_vault(wish)
 	# Jump and glide share a button. Wall runs and kicks take precedence
 	# when the pilot passes alongside a vertical surface.
-	var permanent := not hammer and bool(modifier_id & Modifier.PERMANENT_WINGS)
+	var permanent := wings_enabled and not hammer and bool(modifier_id & Modifier.PERMANENT_WINGS)
 	var can_run := not (ground or takeoff or tethered or permanent or flags & BOOST)
 	if not can_run: _clear_wall()
 	var on_wall := can_run and _wall_step(flags)
@@ -410,10 +453,10 @@ func step(cmd: Array):
 		else:
 			# Only cap speed along the input. Turning opens more room to accelerate.
 			var direction := wish.normalized()
-			var room := pace(flags) * wish.length() - velocity.dot(direction)
-			var accel := Vector2(move.x * AIR_STRAFE_ACCEL, move.y * 7.0).length()
-			velocity += direction * clampf(room, 0.0, accel * motion_dt)
-			velocity.y -= gravity * motion_dt
+			air_limit = pace(flags)*wish.length()
+			air_accel = Vector2(move.x*AIR_STRAFE_ACCEL,move.y*7.).length()
+			air_wish = direction
+			velocity = air_step(velocity,direction,air_accel,air_limit,motion_dt,gravity)
 	if flags & BOOST:
 		var blast_override := flags & (REAR | FORWARD)
 		var forward := forward_blast if blast_override == 0 else blast_override == FORWARD
@@ -499,22 +542,15 @@ func _wall_step(flags: int) -> bool:
 
 func solve_tether():
 	if motion_pending and tethered:
-		Utility.swing(self, tool_equipped and bool(motion_flags & REEL))
+		Utility.swing(self, (integrated or tool_equipped) and bool(motion_flags & REEL))
 
 func finish_motion():
 	defer_motion = false
 	if not motion_pending:
 		return
 	motion_pending = false
-	if velocity.length()>SOFT_LIMIT:
-		velocity = velocity.limit_length(MAX_SPEED)
-		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*motion_dt*1.7)
-	# Limit radial travel after the pilot's own grapple, then sweep for collisions.
-	if snare.is_finite() and motion_dt > 0:
-		var offset := position+velocity*motion_dt-snare
-		if offset.length() > 3.:
-			var limit := maxf(3.,position.distance_to(snare)-22.*motion_dt)
-			velocity = (snare+offset.limit_length(limit)-position)/motion_dt
+	velocity = limit_speed(velocity,motion_dt)
+	if web_lines: _stretch_web()
 	resolve_motion(motion_flags)
 	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
@@ -532,6 +568,21 @@ func finish_motion():
 		else:
 			reset()
 
+func _stretch_web():
+	var pull := Vector3.ZERO
+	for i in range(web_lines.size()-1,-1,-1):
+		var strand: Dictionary = web_lines[i]
+		strand.ticks -= 1
+		var delta: Vector3 = strand.at-position
+		var extension: float = delta.length()-strand.length
+		var away := maxf(0.,-velocity.dot(delta.normalized()))
+		if strand.ticks <= 0 or extension > 3.2 or (extension > .1 and away > 34.) or ray(position,strand.at):
+			web_lines.remove_at(i)
+			continue
+		if extension > 0.:
+			pull += delta.normalized()*(extension*16.+away*.6)
+	velocity += pull.limit_length(34.)*motion_dt
+
 func resolve_motion(flags: int):
 	var was_ground := ground
 	var was_flat := floor_axis.y > .9999
@@ -544,6 +595,9 @@ func resolve_motion(flags: int):
 			return
 	var jumping := bool(flags & JUMP)
 	var travel := velocity*motion_dt
+	if evade_ticks > 0:
+		travel += evade_velocity * motion_dt
+		evade_ticks -= 1
 	ground = false
 	var worst := 0.0
 	for i in 4:

@@ -132,7 +132,7 @@ func arbitration():
 	bot.think(teams,1)
 	check(not bot.skill and not mover.commands.has("ability2"),"frozen pilot abandons setup")
 	mover.freeze = 0
-	action(1,"class",{"role":"Rogue"})
+	action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	bot.think(teams,1)
 	check(bot.rogue!=null and bot.hacker==null,"role change discards private planner state")
 	var earlier = bot.rogue
@@ -144,7 +144,7 @@ func arbitration():
 # inform the Rogue on the other side of the deck about the hidden defender.
 func shared_corner():
 	start("sandbox")
-	action(1,"class",{"role":"Rogue"})
+	action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	action(1,"settings",{"mode":"deathmatch","duration":60})
 	action(1,"start")
 	var at := Vector3(0,100,10)
@@ -181,7 +181,7 @@ func shared_corner():
 # A straight approach to the central ring walks into the sloping ceiling.
 func apron_exit():
 	start("sandbox")
-	action(1,"class",{"role":"Rogue"})
+	action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	action(1,"settings",{"mode":"lts","duration":60})
 	action(1,"start")
 	var body: Pilot = mover.body

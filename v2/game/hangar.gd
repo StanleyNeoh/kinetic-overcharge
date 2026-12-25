@@ -23,15 +23,15 @@ const MODES := {
 }
 const Pilot = preload("res://pilot.gd")
 const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s. Only you fire. Press Aim to swap every 0.5 s. Dying or stowing Mirage ends the clone."
-const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome every 20 s. Allies can fire through it. Each dome stays until destroyed or the round ends."
-const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fangs":"CROSS-CUT","Rocket launcher":"LOCK-ON","Demolisher":"GRAPPLE MINE"}
+const CANNON_HINT := "Hold Fire for explosive shells. Deploy or recall one 250 HP dome. Repairs 12.5 HP/s in storage. Rebuilds in 30 s if destroyed."
+const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fangs":"GRAPPLE","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
 const PRIMARY_HINTS := {
 	"Sniper":"Aim to charge up to 100 damage. Ability loads a lethal Beacon Round. Shoot a surface or pilot to reveal nearby enemies to your team.",
 	"Marksman rifle":"Aim down sights. Tap Fire for 45 damage or 135 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
-	"Katana":"Hold Fire for an energy wave. Hold Aim to halve frontal damage. Ability dashes forward.",
-	"Twin Fangs":"Close-range cuts only. Aim dashes in your movement direction and reflects frontal fire for 0.25 s. Ability spends a charge for a stronger forward slash.",
+	"Katana":"Hold Fire for an energy wave. Hold Aim to reflect for 1 s, then block half damage. Ability dashes forward.",
+	"Twin Fangs":"Ability hooks or transfers. Reload releases. Jump reels. Attack at speed or hold Fire for Scissor Cut. Aim reflects, then guards.",
 	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",
-	"Demolisher":"Direct hits deal 55, or 110 on an airshot. Rollers explode for less. Ability loads a sticky mine that grapples a nearby enemy for 2.5 s."
+	"Demolisher":"Fire just above the reticle. Bounced hits deal less. Ability loads a Web Grenade. Fire, then press Ability again for an airburst."
 }
 
 const PROFILE := {
@@ -41,8 +41,8 @@ const PROFILE := {
 }
 
 static func revolver_hint(weapon: String) -> String:
-	if weapon == "Frontier": return "Hold Aim to focus on a coin or enemy. Release for one Bullseye shot. Coins ricochet without a flash."
-	return "Hold Aim and release to fan up to six rounds. Shooting your coin also flashes foes facing it within 28 m."
+	if weapon == "Frontier": return "Hold Fire to queue rounds. Release to fan. Aim tosses a coin. Ability locks Bullseye onto up to three targets, including coins."
+	return "Tap Fire for a pistol shot. Aim flashes foes facing you within 15 m. Ability moves you 6 m and leaves an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")
 var game
@@ -304,7 +304,7 @@ func select_role(role: String):
 	pilot_name.text = Assets.PILOT_NAMES[role].to_upper()
 	pilot_class.text = role.to_upper()
 	pilot_class.add_theme_color_override("font_color",accent)
-	description.text = "%s     /     %s     /     Grapple"%[kit.equipment_name(1),kit.equipment_name(2)]
+	description.text = "%s     /     %s     /     %s"%[kit.equipment_name(1),kit.equipment_name(2),kit.equipment_name(3)]
 	update_inventory()
 
 func key(action: String) -> String:
@@ -348,7 +348,8 @@ func class_brief(profile: Array):
 	var primary: String = kit.equipment_name(1)
 	if primary in PRIMARY_HINTS:
 		profile = profile.duplicate()
-		if primary == "Demolisher": profile[1] = "Grapple mine"
+		if primary == "Twin Fangs": profile[1] = "Grapple"
+		if primary == "Demolisher": profile[1] = "Web Grenade"
 		if primary == "Marksman rifle": profile[1] = "Mark for Death"
 		profile[2] = PRIMARY_HINTS[primary]
 	if kit.role == "Hacker" and kit.equipment_name(2) == "Mirage":
@@ -359,6 +360,10 @@ func class_brief(profile: Array):
 		profile = profile.duplicate()
 		profile[3] = "Barrier dome"
 		profile[4] = CANNON_HINT
+	if kit.role == "Rogue":
+		profile = profile.duplicate()
+		profile[3] = "Bullseye" if kit.revolver() == "Frontier" else "Afterimage"
+		profile[4] = revolver_hint(kit.revolver())
 	ability_heading.text = Assets.pilot_label(kit.role).to_upper()+"    /    ABILITIES"
 	keys.text += "\n%s     Ability"%key("ability")
 	keys.text += "      %s     Teams"%key("roster")
@@ -420,7 +425,7 @@ func deploy():
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
-	if kit.role == "Rogue": secondary = ("Cross-cut / " if kit.equipment_name(1)=="Twin Fangs" else "Guard / ")+("Bullseye" if kit.revolver()=="Frontier" else "fan")
+	if kit.role == "Rogue": secondary = ("Grapple / " if kit.equipment_name(1)=="Twin Fangs" else "Guard / ")+("Bullseye" if kit.revolver()=="Frontier" else "Afterimage")
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"

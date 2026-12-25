@@ -178,10 +178,12 @@ func check_hangar() -> bool:
 	for item in ["Power hammer","Katana","Sniper","Marksman rifle","Autocannon","Shotgun","Mirage","Twin Fangs","Demolisher","Rocket launcher","Frontier","Flashpoint","Minigun","Grapple"]:
 		var weapon: String = "Revolver" if item in Assets.REVOLVERS else item
 		var info := {"skin":item if weapon=="Revolver" else "","weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
+		if item=="Flashpoint": emitter.fan_weight = 1.
 		if weapon=="Katana": info.blade = {"guard":false,"swing":.6,"follow":.8,"cut":0,"dash":0.}
 		for frame in 8: game.team_view.present_emitter(.05,info)
 		check(emitter.weapon==Assets.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
 		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
+		if item=="Flashpoint": check(not emitter.hands[-1].visible and emitter.parts.has("Bolt"),"pistol clears the fan hand")
 		if weapon == "Katana":
 			for pose in ["swing","ready","guard","charge"]:
 				info.blade.follow = .8 if pose=="swing" else 0.

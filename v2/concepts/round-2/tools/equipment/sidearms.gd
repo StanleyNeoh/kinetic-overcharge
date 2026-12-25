@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Both revolvers share the ricochet coin.
+const PAIRS := {"sidearms":["frontier","revolver"],"ordnance":["grenade","web"],"mobility":["wings","winch"]}
+var pair := "sidearms"
 const PANEL := Vector2i(960,560)
 var sheet := Control.new()
 var shots: Array[SubViewport] = []
@@ -27,8 +28,8 @@ func photograph(key: String):
 	shots.append(viewport)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .307
-	cam.position.z = 1.
+	cam.size = {"grenade":.57,"web":.57,"wings":1.19,"winch":.67}.get(key,.307)
+	cam.position.z = 2.
 	cam.environment = Environment.new()
 	cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	cam.environment.ambient_light_color = Color("fff4fa")
@@ -42,8 +43,13 @@ func photograph(key: String):
 		light.light_energy = 1.35 if position.y > 0 else .35
 	var gun := prop(key)
 	viewport.add_child(gun)
+	if pair != "sidearms":
+		gun.rotation = Vector3(.27,.5,-.32) if pair == "ordnance" else Vector3(.28,.22,-.08)
+		if pair == "mobility": gun.position.y = -.095 if key == "wings" else -.05
+		return
 	gun.rotation = Vector3(.24,.3,-.09)
 	gun.position = Vector3(.122 if key == "frontier" else .099,.053,0.)
+	if key != "frontier": return
 	var token := prop("coin")
 	viewport.add_child(token)
 	token.position = Vector3(-.138,-.068,0)
@@ -70,6 +76,7 @@ func paint():
 		for d in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			sheet.draw_texture_rect(shot,Rect2(d*2.5,PANEL),false,Color.BLACK)
 		sheet.draw_texture_rect(shot,rect,false)
+		if i or pair != "sidearms": continue
 		var star := PackedVector2Array()
 		for n in 8:
 			var radius := 9. if n%2 else 43.
@@ -79,16 +86,16 @@ func paint():
 func render():
 	folder = OS.get_cmdline_user_args()[0]
 	assert(root.size == Vector2i(PANEL.x*2,PANEL.y))
-	photograph("frontier")
-	photograph("revolver")
+	if OS.get_cmdline_user_args().size()>1: pair = OS.get_cmdline_user_args()[1]
+	for key in PAIRS[pair]: photograph(key)
 	root.add_child(sheet)
 	sheet.draw.connect(paint)
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	for shot in shots:
-		assert(shot.get_texture().get_image().get_used_rect().size.x > PANEL.x)
+		assert(shot.get_texture().get_image().get_used_rect().size.x > PANEL.x*.65)
 	var art := root.get_texture().get_image()
 	art.convert(Image.FORMAT_RGB8)
-	var result := art.save_png(folder.path_join("sidearms.png"))
-	print("Sidearm sheet ",art.get_size()," ",error_string(result))
+	var result := art.save_png(folder.path_join(pair+".png"))
+	print(pair," sheet ",art.get_size()," ",error_string(result))
 	quit(result)

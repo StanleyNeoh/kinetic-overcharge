@@ -62,7 +62,7 @@ func setup(main):
 	for item in [[48,"01    CHAPTER"],[390,"02    DRILL"],[802,"03    BRIEFING"]]:
 		ui.label(stage,item[1],item[0],115,300,15,HOT,true)
 	for i in Course.CHAPTERS.size():
-		var row = ui.button(stage,"",48,154+62*i,306,52,choose.bind(i),17)
+		var row = ui.button(stage,"",48,154+56*i,306,49,choose.bind(i),17)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		chapters.append(row)
 	var most_lessons: int = Course.CHAPTERS.map(func(group): return group[2].size()).max()
@@ -218,9 +218,11 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
 	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
 	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
-	if role == "Rogue" and slot == 1: return "Twin Fangs" if key in ["crosscut","scope"] else "Katana"
+	if role == "Rogue" and slot == 1: return "Twin Fangs" if key in ["crosscut","scope","transfer","scissor","intercept"] else "Katana"
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
-	if key == "flash" and role == "Rogue" and slot == 2: return "Flashpoint"
+	if role == "Rogue" and slot == 2:
+		if key in ["flash","afterimage","pistol"]: return "Flashpoint"
+		if key in ["disc","bank","revolver","bullseye"]: return "Frontier"
 	return game.inventory.equipment_name(slot,role)
 
 func select(i: int):
@@ -238,8 +240,6 @@ func select(i: int):
 	begin.text = "Practice again" if done(row) else "Start drill"
 
 func attack_hint(row: Array) -> String:
-	if row[0] == "revolver" and game.inventory.revolver() == "Frontier":
-		return "Hold {aim} to focus. After 0.2 s, center the ring on a bot or airborne coin. Release to fire one Bullseye shot. You move and turn more slowly while focused."
 	return row[2]
 
 func explain(text: String) -> String:
@@ -332,8 +332,10 @@ func launch(side: bool):
 	players[1].loadout.minigun = lesson_weapon(row[0],2,"Operator")
 	players[1].loadout.launcher = lesson_weapon(row[0],1,"Operator")
 	players[1].loadout.katana = lesson_weapon(row[0],1,"Rogue")
-	if row[0] == "flash" and not side: players[1].loadout.revolver = "Flashpoint"
-	players[2].loadout = {"revolver":"Flashpoint"} if row[0] == "flash" else {}
+	players[1].loadout.revolver = lesson_weapon(row[0],2,"Rogue")
+	var mobility := "Grapple" if row[0] in ["swap","hook","reel","swing","pull","melee"] else "Wings"
+	players[1].loadout.mobility = mobility
+	players[2].loadout = {"mobility":mobility,"revolver":players[1].loadout.revolver}
 	players[2].next = "Hacker"
 	players[3].next = "Operator"
 	var slot: int = row[3]
@@ -359,8 +361,8 @@ func launch(side: bool):
 	game.equip(players[1].role)
 	game.equipped_slot = slot
 	game.yaw = 0.
-	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing"] else -atan2(.6,distance)
-	if row[0] == "pill": game.pitch = 0.
+	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","transfer"] else -atan2(.6,distance)
+	if row[0] == "pill": game.pitch = -.055
 	if row[0] == "mine": game.pitch = -.11
 	if row[0] == "bank":
 		# Catch the inside face so the rebound has a clear line to the bot.

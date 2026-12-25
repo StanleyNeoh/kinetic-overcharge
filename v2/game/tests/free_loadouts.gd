@@ -58,21 +58,19 @@ func choose_sidearm(weapon: String):
 
 func check_sidearm(mode: String):
 	var weapon: String = game.inventory.revolver()
-	press("ability")
+	press("aim")
 	advance()
 	var orbs: Array = game.team_state.orbs.filter(func(orb): return orb.kind=="Disc")
 	check(orbs.size()==1 and orbs[0].kind=="Disc",mode+" single coin "+weapon)
-	advance(35)
-	press("ability",false)
-	advance()
-	check(game.team_state.me.skin == weapon and game.team_state.me.coins == 2,mode+" equipped "+weapon)
-	press("aim")
-	advance(20)
-	var frontier := weapon == "Frontier"
-	check(game.team_view.focusing() == frontier and game.pilot.scoped == frontier,mode+" movement and aim")
-	check(game.team_view.look_scale() == (.5 if frontier else 1.) and bool(game.team_state.me.fan) != frontier,mode+" turn speed and fan")
 	press("aim",false)
+	advance(35)
+	check(game.team_state.me.skin == weapon and game.team_state.me.coins == 2,mode+" equipped "+weapon)
+	press("ability")
 	advance(20)
+	check(game.team_view.focusing() and game.pilot.scoped,mode+" movement and aim")
+	check(game.team_view.look_scale() == .5 and not game.team_state.me.fan,mode+" turn speed and fan")
+	press("ability",false)
+	advance(45)
 	check(not game.team_view.focusing() and not game.pilot.scoped,mode+" focus clears")
 
 func exercise(mode: String):
@@ -86,6 +84,8 @@ func exercise(mode: String):
 		entry.pressed.emit()
 		check(game.menu and picker.is_visible_in_tree() and "immediately" in picker.hint.text,mode+" browse from pause")
 		picker.tabs[role].pressed.emit()
+		picker.weapons[2].button.pressed.emit()
+		if role != "Rogue": picker.variants[1].button.pressed.emit()
 		picker.confirm.pressed.emit()
 		check(game.menu and not picker.visible and entry.has_focus(),mode+" return to pause")
 		game.show_menu(false)
@@ -93,7 +93,8 @@ func exercise(mode: String):
 		check(p.role==role and game.active_role==role,mode+" "+role)
 		press("slot_3")
 		advance()
-		check(game.pilot.tool_equipped and game.equipped_slot==3,mode+" grapple")
+		if role == "Rogue": check(game.pilot.integrated and game.equipped_slot!=3,mode+" locked integrated")
+		else: check(game.pilot.tool_equipped and game.equipped_slot==3 and not game.pilot.wings_enabled,mode+" grapple")
 		for slot in 2:
 			press("slot_"+str(slot+1))
 			advance(55)

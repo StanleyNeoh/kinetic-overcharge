@@ -430,6 +430,12 @@ func _report_death(p: Dictionary):
 	pilot_died.emit(p)
 
 func _death(p: Dictionary):
+	# Any elimination during this life rewards the pilot who completed the lock.
+	if p.marked > 0:
+		for owner in players.values():
+			if owner.team == p.mark_team and owner.tag_id == p.id and owner.tag_spawn == p.spawn_id:
+				owner.mark_cd = ceili(owner.mark_cd * .5)
+		p.marked = 0
 	combat.Mirage.discard(p)
 	combat.clear_coins(p)
 	p.body.hammer = false
@@ -729,9 +735,9 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
 		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
-		if orb.kind in ["Grenade","Mine"]:
+		if orb.kind in ["Grenade","Web"]:
 			state.orbs.back().landed = orb.landed
-			if orb.kind == "Mine" and orb.target: state.orbs.back().hook = orb.hook
+			state.orbs.back().spin = orb.spin
 		if orb.kind == "Disc":
 			state.orbs.back().hp = orb.hp
 			state.orbs.back().own = orb.owner == id

@@ -55,22 +55,30 @@ const CHAPTERS = [
 		["minigun","Minigun","Hold {fire} to full speed and hit the bot. Aim directly at moving targets. Hits deal 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
 		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."],
-		["pill","Demolisher","Hit the bot directly with {fire} for 55 damage or 110 in the air. Aim above distant targets. A grounded grenade rolls for 1.5 s and deals less splash.",1,12],
-		["mine","Grapple mine","Press {ability}, then {fire} at the ground near the bot. After 0.5 s the mine hooks an enemy within 6 m for 2.5 s. Shoot a hostile mine to escape.",1,12],
+		["pill","Demolisher","Hit the bot directly with {fire} for 55 damage or 110 in the air. Aim above distant targets. Rollers detonate on contact or after 1.5 s for reduced damage.",1,12],
+		["mine","Web Grenade","Press {ability} to load. Fire at the floor near a bot or press {ability} again in flight. Boost away to snap strands.",1,12],
 		["cannon","Explosive shells","Hold {fire} and land two shells. Lead moving targets. Direct hits deal 24 damage. Nearby pilots take up to 14 splash damage.",2,26],
-		["barrier","Hold the line","Press {ability} on open ground. Block a shot with the dome. Allies can fire through it. Each dome has 250 HP and stays until destroyed. Place another after 20 s.",2,20]
+		["barrier","Hold the line","Deploy a 5 m dome with {ability}. Block a shot, then recall it with {ability} to restore 12.5 HP per second. A destroyed dome takes 30 s to rebuild.",2,20]
 	]],
 	["Rogue","Rogue",[
-		["revolver","Revolver","Tap {fire} to hit the bot for 45 damage. Hold {aim} and release to fan up to six rounds for 35 each. Direct headshots deal triple damage.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Tap {ability} and keep moving straight. After 0.2 s, shoot the coin to refund the round and hit a visible bot within 28 m. Gold means double damage after 1.5 s.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
-		["bank","Coin wall bounce","Tap {ability} to toss at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
-		["flash","Coin flash","Use Flashpoint here. Tap {ability}, then shoot the coin with {fire}. The shot ricochets and flashes foes facing it within 28 m.",2,20,"Watch the coin as the bot shoots it with Flashpoint. The afterimage fades while you keep moving. Turn away or take cover to avoid the flash."],
+		["revolver","Frontier","Tap {fire} for 45 damage. Hold {fire} to queue rounds and release to fan. Press {ability} to sweep Bullseye across targets.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
+		["disc","Ricochet Coin","Tap {aim} and keep moving straight. After 0.2 s, shoot the coin to refund the round and hit a visible bot within 28 m. Gold means double damage after 1.5 s.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["bank","Coin wall bounce","Tap {aim} to toss at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
+		["flash","Flash Pulse","Aim Flashpoint at the facing bot within 15 m. Press {aim} to flash it. Move and tap {ability} for Afterimage.",2,10,"Turn away or use cover to avoid the pulse. Keep tracking the real pilot through the fading image."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Each cut deals 45 damage. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A fully charged cut crits for 90 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 90 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Katana guard","Hold {aim} facing the bot when it fires. Guard halves frontal damage. Rear shots and splash bypass it.",1,18,"Shoot the guarding bot from the front to deal half damage, then try flanking it."],
+		["guard","Katana guard","Hold {aim} early. After one second of reflection, block a frontal shot for half damage.",1,18,"Wait out the first second of reflection or flank the guarding bot."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."],
-		["crosscut","Twin Fangs","Steer with {move}. Face the bot and tap {aim} before it fires to dash and reflect. This costs no charge. Use {ability} for a stronger forward slash.",1,18]
+		["crosscut","Twin Fangs reflect","Hold {aim} just before the shot. Reflect for one second, then guard. Release before starting another reflection.",1,18],
+	]],
+	["Interception","Rogue",[
+		["transfer","Integrated grapple","Aim at the lime panel and tap {ability}. Tap again at a different point to transfer. Hold {jump} and look up to reel or down to extend. Use {reload} to release.",1],
+		["scissor","Scissor Cut","Hold {fire} for half a second, then release within 5 m. Build speed toward the target for up to 100 damage.",1,4],
+		["intercept","Passing attack","Use {boost} to close the gap. Time a slash with {fire} while moving toward the target at 15 m/s or faster. The airborne path hints at blade reach.",1,9],
+		["bullseye","Bullseye","Use {ability} and keep the target inside the reticle for 0.2 s. Sweep up to three enemies or airborne coins. Each shot spends a loaded round.",2,22],
+		["afterimage","Afterimage","Use {aim} to flash the bot. Move sideways and press {ability} to leave a fading silhouette behind.",2,10],
+		["pistol","Flashpoint","Tap {fire} twice to hit with two pistol rounds. Each body shot deals 25 damage.",2,14]
 	]]
 ]

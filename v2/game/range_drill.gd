@@ -27,6 +27,9 @@ var was_wall := false
 var glided := false
 var dived := false
 var hooked := false
+var first_anchor := Vector3.INF
+var transferred := false
+var blocked_shot := false
 var rope := 0.
 var prior_height := 0.
 
@@ -63,18 +66,23 @@ func status() -> String:
 	if key == "crosscut":
 		var until := next_attack-ticks if ticks < next_attack else posmod(next_attack-ticks,90)
 		return "REFLECT NOW" if until <= 14 else "SHOT IN   %.1f s"%(until/60.)
-	if key == "mine": return "FIRE AT THE FLOOR" if game.teams.players[1].mine_loaded else "LOAD A MINE"
+	if key == "transfer":
+		if not hooked: return "HOOK THE BEAM"
+		return "RELEASE" if transferred else "HOOK ANOTHER POINT"
+	if key == "mine":
+		if game.team_state.me.web_flying: return "BURST NEAR TARGET"
+		return "FIRE NEAR TARGET" if game.teams.players[1].mine_loaded else "LOAD WEB GRENADE"
 	if key == "mark": return "KEEP TRACKING" if game.team_state.me.lock_progress else "AIM AND MARK"
 	if key in ["marksman","cannon"]: return "HITS   %d / 2"%hits
-	if key == "barrier": return "BLOCK A SHOT" if game.team_state.me.barrier_hp else "DEPLOY DOME"
+	if key == "barrier":
+		if blocked_shot: return "RECALL DOME"
+		return "BLOCK A SHOT" if game.team_state.me.barrier_count else "DEPLOY DOME"
 	if key == "mirage":
 		if game.team_state.me.clone: return "SWITCH BODIES"
 		if game.team_state.me.cd2: return "READY IN   %.1f s"%game.team_state.me.cd2
 		return "DEPLOY A CLONE"
-	if key == "flash":
-		var me: Dictionary = game.team_state.me
-		if me.disc_active: return "SHOOT THE COIN"
-		return "TOSS A COIN" if me.coins else "READY IN   %.1f s"%me.cd2
+	if key in ["flash","afterimage"]:
+		return "FLASH PULSE" if not game.team_state.me.pulse_cd else "REPOSITION"
 	if key == "reel":
 		if not game.pilot.tethered: return "HOOK THE BEAM"
 		return "LINE   %.1f m   /   %.1f m/s"%[game.pilot.rope_length,game.pilot.reel_speed]
@@ -121,7 +129,7 @@ func bot(id: int) -> Array:
 		# A second moving target stays outside the main firing lane.
 		return [PI,0.,Vector2.RIGHT*signf(sin(ticks*.029)),0]
 	var b = p.body
-	if key == "flash" and not receiving:
+	if key in ["flash","afterimage"] and not receiving:
 		game.teams.aim(id,PI,0.)
 		return idle
 	if not receiving and key not in ["guard","crosscut","core","barrier"]:
@@ -191,11 +199,14 @@ func bot(id: int) -> Array:
 				game.teams.aim(id,yaw,-.15)
 				act("ability1")
 				act("fire")
-		"disc","flash":
+		"flash":
+			if t == 0: act("sidearm_alt")
+			if t == 5: act("ability2")
+		"disc":
 			if t == 0:
 				p.coins = Combat.DISC_CAPACITY
 				p.disc_cd = 0
-				act("ability2")
+				act("sidearm_alt")
 			if t == 48:
 				var disc: Dictionary = game.teams.combat._owned(p,"Disc")
 				if disc:
@@ -250,7 +261,7 @@ func observe(cmd: Array) -> bool:
 		var duration: int = {"disc":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
 		if ticks > START:
 			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.blocking or q.casting \
-				or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
+				or p.flash or q.pulse_cd or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
 				or combat.sentries.size() or combat.beacons.size() or combat.clouds.size() or combat.orbs.size()
 		complete = ticks >= START+duration and (attack_seen or q.deaths > 0 or key in ["missile","combo"])
 		return complete
@@ -307,13 +318,28 @@ func observe(cmd: Array) -> bool:
 		"barrier":
 			for dome in combat.barriers:
 				if dome.owner == p.id and dome.hp < Combat.Autocannon.HP:
-					complete = true
+					blocked_shot = true
 					break
+			complete = blocked_shot and not p.barrier_cd and not combat._owned(p,"Barrier") and p.dome_hp > 0.
 		"reload":
 			if p.reload and p.slot == 0: loaded = true
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
+		"bullseye": complete = p.bull_cd > 0 and source == "Revolver"
+		"transfer":
+			if b.tethered:
+				if not hooked: first_anchor = b.anchor
+				elif b.anchor.distance_to(first_anchor) > .5: transferred = true
+			else:
+				complete = transferred and not b.hook_flying
+				transferred = false
+		"scissor": complete = source == "Scissor Cut"
+		"intercept": complete = (source == "Twin Fangs" and q.loss >= 35) or (source == "Scissor Cut" and q.loss >= 55)
+		"afterimage": complete = q.imprint.get("active",false)
+		"pistol":
+			if source == "Flashpoint": hits += 1
+			complete = hits >= 2
 		"disarm": complete = destroyed.has("Beacon")
 		"disc": complete = p.get("disc_used",false)
 		"bank": complete = p.disc_bank_hit
