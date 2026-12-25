@@ -35,14 +35,14 @@ static func transfer(p, look: Vector3, target := 0):
 
 static func step(p, flags: int, look: Vector3):
 	var tool := bool(flags & p.UTILITY)
-	if p.whip_drawn and tool != p.tool_equipped: release_hook(p)
+	if p.fang_selected and tool != p.tool_equipped: release_hook(p)
 	p.tool_equipped = tool
-	if tool or p.whip_drawn:
+	if tool or p.fang_drawn:
 		if flags & p.USE_TOOL:
 			if p.tethered or p.hook_flying: release_hook(p)
 			else:
 				transfer(p,look)
-				p.tool_cue = "Grapple" if tool else "Whip lash"
+				p.tool_cue = "Grapple" if tool else "Fang hook"
 		if flags & p.RELEASE_TOOL: release_hook(p)
 	if p.hook_flying:
 		advance_hook(p)
@@ -100,7 +100,7 @@ static func advance_hook(p):
 	var surface: Dictionary = p.ray(origin, end)
 	if surface:
 		end = surface.position
-	var hit_id := 0
+	var caught = null
 	for target in p.tool_targets:
 		if target == p or target.disabled or not target.tool_id or target.hp <= 0:
 			continue
@@ -108,26 +108,27 @@ static func advance_hook(p):
 		var hit := body_contact(origin,end,target.position,target)
 		if hit.is_finite() and not p.ray(origin, target.position):
 			end = hit
-			hit_id = target.tool_id
-			p.anchor_deaths = target.deaths
-			p.anchor = target.position
+			caught = target
 	p.hook_position = end
 	p.hook_ticks -= 1
 	if p.hook_ticks <= 0:
 		p.hook_flying = false
-	if p.grab_target and not hit_id and (surface or not p.hook_flying):
+	if p.grab_target and not caught and (surface or not p.hook_flying):
 		release_hook(p)
 		return
-	if surface or hit_id:
-		p.anchor_id = hit_id
+	if surface or caught:
+		p.anchor_id = caught.tool_id if caught else 0
 		p.reel_speed = 0.
 		p.hook_flying = false
-		if not p.anchor_id:
-			p.anchor = end
+		p.anchor = caught.position if caught else end
+		if caught:
+			p.anchor_deaths = caught.deaths
+			# Stop only the nearest unobstructed pilot, once on attachment.
+			if p.fang_drawn: caught.stop_momentum()
 		p.anchor_velocity = Vector3.ZERO
 		p.anchor_mobility = 0.0
 		p.tethered = true
-		p.rope_length = maxf(MIN_LENGTH, p.position.distance_to(p.anchor))
+		p.rope_length = maxf(min_length(p), p.position.distance_to(p.anchor))
 
 static func follow_target(p):
 	for target in p.tool_targets:
@@ -306,8 +307,11 @@ const REEL_ACCEL := 380.0
 const MIN_LENGTH := 4.0
 const REEL_EASE_DISTANCE := 16.0
 
+static func min_length(p) -> float:
+	return 0. if p.fang_drawn else MIN_LENGTH
+
 static func mobility(body, radial: Vector3) -> float:
-	if body.frozen or body.controlling_rocket():
+	if body.frozen or body.motion_rate <= 0. or body.controlling_rocket():
 		return 0.0
 	if not body.deployed:
 		return 1.0
@@ -328,20 +332,23 @@ static func swing(p, reel: bool):
 	if target:
 		p.anchor_velocity = Vector3.ZERO if target.frozen else target.velocity
 		p.anchor_mobility = mobility(target, radial)
-	solve_line(p,reel,mobility(p,radial),radial)
+	solve_line(p,reel,mobility(p,radial),radial,target != null)
 	if target:
 		if not target.frozen: target.velocity = p.anchor_velocity
 	elif p.anchor_id:
 		p.anchor += p.anchor_velocity * p.motion_dt
 
 # The airborne forecast uses this same constraint on a copy of the state.
-static func solve_line(p, reel: bool, own: float, radial: Vector3):
-	if own <= 0.: return
+static func solve_line(p, reel: bool, own: float, radial: Vector3, live_target := false):
+	if own <= 0. or p.motion_dt <= 0.: return
 	var offset: Vector3 = p.position - p.anchor
-	var remaining: float = maxf(0.0, p.rope_length - MIN_LENGTH)
+	var minimum := min_length(p)
+	var remaining: float = maxf(0.0, p.rope_length - minimum)
 	# Ease the winch under lateral load. Late reeling on a tight arc
 	# gives less leverage than building momentum on a wider approach.
-	var transverse: float = (p.velocity-p.anchor_velocity).slide(radial).length()
+	# At contact there is no radial direction. Treat all relative motion as lateral.
+	var relative: Vector3 = p.velocity - p.anchor_velocity
+	var transverse := (relative - radial * relative.dot(radial)).length()
 	var load_factor := smoothstep(0.4, 2.5, transverse / maxf(p.rope_length, MIN_LENGTH))
 	var load_limit := lerpf(1.0, 0.25, load_factor * smoothstep(0.0, 1.0, 1.0 - remaining / 32.0))
 	# Ease even straight pulls. Keep a slow crawl to finish the stroke.
@@ -357,11 +364,10 @@ static func solve_line(p, reel: bool, own: float, radial: Vector3):
 		p.reel_speed = minf(clampf(winch_speed, previous - ramp, previous + ramp * reach), safe_speed)
 		if remaining <= p.reel_speed * p.motion_dt:
 			p.reel_speed = remaining / p.motion_dt
-			p.rope_length = MIN_LENGTH
+			p.rope_length = minimum
 		else:
 			p.rope_length -= p.reel_speed * p.motion_dt
 
-	var relative: Vector3 = p.velocity - p.anchor_velocity
 	var correction := Vector3.ZERO
 	# Brake the winch before solving tension, even if a little stretch remains.
 	if reel and previous > p.reel_speed and offset.length() >= p.rope_length - 0.01:
@@ -386,6 +392,20 @@ static func solve_line(p, reel: bool, own: float, radial: Vector3):
 			correction -= radial * (pull / projection)
 		else:
 			correction -= normal * pull
+	if p.fang_drawn and p.anchor_id:
+		# Prevent the pilots crossing and reversing tension on successive ticks.
+		# At zero length, match velocities and recover any blocked travel slowly.
+		var limit: float = offset.length() / p.motion_dt
+		if p.rope_length == 0.:
+			# Only the host can resolve capsule contact. Replay and forecasts
+			# keep the final spacing instead of pulling through the other pilot.
+			var closing: float = p.reel_speed + (10. if live_target else 0.)
+			correction = p.anchor_velocity - p.velocity - radial * minf(limit, closing)
+		else:
+			var motion: Vector3 = p.velocity - p.anchor_velocity + correction
+			correction += radial * maxf(0., -motion.dot(radial) - limit)
+			var settle := 1. - smoothstep(0., MIN_LENGTH, p.rope_length)
+			correction -= (motion - radial * motion.dot(radial)) * settle
 	var share: float = own / (own + p.anchor_mobility)
 	p.velocity += correction * share
 	p.anchor_velocity -= correction * (1.0 - share)

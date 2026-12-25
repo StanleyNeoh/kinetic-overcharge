@@ -92,7 +92,7 @@ func draw_play(view):
 			var ray := Vector2.RIGHT.rotated(i*TAU/32)*size*0.5
 			var reach: float = 0.72+0.14*sin(17*i)+0.4*(1-view.thrust)
 			draw_line(center+ray*reach,center+ray*(reach+0.24),color,2,true)
-	if game.pilot.whip_drawn and game.pilot.tethered and not game.pilot.ground and not game.pilot.hammer and not game.pilot.disabled:
+	if game.pilot.fang_drawn and game.pilot.tethered and not game.pilot.ground and not game.pilot.hammer and not game.pilot.disabled:
 		draw_forecast(game.pilot)
 	if view.scoped: draw_scope(center,view.options.scope)
 	if active:
@@ -131,7 +131,7 @@ func draw_play(view):
 	if not view.follow_slot:
 		if game.equipped_slot == 3:
 			tool_info(p)
-		elif p.tethered and not p.whip_drawn:
+		elif p.tethered and not p.fang_drawn:
 			caption(Vector2(x/2,y-119),key("slot_3")+"   TETHERED   /   Return to detach",A.ICE,13)
 	if p.outside > 0 and not p.boundary_expired(): caption(Vector2(x/2,149),"RETURN   /   %.1f"%tenths(3-p.outside),HOT,20)
 	elif game.notice>0: caption(Vector2(x/2,128 if active else 49),game.message.left(75),L)
@@ -547,13 +547,13 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 			pilots.append(Rect2(pos-Vector2(radius,0),Vector2(radius*2,radius*2)))
 		var winding: bool = mine.casting == "Lock" and mine.target == other
 		var ready: bool = info.ready_target == other and game.equipped_slot == info.slot+1
-		if info.weapon == "Plasma Whip" and (game.pilot.hook_flying or game.pilot.tethered): ready = false
+		if info.weapon == "Twin Fang" and (game.pilot.hook_flying or game.pilot.tethered): ready = false
 		if mine.alive and state.phase not in ["result","break"] and (ready or winding):
 			var center: Vector2 = game.camera.unproject_position(suit.position)
 			var pixels_per_meter := center.distance_to(pos)
 			var radius := clampf(pixels_per_meter+10,32,82)
 			var missile: bool = mine.role == "Operator"
-			var skill := "MISSILE" if missile else ("GRAB" if info.weapon == "Plasma Whip" else "MARK")
+			var skill := "MISSILE" if missile else ("GRAB" if info.weapon == "Twin Fang" else "MARK")
 			if winding:
 				var remaining := clampf(mine.windup*60./Combat.LOCK_TICKS,0,1) if missile else 1.-float(p.slow)
 				var ring := radius+12*remaining
@@ -735,7 +735,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		word(box+Vector2(12,44),"CLONE  %.1fs    /    "%tenths(clone.remaining)+prompt,15,L,true)
 		word(box+Vector2(12,66),"Changing weapons ends the clone",13,DIM)
 	if minimal and game.equipped_slot != 3:
-		var ammo := "" if info.weapon in ["Katana","Plasma Whip"] else "   %d / %d"%[info.ammo,info.capacity]
+		var ammo := "" if info.weapon in ["Katana","Twin Fang"] else "   %d / %d"%[info.ammo,info.capacity]
 		caption(size-Vector2(156,64),(info.skin if info.weapon=="Revolver" else info.weapon)+ammo,W,15)
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
@@ -745,7 +745,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var at := size-Vector2(293+extra_width,116)
 		draw_rect(Rect2(at,Vector2(267+extra_width,90)),BG)
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.skin if info.weapon=="Revolver" else info.weapon] ),16,W,true)
-		word(at+Vector2(189+extra_width,25),"LASH" if info.weapon == "Plasma Whip" else "BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
+		word(at+Vector2(189+extra_width,25),"BLADES" if info.weapon == "Twin Fang" else "BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
 		if game.pilot.controlling_rocket():
 			status = "REMOTE   /   RELEASE "+key("aim")
@@ -766,8 +766,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
 		elif info.weapon == "Katana" and info.blade.guard:
 			status = "REFLECT" if info.reflect else "GUARD   /   50%"
-		elif info.weapon == "Plasma Whip":
-			status = key("aim")+"   REEL" if game.pilot.tethered or game.pilot.hook_flying else key("fire")+" LASH   /   "+key("aim")+" SWEEP"
+		elif info.weapon == "Twin Fang":
+			status = key("aim")+"   REEL" if game.pilot.tethered or game.pilot.hook_flying else key("fire")+" HOOK   /   "+key("aim")+" SWEEP"
 		elif info.weapon == "Demolisher" and info.mine_loaded: status = "WEB GRENADE LOADED"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
 		elif info.weapon == "Autocannon":
@@ -785,7 +785,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var ability: String = ABILITIES[p.role][info.slot]
 		if info.weapon == "Revolver": ability = Assets.SIDEARM_ABILITIES.get(info.skin,ability)
 		if info.weapon == "Mirage": ability = "Clone"
-		if info.weapon == "Plasma Whip": ability = "Grab"
+		if info.weapon == "Twin Fang": ability = "Grab"
 		if info.weapon == "Marksman rifle":
 			ability = "Mark for Death"
 			if info.lock_progress: label = "LOCK"
@@ -805,7 +805,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			ability = "Coin  %d/3"%info.coins
 			if info.coins: label = "READY"
 		elif p.role == "Rogue" and not info.slot:
-			if info.weapon == "Plasma Whip":
+			if info.weapon == "Twin Fang":
 				var out: bool = game.pilot.tethered or game.pilot.hook_flying
 				if out:
 					ability = "Release"
@@ -930,10 +930,10 @@ var flight_path := preload("res://swing_forecast.gd").new()
 func forecast_reach(body: Pilot, id: int, target: Dictionary, info: Dictionary):
 	if id in info.obscured or not target.has("position"): return
 	if not game.camera.is_position_in_frustum(target.position) or body.ray(game.camera.position,target.position): return
-	flight_path.consider(body,target.position,target.get("velocity",Vector3.ZERO),Combat.WHIP.reach)
+	flight_path.consider(body,target.position,target.get("velocity",Vector3.ZERO),Combat.TWIN_FANG.reach)
 
 func draw_forecast(body: Pilot):
-	if flight_path.refresh(body) and body.whip_drawn:
+	if flight_path.refresh(body) and body.fang_drawn:
 		var state: Dictionary = game.team_state
 		var id := multiplayer.get_unique_id()
 		if state.get("players",{}).has(id) and not state.me.blind:

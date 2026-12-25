@@ -41,21 +41,21 @@ Open **Practice → School → Operator** for Demolisher, Web Grenade, Explosive
 
 ### Rogue practice
 
-Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/round-2/equipment/sidearms.png) lessons. Open **Practice → School → Interception** for the four Plasma Whip drills, coin shots and Afterimage.
+Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/round-2/equipment/sidearms.png) lessons. Open **Practice → School → Interception** for the four Twin Fang drills, coin shots and Afterimage.
 
 - **Flashpoint** is a 15-round semi-automatic pistol. Tap Fire for 25 body or 50 head damage, up to five shots per second. Press Ability (E) for **Flash Pulse**, a 90-degree flash within 15 m that recharges in 2.5 seconds. Every hit blocks sight for 0.8 seconds. Vision returns over the next 0.35 seconds. Look away or take cover to avoid it.
 - **Afterimage** moves you up to 9 m in 0.15 seconds along your movement input, or right with no input, without turning your aim. Tap Aim (right-click) once per second to sidestep. Obstacles stop the move. Use it within one second of Flash Pulse to leave an image at the flash position for affected opponents.
 - **Frontier** fires a single precision shot on Fire (left-click), dealing 45 body or 135 head damage. Hold Aim (right-click) to queue one more round every eight ticks, then release to fan up to six loaded rounds along the crosshair (35 body, 105 head).
 - **Ricochet Coin** launches on Ability (E). A gold ring appears after 0.2 seconds. Shoot the coin to recover the round, kick the coin back up and redirect the shot to the nearest visible enemy within 28 m. Every ricochet crits for 90 damage from a single shot or 70 from a fan round. If the coin hits an enemy or lands, any queued rounds still wait for you to release Aim.
 - **Katana** keeps the charged wave. Press Ability to spend one of three Dash slash charges on a forward strike for 70 damage. With the katana drawn, hold Aim to reflect frontal shots for the first second and halve frontal damage afterward. Release and raise guard again to reflect once the one-second recovery ends.
-- **[Plasma Whip](../concepts/round-2/equipment/whip.png)** replaces the katana in slot 1. The handle carries a loose, gravity-driven lash. Wings or the separate Grapple remain available in the mobility slot.
+- **[Twin Fang](../concepts/round-2/equipment/fangs.png)** replaces the katana in slot 1 with a sword in each hand. The hook fires from the right blade. Both the manual hook and Grab cancel the target’s momentum on contact. Wings or the separate Grapple remain available in the mobility slot.
 
 | Action | Default controls | Result |
 | --- | --- | --- |
-| Manual lash | Hold left click | Send the hook straight at terrain or a pilot. Release left click to detach. |
+| Manual hook | Hold left click | Send the hook straight at terrain or a pilot. Release left click to detach. |
 | Grab | Tap **E** | Launch at the bracketed enemy closest to the crosshair within 90 m. A launch starts a 3-second cooldown. Tap **E** again to detach immediately. Cover and smoke can prevent a lock. A press without a target costs nothing. |
-| Reel | Hold right click while the lash is out | Shorten the line to pull yourself toward terrain or bring two pilots together. Release right click to stop shortening the line. |
-| Sweep | Tap right click with the lash in | Strike enemies in a 120° arc up to 7 m ahead for 45 damage each. The sweep lands after five ticks and recovers in 0.4 seconds from the press. |
+| Reel | Hold right click while the hook is out | Reel toward terrain or pull both pilots together. The line can shorten to zero. Solid surfaces and pilot contact still stop movement. Release right click to stop reeling. |
+| Sweep | Tap right click while detached | Sweep both swords in a 120° arc up to 7 m ahead. Each damaging hit stops the pilot and deals 45 base damage. The sweep lands after five ticks and recovers in 0.4 seconds from the press. |
 
 Try **Grab → reel → release → sweep**. Let go of right click and press it again for the strike. Holding it through detachment never starts a sweep. In midair, a dotted forecast shows slack and a solid line shows tension. The ring estimates when a moving target will enter sweep range.
 

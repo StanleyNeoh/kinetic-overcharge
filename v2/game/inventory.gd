@@ -8,10 +8,10 @@ var role := "Hacker"
 var loadout := {}
 
 static func valid_loadout(choices: Dictionary) -> Dictionary:
-	# Preserve the selected primary slot in pre-whip profiles.
-	if choices.get("katana") == "Twin Fangs":
+	# Keep the alternate primary selected across both previous names.
+	if choices.get("katana") in ["Twin Fangs","Plasma Whip"]:
 		choices = choices.duplicate()
-		choices.katana = "Plasma Whip"
+		choices.katana = "Twin Fang"
 	return Assets.valid_loadout(choices)
 
 func restore():

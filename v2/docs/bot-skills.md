@@ -156,9 +156,9 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 
 Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire for a single precision shot. Flashpoint pairs a directional flash with a 9 m sidestep that recharges in one second. A flash interrupts bot tracking for 1.15 seconds, including the 0.35-second fade.
 
-### Plasma Whip
+### Twin Fang
 
-With the whip selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and sweep. Check that the target remains in front during the five-tick windup. The whip leaves the mobility choice intact. Guard and Dash slash require the katana.
+With Twin Fang selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and sweep. Check that the target remains in front during the five-tick windup. Twin Fang leaves the mobility choice intact. Guard and Dash slash require the katana.
 
 ### Dash slash
 

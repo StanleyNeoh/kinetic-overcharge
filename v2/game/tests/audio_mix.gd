@@ -92,34 +92,34 @@ func _initialize():
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
 	check(events == ["coin-flick","Redirect","Strike"],"no repeated bursts or doubled dash sounds")
-	row.bursts = [[5,Vector3.ZERO,"Whip lash"],[6,Vector3.ZERO,"Whip grab"],[7,Vector3.ZERO,"Whip sweep"]]
+	row.bursts = [[5,Vector3.ZERO,"Fang hook"],[6,Vector3.ZERO,"Fang grab"],[7,Vector3.ZERO,"Fang sweep"]]
 	events.clear()
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
-	check(events == ["Whip grab","Whip sweep"],"owner hears each attack once without repeating the predicted lash")
+	check(events == ["Fang grab","Fang sweep"],"owner hears each attack once without repeating the predicted hook")
 	events.clear()
 	fx.combat(2,row,false,false)
-	check(events == ["Whip lash","Whip grab","Whip sweep"],"other pilots hear all three whip attacks")
+	check(events == ["Fang hook","Fang grab","Fang sweep"],"other pilots hear all three Twin Fang attacks")
 	fx.free()
-	for key in mix.WHIP_CUES:
+	for key in mix.FANG_CUES:
 		var player: AudioStreamPlayer = mix.clips[key]
 		var stream: AudioStreamWAV = player.stream
 		check(player.bus == &"Effects" and stream.data.count(0) < stream.data.size(),key+" has audio on the effects bus")
 	var pilot := preload("res://pilot.gd").new()
-	var reel: AudioStreamPlayer = mix.clips["Whip reel"]
-	pilot.whip_drawn = true
+	var reel: AudioStreamPlayer = mix.clips["Fang reel"]
+	pilot.select_fang(true)
 	pilot.tethered = true
 	pilot.reel_speed = 4.
 	mix.movement(pilot,.1)
 	var pitch := reel.pitch_scale
-	check(mix.clips["Whip catch"].playing and reel.playing and reel.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,"whip catches and starts the reel loop")
+	check(mix.clips["Fang catch"].playing and reel.playing and reel.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,"Twin Fang catches and starts the reel loop")
 	pilot.reel_speed = 38.
 	mix.movement(pilot,.1)
-	check(reel.pitch_scale > pitch,"whip reel rises with speed")
+	check(reel.pitch_scale > pitch,"Twin Fang reel rises with speed")
 	pilot.tethered = false
 	pilot.reel_speed = 0.
 	mix.movement(pilot,.1)
-	check(not reel.playing and mix.clips["Whip release"].playing,"detach ends the hum and sounds the release")
+	check(not reel.playing and mix.clips["Fang release"].playing,"detach ends the hum and sounds the release")
 	mix.reset_pilot()
 	pilot.free()
 	if recorded:

@@ -48,21 +48,34 @@ const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index",
-	"wings_enabled","whip_drawn","grab_target","evade_ticks","evade_velocity","web_lines"]
+	"wings_enabled","fang_selected","grab_target","evade_ticks","evade_velocity","web_lines"]
 var wings_enabled := true
-var whip_drawn := false
+# Drawing Grapple temporarily covers the selected weapon without changing its slot.
+var fang_selected := false
+var fang_drawn: bool:
+	get: return fang_selected and not tool_equipped
 var grab_target := 0
 var evade_ticks := 0
 var evade_velocity := Vector3.ZERO
 var web_lines: Array = []
 
-func equip_mobility(mode: String, whip := false):
-	if wings_enabled != (mode == "Wings") or whip != whip_drawn:
-		Utility.release_hook(self)
+func equip_mobility(mode: String, fang := false):
+	if wings_enabled != (mode == "Wings"): Utility.release_hook(self)
 	wings_enabled = mode == "Wings"
-	whip_drawn = whip
+	select_fang(fang)
 	if not wings_enabled: deployed = false
 	if wings_enabled: tool_equipped = false
+
+func select_fang(selected: bool):
+	if selected == fang_selected: return
+	Utility.release_hook(self)
+	fang_selected = selected
+
+func stop_momentum():
+	velocity = Vector3.ZERO
+	# Afterimage adds its own displacement on top of ordinary velocity.
+	evade_ticks = 0
+	evade_velocity = Vector3.ZERO
 
 var collider: CollisionShape3D
 var crouched := false:
@@ -531,7 +544,7 @@ func _wall_step(flags: int) -> bool:
 
 func solve_tether():
 	if motion_pending and tethered:
-		Utility.swing(self, (whip_drawn or tool_equipped) and bool(motion_flags & REEL))
+		Utility.swing(self, (fang_drawn or tool_equipped) and bool(motion_flags & REEL))
 
 func finish_motion():
 	defer_motion = false

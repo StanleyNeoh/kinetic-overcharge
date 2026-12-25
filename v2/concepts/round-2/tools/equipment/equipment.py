@@ -337,52 +337,37 @@ def demolisher():
                 bolt((11.5,0,7),X,1.35)
 
 
-def whip():
-    # GripR stays at the wrist. The live ribbon replaces Lash at the ferrule.
-    root = held(O,None,(-22,0,0))
-    plasma = 'ff39bc'
-    with part('Handle',O,root):
-        tube(0,20,1.66,rubber,n=12)
-        for i in range(-4,5):
-            with turn(Y,.34,(2*i,0,0)):
-                tube(0,.81,1.81,red,n=12)
-        for s in (-1,1):
-            tube(9.5*s,1.65,2.14,ink,n=12)
-            tube(9.5*s,.88,2.21,gold,n=12)
-        tube(11,2,2.25,brass,n=10,end=1.4)
-        tube(12,1,1.42,plasma,n=10)
-        tube(13,1.1,1.63,ink,n=10,end=.83)
-        tube(-13,5.5,2.2,iron,n=12)
-        tube(-15,6,1.91,plasma,n=12)
-        for i in range(6):
-            with turn(X,i*pi/3):
-                plate(-13.5,2.1,5,1.1,1.35,ink)
-                plate(-13,2.7,2.6,.28,.84,gold)
-        tube(-17,1.6,2.65,gold,n=12)
-        tube(-19,2.7,1.56,ink,n=12,end=2.42)
-        tube(-20.5,1,1.65,brass,n=12)
-        tube(-21.5,1.1,1.41,plasma,n=12)
-    with part('Lash',O,root):
-        # In the display pose the cord hangs from the ferrule, then coils on the floor.
-        rows = []
-        path = []
-        for i in range(97):
-            if i<=60:
-                t = i/60
-                x = -21.9-12*(1-(1-t)**8)-4*t
-                z = -49*t*t*(3-2*t)
-                path.append(V((x-6*t**10,0,z)))
-            else:
-                a = (i-60)*pi/23
-                path.append(V((-43.9-14*sin(a),12*(1-cos(a)),-49)))
-        for i,center in enumerate(path):
-            t = i/96
-            tangent = (path[min(96,i+1)]-path[max(i-1,0)]).normalized()
-            up = Z if i>60 else Y.cross(tangent).normalized()
-            side = up.cross(tangent).normalized()
-            r = 1.32*(1-.97*t*t)
-            rows.append([center+r*(side*cos(j*pi/6)+up*sin(j*pi/6)) for j in range(12)])
-        loft(rows,plasma,facets=[shine,plasma,plasma,'9b1e73',plasma,shine]*2)
+def fangs():
+    # Two articulated, single-hand blades with hooked points and matching cutouts.
+    root = held((0,21,0),(0,-21,0),(-56,0,0))
+    for s,side in ((-1,'L'),(1,'R')):
+        at = (0,s*21,0)
+        with part('Fang'+side,at,root), turn(Z,-s*.21,at), turn(Y,.54):
+            tube(0,17,1.62,rubber,n=12)
+            for x in range(-6,7,2):
+                tube(x,.68,1.75,red,n=10)
+            tube(9,3,2.04,brass,n=8)
+            tube(10,1.62,2.16,gold,n=8)
+            tube(-8,3.5,2.22,gold,n=8)
+            plate(-9,0,3,13,3.1,ink,cut=1)
+            for sign in (-1,1):
+                with turn(Y,.55*sign,(-10,0,5.3*sign)):
+                    plate(-2,0,7,2.6,3.3,gold,cut=.85)
+            rows = []
+            for i in range(25):
+                t = i/24
+                x = -10-46*t
+                z = .3-3.1*t+10*t**4
+                w = (1+.28*t)*max(.022,1-max(0,t-.68)/.32)
+                rows.append([(x,y*w,z+h*w) for y,h in
+                    [(0,3.0),(-.63,2.1),(-.65,-1.35),(0,-3.4),(.65,-1.35),(.63,2.1)]])
+            loft(rows,steel,facets=[iron,ink,shine,shine,ink,iron])
+            for d in (-1,1):
+                y = .78*d
+                profile([(-11,.2),(-11,1.36),(-32,.4),(-42,.85),(-34,-.44)],.24,red,y)
+                for i in range(3):
+                    plate(-14-i*2,-.6,.95,1.21,.33,gold,y)
+                bolt((-10,1.63*d,0),Y,1)
 
 
 def mirage():
@@ -817,7 +802,7 @@ def hammer():
     node('GripL',(0,0,-38),root)
 
 
-assets = {'grenade':grenade,'web':lambda: grenade(True),'wings':wings,'winch':winch,'grapple':grapple,'launcher':launcher,'demolisher':demolisher,'whip':whip,
+assets = {'grenade':grenade,'web':lambda: grenade(True),'wings':wings,'winch':winch,'grapple':grapple,'launcher':launcher,'demolisher':demolisher,'fangs':fangs,
           'marksman':marksman,'autocannon':autocannon,
           'minigun':minigun,'sentry':sentry,
           'shotgun':shotgun,'mirage':mirage,'sniper':sniper,'revolver':revolver,'frontier':frontier,

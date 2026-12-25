@@ -99,10 +99,10 @@ func check_loadouts():
 		step()
 		check(game.pilot.wings_enabled and not game.pilot.tool_equipped,"Wings blocks grapple for "+role)
 		if role == "Rogue":
-			game.team_action("class",{"role":role,"mobility":"Wings","katana":"Plasma Whip"})
+			game.team_action("class",{"role":role,"mobility":"Wings","katana":"Twin Fang"})
 			game.team_view.select_slot(1)
 			step()
-			check(game.team_state.me.weapon == "Plasma Whip" and game.pilot.whip_drawn and game.pilot.wings_enabled,"whip available on this course")
+			check(game.team_state.me.weapon == "Twin Fang" and game.pilot.fang_drawn and game.pilot.wings_enabled,"Twin Fang available on this course")
 		game.team_action("class",{"role":role,"mobility":"Grapple","katana":"Katana"})
 		step()
 		for slot in [1,2,3]:

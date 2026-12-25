@@ -11,9 +11,9 @@ const REVOLVERS := ["Flashpoint","Frontier"]
 const SIDEARM_ABILITIES := {"Flashpoint":"Flash Pulse","Frontier":"Ricochet Coin"}
 const HACKER_SECONDARIES := ["Pump shotgun","Mirage"]
 const OPERATOR_SECONDARIES := ["Minigun","Autocannon"]
-const PRIMARIES := {"sniper":["Sniper","Marksman rifle"],"katana":["Katana","Plasma Whip"],"launcher":["Rocket launcher","Demolisher"]}
+const PRIMARIES := {"sniper":["Sniper","Marksman rifle"],"katana":["Katana","Twin Fang"],"launcher":["Rocket launcher","Demolisher"]}
 const FINISHES := {"Standard":Color.WHITE,"Glacier":Color("55cfff"),"Ember":Color("ff6548")}
-const ITEMS = ["sniper","marksman","autocannon","shotgun","mirage","launcher","demolisher","whip","minigun","katana","revolver","frontier",
+const ITEMS = ["sniper","marksman","autocannon","shotgun","mirage","launcher","demolisher","fangs","minigun","katana","revolver","frontier",
 	"grapple","beacon","coin","hammer","sentry","grenade","web","wings","winch"]
 const ART = {
 	"Pilots": {
@@ -39,7 +39,7 @@ const ART = {
 		"Demolisher":"equipment/demolisher.png",
 		"Grenades":"equipment/ordnance.png",
 		"Wings and winch":"equipment/mobility.png",
-		"Plasma Whip":"equipment/whip.png",
+		"Twin Fang":"equipment/fangs.png",
 		"Field tools":"equipment/utilities.png",
 		"Power hammer":"equipment/power-hammer.png"
 	}
@@ -157,7 +157,7 @@ static func equipment(key: String, skin := "") -> Node3D:
 	if key == "shotgun" and skin == "Mirage": key = "mirage"
 	if key == "sniper" and skin == "Marksman rifle": key = "marksman"
 	if key == "minigun" and skin == "Autocannon": key = "autocannon"
-	if key == "katana" and skin == "Plasma Whip": key = "whip"
+	if key == "katana" and skin == "Twin Fang": key = "fangs"
 	if key == "launcher" and skin == "Demolisher": key = "demolisher"
 	var item := model("equipment/"+key+".glb")
 	if skin in FINISHES and skin != "Standard":
@@ -171,4 +171,4 @@ static func equipment(key: String, skin := "") -> Node3D:
 	return item
 
 static func weapon_key(weapon: String) -> String:
-	return {"Marksman rifle":"marksman","Plasma Whip":"whip","Rocket launcher":"launcher","Power hammer":"hammer"}.get(weapon,weapon.to_lower())
+	return {"Marksman rifle":"marksman","Twin Fang":"fangs","Rocket launcher":"launcher","Power hammer":"hammer"}.get(weapon,weapon.to_lower())

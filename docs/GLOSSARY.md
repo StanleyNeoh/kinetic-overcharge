@@ -42,7 +42,7 @@ _Avoid_: Jet thrust
 A launch away from a nearby rocket impact.
 
 **Grapple**:
-In V2, choose Grapple or Wings for slot 3. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. The Plasma Whip uses the same tether and reel while drawn in slot 1.
+In V2, choose Grapple or Wings for slot 3. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Twin Fang uses the same tether in slot 1 and can reel the line to zero.
 
 **Melee**:
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.
@@ -134,16 +134,16 @@ Demolisher’s alternate round. Impact or a second Ability press tethers visible
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that fights with a katana or Plasma Whip in slot 1 and the Frontier revolver or Flashpoint pistol in slot 2.
+A class that fights with a katana or Twin Fang in slot 1 and the Frontier revolver or Flashpoint pistol in slot 2.
 
 **Reflect**:
 Hold Aim with the katana to reflect frontal shots for one second, then halve frontal damage. A second reflection requires a one-second recovery and a fresh press.
 
-**Plasma Whip**
-Rogue’s alternate V2 primary. Hold Fire to lash a surface or pilot. Release Fire to detach. Hold Aim while the line is out to reel. Tap Aim with the line in for a frontal sweep that deals 45 damage within 7 m.
+**Twin Fang**
+Rogue’s paired swords in V2. Hold Fire to hook a surface or pilot. A hooked pilot loses momentum on contact. Hold Aim to reel the line down to zero and release Fire to detach. Tap Aim while detached to sweep both blades for 45 damage within 7 m.
 
 **Grab**
-With the Plasma Whip drawn, press Ability to launch the lash at the bracketed visible enemy. Launching starts a three-second cooldown. Press Ability again to release at any time.
+With Twin Fang drawn, press Ability to launch the hook at the bracketed visible enemy. Launching starts a three-second cooldown. Press Ability again to release at any time.
 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.

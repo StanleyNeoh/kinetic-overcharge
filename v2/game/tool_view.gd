@@ -2,6 +2,7 @@ extends Node3D
 
 # Tethers and travelling pulses share a pool of unshaded line segments.
 const Pilot = preload("res://pilot.gd")
+const Suit = preload("res://flight_suit.gd")
 const CABLE := Color("56edf4")
 const GRIP := Vector3.UP*.25
 const BURST := Color("ff9354")
@@ -37,10 +38,11 @@ func draw_tools(game, dt: float):
 	view = game.team_view
 	var body: Pilot = game.pilot
 	if not body.disabled:
-		var whip_visible: bool = view and view.emitter.visible and view.emitter.weapon == "whip"
-		if (body.tethered or body.hook_flying) and not whip_visible:
+		if body.tethered or body.hook_flying:
 			var grip: Vector3 = game.camera.position + game.camera.basis*Vector3(0.29,-0.21,-0.42)
-			cable(grip,body.anchor if body.tethered else body.hook_position)
+			var blades: bool = view and view.emitter.visible and view.emitter.weapon == "fangs"
+			if blades: grip = view.emitter.parts.FangR.to_global(Suit.FANG_TIP)
+			cable(grip,body.anchor if body.tethered else body.hook_position,.004 if blades else .038)
 			# The attached cable keeps tension until the replacement makes contact.
 			if body.tethered and body.hook_flying:
 				cable(grip-game.camera.basis.x*.58,body.hook_position,.022)
@@ -55,17 +57,16 @@ func draw_tools(game, dt: float):
 			var p: Dictionary = players[id]
 			if id == me or not p.online or not p.alive: continue
 			if p.has("anchor"):
-				var start: Vector3 = p.position
+				var start: Vector3 = p.position + GRIP
 				if view and id in view.suits:
 					var suit = view.suits[id]
-					start = suit.position
-					if suit.equipped == "whip" and is_instance_valid(suit.lash):
-						start = suit.lash.mount.global_position - GRIP
+					start = suit.position + GRIP
+					if suit.equipped == "fangs": start = suit.fangs.FangR.to_global(Suit.FANG_TIP)
 				# Keep distant cables legible, but don't widen cables near the camera.
 				var eye: Vector3 = game.camera.position
-				var nearest := Geometry3D.get_closest_point_to_segment(eye,start+GRIP,p.anchor)
-				cable(start+GRIP,p.anchor,clampf(eye.distance_to(nearest)*.003,.038,.36))
-				if p.has("transfer"): cable(start+GRIP,p.transfer,.022)
+				var nearest := Geometry3D.get_closest_point_to_segment(eye,start,p.anchor)
+				cable(start,p.anchor,clampf(eye.distance_to(nearest)*.003,.038,.36))
+				if p.has("transfer"): cable(start,p.transfer,.022)
 			if p.has("pulses"):
 				var pulses: PackedVector3Array = p.pulses
 				for i in range(0,pulses.size(),3):

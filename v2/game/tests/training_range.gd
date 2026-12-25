@@ -58,6 +58,24 @@ func mouse(button: MouseButton, down: bool):
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
+func check_fang_hook():
+	tick(25)
+	mouse(MOUSE_BUTTON_LEFT,true)
+	tick(5)
+	check(game.pilot.anchor_id == 2,"Twin Fang left click hooks the pilot under the reticle")
+	mouse(MOUSE_BUTTON_RIGHT,true)
+	tick(140)
+	var target: Pilot = game.teams.players[2].body
+	check(game.pilot.tethered and game.pilot.rope_length == 0. and game.pilot.position.distance_to(target.position) < .8,"manual reel reaches body contact")
+	mouse(MOUSE_BUTTON_LEFT,false)
+	mouse(MOUSE_BUTTON_RIGHT,false)
+	tick(1)
+	check(not game.pilot.tethered and not game.teams.players[1].swing,"releasing the manual line leaves both blades ready")
+	mouse(MOUSE_BUTTON_RIGHT,true)
+	tick(6)
+	mouse(MOUSE_BUTTON_RIGHT,false)
+	check(target.hp == 55,"point-blank sweep lands after releasing a fully reeled hook")
+
 func practice(key: String):
 	match key:
 		"crouch": move(6,Pilot.CROUCH,Vector2.UP)
@@ -154,18 +172,22 @@ func practice(key: String):
 		"lash":
 			mouse(MOUSE_BUTTON_LEFT,true)
 			tick(1)
-			check(game.pilot.hook_flying and game.pilot.tool_cue == "Whip lash","left click launches and sounds the manual lash")
+			check(game.pilot.hook_flying and game.pilot.tool_cue == "Fang hook","left click launches and sounds the manual hook")
 			mouse(MOUSE_BUTTON_RIGHT,true)
 			tick(9)
-			check(game.pilot.tethered and game.pilot.wings_enabled,"lash attaches with wings")
+			check(game.pilot.tethered and game.pilot.fang_drawn,"hook attaches with Twin Fang drawn")
 			var start: float = game.pilot.rope_length
 			tick(12)
-			check(game.pilot.rope_length < start,"holding Aim through flight reels the lash")
+			check(game.pilot.rope_length < start,"holding Aim through flight reels the hook")
 			mouse(MOUSE_BUTTON_LEFT,false)
 			tick(1)
 			check(not game.pilot.tethered and not game.teams.players[1].swing,"release while reeling never sweeps")
 			mouse(MOUSE_BUTTON_RIGHT,false)
 		"grab","whip_combo":
+			if key == "whip_combo":
+				check_fang_hook()
+				guide.restart()
+				tick(5)
 			use_ability(6)
 			check(game.pilot.anchor_id == 2,"grab attaches to the bracketed bot")
 			check(game.team_state.me.cd1 > 0,"Grab timer runs while attached")
@@ -365,7 +387,7 @@ func _initialize():
 	game.inventory.loadout.launcher = "Demolisher"
 	game.inventory.loadout.sniper = "Marksman rifle"
 	game.inventory.loadout.minigun = "Autocannon"
-	game.inventory.loadout.katana = "Plasma Whip"
+	game.inventory.loadout.katana = "Twin Fang"
 	for c in Course.CHAPTERS.size():
 		guide.choose(c)
 		for n in Course.CHAPTERS[c][2].size():

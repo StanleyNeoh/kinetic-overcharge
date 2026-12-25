@@ -218,7 +218,7 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
 	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
 	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
-	if role == "Rogue" and slot == 1: return "Plasma Whip" if key in ["sweep","lash","grab","whip_combo"] else "Katana"
+	if role == "Rogue" and slot == 1: return "Twin Fang" if key in ["sweep","lash","grab","whip_combo"] else "Katana"
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
 	if role == "Rogue" and slot == 2:
 		if key in ["flash","afterimage","pistol"]: return "Flashpoint"

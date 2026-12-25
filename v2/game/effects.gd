@@ -4,9 +4,9 @@ const AssetCache = preload("res://asset_cache.gd")
 const Library = preload("res://sound_library.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty","Flash"]
-const WHIP_CUES := ["Whip lash","Whip grab","Whip sweep","Whip catch","Whip release","Whip reel"]
+const FANG_CUES := ["Fang hook","Fang grab","Fang sweep","Fang catch","Fang release","Fang reel"]
 const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","gate","impact",
-	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"] + WHIP_CUES
+	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"] + FANG_CUES
 const BANK := "res://assets/audio/cues.bin"
 const AMBIENCE := "res://assets/audio/arena-%d.pcm"
 var ambience: AudioStreamPlayer
@@ -40,7 +40,7 @@ var pilot_gain := .8:
 var voice_priority := 0
 var next_breath := 0
 var tethered := false
-var whip_attached := false
+var fang_attached := false
 var exhausted := false
 var sprint_time := 0.
 var foot := 0
@@ -116,7 +116,7 @@ func prepare_audio():
 		if not stream: continue
 		var player := player_on(&"Ambience" if looping else &"Effects")
 		player.stream = stream
-		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor","Whip reel"] else 2
+		player.max_polyphony = 1 if key in ["wind","glide","Minigun","Armor","Fang reel"] else 2
 		clips[key] = player
 		if looping: player.play()
 
@@ -137,7 +137,7 @@ func effort(key: String):
 
 func reset_pilot():
 	tethered = false
-	whip_attached = false
+	fang_attached = false
 	exhausted = false
 	sprint_time = 0.
 	chain = 0
@@ -147,17 +147,17 @@ func reset_pilot():
 
 func stop_reel():
 	if clips.has("reel"): clips.reel.stop()
-	if clips.has("Whip reel"): clips["Whip reel"].stop()
+	if clips.has("Fang reel"): clips["Fang reel"].stop()
 
 func movement(pilot, dt: float):
 	if clips.is_empty(): return
-	var attached: bool = pilot.tethered and pilot.whip_drawn and not pilot.tool_equipped
-	if attached and not whip_attached: play("Whip catch")
-	elif whip_attached and not attached: play("Whip release")
+	var attached: bool = pilot.tethered and pilot.fang_drawn and not pilot.tool_equipped
+	if attached and not fang_attached: play("Fang catch")
+	elif fang_attached and not attached: play("Fang release")
 	if pilot.tethered and not tethered and not attached: play("lock")
-	whip_attached = attached
+	fang_attached = attached
 	tethered = pilot.tethered
-	var hum: AudioStreamPlayer = clips["Whip reel"]
+	var hum: AudioStreamPlayer = clips["Fang reel"]
 	if attached and pilot.reel_speed > 0 and cue_gain > 0:
 		var speed := clampf(pilot.reel_speed/pilot.Utility.REEL_SPEED,0.,1.)
 		hum.pitch_scale = .82 + .48*speed
@@ -218,7 +218,7 @@ func play(key: String, level := 1.):
 	if key not in clips or cue_gain <= 0: return
 	clips[key].volume_linear = cue_gain * level
 	if key == "pulse": clips[key].pitch_scale = random.randf_range(0.94,1.04)
-	elif key in WHIP_CUES: clips[key].pitch_scale = random.randf_range(.97,1.03)
+	elif key in FANG_CUES: clips[key].pitch_scale = random.randf_range(.97,1.03)
 	clips[key].play()
 
 # Each pilot has one continuous motor voice, pitched by the replicated spin.
@@ -267,7 +267,7 @@ func _mix_voices(voices: Dictionary, sources: Dictionary, local_id: int, kind: S
 
 func ability(kind: String, at: Vector3, own: bool):
 	if kind == "Armor": return
-	if not own and kind in WHIP_CUES:
+	if not own and kind in FANG_CUES:
 		spatial(kind,at,random.randf_range(.97,1.03))
 		return
 	if kind in ["Slash","Heavy slash","Parry","Slice"]:
@@ -468,32 +468,30 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			"Launch": value = (low*.75+sin(TAU*208*t)*.19)*exp(-7*t)
 			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)
 			"Strike": value = (low*.92+sin(TAU*205*t)*.23)*exp(-16*t)
-			"Whip sweep":
-				# The tip breaks the air at the five-tick melee contact.
+			"Fang sweep":
+				# Two steel edges ring as the blades cross on the fifth tick.
 				var snap := t - 5./60.
 				var rush := smoothstep(0.,.072,t)*(1.-smoothstep(.083,.19,t))
 				value = (1.5*low + .15*sin(TAU*(145.*t+1780.*t*t)))*rush
 				if snap >= 0.:
-					var crack := exp(-133.*snap) + .36*exp(-240.*absf(snap-.014))
-					var arc := TAU*(2140.*snap + 6.*(1.-exp(-330.*snap)))
-					value += (noise*2.5 + .57*sin(arc))*crack
-					value += (.23*sin(TAU*227.*snap)+low*.96+.22*noise)*exp(-17.*snap)
-					value += .16*sin(TAU*1135.*snap+2.*sin(TAU*227.*snap))*exp(-14.*snap)
-			"Whip lash","Whip grab":
+					value += (.85*noise+.75*low)*exp(-48.*snap)
+					value += (.28*sin(TAU*1220.*snap)+.16*sin(TAU*1870.*snap))*exp(-19.*snap)
+					value += .18*sin(TAU*2433.*snap)*exp(-31.*snap)
+			"Fang hook","Fang grab":
 				# A rising, fluttering zip. The assisted launch adds a higher overtone.
 				var phase := TAU*(270.*t+2690.*t*t)
 				var strand := sin(phase + 1.1*sin(phase*2.))
-				if key == "Whip grab": strand += .55*sin(phase*1.5)
+				if key == "Fang grab": strand += .55*sin(phase*1.5)
 				value = (low*1.35+noise*.32+strand*.28)*exp(-13.*t)
 				value += .62*noise*exp(-120.*absf(t-.023))
-			"Whip catch":
+			"Fang catch":
 				var tug := TAU*(158.*t+2.4*(1.-exp(-115.*t)))
 				value = (.63*sin(tug)+low*1.4)*exp(-32.*t)
 				value += .24*sin(TAU*1344.*t)*exp(-40.*t)
-			"Whip release":
+			"Fang release":
 				var tail := TAU*(180.*t+22.*(1.-exp(-46.*t)))
 				value = (sin(tail)*.32+(noise-low)*.27+low*.57)*exp(-19.*t)
-			"Whip reel":
+			"Fang reel":
 				# Whole cycles across half a second keep the tension hum seamless.
 				var phase := TAU*206.*t
 				var tension := TAU*18.*t
@@ -520,7 +518,7 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			"CRITICAL": value = (sin(TAU*1080*t)+sin(TAU*1440*t))*.19*exp(-13*t)
 			"PROTECTED": value = sin(TAU*248*t)*sin(112*t)*.26*exp(-11*t)
 			"ELIMINATION": value = (sin(TAU*580*t)+sin(TAU*870*t)+sin(TAU*1160*t))*0.18*exp(-5*t)
-		if key not in ["Armor","Whip reel"]:
+		if key not in ["Armor","Fang reel"]:
 			var attack := .0006 if click else (.003 if key == "Sniper" else .009)
 			value *= smoothstep(0.,attack,t)*(1.-smoothstep(.84,1.,float(i)/(samples-1)))
 			# Remove sub-bass before softening the top end.
@@ -528,7 +526,7 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			filtered = lerpf(filtered,value-bass,.78 if click else .56)
 			value = filtered * (.85 if key in ["HIT","CRITICAL","ELIMINATION","accept","back","invalid","gate"] else .54)
 		data.encode_s16(i*2,int(clampf(value,-1,1)*24000))
-	if key in ["Armor","Whip reel"]:
+	if key in ["Armor","Fang reel"]:
 		sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		sound.loop_end = 11025
 	sound.data = data

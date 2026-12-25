@@ -41,9 +41,15 @@ func display(key: String, variant: String):
 	model = Assets.equipment(key,variant)
 	studio.add_child(model)
 	model.rotation = Vector3(.24,.3,-.12)
+	if variant == "Twin Fang": model.rotation = Vector3(.48,0,.54)
 	var bounds := AABB()
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		var box: AABB = part.global_transform * part.get_aabb()
+		if variant == "Twin Fang":
+			# Fit the curved blades without the empty corners of the rotated boxes.
+			var points: PackedVector3Array = part.global_transform*part.mesh.get_faces()
+			box = AABB(points[0],Vector3.ZERO)
+			for point in points: box = box.expand(point)
 		bounds = bounds.merge(box) if bounds.has_volume() else box
 	model.position -= bounds.get_center()
 	camera.size = maxf(bounds.size.y,bounds.size.x/studio.size.aspect())*1.1

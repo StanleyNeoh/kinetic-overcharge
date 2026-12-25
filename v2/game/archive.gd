@@ -198,7 +198,7 @@ func inspect(key: String):
 		if i == 0 and ui.kit.equipment_name(1,role) == "Demolisher": equipment[i].text = "01     Demolisher    /    Web Grenade"
 		if i == 0 and ui.kit.equipment_name(1,role) == "Marksman rifle": equipment[i].text = "01     Marksman rifle    /    Mark for Death"
 		if i == 1 and ui.kit.equipment_name(2,role) == "Autocannon": equipment[i].text = "02     Autocannon    /    Barrier dome"
-		if i == 0 and ui.kit.equipment_name(1,role) == "Plasma Whip": equipment[i].text = "01     Plasma Whip    /    Grab"
+		if i == 0 and ui.kit.equipment_name(1,role) == "Twin Fang": equipment[i].text = "01     Twin Fang    /    Grab"
 		if i == 1 and role == "Rogue":
 			var sidearm: String = ui.kit.revolver()
 			equipment[i].text = "02     %s    /    %s"%[sidearm,Assets.SIDEARM_ABILITIES[sidearm]]

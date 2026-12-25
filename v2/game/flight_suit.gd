@@ -28,6 +28,8 @@ var gear: Node3D
 var equipped := ""
 var finish := ""
 var grips := {}
+var fangs := {}
+var fang_rest := {}
 var pose_time := 0.
 var resting := false
 var resting_low := false
@@ -73,12 +75,15 @@ func equip(key: String, skin := ""):
 	finish = skin
 	if gear: gear.free()
 	grips.clear()
+	fangs.clear()
+	fang_rest.clear()
 	if key.is_empty(): return
 	gear = Assets.equipment(key,skin)
 	spine.add_child(gear)
-	if key == "whip":
-		lash = WhipView.new()
-		lash.attach(gear)
+	if key == "fangs":
+		for tag in ["FangR","FangL","GripR","GripL"]:
+			fangs[tag] = gear.find_child(tag,true,false)
+			fang_rest[tag] = fangs[tag].transform
 	for side in ["R","L"]:
 		var grip := gear.find_child("Grip"+side,true,false)
 		if grip: grips[side] = grip.position
@@ -103,16 +108,23 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 		"flip":(1.-blend) if link > 0 else 0.,"drop":4.*weight*(1.-weight) if phase >= .7 or link > 0 else 0.,"across":axis*sin(angle),"forward":cos(angle),
 		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
 
-static func whip_pose(handle: Node3D, blade: Dictionary, reduced: bool):
-	var phase: float = 1. - blade.get("swing",0.)
-	var extend := smoothstep(0.,.13,phase) * (1. - smoothstep(.41,.8,phase))
-	if reduced: extend *= .35
-	var across := smoothstep(.04,.44,phase)
-	handle.position += Vector3(-.32*across,.055,-.075)*extend
-	handle.rotation = Vector3(0,-PI/2+.19+lerpf(-.68,.75,across)*extend,-.84+.72*extend)
+# The right blade's hooked point in FangR mesh space.
+const FANG_TIP := Vector3(-.434,.35,-.092)
 
-const WhipView = preload("res://whip_view.gd")
-var lash: WhipView
+static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, reduced: bool):
+	# Both edges cross on the fifth tick. Stagger their heights for clearance.
+	var phase: float = 1. - blade.get("swing",0.)
+	var cut := smoothstep(.03,.26,phase) * (1. - smoothstep(.32,.87,phase))
+	if reduced: cut *= .35
+	for side in ["L","R"]:
+		var s := 1. if side == "R" else -1.
+		var hook := float(side == "R" and blade.get("hook",false))
+		var label: String = "Fang"+side
+		var part: Node3D = parts[label]
+		part.position = rest[label].origin + Vector3(-.14*cut-.09*hook,-.04+(.06+.04*s)*cut,s*.1*cut)
+		part.rotation = Vector3(s*lerpf(.94,.51,cut),s*lerpf(-.41,.92,cut)+.1*hook,.25*cut+.55*hook)
+		parts["Grip"+side].position = part.position
+
 var winch: Node3D
 
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
@@ -172,7 +184,7 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		pose_time *= (1+int(p.get("slot_id",0))%phases)/float(phases)
 	# Travel and wing deployment still update above. When neither a limb
 	# nor a grip has moved, keep the existing skin buffers.
-	var still: bool = weight==0. and p.get("prop","") not in ["katana","whip"]
+	var still: bool = weight==0. and p.get("prop","") not in ["katana","fangs"]
 	if still and resting and low==resting_low and unchanged: return
 	resting = still
 	resting_low = low
@@ -180,13 +192,10 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if gear:
 		gear.position = Vector3(.14,.34,-.31)
 		gear.rotation = Vector3(0,-PI/2,0)
-		if equipped == "whip":
-			gear.position = Vector3(.24,.24,-.36)
-			whip_pose(gear,p.get("blade",{}),reduced)
-			lash.visible = not p.has("anchor")
-			var camera := get_viewport().get_camera_3d()
-			if lash.visible and camera:
-				lash.present(maxf(dt,pose_interval),camera,p.velocity,p.get("blade",{}).get("swing",0.),-spine.global_basis.z)
+		if equipped == "fangs":
+			gear.position = Vector3(0,.2,-.36)
+			fang_pose(fangs,fang_rest,p.get("blade",{}),reduced)
+			for hand in ["L","R"]: grips[hand] = fangs["Grip"+hand].position
 		if equipped == "launcher": gear.position += Vector3(.15,.19,0)
 		if equipped == "minigun": gear.position += Vector3(0,-.32,-.09)
 		if equipped == "katana" and p.has("blade"):

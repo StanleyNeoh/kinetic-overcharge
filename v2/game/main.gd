@@ -426,7 +426,7 @@ func _unhandled_input(event: InputEvent):
 	if mouse_free and event is InputEventMouse: return
 	if event.is_action_pressed("boost"):
 		pending_boosts.append(Pilot.REAR)
-	if equipped_slot == 3 or team_view.whip():
+	if equipped_slot == 3 or team_view.twin_fang():
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
 	if event is InputEventMouseMotion:
@@ -504,7 +504,7 @@ func input_frame() -> Array:
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3: flags |= Pilot.UTILITY
-	if (equipped_slot == 3 or team_view.whip()) and Input.is_action_pressed("aim"): flags |= Pilot.REEL
+	if (equipped_slot == 3 or team_view.twin_fang()) and Input.is_action_pressed("aim"): flags |= Pilot.REEL
 	if pilot.ground and Input.is_action_pressed("sprint"):
 		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
@@ -919,13 +919,13 @@ func step_roster(cmd: Array, commands := {}):
 	# Resolve shared constraints in stable order, before either endpoint moves.
 	for body in pilots: body.solve_tether()
 	for body in pilots: body.finish_motion()
-	# Snapshot the actual swept endpoint for the guest's next prediction.
+	if teams.armed: teams.after_tick()
+	# Include the final capsule contact response in the guest's prediction.
 	for body in pilots:
 		if body.tethered and roster.has(body.anchor_id):
 			var endpoint: Pilot = roster[body.anchor_id]
 			body.anchor = endpoint.position
 			body.anchor_velocity = Vector3.ZERO if endpoint.frozen else endpoint.velocity
-	if teams.armed: teams.after_tick()
 
 func race_tick(starts: Dictionary):
 	for id in roster:

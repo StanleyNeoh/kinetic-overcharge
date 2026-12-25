@@ -194,10 +194,10 @@ func recovery() -> bool:
 	check(player.hp==19. and player.velocity.y>20. and bot.stats.get("dash_issued",0)==1,"no safe recovery substitution")
 	return true
 
-func whip() -> bool:
+func twin_fang() -> bool:
 	var bot := start(Vector3(-16,.903,0),Vector3(-16,.903,-18))
 	var p: Dictionary = teams.players[1]
-	p.loadout.katana = "Plasma Whip"
+	p.loadout.katana = "Twin Fang"
 	player.tool_id = 1
 	rival.tool_id = 2
 	player.tool_targets = [rival]
@@ -205,10 +205,10 @@ func whip() -> bool:
 	for i in 150:
 		if not step(bot,rival.position): return false
 		reeled = reeled or (player.anchor_id == 2 and player.reel_speed > 0.)
-		if teams.players[2].get("last_damage_kind","") == "Plasma Whip": break
-	check(reeled and bot.stats.get("grab_issued",0) == 1,"whip bot keeps the first grab and reels a visible rival")
-	check(not player.tethered and teams.players[2].get("last_damage_kind","") == "Plasma Whip","whip bot releases before sweeping")
-	check(not p.guard_held and p.charges == 3,"whip bot never requests a katana dash or guard")
+		if teams.players[2].get("last_damage_kind","") == "Twin Fang": break
+	check(reeled and bot.stats.get("grab_issued",0) == 1,"Twin Fang bot keeps the first grab and reels a visible rival")
+	check(not player.tethered and teams.players[2].get("last_damage_kind","") == "Twin Fang","Twin Fang bot releases before sweeping")
+	check(not p.guard_held and p.charges == 3,"Twin Fang bot never requests a katana dash or guard")
 	return true
 
 func _initialize():
@@ -232,6 +232,6 @@ func _initialize():
 	check(swerve(),"swerve simulation")
 	check(options(),"constraints")
 	check(recovery(),"recovery")
-	check(whip(),"whip simulation")
+	check(twin_fang(),"Twin Fang simulation")
 	print("BOT ROGUE COMPLETE ",checks," checks, ",failures," failures")
 	quit(int(failures>0 or checks==0))

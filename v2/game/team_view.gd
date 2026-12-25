@@ -230,8 +230,8 @@ func launcher() -> bool:
 func katana() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Katana"
 
-func whip() -> bool:
-	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Plasma Whip"
+func twin_fang() -> bool:
+	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Twin Fang"
 
 func cancel_charge():
 	if guarding:
@@ -345,7 +345,7 @@ func _input(event: InputEvent):
 	if launcher() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
 		return
-	if whip():
+	if twin_fang():
 		# Fire is carried by the same movement stream as slot 3.
 		if event.is_action_pressed("fire") or event.is_action_pressed("reload"): return
 		if event.is_action_pressed("aim"):
@@ -644,8 +644,8 @@ func refresh(dt: float):
 		cancel_charge()
 		aim_latched = false
 		fire_held = false
-	if overcharged() or katana() or whip() or launcher() or revolver() or mirage(): aim_latched = false
-	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not whip() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	if overcharged() or katana() or twin_fang() or launcher() or revolver() or mirage(): aim_latched = false
+	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not twin_fang() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
 	aiming_weapon = aiming or (utility and Input.is_action_pressed("aim"))
 	var was_scoped := scoped
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
@@ -676,7 +676,7 @@ func refresh(dt: float):
 	if emitter.visible: present_emitter(dt,info)
 	marker = maxf(0,marker-dt)
 	injury = maxf(0,injury-dt)
-	var blade: bool = mine.alive and katana()
+	var blade: bool = mine.alive and (katana() or twin_fang())
 	if blade and not last.get("blade",false): game.sounds.play("draw")
 	if not last.is_empty():
 		game.sounds.combat_feedback(mine.kills-last.kills,info.get("headshot_seq",0)>last.headshot_seq,mine.alive)
@@ -1024,7 +1024,6 @@ func present_emitter(dt: float, info: Dictionary):
 	if game.equipped_slot == 3:
 		info = {"slot":3,"reload":0,"weapon":"Grapple","skin":info.get("skin",""),"strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
 	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot,pilot.boost_lethal,game.active_role,aiming_weapon)
-	emitter.present_whip(dt,game.camera,pilot,fx)
 
 func front_boost() -> bool:
 	return game.front_boost() if game.has_method("front_boost") else game.pilot.forward_blast

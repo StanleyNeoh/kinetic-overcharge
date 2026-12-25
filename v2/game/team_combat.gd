@@ -20,7 +20,7 @@ const Demolisher = preload("res://demolisher.gd")
 const Marksman = preload("res://marksman.gd")
 const Autocannon = preload("res://autocannon.gd")
 const PISTOL := {"name":"Revolver","reach":200,"power":25,"delay":12,"capacity":15,"reload":72,"pistol":true}
-const WHIP := {"name":"Plasma Whip","reach":7.,"power":45,"delay":24,"capacity":1,"reload":0}
+const TWIN_FANG := {"name":"Twin Fang","reach":7.,"power":45,"delay":24,"capacity":1,"reload":0}
 const SWEEP_WINDUP := 5
 # Trial values in metres, HP and host ticks. Air and ground use the same profile.
 const SPIN_START := 15
@@ -154,7 +154,7 @@ static func has_mirage(p: Dictionary) -> bool:
 static func primary_kit(role: String, loadout: Dictionary) -> Dictionary:
 	if role == "Hacker" and loadout.get("sniper") == "Marksman rifle": return Marksman.GUN
 	if role == "Operator" and loadout.get("launcher") == "Demolisher": return Demolisher.GUN
-	if role == "Rogue" and loadout.get("katana") == WHIP.name: return WHIP
+	if role == "Rogue" and loadout.get("katana") == TWIN_FANG.name: return TWIN_FANG
 	return KITS[role][0]
 
 static func secondary_kit(role: String, loadout: Dictionary) -> Dictionary:
@@ -178,7 +178,7 @@ func switch_role(p: Dictionary, choices: Dictionary):
 	var old_secondary := secondary_kit(p.role,p.loadout)
 	var same_revolver: bool = p.role != "Rogue" or choices.get("revolver",Assets.REVOLVERS[0]) == p.loadout.get("revolver",Assets.REVOLVERS[0])
 	p.loadout = choices
-	p.body.equip_mobility(Assets.mobility(p.next,choices),primary == WHIP)
+	p.body.equip_mobility(Assets.mobility(p.next,choices),primary == TWIN_FANG)
 	if p.role == p.next and old_primary == primary and old_secondary == secondary and same_revolver:
 		return
 	p.beacon_loaded = false
@@ -241,7 +241,7 @@ func spawn(p: Dictionary):
 	p.snared = 0
 	if p.body:
 		p.body.web_lines.clear()
-		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),primary_kit(p.role,p.loadout) == WHIP)
+		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),primary_kit(p.role,p.loadout) == TWIN_FANG)
 	p.salvo_size = 0
 	p.burn_until = 0
 	p.burn_owner = 0
@@ -312,7 +312,9 @@ func _burst(p: Dictionary, at: Vector3, kind: String, trail := PackedVector3Arra
 	p.bursts.append({"expires":combat_tick+BURST_TICKS,"event":event})
 
 func blade_state(p: Dictionary) -> Dictionary:
-	return {"draw":minf(1.,p.charging/float(BLADE_TICKS)),"follow":smoothstep(0.,20.,p.follow),"link":p.link,"guard":p.blocking,"cut":p.cut,"swing":p.swing/(float(WHIP.delay) if p.body and p.body.whip_drawn else 16.),"parry":p.parry/10.,"dash":p.dash/15.}
+	if p.body and p.body.fang_drawn:
+		return {"swing":p.swing/float(TWIN_FANG.delay),"hook":p.body.tethered or p.body.hook_flying}
+	return {"draw":minf(1.,p.charging/float(BLADE_TICKS)),"follow":smoothstep(0.,20.,p.follow),"link":p.link,"guard":p.blocking,"cut":p.cut,"swing":p.swing/16.,"parry":p.parry/10.,"dash":p.dash/15.}
 
 func charge_ticks(weapon: String) -> int:
 	match weapon:
@@ -354,7 +356,7 @@ func private_state(p: Dictionary) -> Dictionary:
 	var disc := _owned(p,"Disc")
 	var primary: int = p.missile if p.role == "Operator" else (p.beacon_cd if p.role == "Hacker" else p.redirect)
 	if p.role == "Operator" and p.loadout.get("launcher") == "Demolisher": primary = p.mine_cd
-	if p.role == "Rogue" and p.loadout.get("katana") == WHIP.name: primary = p.grab_cd
+	if p.role == "Rogue" and p.loadout.get("katana") == TWIN_FANG.name: primary = p.grab_cd
 	var secondary: int = p.sentry_cd if p.role == "Operator" else (p.disc_cd if p.role == "Rogue" else p.smoke_cd)
 	if has_mirage(p): secondary = p.mirage_cd
 	var cannon : bool = p.role == "Operator" and p.loadout.get("minigun") == "Autocannon"
@@ -381,7 +383,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"cannon":cannon,"barrier_hp":barrier_hp,"barrier_count":barrier_count,
 		"mine_loaded":p.mine_loaded,"snared":p.snared/60.,"web_flying":not _owned(p,"Web").is_empty(),
 		"disc_active":disc.get("age",0) >= DISC_ARM_TICKS,"reflect":p.reflect,"parry_cd":p.parry_cd/60.,
-		"blade":blade_state(p) if weapon in ["Katana",WHIP.name] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
+		"blade":blade_state(p) if weapon in ["Katana",TWIN_FANG.name] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"imprint":p.imprint,"evade_cd":p.evade_cd/60.,
@@ -604,7 +606,7 @@ func before():
 		if p.body and p.alive:
 			live.append(p)
 			p.start = p.body.position
-			p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == WHIP)
+			p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == TWIN_FANG)
 			var right: Vector3 = p.look.cross(Vector3.UP)
 			if right.length_squared() > .000001: p.body.wing_right = right.normalized()
 			p.warning = ""
@@ -633,7 +635,7 @@ func before():
 		p.body.armored = p.armor > 0
 		p.body.healing_blocked = p.recovery > 0 or p.armor > 0
 		# Resolve shared reflect and held guard before any projectile advances.
-		if p.role != "Rogue" or p.body.whip_drawn or p.slot != 0 or p.commands.get("slot",0) != 0 or p.body.tool_equipped or p.body.hammer:
+		if p.role != "Rogue" or p.body.fang_drawn or p.slot != 0 or p.commands.get("slot",0) != 0 or p.body.tool_equipped or p.body.hammer:
 			p.guard_held = false
 			p.reflect = 0
 		elif p.commands.has("guard"):
@@ -750,24 +752,24 @@ func _equipment(p: Dictionary):
 		_damage(p,p,99,false,false,false,"Practice hit")
 	if p.commands.get("slot",p.slot) != p.slot:
 		p.slot = p.commands.slot
-		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == WHIP)
+		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == TWIN_FANG)
 		p.swing = 0
 		p.scoped = false
 		p.charging = 0
 		p.reload = 0
 		p.cooldown = maxi(12,p.cooldown)
 		return
-	if kit == WHIP:
+	if kit == TWIN_FANG:
 		if p.body.tool_equipped or p.body.tethered or p.body.hook_flying:
 			p.swing = 0
-		elif p.swing == WHIP.delay - SWEEP_WINDUP:
-			_cut_hits(p,p.sweep_aim,WHIP,false,WHIP.reach)
+		elif p.swing == TWIN_FANG.delay - SWEEP_WINDUP:
+			_cut_hits(p,p.sweep_aim,TWIN_FANG,false,TWIN_FANG.reach)
 		elif p.commands.has("sweep") and not p.cooldown:
 			p.ready_target = 0
 			p.sweep_aim = p.commands.sweep
-			p.swing = WHIP.delay
-			p.cooldown = WHIP.delay
-			_burst(p,p.start,"Whip sweep")
+			p.swing = TWIN_FANG.delay
+			p.cooldown = TWIN_FANG.delay
+			_burst(p,p.start,"Fang sweep")
 		return
 	if kit.name == "Mirage" and not p.cooldown and not "fire" in p.commands:
 		p.spray = maxi(0,p.spray-1)
@@ -1189,9 +1191,12 @@ func _cut_hits(p: Dictionary, aim: Vector3, kit: Dictionary, charged: bool, reac
 	for q in live:
 		if p == q or (q.team == p.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-p.start
-		if delta.length() > reach or delta.normalized().dot(aim) < .5: continue
+		# A fully reeled pilot can overlap the wielder, leaving no aim vector.
+		var contact := kit == TWIN_FANG and delta.length() <= Pilot.Utility.TORSO_RADIUS
+		if delta.length() > reach or (not contact and delta.normalized().dot(aim) < .5): continue
 		if p.body.ray(p.start,q.start).is_empty():
-			var scale := _guard(q,delta.normalized())
+			var scale := _guard(q,aim if contact else delta.normalized())
+			if kit == TWIN_FANG and scale > 0.: q.body.stop_momentum()
 			_damage(p,q,kit.power*scale,charged,not scale,false,kit.name)
 			struck[q.id] = true
 	if charged:
@@ -1694,7 +1699,7 @@ func _abilities(p: Dictionary):
 				else:
 					if second: _flash_pulse(p)
 					if p.commands.has("sidearm_alt"): _evade(p,p.commands.sidearm_alt)
-			elif p.body.whip_drawn:
+			elif p.body.fang_drawn:
 				if p.commands.get("slot",0) != 0: return
 				if p.body.tethered or p.body.hook_flying:
 					if first: Pilot.Utility.release_hook(p.body)
@@ -1705,7 +1710,7 @@ func _abilities(p: Dictionary):
 						var eye: Vector3 = p.start + p.body.eye_offset
 						Pilot.Utility.transfer(p.body,eye.direction_to(victim.start),victim.id)
 						p.grab_cd = GRAB_COOLDOWN
-						_burst(p,p.start,"Whip grab")
+						_burst(p,p.start,"Fang grab")
 						p.ready_target = 0
 			elif first and not p.slot and p.charges and not p.redirect and not p.reflect:
 				p.charges -= 1
@@ -1956,9 +1961,27 @@ func _contact(a: Dictionary, b: Dictionary):
 	var pair := Geometry3D.get_closest_points_between_segments(from,to,Vector3.UP*low,Vector3.UP*high)
 	if pair[0].distance_to(pair[1]) > 0.76 or not a.body.ray(a.start,b.start).is_empty():
 		return
-	var normal := (from-Vector3.UP*clampf(from.y,low,high)).normalized()
+	var spine := Vector3.UP*clampf(from.y,low,high)
+	var normal := (from-spine).normalized()
 	var approach: float = (a.body.velocity*a.body.motion_rate-b.body.velocity*b.body.motion_rate).dot(normal)
 	if approach <= 0:
+		return
+	if (a.body.fang_drawn and a.body.tethered and a.body.anchor_id == b.id
+			or b.body.fang_drawn and b.body.tethered and b.body.anchor_id == a.id):
+		# The winch would immediately undo a rebound. Match flight velocities
+		# and undo penetration along the normal, respecting solid terrain.
+		var mobile_a := Pilot.Utility.mobility(a.body,normal)
+		var mobile_b := Pilot.Utility.mobility(b.body,normal)
+		if mobile_a + mobile_b <= 0.: return
+		var share := mobile_a / (mobile_a + mobile_b)
+		var relative: Vector3 = a.body.velocity*a.body.motion_rate - b.body.velocity*b.body.motion_rate
+		var penetration := maxf(0.,.76-(to-spine).dot(normal))
+		if mobile_a:
+			a.body.velocity -= relative * share / a.body.motion_rate
+			a.body.move_and_collide(-normal * penetration * share)
+		if mobile_b:
+			b.body.velocity += relative * (1. - share) / b.body.motion_rate
+			b.body.move_and_collide(normal * penetration * (1. - share))
 		return
 	var impulse := normal*approach*(1.5 if a.freeze or b.freeze else 0.75)
 	_push(a,b,impulse)

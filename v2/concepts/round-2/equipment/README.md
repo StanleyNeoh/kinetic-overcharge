@@ -18,7 +18,7 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 | [Flashpoint](../../../docs/studies/equipment/revolver.png) | [Turn](revolver.webp) · [Blender](revolver.blend) · [GLB](revolver.glb) | Rogue’s semi-automatic pistol has an underbarrel flash emitter, moving Bolt and detachable Magazine. The file key stays compatible with existing inventories. |
 | [Frontier](../../../docs/studies/equipment/frontier.png) | [Turn](frontier.webp) · [Blender](frontier.blend) · [GLB](frontier.glb) | Rogue’s black Western revolver pairs fan fire with a throwable coin. The fan animation uses the GripR, Cylinder and Hammer pivots. |
 | [Katana](../../../docs/studies/equipment/katana.png) | [Turn](katana.webp) · [Blender](katana.blend) · [GLB](katana.glb) | GripR is near the guard. GripL is near the pommel. Keep the cutting edge down. |
-| [Plasma Whip](../../../docs/studies/equipment/whip.png) | [Profile](whip.png) · [Turn](whip.webp) · [Blender](whip.blend) · [GLB](whip.glb) | GripR holds the wrapped handle. Tip pins the simulated cord. Lash shows its resting shape in previews. |
+| [Twin Fang](../../../docs/studies/equipment/fangs.png) | [Profile](fangs.png) · [Turn](fangs.webp) · [Blender](fangs.blend) · [GLB](fangs.glb) | FangR and FangL pivot independently. GripR and GripL follow the hilts as both blades sweep inward. |
 | [Ricochet Coin](../../../docs/studies/equipment/coin.png) | [Turn](coin.webp) · [Blender](coin.blend) · [GLB](coin.glb) | The origin sits at the center of the reeded rim. Both faces carry the wing and orbit mark. |
 | [Demolisher grenade](../../../docs/studies/equipment/grenade.png) | [Turn](grenade.webp) · [Blender](grenade.blend) · [GLB](grenade.glb) | Gold bands and raised ribs show tumble and bounce. |
 | [Web Grenade](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | Cyan anchor ports deploy the lines on impact or during an airburst. |
@@ -30,7 +30,7 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 
 ## Firearm finishes
 
-[Compare profiles with first-person views](../../../docs/studies/equipment/firearms.png). Use Material Preview in Blender to inspect the finishes. All ten guns, Plasma Whip and the sentry embed their texture maps in both file formats. The Godot preview adds the pilots’ plum outlines in screen space.
+[Compare profiles with first-person views](../../../docs/studies/equipment/firearms.png). Use Material Preview in Blender to inspect the finishes. All ten guns, Twin Fang and the sentry embed their texture maps in both file formats. The Godot preview adds the pilots’ plum outlines in screen space.
 
 The [surface generator](../tools/equipment/finishes.py) creates the original 512 × 512 tiles for worn enamel, brushed metal, checkered rubber and leather grain. Material slots combine the tiles with the vertex colors. The [detail meshes](../tools/equipment/detail.py) carry the raised seams, fasteners, vents and trim. No third-party assets are required.
 

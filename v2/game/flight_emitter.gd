@@ -9,7 +9,7 @@ const PilotRig = preload("res://pilot_rig.gd")
 const CARRY := {
 	"mirage":Vector3(.16,-.145,-.35),
 	"marksman":Vector3(.17,-.167,-.38),"autocannon":Vector3(.21,-.19,-.44),
-	"demolisher":Vector3(.205,-.17,-.42), "whip":Vector3(.167,-.115,-.435),
+	"demolisher":Vector3(.205,-.17,-.42), "fangs":Vector3(0,-.165,-.435),
 	"grapple":Vector3(.19,-.205,-.415), "launcher":Vector3(.235,-.15,-.37),
 	"sniper":Vector3(.18,-.175,-.39), "shotgun":Vector3(.16,-.14,-.32),
 	"minigun":Vector3(.185,-.275,-.58), "revolver":Vector3(.15,-.115,-.36),
@@ -145,7 +145,7 @@ func fit_glove(side: int, suffix: String):
 	var along := wrist.origin.direction_to(middle.origin)
 	var across := index.origin.direction_to(pinky.origin).slide(along).normalized()
 	var frame := Basis(across.cross(along),-across,-along)
-	var sword := weapon in ["katana","whip"]
+	var sword := weapon in ["katana","fangs"]
 	var length := SWORD_PALM_LENGTH if sword else .077
 	var palm := frame.inverse()*wrist.basis*(length/wrist.origin.distance_to(middle.origin))
 	if sword:
@@ -264,7 +264,7 @@ func fit_weapon(key: String, pilot: String, selected := ""):
 					frontier_steel.emission = Color("dadeff")
 					frontier_steel.emission_energy_multiplier = .16
 				node.set_surface_override_material(i,frontier_steel)
-	for key_name in ["Drum","Magazine","Bolt","Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR","Blade"]:
+	for key_name in ["Drum","FangR","FangL","Magazine","Bolt","Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR","Blade"]:
 		var node := model.find_child(key_name,true,false) as Node3D
 		if node:
 			parts[key_name] = node
@@ -272,16 +272,6 @@ func fit_weapon(key: String, pilot: String, selected := ""):
 	if key == "revolver":
 		cartridge = part(model,Vector3.ZERO,Vector3(.045,.015,.015),GOLD)
 		cartridge.hide()
-
-const WhipView = preload("res://whip_view.gd")
-var lash: WhipView
-
-func present_whip(dt: float, camera: Camera3D, body, fx):
-	if weapon != "whip": return
-	if not is_instance_valid(lash):
-		lash = WhipView.new()
-		lash.attach(model)
-	lash.present(dt,camera,body.velocity,previous.get("blade",{}).get("swing",0.),-camera.global_basis.z,body,fx)
 
 func present(dt: float, info: Dictionary, options: Dictionary,
 		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int, boost_lethal: bool,
@@ -330,8 +320,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		if info.get("mine_loaded",false): core.albedo_color = Color("20ddeb")
 		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/4.+progress)
 		parts.Drum.position.y = rest.Drum.origin.y-.13*fold
-	if weapon=="whip":
-		Suit.whip_pose(model,info.get("blade",{}),reduced)
+	if weapon=="fangs": Suit.fang_pose(parts,rest,info.get("blade",{}),reduced)
 	if weapon=="minigun" and not reduced: parts.Rotor.rotation.x += dt*info.get("charge",0.)*18.
 	if weapon=="shotgun": parts.Pump.position.x = rest.Pump.origin.x+.1*sin(kick*PI)
 	if weapon in ["mirage","marksman","autocannon"] or (weapon == "revolver" and parts.has("Bolt")):
@@ -407,5 +396,8 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			if weapon=="revolver":
 				hand.position = model.position+Vector3(-.33,-.34,0).lerp(Vector3(-.04,.058-.06*slap,.025),fan_weight)
 				hand.rotation.z = -PI/2
-		if weapon in ["katana","whip"]: hand.basis = model.basis*sword_grip(side)
+		if weapon=="katana": hand.basis = model.basis*sword_grip(side)
+		if weapon=="fangs":
+			var fang: Node3D = parts["FangR" if side==1 else "FangL"]
+			hand.basis = model.basis*fang.basis*Basis(Vector3.UP,-side*.21)*Basis(Vector3.FORWARD,.54)*sword_grip(side)
 		pose_arm(side,hand,sleeve,centered_grip)

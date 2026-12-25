@@ -52,8 +52,9 @@ func choose_sidearm(weapon: String):
 	picker.confirm.pressed.emit()
 	var saved = preload("res://inventory.gd").new()
 	saved.restore()
-	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Plasma Whip","persist "+weapon)
-	check(saved.valid_loadout({"katana":"Twin Fangs"}) == {"katana":"Plasma Whip"},"migrate retired primary")
+	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Twin Fang","persist "+weapon)
+	for old_name in ["Twin Fangs","Plasma Whip"]:
+		check(saved.valid_loadout({"katana":old_name}) == {"katana":"Twin Fang"},"migrate "+old_name)
 	check(saved.valid_loadout({"revolver":"Ember","other":"Frontier","grapple":"Glacier"}) == {"grapple":"Glacier"},"reject unknown models")
 	check(entry.is_visible_in_tree() and not picker.visible,"return to caller")
 
@@ -98,7 +99,7 @@ func exercise(mode: String):
 		check(p.role==role and game.active_role==role,mode+" "+role)
 		press("slot_3")
 		advance()
-		if role == "Rogue": check(game.pilot.whip_drawn and game.pilot.wings_enabled and game.equipped_slot!=3,mode+" whip with wings")
+		if role == "Rogue": check(game.pilot.fang_drawn and game.pilot.wings_enabled and game.equipped_slot!=3,mode+" Twin Fang with wings")
 		else: check(game.pilot.tool_equipped and game.equipped_slot==3 and not game.pilot.wings_enabled,mode+" grapple")
 		for slot in 2:
 			press("slot_"+str(slot+1))
@@ -108,7 +109,7 @@ func exercise(mode: String):
 			check(game.equipped_slot==slot+1 and game.team_state.me.weapon==weapon and not game.pilot.tool_equipped,label+" equip")
 			var ammo: int = p.ammo[slot]
 			game.pitch = .65
-			if weapon == "Plasma Whip":
+			if weapon == "Twin Fang":
 				press("aim")
 				press("aim",false)
 			else:
@@ -126,7 +127,7 @@ func exercise(mode: String):
 					advance()
 			press("fire",false)
 			advance()
-			check(p.swing>0 if weapon in ["Katana","Plasma Whip"] else p.ammo[slot]<ammo,label+" fired")
+			check(p.swing>0 if weapon in ["Katana","Twin Fang"] else p.ammo[slot]<ammo,label+" fired")
 			if role=="Rogue" and slot==1: check_sidearm(mode)
 	check(game.count==0,mode+" no catches from weapon use")
 	print("LOADOUT ",mode," complete")

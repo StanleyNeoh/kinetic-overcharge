@@ -104,24 +104,27 @@ func clear_edges(faces: PackedVector3Array, other: TriangleMesh) -> bool:
 			if other.intersect_segment(faces[i+j],faces[i+(j+1)%3]): return false
 	return true
 
-func check_whip_pose():
+func check_fang_pose():
 	var pose := {"role":"Rogue","team":0,"position":Vector3(0,1,-4),"pulse_seq":0,"redirect_seq":0,
-		"prop":"whip","freeze":0,"yaw":0.,"axis":Vector3.FORWARD,"ground":true,"deployed":false,"velocity":Vector3.ZERO}
+		"prop":"fangs","freeze":0,"yaw":0.,"axis":Vector3.FORWARD,"ground":true,"deployed":false,"velocity":Vector3.ZERO}
 	var suit := preload("res://flight_suit.gd").new(pose)
 	root.add_child(suit)
 	suit.pose(pose,.05,false,false)
-	check(suit.grips.has("R") and not suit.grips.has("L"),"whip has a single grip")
-	check(suit.lash.visible and not suit.gear.find_child("Lash",true,false).visible,"remote whip replaces display mesh")
-	if suit.get_viewport().get_camera_3d():
-		var cord: PackedVector3Array = suit.lash.points
-		check(cord[0].is_equal_approx(suit.lash.mount.global_position) and cord[-1].y < cord[0].y-.9,"remote lash hangs from the handle")
-	pose.anchor = Vector3.FORWARD*10.
+	check(suit.grips.has("R") and suit.grips.has("L"),"Twin Fang has two grips")
+	var ready: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
+	pose.blade = {"hook":true}
 	suit.pose(pose,.1,false,false)
-	check(not suit.lash.visible,"remote tether replaces loose cord")
+	var extended: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
+	check(extended.z < ready.z,"remote right sword points forward to cast the hook")
+	pose.blade = {"swing":19./24.}
+	suit.pose(pose,.1,false,false)
+	for side in ["R","L"]:
+		var blade: Node3D = suit.fangs["Fang"+side]
+		check(suit.grips[side] == blade.position and blade.position.x < -.1,"remote sweep grip "+side)
 	suit.free()
 
 func check_hangar() -> bool:
-	check_whip_pose()
+	check_fang_pose()
 	var home = game.hangar
 	var viewer = home.archive
 	check(home.pilot_name.text == Assets.PILOT_NAMES[home.kit.role].to_upper() and home.pilot_class.text == home.kit.role.to_upper(),"home pilot name and class")
@@ -192,7 +195,7 @@ func check_hangar() -> bool:
 	check(sound.get_length()<.2 and sound.data.count(0)<sound.data.size(),"short audible damage cue")
 	var previous_role: String = game.active_role
 	game.active_role = "Rogue"
-	for item in ["Power hammer","Katana","Sniper","Marksman rifle","Autocannon","Shotgun","Mirage","Plasma Whip","Demolisher","Rocket launcher","Frontier","Flashpoint","Minigun","Grapple"]:
+	for item in ["Power hammer","Katana","Sniper","Marksman rifle","Autocannon","Shotgun","Mirage","Twin Fang","Demolisher","Rocket launcher","Frontier","Flashpoint","Minigun","Grapple"]:
 		var weapon: String = "Revolver" if item in Assets.REVOLVERS else item
 		var info := {"skin":item if weapon=="Revolver" else "","weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
 		if item=="Flashpoint": emitter.fan_weight = 1.
@@ -200,8 +203,14 @@ func check_hangar() -> bool:
 		for frame in 8: game.team_view.present_emitter(.05,info)
 		check(emitter.weapon==Assets.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
 		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
-		if item=="Plasma Whip":
-			check(not emitter.hands[-1].visible and emitter.lash.points[-1].y < emitter.lash.points[0].y,"one-handed whip hangs down in first person")
+		if item=="Twin Fang":
+			for pose in [{"hook":true},{"swing":19./24.},{}]:
+				info.blade = pose
+				game.team_view.present_emitter(.05,info)
+				for side in [-1,1]:
+					var sword: Node3D = emitter.parts["FangR" if side == 1 else "FangL"]
+					var hand: Node3D = emitter.hands[side]
+					check(hand.visible and hand.position.is_equal_approx(emitter.model.transform*sword.position),"Twin Fang hand stays on sword "+str(side))
 		if item=="Flashpoint": check(not emitter.hands[-1].visible and emitter.parts.has("Bolt"),"pistol clears the fan hand")
 		if weapon == "Katana":
 			for pose in ["swing","ready","guard","charge"]:

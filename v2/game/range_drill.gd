@@ -64,7 +64,7 @@ func status() -> String:
 	if complete: return "DRILL COMPLETE"
 	if key == "lash":
 		if reeled: return "RELEASE FIRE"
-		return "REEL IN" if hooked else "LASH THE BEAM"
+		return "REEL IN" if hooked else "HOOK THE BEAM"
 	if key in ["grab","whip_combo"]:
 		if reeled: return "RELEASE GRAB" if hooked else "SWEEP"
 		if not hooked and game.team_state.me.cd1: return "GRAB IN   %.1f s"%game.team_state.me.cd1
@@ -330,13 +330,13 @@ func observe(cmd: Array) -> bool:
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
 		"coin_hit": complete = source == "Revolver" and p.disc_used and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
-		"sweep": complete = source == Combat.WHIP.name
+		"sweep": complete = source == Combat.TWIN_FANG.name
 		"grab": complete = b.anchor_id == q.id and b.grab_target == q.id
 		"lash","whip_combo":
 			if b.tethered and not hooked: rope = b.rope_length
 			var correct: bool = not b.anchor_id if key == "lash" else b.anchor_id == q.id and b.grab_target == q.id
 			if b.tethered and correct and b.rope_length < rope-.3: reeled = true
-			complete = reeled and not b.tethered and (key == "lash" or source == Combat.WHIP.name)
+			complete = reeled and not b.tethered and (key == "lash" or source == Combat.TWIN_FANG.name)
 		"afterimage": complete = q.imprint.get("active",false)
 		"pistol":
 			if source == "Flashpoint": hits += 1

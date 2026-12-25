@@ -20,6 +20,7 @@ func refresh(body: Pilot) -> bool:
 	taut.clear()
 	var state := {"position":body.position,"velocity":body.velocity,"anchor":body.anchor,
 		"anchor_velocity":body.anchor_velocity,"anchor_mobility":body.anchor_mobility,
+		"anchor_id":body.anchor_id,"fang_drawn":body.fang_drawn,
 		"motion_dt":body.motion_dt,"rope_length":body.rope_length,
 		"reel_speed":body.reel_speed}
 	var transform := body.global_transform

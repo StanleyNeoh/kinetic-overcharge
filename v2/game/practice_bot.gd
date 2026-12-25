@@ -337,7 +337,7 @@ func engage(teams, p: Dictionary, distance: float):
 			if p.casting: return
 			secondary = distance < 27. and not p.sentry_cd and not teams.combat._owned(p,"Sentry")
 		"Rogue":
-			if p.loadout.get("katana") == "Plasma Whip":
+			if p.loadout.get("katana") == "Twin Fang":
 				secondary = distance > (24. if teams.settings.abilities else 7.)
 			else:
 				secondary = not (distance<=4.2 or p.dash>0 or (not p.slot and distance<7.))
@@ -346,7 +346,7 @@ func engage(teams, p: Dictionary, distance: float):
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
 		return
-	if p.body.whip_drawn:
+	if p.body.fang_drawn:
 		if not p.body.tethered and not p.body.hook_flying:
 			if distance <= 7. and p.cooldown <= 1: request(teams,p,"sweep","sweep")
 			elif distance > 7. and p.ready_target == target: request(teams,p,"ability1","grab")
@@ -925,7 +925,7 @@ func think(teams, id: int, order := {}) -> Array:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
-			if not p.body.wings_enabled and not p.body.whip_drawn and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
+			if not p.body.wings_enabled and not p.body.fang_drawn and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")
@@ -975,7 +975,7 @@ func think(teams, id: int, order := {}) -> Array:
 				flags |= Pilot.BOOST | (Pilot.FORWARD if escaping or make_space else Pilot.REAR)
 				next_boost = tick+180
 				count("boost_issued")
-	if p.body.whip_drawn and (p.body.tethered or p.body.hook_flying):
+	if p.body.fang_drawn and (p.body.tethered or p.body.hook_flying):
 		flags |= Pilot.REEL if target and distance > 6. else Pilot.RELEASE_TOOL
 	elif grapple_until:
 		if target or tick >= grapple_until:
