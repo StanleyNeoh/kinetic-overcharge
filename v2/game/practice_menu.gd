@@ -140,9 +140,9 @@ func refresh():
 	if selected == 0:
 		result.position.y = 566
 		if kit.role == "Rogue":
-			result.text = "Frontier   /   Hold Fire and release to fan. Aim tosses a coin. Ability locks on."
+			result.text = "Frontier   /   Toss a coin with Ability. Hold Aim to fan on impact."
 			if kit.revolver() == "Flashpoint":
-				result.text = "Flashpoint   /   Aim to flash. Ability repositions with Afterimage."
+				result.text = "Flashpoint   /   Aim to flash. Use Ability to sidestep every second."
 		elif kit.role == "Hacker":
 			var primary := "Mark for Death" if kit.equipment_name(1) == "Marksman rifle" else "Beacon round"
 			var secondary := "Deploy clone, Aim to swap" if kit.equipment_name(2) == "Mirage" else "Smoke decoy"

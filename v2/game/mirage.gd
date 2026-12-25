@@ -67,8 +67,6 @@ func swap(p: Dictionary, combat):
 	# Opponents track the body they hit or locked on to, even after a swap.
 	for observer in combat.players.values():
 		if absi(observer.target) == p.id: observer.target *= -1
-		for lock in observer.locked:
-			if not lock.coin and absi(lock.key) == p.id: lock.key *= -1
 		var seen: Dictionary = observer.focus
 		var former = seen.get(p.id)
 		if seen.has(actor.id): seen[p.id] = seen[actor.id]

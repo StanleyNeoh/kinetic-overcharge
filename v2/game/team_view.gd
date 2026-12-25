@@ -31,7 +31,7 @@ var last_damage := 0
 const DEATH_FEED_LIMIT := 4
 const DEATH_FEED_SECONDS := 5.
 var death_feed: Array[Dictionary] = []
-var charging := false
+var charge_action: StringName = &""
 var guarding := false
 var decoys := {}
 var marker := 0.0
@@ -64,11 +64,7 @@ var climate := -1
 var combat_effects_ready := false
 var fx := preload("res://flight_fx.gd").new()
 
-func focusing() -> bool:
-	return revolver() and game.team_state.me.get("focusing",false)
-
 func look_scale() -> float:
-	if focusing(): return .5
 	if active and game.equipped_slot == 1 and aiming_weapon and game.team_state.get("me",{}).get("weapon") == "Marksman rifle": return .56
 	return 0.75 / options.scope if scoped else 1.0
 
@@ -188,7 +184,7 @@ func clear():
 	popups.clear()
 	last_damage = 0
 	death_feed.clear()
-	charging = false
+	charge_action = &""
 	guarding = false
 	for model in decoys.values(): model.queue_free()
 	decoys.clear()
@@ -237,8 +233,8 @@ func cancel_charge():
 	if guarding:
 		guarding = false
 		game.team_action("unguard")
-	if charging:
-		charging = false
+	if charge_action != &"":
+		charge_action = &""
 		game.team_action("cancel_charge")
 
 func rebuilding_minigun() -> bool:
@@ -290,8 +286,8 @@ func _input(event: InputEvent):
 		guarding = false
 		game.team_action("unguard")
 		return
-	if charging and event.is_action_released("fire"):
-		charging = false
+	if charge_action != &"" and event.is_action_released(charge_action):
+		charge_action = &""
 		game.team_action("cancel_charge" if game.menu or open else "release_charge")
 		return
 	if open:
@@ -360,16 +356,21 @@ func _input(event: InputEvent):
 		return
 	if revolver() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
-		game.team_action("sidearm_alt")
+		if game.team_state.me.skin == "Frontier":
+			charge_action = &"aim"
+			game.team_action("charge")
+		else:
+			game.team_action("sidearm_alt")
 		return
 	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
 	if not active: return
 	var action := ""
-	if event.is_action_pressed("fire") and (game.team_state.me.weapon in ["Katana","Twin Fangs","Shotgun","Rocket launcher"] or (revolver() and game.team_state.me.skin == "Frontier")):
+	if event.is_action_pressed("fire") and charge_action == &"aim": return
+	if event.is_action_pressed("fire") and game.team_state.me.weapon in ["Katana","Twin Fangs","Shotgun","Rocket launcher"]:
 		if guarding: return
 		action = "charge"
-		charging = true
+		charge_action = &"fire"
 		fire_held = false
 	elif event.is_action_pressed("ability"): action = "ability"
 	elif event.is_action_pressed("reload") or event.is_action_pressed("reset") and game.bindings.using_pad: action = "reload"
@@ -378,9 +379,9 @@ func _input(event: InputEvent):
 		fire_held = true
 	elif event.is_action_pressed("practice"): action = "practice"
 	if action != "":
-		if action in ["fire","reload"]: charging = false
+		if action in ["fire","reload"]: charge_action = &""
 		get_viewport().set_input_as_handled()
-		if action == "ability" and revolver():
+		if action == "ability" and revolver() and game.team_state.me.skin == "Flashpoint":
 			var move := Input.get_vector("left","right","forward","back")
 			game.team_action(action,{"x":roundi(move.x*100),"y":roundi(move.y*100)})
 		else: game.team_action(action)
@@ -635,12 +636,12 @@ func refresh(dt: float):
 		fire_held = false
 	if overcharged() or katana() or launcher() or revolver() or mirage(): aim_latched = false
 	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
-	aiming_weapon = aiming or focusing() or (utility and Input.is_action_pressed("aim"))
+	aiming_weapon = aiming or (utility and Input.is_action_pressed("aim"))
 	var was_scoped := scoped
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
 	if scoped != was_scoped and active:
 		game.team_action("scope" if scoped else "unscope")
-	var target_fov: float = field_of_view()*(0.69 if aiming or focusing() else 1.0)
+	var target_fov: float = field_of_view()*(0.69 if aiming else 1.0)
 	if aiming and active and state.me.get("weapon") == "Marksman rifle":
 		target_fov = rad_to_deg(2*atan(tan(deg_to_rad(field_of_view())*.5)/1.8))
 	if scoped:
@@ -658,7 +659,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Twin Fangs","Rocket launcher"]: charging = false
+	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Twin Fangs","Rocket launcher"]: charge_action = &""
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0

@@ -154,7 +154,7 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 
 ## Rogue
 
-Match bots carry Frontier. They can toss Ricochet Coins with Aim and use Bullseye on exposed targets. Flashpoint uses a directional flash and Afterimage. A flash interrupts target tracking for up to 0.8 seconds.
+Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire for a single precision shot. Flashpoint pairs a directional flash with a sidestep that recharges in one second. A flash interrupts target tracking for up to 0.8 seconds.
 
 ### Dash slash
 
@@ -184,16 +184,18 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L869) start directly below the crosshair. Each [coin](../game/team_combat.gd#L1254) inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. Landing ends its shot window and clears its hit history.
+**Rules.** All three [tosses](../game/team_combat.gd#L1037) start directly below the crosshair. Each coin inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. [Landing](../game/team_combat.gd#L1552) ends its shot window and clears its hit history.
 
-The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L744) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
+The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L904) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
 
-The [ricochet](../game/team_combat.gd#L888) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 90 ticks (1.5 seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
+The [ricochet](../game/team_combat.gd#L1086) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. The coin deals base damage until it reaches 90 ticks (1.5 seconds) of airtime. From then on, each ricochet scores a regular crit. Kicks and bounces preserve airtime. Only direct headshots earn the 3× multiplier.
 
 | Revolver fire | Body | Coin from 0.2 to under 1.5 s | Coin at 1.5 s or later (2×) | Direct headshot (3×) |
 | --- | ---: | ---: | ---: | ---: |
 | Single shot | 45 | 45 | 90 | 135 |
-| Fan round | 35 | 35 | 70 | 105 |
+| Manual fan round | 35 | 35 | 70 | 105 |
+
+Holding Aim while a coin is airborne [primes the fan](../game/team_combat.gd#L1543). Enemy contact or a ground landing sends the queued rounds straight from Frontier toward the impact point. Each round deals 35 damage and can hit cover. A moving target can leave the line of fire.
 
 **The safe corner shot has two separate sightlines.** Measure the shot from the Rogue's eye to the coin, then from the coin to a likely enemy head position. The direct line from the Rogue to the enemy can remain blocked. A wall bounce can put the coin into position, but the revolver round still needs to reach it.
 

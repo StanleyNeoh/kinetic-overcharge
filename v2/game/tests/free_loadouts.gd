@@ -58,20 +58,24 @@ func choose_sidearm(weapon: String):
 
 func check_sidearm(mode: String):
 	var weapon: String = game.inventory.revolver()
-	press("aim")
+	press("ability")
 	advance()
 	var orbs: Array = game.team_state.orbs.filter(func(orb): return orb.kind=="Disc")
-	check(orbs.size()==1 and orbs[0].kind=="Disc",mode+" single coin "+weapon)
-	press("aim",false)
+	check(orbs.size()==1,mode+" single coin "+weapon)
+	press("ability",false)
 	advance(35)
 	check(game.team_state.me.skin == weapon and game.team_state.me.coins == 2,mode+" equipped "+weapon)
-	press("ability")
-	advance(20)
-	check(game.team_view.focusing() and game.pilot.scoped,mode+" movement and aim")
-	check(game.team_view.look_scale() == .5 and not game.team_state.me.fan,mode+" turn speed and fan")
-	press("ability",false)
-	advance(45)
-	check(not game.team_view.focusing() and not game.pilot.scoped,mode+" focus clears")
+	var remaining: int = game.team_state.me.ammo
+	press("aim")
+	advance(17)
+	check(game.team_state.me.fan == 3 and game.team_state.me.ammo == remaining,mode+" fan waits for release")
+	check(game.team_view.look_scale() == 1. and not game.pilot.scoped,mode+" full movement and turn speed")
+	press("fire",false)
+	advance()
+	check(game.team_state.me.ammo == remaining,mode+" releasing Fire cannot trigger the fan")
+	press("aim",false)
+	advance(11)
+	check(game.team_state.me.ammo == remaining-3 and not game.team_state.me.fan,mode+" release Aim fires the queued rounds")
 
 func exercise(mode: String):
 	var p: Dictionary = game.teams.players[1]

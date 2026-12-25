@@ -75,8 +75,10 @@ func status() -> String:
 	if key == "mark": return "KEEP TRACKING" if game.team_state.me.lock_progress else "AIM AND MARK"
 	if key in ["marksman","cannon"]: return "HITS   %d / 2"%hits
 	if key == "barrier":
-		if blocked_shot: return "RECALL DOME"
-		return "BLOCK A SHOT" if game.team_state.me.barrier_count else "DEPLOY DOME"
+		var me: Dictionary = game.team_state.me
+		if not me.barrier_count: return "DEPLOY DOME"
+		if not blocked_shot: return "BLOCK A SHOT"
+		return "RECALL IN   %d s"%ceili(me.cd2) if me.cd2 else "RECALL DOME"
 	if key == "mirage":
 		if game.team_state.me.clone: return "SWITCH BODIES"
 		if game.team_state.me.cd2: return "READY IN   %.1f s"%game.team_state.me.cd2
@@ -135,6 +137,7 @@ func bot(id: int) -> Array:
 	if not receiving and key not in ["guard","crosscut","core","barrier"]:
 		if key == "airshot" and ticks%105 == 45: idle[3] = Pilot.JUMP
 		return idle
+	if key == "barrier" and blocked_shot: return idle
 	var t := ticks-next_attack
 	if receiving:
 		if not (key == "sentry" and game.teams.combat.sentries) and p.slot != mini(row[3]-1,1): act("slot_2" if row[3] == 2 else "slot_1")
@@ -206,7 +209,7 @@ func bot(id: int) -> Array:
 			if t == 0:
 				p.coins = Combat.DISC_CAPACITY
 				p.disc_cd = 0
-				act("sidearm_alt")
+				act("ability2")
 			if t == 48:
 				var disc: Dictionary = game.teams.combat._owned(p,"Disc")
 				if disc:
@@ -326,7 +329,7 @@ func observe(cmd: Array) -> bool:
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
-		"bullseye": complete = p.bull_cd > 0 and source == "Revolver"
+		"coin_hit": complete = source == "Revolver" and q.get("last_coin_fan",false)
 		"transfer":
 			if b.tethered:
 				if not hooked: first_anchor = b.anchor

@@ -122,7 +122,7 @@ A pilot who pairs a rocket launcher or Demolisher with a minigun or Autocannon. 
 Operator’s automatic secondary fires explosive shells. A direct hit deals 24 damage. Other enemies within 4.5 m take up to 14 splash damage.
 
 **Barrier dome**
-The Autocannon places one 5 m radius dome with 250 HP. Allies can shoot through it. Recall with Ability to repair 12.5 HP per second in storage. Destruction triggers a 30-second rebuild.
+The Autocannon places one 5 m radius dome with 250 HP. Allies can shoot through it. Recall becomes available 10 seconds after placement. Press Ability to recall the dome and repair 12.5 HP per second in storage. Destruction triggers a 30-second rebuild.
 
 **Demolisher**
 Operator’s grenade launcher. A direct hit deals 55 damage, doubled against an airborne pilot. After ground contact, a hit or the 1.5-second fuse triggers a weaker explosion.
@@ -145,22 +145,19 @@ Hold Fire with Twin Fangs for half a second, then release. The blades reach 5 m 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.
 
-**Fan fire**:
-Hold Fire with Frontier to queue up to six rounds. Release to fire them in sequence. In V2, each round deals 35 body damage or 105 on a direct headshot.
+**Fan fire**
 
-**Bullseye**
-
-Press Ability with Frontier. Track up to three visible enemies or airborne coins within three degrees of the crosshair for 0.2 seconds each. The automatic fan is limited to the rounds already loaded.
+Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, keep holding Aim while your Ricochet Coin is airborne to prime the fan. When the coin hits an enemy or lands on the ground, the queued rounds fire at that spot. Each automatic round deals 35 damage. Manually aimed fan rounds can deal 105 on a direct headshot.
 
 **Dash slash**:
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
 
 **Flash Pulse and Afterimage**
 
-Aim with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Ability moves the user up to 6 m. Opponents flashed during the previous second see an image at the original position.
+Aim with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Ability moves the user up to 6 m and recharges in one second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
-In V2, press Aim with Frontier to toss a coin. Each hit from its owner's revolver returns one round, kicks the coin into another arc and redirects the shot to the nearest visible enemy in range. In V2, the coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. The coin becomes a target after 0.2 seconds. Ricochets within 28 m deal 45 damage per single shot or 35 per fan round. After 1.5 seconds of continuous airtime, a gold ring signals a crit for 90 or 70 damage respectively. Kicks and wall or ceiling bounces preserve airtime. Landing ends it. V1 uses a 25 m range.
+In V2, press Ability with Frontier to toss a coin. Each hit from its owner's revolver returns one round, kicks the coin into another arc and redirects the shot to the nearest visible enemy in range. In V2, the coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. The coin becomes a target after 0.2 seconds. Ricochets within 28 m deal 45 damage per single shot or 35 per fan round. After 1.5 seconds of continuous airtime, a gold ring signals a crit for 90 or 70 damage respectively. Kicks and wall or ceiling bounces preserve airtime. Landing ends it. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

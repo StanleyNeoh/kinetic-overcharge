@@ -200,7 +200,7 @@ func select_slot(index: int):
 		heading.text = "MIRAGE SMG    /    BODY SWITCH" if selected=="Mirage" else "PUMP SHOTGUN    /    SMOKE DECOY"
 		detail.text = ui.MIRAGE_HINT if selected=="Mirage" else "Hold Fire to tighten the spread of ten pellets. "+profile[4]
 	elif key == "revolver":
-		heading.text = selected.to_upper()+"    /    "+("BULLSEYE" if selected == "Frontier" else "AFTERIMAGE")
+		heading.text = selected.to_upper()+"    /    "+Assets.SIDEARM_ABILITIES[selected].to_upper()
 		detail.text = ui.revolver_hint(selected)
 	else:
 		heading.text = "MOBILITY    /    "+selected.to_upper()
@@ -219,7 +219,8 @@ func select_slot(index: int):
 		tile.title.size.x = width-24
 		tile.title.text = "SELECTED" if active else "SKIN"
 		if key != "grapple":
-			var mode := "BULLSEYE" if choice == "Frontier" else "AFTERIMAGE"
+			var mode := ""
+			if key == "revolver": mode = Assets.SIDEARM_ABILITIES[choice].to_upper()
 			if key == "mobility": mode = "TRAVERSAL"
 			if key == "shotgun": mode = "BODY SWITCH" if choice == "Mirage" else "SMOKE DECOY"
 			if key == "minigun": mode = "BARRIER DOME" if choice == "Autocannon" else "SENTRY"

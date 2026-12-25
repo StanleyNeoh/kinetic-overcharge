@@ -80,10 +80,6 @@ const DISC_DELAY := 120
 const DISC_CAPACITY := 3
 const DISC_ARM_TICKS := 12
 const DISC_CRIT_TICKS := 90
-const BULLSEYE_TICKS := 12
-const BULLSEYE_CONE := 3.
-const BULLSEYE_WINDOW := 60
-const BULLSEYE_CD := 10*60
 const FLASH_TICKS := 48
 const FLASH_HOLD := 10
 const FLASH_IMMUNITY := 120
@@ -118,7 +114,7 @@ const BEACON_MISSILE_SPEED_SCALE := .25
 const MELEE_TICKS := 36
 const MELEE_REACH := 2.5
 const TIMERS := ["reload","cooldown","melee_cd","melee_buffer","shield","smoke_blind","flash","flash_immunity","armor","recovery","armor_cd",
-	"marked","mark_cd","barrier_cd","influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","bull_cd","pulse_cd","evade_cd"]
+	"marked","mark_cd","barrier_cd","influence","redirect","dash","parry","swing","follow","cut_buffer","parry_cd","reflect","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","pulse_cd","evade_cd"]
 signal kill_scored(team: int)
 var players: Dictionary
 var settings: Dictionary
@@ -192,16 +188,7 @@ func switch_role(p: Dictionary, choices: Dictionary):
 	p.kit_revision = p.get("kit_revision",0)+1
 	_reset_equipment(p)
 
-func _clear_focus(p: Dictionary):
-	p.bullseye = {}
-	p.locked = []
-	p.scan = 0
-	p.lock_age = 0
-	p.auto_rounds = 0
-	p.auto_index = 0
-
 func _reset_equipment(p: Dictionary):
-	_clear_focus(p)
 	p.blade_hit = {}
 	p.edge_ticks = 0
 	p.slot = 0
@@ -216,7 +203,6 @@ func _reset_equipment(p: Dictionary):
 	p.cut_buffer = 0
 	p.parry = 0
 	p.ready_target = 0
-	p.bullseye = {}
 	p.charging = 0
 	p.spray = 0
 	p.salvo = 0
@@ -240,7 +226,6 @@ func _vent(p: Dictionary, before_timers := true):
 
 func spawn(p: Dictionary):
 	p.erase("death")
-	_clear_focus(p)
 	p.edge_ticks = 0
 	p.blade_hit = {}
 	p.buffer_heavy = false
@@ -263,9 +248,9 @@ func spawn(p: Dictionary):
 	p.salvo = 0
 	_clear_deployables(p)
 	for timer in TIMERS:
-		if timer not in ["recovery","armor_cd","mark_cd","barrier_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","parry_cd","bull_cd","pulse_cd","evade_cd"] or not p.has(timer):
+		if timer not in ["recovery","armor_cd","mark_cd","barrier_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","beacon_cd","sentry_cd","parry_cd","pulse_cd","evade_cd"] or not p.has(timer):
 			p[timer] = 0
-	p.merge({"slow":0,"freeze":0,"tracked":false,"scoped":false,"guard_held":false,"blocking":false,"link":0.,"cut":0,"dash_hits":{},"slot":0,"ready_target":0,"charging":0,"spray":0,"receipts":[],"focus":{},"bullseye":{},"ammo":full_ammo(p.role,p.loadout),"magazines":{},"shot_ticks":0,"bursts":[],
+	p.merge({"slow":0,"freeze":0,"tracked":false,"scoped":false,"guard_held":false,"blocking":false,"link":0.,"cut":0,"dash_hits":{},"slot":0,"ready_target":0,"charging":0,"spray":0,"receipts":[],"focus":{},"ammo":full_ammo(p.role,p.loadout),"magazines":{},"shot_ticks":0,"bursts":[],
 		"casting":"","target":0,"windup":0,"warning":"",
 		"buffer":false,"attacker":0,"cause":0,"commands":{},"obscured":[],"smoked":[]},true)
 	if p.body:
@@ -284,7 +269,7 @@ func reset():
 	live.clear()
 	for p in players.values():
 		Mirage.discard(p)
-		for key in ["mark_cd","barrier_cd","marked","beacon_cd","sentry_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","parry_cd","bull_cd","pulse_cd","evade_cd"]: p[key] = 0
+		for key in ["mark_cd","barrier_cd","marked","beacon_cd","sentry_cd","mine_cd","mirage_cd","smoke_cd","disc_cd","parry_cd","pulse_cd","evade_cd"]: p[key] = 0
 		p.dome_hp = float(Autocannon.HP)
 		p.armor_cd = 0
 		p.missile = 0
@@ -346,86 +331,6 @@ func fan_size(p: Dictionary) -> int:
 func _frontier(p: Dictionary) -> bool:
 	return p.role == "Rogue" and p.slot == 1 and p.loadout.get("revolver") == "Frontier"
 
-# Test current positions both while sighting and on release. A lock never
-# bypasses normal hitscan, which still resolves cover, guards and damage.
-func _bullseye(p: Dictionary, aim: Vector3) -> Dictionary:
-	if p.blind: return {}
-	var eye: Vector3 = p.start+p.body.eye_offset
-	var best := cos(deg_to_rad(BULLSEYE_CONE))
-	var lock := {}
-	for coin in orbs:
-		if coin.kind != "Disc" or coin.owner != p.id or coin.history.is_empty(): continue
-		var point: Vector3 = coin.history[0]
-		var score := aim.dot(eye.direction_to(point))
-		if score <= best or eye.distance_to(point) > KITS.Rogue[1].reach: continue
-		if p.body.ray(eye,point) or _smoke(p,eye,point) or _trace(p,eye,point): continue
-		best = score
-		lock = {"point":point,"coin":true,"key":coin.token}
-	if lock: return lock
-	for q in live:
-		if q.team == p.team or q.body.hp <= 0 or q.id in p.obscured: continue
-		var point: Vector3 = q.start
-		var score := aim.dot(eye.direction_to(point))
-		if score <= best or eye.distance_to(point) > KITS.Rogue[1].reach: continue
-		if p.body.ray(eye,point) or _smoke(p,eye,point): continue
-		if _trace(p,eye,point).get("player",{}).get("id") != q.id: continue
-		best = score
-		lock = {"point":point,"coin":false,"key":q.id,"life":q.get("spawn_id",0)}
-	return lock
-
-# Lock identity includes the target's life. Never acquire a replacement in a volley.
-func _track_point(p: Dictionary, lock: Dictionary) -> Vector3:
-	if lock.coin:
-		for coin in orbs:
-			if coin.kind == "Disc" and coin.owner == p.id and coin.token == lock.key and not coin.history.is_empty():
-				return coin.history[0]
-	else:
-		var q := _combatant(lock.key)
-		if q and q.body and q.body.hp > 0 and q.team != p.team and q.get("spawn_id",0) == lock.life:
-			return q.start
-	return Vector3.INF
-
-func _scan(p: Dictionary) -> bool:
-	if p.blind or not settings.abilities:
-		_clear_focus(p)
-		return true
-	p.scan -= 1
-	var candidate := _bullseye(p,p.look)
-	if not candidate or p.bullseye.get("key") != candidate.key or p.bullseye.get("coin") != candidate.coin:
-		p.lock_age = 0
-	p.bullseye = candidate
-	if candidate:
-		p.lock_age += 1
-		if p.lock_age == BULLSEYE_TICKS and p.locked.size() < mini(3,p.ammo[1]):
-			var exists := false
-			for lock in p.locked:
-				if lock.key == candidate.key and lock.coin == candidate.coin: exists = true
-			if not exists: p.locked.append(candidate)
-	for lock in p.locked.duplicate():
-		var at := _track_point(p,lock)
-		var eye: Vector3 = p.start+p.body.eye_offset
-		if not at.is_finite() or covered(p,eye,at) or _smoke(p,eye,at):
-			p.locked.erase(lock)
-		else:
-			lock.point = at
-			if not lock.coin: _combatant(lock.key).warning = "Bullseye"
-	if p.scan > 0 and p.locked.size() < mini(3,p.ammo[1]): return true
-	if not p.locked:
-		_clear_focus(p)
-		return true
-	p.scan = 0
-	p.auto_rounds = p.ammo[1]
-	p.salvo = p.auto_rounds
-	p.bull_cd = BULLSEYE_CD
-	return false
-
-func _tracking_aim(p: Dictionary, eye: Vector3) -> Vector3:
-	var lock: Dictionary = p.locked[p.auto_index%p.locked.size()]
-	p.auto_index += 1
-	var at := _track_point(p,lock)
-	if p.blind or not at.is_finite() or covered(p,eye,at) or _smoke(p,eye,at): return Vector3.ZERO
-	return eye.direction_to(at)
-
 func private_state(p: Dictionary) -> Dictionary:
 	var kit := weapon_kit(p)
 	var damage := []
@@ -465,7 +370,7 @@ func private_state(p: Dictionary) -> Dictionary:
 				barrier_hp = dome.hp
 	if p.role == "Hacker" and p.loadout.get("sniper") == "Marksman rifle": primary = p.mark_cd
 	var frontier := _frontier(p)
-	if p.role == "Rogue": secondary = p.bull_cd if p.loadout.get("revolver") == "Frontier" else p.evade_cd
+	if p.role == "Rogue" and p.loadout.get("revolver") != "Frontier": secondary = p.evade_cd
 	var duration := charge_ticks(kit.name)
 	return {"sentry":not sentry.is_empty(),"pickup":_can_pickup(p,sentry),"sentry_ammo":sentry.get("ammo",-1),"beacon_loaded":p.beacon_loaded,"placed":not beacon.is_empty(),
 		"coins":p.coins,"skin":p.loadout.get(prop,Assets.REVOLVERS[0] if prop=="revolver" else ""),
@@ -477,9 +382,9 @@ func private_state(p: Dictionary) -> Dictionary:
 		"blade":blade_state(p) if weapon in ["Katana","Twin Fangs"] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
-		"bullseye":p.bullseye,"focusing":frontier and p.scan > 0,
-		"locks":p.locked,"imprint":p.imprint,"pulse_cd":p.pulse_cd/60.,"dwell":p.lock_age/float(BULLSEYE_TICKS),
-		"fan":fan_size(p) if weapon == "Revolver" and p.charging and frontier else 0,
+		"imprint":p.imprint,"pulse_cd":p.pulse_cd/60.,
+		"fan":fan_size(p) if p.charging and frontier else 0,
+		"fan_primed":frontier and p.charging > 0 and not disc.is_empty(),
 		"refund_seq":p.refund_seq,"refund_fan":p.refund_fan,
 		"fanning":weapon == "Revolver" and (p.salvo > 0 or (p.shot_ticks > SHOT_VISIBLE_TICKS-FAN_INTERVAL and p.shot[Shot.KIND] == "Revolver" and p.shot[Shot.CHARGED])),
 		"reload_duration":kit.reload/60.0,"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":primary/60.0,"cd2":secondary/60.0,
@@ -640,10 +545,10 @@ func queue(p: Dictionary, command: String, data := {}) -> String:
 		p.commands.guard = command == "guard"
 		return ""
 	if command == "sidearm_alt":
-		if settings.abilities and p.role == "Rogue" and p.slot and not p.body.tool_equipped:
+		if settings.abilities and p.role == "Rogue" and p.slot and not _frontier(p) and not p.body.tool_equipped:
 			p.commands.sidearm_alt = p.look
 		return ""
-	if command == "ability2" and p.role == "Rogue":
+	if command == "ability2" and p.role == "Rogue" and not _frontier(p):
 		var x = data.get("x",0)
 		var y = data.get("y",0)
 		if not x is int or not y is int: return "Invalid direction"
@@ -751,8 +656,7 @@ func before():
 		if p.has("image_of"): continue
 		if p.body.hammer: _hammer_actions(p)
 		else: _equipment(p)
-		var focusing: bool = _frontier(p) and p.scan > 0
-		p.body.scoped = (p.scoped or focusing) and not p.reload
+		p.body.scoped = p.scoped and not p.reload
 		if settings.abilities and not p.body.hammer and not p.casting and not p.body.tool_equipped:
 			if _missile_ready(p):
 				p.ready_target = _target(p,"Lock",p.look)
@@ -792,10 +696,11 @@ func after():
 			for j in range(i+1,live.size()):
 				_contact(live[i],live[j])
 	# Shots resolve against the last visible position before coins advance.
-	for disc in orbs:
-		if disc.kind != "Disc" or disc.has("rest_normal"): continue
-		var body: Pilot = players[disc.owner].body
-		if body.hp > 0 and body.step_event.is_empty(): _move_disc(disc,body)
+	# A reflected fan round can also destroy another coin during this pass.
+	for disc in orbs.duplicate():
+		if disc.kind != "Disc" or disc.hp <= 0 or disc.has("rest_normal"): continue
+		var owner: Dictionary = players[disc.owner]
+		if owner.body.hp > 0 and owner.body.step_event.is_empty(): _move_disc(disc,owner)
 	for p in live:
 		if p.has("image_of"): continue
 		if p.mirage:
@@ -837,7 +742,6 @@ func _equipment(p: Dictionary):
 	var kit := weapon_kit(p)
 	if p.body.tool_equipped or p.armor or p.commands.get("slot",p.slot) != p.slot or "reload" in p.commands:
 		p.salvo = 0
-		_clear_focus(p)
 		p.edge_ticks = 0
 	if p.body.tool_equipped:
 		p.scoped = false
@@ -876,7 +780,6 @@ func _equipment(p: Dictionary):
 		return
 	if p.body.tool_equipped and "fire" not in p.commands and "reload" not in p.commands:
 		return
-	if p.scan and _scan(p): return
 	var draw := 0.
 	var charged := false
 	var rounds := 1
@@ -926,11 +829,10 @@ func _equipment(p: Dictionary):
 	if not p.ammo[p.slot] or ("reload" in p.commands and p.ammo[p.slot] < kit.capacity):
 		p.reload = kit.reload
 	elif "fire" in p.commands and p.cooldown == 0:
-		p.ammo[p.slot] -= 1
-		if not p.ammo[p.slot]:
-			p.reload = kit.reload
-		p.charging = 0
-		p.cooldown = kit.delay
+		if kit.name == "Revolver":
+			_fire_revolver(p,kit,p.commands.fire,rounds)
+			return
+		_spend_round(p,kit)
 		var eye: Vector3 = p.start + p.body.eye_offset
 		if kit.name == "Autocannon":
 			Autocannon.fire(self,p,eye,p.commands.fire)
@@ -949,21 +851,7 @@ func _equipment(p: Dictionary):
 				if p.has("range_stats"): p.range_stats.shots += 1
 				_burst(p,muzzle,"Launch")
 			return
-		if kit.name == "Revolver":
-			# On the final round, rounds is one but the previous salvo is still active.
-			var multiple: bool = p.salvo > 0 or rounds > 1
-			var aim: Vector3 = p.commands.fire
-			var automatic: bool = p.auto_rounds > 0
-			if automatic:
-				aim = _tracking_aim(p,eye)
-			elif multiple:
-				aim = _spread_aim(p,aim,1.)
-			p.salvo = rounds-1
-			if p.salvo: p.cooldown = FAN_INTERVAL
-			if not aim.is_zero_approx():
-				_hitscan(p,eye,aim,kit,multiple or automatic,false,(45 if p.auto_index == 1 else 12) if automatic else 0)
-			if automatic and not p.salvo: _clear_focus(p)
-		elif kit.name == "Mirage":
+		if kit.name == "Mirage":
 			var spread := lerpf(.12,2.1,minf(1.,p.spray/9.))
 			p.spray = mini(9,p.spray+1)
 			_hitscan(p,eye,_spread_aim(p,p.commands.fire,spread),kit,false)
@@ -973,6 +861,25 @@ func _equipment(p: Dictionary):
 			_beacon_round(p,eye,p.commands.fire)
 		else:
 			_hitscan(p,eye,p.commands.fire,kit,charged)
+
+func _spend_round(p: Dictionary, kit: Dictionary):
+	p.ammo[p.slot] -= 1
+	if not p.ammo[p.slot]: p.reload = kit.reload
+	p.charging = 0
+	p.cooldown = kit.delay
+
+func _fire_revolver(p: Dictionary, kit: Dictionary, aim: Vector3, rounds: int):
+	_spend_round(p,kit)
+	var eye: Vector3 = p.start + p.body.eye_offset
+	# Only an impact starts a salvo before its first shot. Manual fans follow the crosshair.
+	if not p.salvo: p.fan_point = Vector3.INF
+	var coin_fan: bool = p.fan_point.is_finite()
+	var fan: bool = p.salvo > 0 or rounds > 1
+	if coin_fan: aim = eye.direction_to(p.fan_point)
+	elif fan: aim = _spread_aim(p,aim,1.)
+	p.salvo = rounds-1
+	if p.salvo: p.cooldown = FAN_INTERVAL
+	_hitscan(p,eye,aim,kit,fan,false,coin_fan)
 
 func _guard(q: Dictionary, direction: Vector3, reflected := false) -> float:
 	if not q.blocking or q.look.dot(-direction) < (.17 if q.reflect else .5): return 1.
@@ -994,7 +901,7 @@ func _spread_aim(p: Dictionary, aim: Vector3, degrees: float) -> Vector3:
 	var angle := deg_to_rad(degrees)*sqrt(rng.randf())
 	return aim.rotated(axis,angle).rotated(aim,rng.randf()*TAU)
 
-func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false, auto_damage := 0):
+func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false, coin_fan := false):
 	if kit.name == "Minigun" and not reflected: aim = _spread_aim(p,aim,1.8)
 	var end: Vector3 = eye + aim * kit.reach
 	var wall: Dictionary = p.body.ray(eye,end)
@@ -1002,7 +909,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	var hit := _trace(p,eye,end)
 	var disc := {}
 	var bounce := Vector3.INF
-	if kit.name == "Revolver" and not kit.has("pistol") and not reflected:
+	if kit.name == "Revolver" and not kit.has("pistol") and not reflected and not coin_fan:
 		# Clip the ray at the first solid hit. Prefer the most recent position
 		# across all coins, then the closest coin on that ray.
 		var limit: Vector3 = hit.get("point",end)
@@ -1023,7 +930,6 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	if p.has("range_stats"): p.range_stats.shots += 1
 	var amount: float = kit.power
 	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
-	if auto_damage: amount = auto_damage
 	if ricochet:
 		# Return only the fired round, even when the coin finds no target.
 		p.ammo[1] = mini(p.ammo[1]+1,kit.capacity)
@@ -1041,12 +947,13 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 		var scale := _guard(q,aim,reflected)
 		if not scale:
 			_damage(p,q,0,false,true)
-			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true,auto_damage)
+			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true,coin_fan)
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
 		# Coins use the head for visibility. Only airtime earns a ricochet crit.
 		var critical: bool = disc.age >= DISC_CRIT_TICKS if ricochet else Pilot.Utility.head_hit(hit.point,q.start,q.body)
-		_damage(p,q,amount*scale,critical and (not auto_damage or ricochet),false,false,"Flashpoint" if kit.has("pistol") else kit.name,ricochet)
+		_damage(p,q,amount*scale,critical and not coin_fan,false,false,"Flashpoint" if kit.has("pistol") else kit.name,ricochet)
+		if kit.name == "Revolver": q.last_coin_fan = coin_fan
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var side := aim.cross(Vector3.UP).normalized()
@@ -1128,7 +1035,7 @@ static func _disc_offset(body: Pilot, eye: Vector3) -> Vector3:
 	return Vector3.ZERO if body.ray(eye,eye+offset) else offset
 
 func _toss_disc(p: Dictionary):
-	var forward: Vector3 = p.commands.get("sidearm_alt",p.look)
+	var forward: Vector3 = p.commands.get("ability2",p.look)
 	var right := forward.cross(Vector3.UP).normalized()
 	if right.is_zero_approx(): right = p.body.wing_right
 	var eye: Vector3 = p.start+p.body.eye_offset
@@ -1136,7 +1043,6 @@ func _toss_disc(p: Dictionary):
 	var motion: Vector3 = p.body.velocity
 	_launch(p,"Disc",eye+offset,motion+_disc_velocity(forward),DISC_LIFE)
 	var disc: Dictionary = orbs.back()
-	disc.token = p.burst_seq
 	disc.throw_motion = motion
 	disc.hp = DISC_HP
 	disc.history = []
@@ -1171,7 +1077,7 @@ func _evade(p: Dictionary):
 	if right.is_zero_approx(): right = p.body.wing_right
 	var direction := (right*move.x - aim*move.y).normalized()
 	if direction.is_zero_approx(): direction = right
-	p.evade_cd = 360
+	p.evade_cd = 60
 	p.body.evade_ticks = 11
 	p.body.evade_velocity = direction*(6./(11*Pilot.DT))
 	for q in live:
@@ -1619,10 +1525,41 @@ func _reflect(orb: Dictionary, q: Dictionary):
 		orb.struck = {}
 	if orb.kind == "Missile": orb.guided = false
 
-func _move_disc(disc: Dictionary, body: Pilot):
+# Sweep relative to each pilot, then convert the first contact back to world space.
+func _coin_contact(disc: Dictionary, owner: Dictionary, end: Vector3) -> Vector3:
+	var travel: Vector3 = end-disc.position
+	var tick_fraction := minf(1.,travel.length()/maxf(disc.velocity.length()*Pilot.DT,.000001))
+	var first := INF
+	for q in live:
+		if q.team == disc.team or q.body.hp <= 0.: continue
+		var relative: Vector3 = travel-(q.body.position-q.start)*tick_fraction
+		var point := Pilot.Utility.pilot_contact(disc.position,disc.position+relative,q.start,q.body,DISC_RADIUS)
+		if not point.is_finite(): continue
+		var fraction: float = (point-disc.position).dot(relative)/maxf(relative.length_squared(),.000001)
+		if fraction >= first or covered(owner,disc.position,q.start): continue
+		first = fraction
+	return disc.position+travel*first if is_finite(first) else Vector3.INF
+
+func _release_coin_fan(p: Dictionary, point: Vector3):
+	if not p.charging or not _frontier(p) or p.body.tool_equipped or p.body.hammer or p.armor: return
+	if not settings.abilities or p.freeze or p.salvo or p.reload or not p.ammo[1]: return
+	# Commit only the rounds already queued. The gun still respects shot recovery and cover.
+	p.salvo = fan_size(p)
+	p.charging = 0
+	p.fan_point = point
+	if not p.cooldown: _fire_revolver(p,weapon_kit(p),p.look,p.salvo)
+
+func _move_disc(disc: Dictionary, owner: Dictionary):
+	var body: Pilot = owner.body
 	disc.previous = disc.position
 	var end: Vector3 = disc.position + disc.velocity * Pilot.DT
 	var wall := body.ray(disc.position,end)
+	var contact := _coin_contact(disc,owner,wall.get("position",end))
+	if contact.is_finite():
+		orbs.erase(disc)
+		_burst(owner,contact,"Ricochet")
+		_release_coin_fan(owner,contact)
+		return
 	if wall:
 		var normal: Vector3 = wall.normal
 		if normal.y > 0.65:
@@ -1631,6 +1568,7 @@ func _move_disc(disc: Dictionary, body: Pilot):
 			disc.velocity = Vector3.ZERO
 			# Retire every past shot position as soon as the coin lands.
 			disc.history.clear()
+			_release_coin_fan(owner,wall.position)
 			return
 		if absf(normal.y) <= 0.65: disc.banked = true
 		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)
@@ -1792,14 +1730,11 @@ func _abilities(p: Dictionary):
 		"Rogue":
 			if p.body.tool_equipped: return
 			if p.slot and p.commands.get("slot",1) == 1:
-				if p.commands.has("sidearm_alt"):
-					if not _frontier(p): _flash_pulse(p)
-					elif p.coins: _toss_disc(p)
-				if second:
-					if not _frontier(p): _evade(p)
-					elif not p.bull_cd and not p.scan and not p.salvo and not p.reload and p.ammo[1]:
-						p.charging = 0
-						p.scan = BULLSEYE_WINDOW
+				if _frontier(p):
+					if second and p.coins: _toss_disc(p)
+				else:
+					if p.commands.has("sidearm_alt"): _flash_pulse(p)
+					if second: _evade(p)
 			elif weapon_kit(p).name == "Twin Fangs":
 				if "reload" in p.commands:
 					p.body.tethered = false

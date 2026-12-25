@@ -95,7 +95,6 @@ func draw_play(view):
 	if game.pilot.integrated and not game.pilot.ground and not game.pilot.hammer and not game.pilot.disabled:
 		draw_forecast(game.pilot)
 	if view.scoped: draw_scope(center,view.options.scope)
-	if view.focusing(): draw_bullseye(center,game.team_state.me)
 	if active:
 		match_info(game.team_state,view)
 	else:
@@ -140,25 +139,6 @@ func draw_play(view):
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
-
-func draw_bullseye(center: Vector2, info: Dictionary):
-	var radius: float = center.y*tan(deg_to_rad(Combat.BULLSEYE_CONE))/tan(deg_to_rad(game.camera.fov*.5))
-	var target: Dictionary = info.bullseye
-	var tint := L if target else W
-	draw_arc(center,radius,0.,TAU,96,Color(tint,.3),1.5,true)
-	for i in 4:
-		var a := i*PI/2.
-		draw_arc(center,radius,a-.15,a+.15,10,tint,3.,true)
-	if target and not game.camera.is_position_behind(target.point):
-		var point: Vector2 = game.camera.unproject_position(target.point)
-		draw_arc(point,16,0.,TAU,32,BG,5.,true)
-		draw_arc(point,16,0.,TAU,32,L,2.5,true)
-		draw_circle(point,3,L)
-		bar(center+Vector2(-40,radius+22),80,info.dwell,L)
-	for i in info.get("locks",[]).size():
-		var at: Vector3 = info.locks[i].point
-		if not game.camera.is_position_behind(at):
-			caption(game.camera.unproject_position(at)+Vector2(22,-19),str(i+1),L,14)
 
 func feed_name(callsign: String, limit: float) -> String:
 	if bold.get_string_size(callsign,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x <= limit: return callsign
@@ -777,8 +757,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Minigun" and info.charge > 0: status = "SPIN   %d%%"%roundi(info.charge*100)
 		elif info.get("sentry",false): status = "SENTRY   /   %d ROUNDS"%info.sentry_ammo
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
-		elif info.get("focusing",false): status = "BULLSEYE   /   %d LOCKED"%info.locks.size()
-		elif info.weapon == "Revolver" and info.get("fan",0): status = "RELEASE   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
+		elif info.weapon == "Revolver" and info.get("fan",0):
+			status = ("COIN PRIMED" if info.fan_primed else "RELEASE")+"   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
@@ -790,9 +770,10 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Demolisher" and info.mine_loaded: status = "WEB GRENADE LOADED"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
 		elif info.weapon == "Autocannon":
-			status = "DOME BROKEN" if info.cd2 else ("RECALL   /   %d HP"%info.barrier_hp if info.barrier_count else "STORED   /   %d HP"%info.barrier_hp)
+			if info.barrier_count: status = "DEPLOYED   /   %d HP"%info.barrier_hp
+			else: status = "DOME BROKEN" if info.cd2 else "STORED   /   %d HP"%info.barrier_hp
 		if info.weapon == "Revolver" and status == "READY":
-			status = key("aim")+("   COIN  %d/3"%info.coins if info.skin == "Frontier" else ("   FLASH  %.1fs"%info.pulse_cd if info.pulse_cd else "   FLASH PULSE"))
+			status = key("aim")+("   HOLD TO FAN" if info.skin == "Frontier" else ("   FLASH  %.1fs"%info.pulse_cd if info.pulse_cd else "   FLASH PULSE"))
 		word(at+Vector2(14,47),status,14,DIM)
 		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
 		var cd: float = info.cd2 if info.slot else info.cd1
@@ -802,7 +783,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		if info.weapon == "Marksman rifle":
 			ability = "Mark for Death"
 			if info.lock_progress: label = "LOCK"
-		if info.weapon == "Autocannon": ability = "Barrier dome"
+		if info.weapon == "Autocannon": ability = "Recall dome" if info.barrier_count else "Barrier dome"
 		if info.weapon == "Demolisher":
 			ability = "Web Grenade"
 			if info.get("web_flying",false): label = "BURST"
@@ -815,7 +796,10 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if info.reload > 0: label = "RELOAD"
 			elif cd <= 0: label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
 		elif p.role == "Rogue":
-			if info.slot: ability = "Bullseye" if info.skin == "Frontier" else "Afterimage"
+			if info.slot and info.skin == "Frontier":
+				ability = "Coin  %d/3"%info.coins
+				if info.coins: label = "READY"
+			elif info.slot: ability = "Afterimage"
 			elif info.weapon == "Twin Fangs": ability = "Transfer" if game.pilot.tethered else "Grapple"
 			else:
 				ability += "  %d/3"%info.charges
@@ -842,9 +826,12 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(size*.5+Vector2(0,56),guard_label(info),A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:
 		draw_salvo(info)
-	elif info.charge > 0 and info.weapon != "Sniper" and not info.get("focusing",false) and game.equipped_slot != 3:
+	elif info.charge > 0 and info.weapon != "Sniper" and game.equipped_slot != 3:
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
-		if info.charge == 1: caption(size*.5+Vector2(0,-51),"FULL SPEED" if info.weapon == "Minigun" else "RELEASE",L,13)
+		if info.charge == 1:
+			var prompt := "FULL SPEED" if info.weapon == "Minigun" else "RELEASE"
+			if info.get("fan_primed",false): prompt = "COIN PRIMED"
+			caption(size*.5+Vector2(0,-51),prompt,L,13)
 	var alerts := []
 	if p.has("burning"):
 		var fire := Color("ff873d")

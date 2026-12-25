@@ -123,7 +123,7 @@ func check_marker_accuracy():
 	game.team_action("class",{"role":"Rogue","revolver":"Frontier"})
 	game.team_view.select_slot(2)
 	step(50)
-	game.team_action("sidearm_alt")
+	game.team_action("ability")
 	step(18)
 	check(game.team_state.me.disc_active and not stats.shots,"Disc toss excluded from accuracy")
 	step(5)
@@ -132,16 +132,18 @@ func check_marker_accuracy():
 	click.pressed = true
 	game.team_view._input(click)
 	step()
+	check(stats.shots == 1 and game.team_state.me.ammo == 5,"precision shot fires on press")
 	click.pressed = false
 	game.team_view._input(click)
 	step()
 	check(stats.shots == 1 and game.team_state.me.ammo == 5,"left click fires one precision shot")
-	step(24)
-	click.button_index = MOUSE_BUTTON_LEFT
+	step(72)
+	check(not game.team_state.me.disc_active and stats.shots == 1,"an unprimed landing leaves accuracy unchanged")
+	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
 	game.team_view._input(click)
 	step(17)
-	check(game.team_state.me.fan == 3 and stats.shots == 1,"held Fire queues without firing")
+	check(game.team_state.me.fan == 3 and stats.shots == 1,"held Aim queues without firing")
 	click.pressed = false
 	game.team_view._input(click)
 	step(11)
@@ -290,7 +292,7 @@ func _initialize():
 	game.team_action("class",{"role":"Rogue","revolver":"Frontier"})
 	game.team_view.select_slot(2)
 	step(10)
-	game.team_action("sidearm_alt")
+	game.team_action("ability")
 	step(18)
 	check(game.team_state.me.skin == "Frontier" and game.team_state.orbs.size() == 1 and not game.training.stats.shots,"Free World coin excluded from accuracy")
 	game.training_menu()

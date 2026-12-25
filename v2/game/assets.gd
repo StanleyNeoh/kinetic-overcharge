@@ -8,6 +8,7 @@ const ROLES = ["Hacker","Operator","Rogue"]
 const PILOT_NAMES := {"Hacker":"Iris Vale","Operator":"Bram Ward","Rogue":"Ren Calder"}
 const WEAPONS := ["sniper","shotgun","launcher","minigun","katana","revolver","grapple"]
 const REVOLVERS := ["Flashpoint","Frontier"]
+const SIDEARM_ABILITIES := {"Flashpoint":"Afterimage","Frontier":"Ricochet Coin"}
 const HACKER_SECONDARIES := ["Pump shotgun","Mirage"]
 const OPERATOR_SECONDARIES := ["Minigun","Autocannon"]
 const PRIMARIES := {"sniper":["Sniper","Marksman rifle"],"katana":["Katana","Twin Fangs"],"launcher":["Rocket launcher","Demolisher"]}

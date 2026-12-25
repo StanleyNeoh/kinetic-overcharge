@@ -20,8 +20,9 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 
 - Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
 - **Iris Vale · Hacker** can mark a bracketed target for the team. A kill during the mark halves the remaining cooldown. Mirage deploys a moving double with your callsign every 22 seconds.
-- **Bram Ward · Operator** can load a Web Grenade with **E**, fire, then press **E** to burst it in flight. His Autocannon deploys one 250 HP dome. Recall it with **E** to repair 12.5 HP per second. Destruction costs 30 seconds.
+- **Bram Ward · Operator** can load a Web Grenade with **E**, fire, then press **E** to burst it in flight. His Autocannon deploys one 250 HP dome. After 10 seconds, press **E** to recall it for repairs at 12.5 HP per second. A destroyed dome takes 30 seconds to rebuild.
 - **Ren Calder · Rogue** can reflect with either sword for one second, then guard. Katana keeps Dash slash. Twin Fangs replaces wings with an integrated grapple. **E** attaches or transfers, **R** releases and **Space** reels. Lower your view while reeling to extend the line. Time your cut with the forecast.
-- **Frontier** fires on release. Hold Fire to queue fan shots. Aim throws a coin. **E** sweeps Bullseye across up to three enemies or coins. **Flashpoint** pairs a built-in flash on Aim with a short repositioning move on **E**.
+- **Frontier** fires once on left-click. Hold right-click and release to fan. Press **E** to toss a coin. Left-click the coin for a ricochet or keep holding right-click to fan automatically where it hits an enemy or lands.
+- **Flashpoint** flashes facing enemies on right-click. Press **E** to sidestep up to 6 m once per second.
 - Try the new weapons in **Practice → School**. Each drill lends you the gear it needs and keeps your saved loadout.
 - Everyone in a multiplayer room needs the new build.

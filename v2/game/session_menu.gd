@@ -563,7 +563,9 @@ func refresh():
 	if inventory.equipment_name(1,role) == "Marksman rifle": equipment.text = "Marksman rifle    /    Mark for Death"
 	if inventory.equipment_name(1,role) == "Twin Fangs": equipment.text = "Twin Fangs    /    Grapple and Scissor Cut"
 	abilities.text = "%s    /    %s"%[inventory.equipment_name(2,role),profile[3]]
-	if role == "Rogue": abilities.text = "Frontier    /    Bullseye" if inventory.revolver()=="Frontier" else "Flashpoint    /    Afterimage"
+	if role == "Rogue":
+		var sidearm: String = inventory.revolver()
+		abilities.text = "%s    /    %s"%[sidearm,Assets.SIDEARM_ABILITIES[sidearm]]
 	if inventory.equipment_name(2,role) == "Mirage": abilities.text = "Mirage SMG    /    Body switch"
 	if inventory.equipment_name(2,role) == "Autocannon": abilities.text = "Autocannon    /    Barrier dome"
 	if not status.text:

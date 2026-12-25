@@ -153,12 +153,24 @@ func practice(key: String):
 		"scissor":
 			act("charge",32)
 			act("release_charge",4)
-		"bullseye": act("ability",68)
+		"coin_hit":
+			use_ability(12)
+			var aim := InputEventAction.new()
+			aim.action = "aim"
+			aim.pressed = true
+			game.team_view._input(aim)
+			tick(42)
+			check(game.team_state.me.fan_primed and game.team_state.me.fan == 6 and not guide.drill.complete,"hold Aim to prime all six rounds")
+			game.yaw += PI
+			tick(42)
+			check(not game.team_state.me.fan_primed and not game.team_state.me.ammo,"coin fires the fan before Aim is released")
+			aim.pressed = false
+			game.team_view._input(aim)
 		"pistol":
 			act("fire",14)
 			act("fire",2)
 		"disc","bank":
-			act("sidearm_alt",2)
+			act("ability",2)
 			tick(34)
 			if key == "bank":
 				check(guide.drill.status() == "WAIT FOR BOUNCE","coin approaches cover")
@@ -191,6 +203,10 @@ func practice(key: String):
 			var mesh: SphereMesh = game.team_view.dome_mesh
 			check(game.team_view.domes.size() == 1 and mesh.is_hemisphere and mesh.radius == 5. and mesh.height == mesh.radius,"dome matches the combat radius")
 			check(not guide.drill.complete,"recall required after blocking")
+			use_ability(1)
+			check(game.team_state.me.barrier_count == 1 and guide.drill.status().begins_with("RECALL IN"),"an early recall shows the remaining wait")
+			tick(475)
+			check(guide.drill.status() == "RECALL DOME" and game.team_state.me.barrier_hp == 165,"the practice dome survives until recall is ready")
 			use_ability(2)
 			check(not game.team_state.me.barrier_count and game.team_state.me.barrier_hp == 165,"recover damaged dome")
 		"mirage":
@@ -372,15 +388,6 @@ func _initialize():
 				check(not guide.drill.complete and game.team_state.me.fan == 6, "queue a full cylinder")
 				act("release_charge",32)
 				check(guide.drill.complete, "fan fire completes revolver practice")
-				game.inventory.loadout.revolver = "Frontier"
-				guide.select(n)
-				guide.restart()
-				tick(5)
-				act("ability",16)
-				check("Bullseye" in guide.objective.text and game.team_state.me.bullseye.has("point"),"Frontier lesson locks target")
-				tick(48)
-				check(guide.drill.complete,"Bullseye completes revolver practice")
-				game.inventory.loadout.revolver = "Flashpoint"
 			if row[0] == "tap":
 				game.team_action("charge")
 				game.team_action("release_charge")

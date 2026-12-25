@@ -23,7 +23,7 @@ const MODES := {
 }
 const Pilot = preload("res://pilot.gd")
 const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s. Only you fire. Press Aim to swap every 0.5 s. Dying or stowing Mirage ends the clone."
-const CANNON_HINT := "Hold Fire for explosive shells. Deploy or recall one 250 HP dome. Repairs 12.5 HP/s in storage. Rebuilds in 30 s if destroyed."
+const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome. Recall after 10 s to repair 12.5 HP/s. Rebuilds in 30 s if destroyed."
 const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fangs":"GRAPPLE","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
 const PRIMARY_HINTS := {
 	"Sniper":"Aim to charge up to 100 damage. Ability loads a lethal Beacon Round. Shoot a surface or pilot to reveal nearby enemies to your team.",
@@ -41,8 +41,8 @@ const PROFILE := {
 }
 
 static func revolver_hint(weapon: String) -> String:
-	if weapon == "Frontier": return "Hold Fire to queue rounds. Release to fan. Aim tosses a coin. Ability locks Bullseye onto up to three targets, including coins."
-	return "Tap Fire for a pistol shot. Aim flashes foes facing you within 15 m. Ability moves you 6 m and leaves an image for flashed foes."
+	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Ability tosses a coin. Shoot it to ricochet or hold Aim to fan where it lands."
+	return "Tap Fire to shoot. Aim flashes foes facing you within 15 m. Ability sidesteps 6 m every second and leaves an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")
 var game
@@ -362,7 +362,7 @@ func class_brief(profile: Array):
 		profile[4] = CANNON_HINT
 	if kit.role == "Rogue":
 		profile = profile.duplicate()
-		profile[3] = "Bullseye" if kit.revolver() == "Frontier" else "Afterimage"
+		profile[3] = Assets.SIDEARM_ABILITIES[kit.revolver()]
 		profile[4] = revolver_hint(kit.revolver())
 	ability_heading.text = Assets.pilot_label(kit.role).to_upper()+"    /    ABILITIES"
 	keys.text += "\n%s     Ability"%key("ability")
@@ -425,7 +425,7 @@ func deploy():
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
-	if kit.role == "Rogue": secondary = ("Grapple / " if kit.equipment_name(1)=="Twin Fangs" else "Guard / ")+("Bullseye" if kit.revolver()=="Frontier" else "Afterimage")
+	if kit.role == "Rogue": secondary = "Guard / Fan fire" if kit.revolver()=="Frontier" else "Guard / Flash Pulse"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"

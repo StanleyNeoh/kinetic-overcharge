@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, bullseye, bullseye_sweep, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, demolisher, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, demolisher, blade_combo, blade_wave, sniper_charge, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -657,7 +657,8 @@ func autocannon() -> bool:
 	root.add_child(platform)
 	teams.action(1,"ability",{})
 	combat_ticks(1)
-	check(teams.state_for(2).barriers.size() == 1 and p.slot == 1 and not p.barrier_cd and combat.sentries.is_empty(),"barrier deployed without sacrificing gun")
+	check(teams.state_for(2).barriers.size() == 1 and p.slot == 1 and combat.sentries.is_empty(),"barrier deployed without sacrificing gun")
+	check(teams.state_for(1).me.cd2 == 10.,"successful placement starts a ten-second recall cooldown")
 	if combat.barriers.is_empty():
 		platform.free()
 		return false
@@ -707,16 +708,24 @@ func autocannon() -> bool:
 	combat_ticks(1)
 	check(combat.barriers.size()==1 and combat.barriers[0].hp==250,"fresh replacement")
 	combat._damage_beacon(q,combat.barriers[0],60.)
-	combat_ticks(120)
-	check(combat.barriers[0].hp==190,"deployed dome cannot repair")
 	teams.action(1,"ability",{})
-	combat_ticks(121)
+	combat_ticks(1)
+	check(combat.barriers.size() == 1 and teams.state_for(1).me.barrier_hp == 190,"immediate recall leaves the damaged dome in place")
+	combat_ticks(597)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(combat.barriers.size() == 1 and p.barrier_cd == 1 and teams.state_for(1).me.barrier_hp == 190,"recall stays locked through tick 599 without repairing or restarting")
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not combat.barriers and not p.barrier_cd and p.dome_hp == 190.,"recall succeeds exactly ten seconds after placement")
+	combat_ticks(120)
 	check(not combat.barriers and is_equal_approx(p.dome_hp,215.),"recall repairs 25 HP in two seconds")
 	teams.action(1,"ability",{})
 	combat_ticks(1)
 	var view: Dictionary = teams.state_for(1)
 	check(view.barriers.size()==1 and view.me.barrier_hp==215 and view.barriers[0].w==215.,"redeploy preserves partial repair")
 	teams.ready_kit(p)
+	check(teams.state_for(1).me.cd2 == 10.,"redeploy starts a fresh recall cooldown that survives respawn")
 	teams.action(1,"class",{"role":"Hacker"})
 	combat_ticks(1)
 	check(combat.barriers.size() == 1,"shield survives respawn and changing pilot")
@@ -758,7 +767,6 @@ func mirage_switch() -> bool:
 	combat._damage(q,ai,67.)
 	check(teams.state_for(2).me.health.get(ai.id,Vector2.ZERO).x == 33,"enemy earns the same health feedback on the AI")
 	q.target = ai.id
-	q.locked = [{"coin":false,"key":ai.id}]
 	ai.ammo[1] = 14
 	ai.look = Vector3.RIGHT
 	var target: Vector3 = ai.body.position
@@ -766,8 +774,6 @@ func mirage_switch() -> bool:
 	combat_ticks(1)
 	check(p.body.position == target and p.look == Vector3.RIGHT and p.body.hp == 33 and p.ammo[1] == 14,"switch takes the other body's position, aim, HP and ammo")
 	check(ai.body.hp == 100 and ai.ammo[1] == 28 and teams.state_for(1).me.clone.b,"former body becomes the decoy")
-	check(q.locked[0].key == p.id,"Bullseye keeps tracking the same body on swap")
-	q.locked.clear()
 	check(q.target == p.id and teams.state_for(2).me.health.get(p.id,Vector2.ZERO).x == 33,"lock and damage feedback stay on the same body")
 	q.target = 0
 	check(teams.state_for(1).me.clone.wait == .5,"HUD shows half a second between swaps")
@@ -840,73 +846,108 @@ func flashbang() -> bool:
 	tick({},11)
 	check(q.imprint.active and absf(p.body.position.x-6.)<.01,"six metre evade leaves imprint")
 	check(p.ammo[1]==14 and q.body.hp==75,"can fire pistol while evading")
-	combat_ticks(150)
+	combat_ticks(48)
+	teams.action(1,"ability",{"x":-100})
+	combat_ticks(1)
+	check(p.evade_cd == 1 and not p.body.evade_ticks,"Flashpoint cannot sidestep again before one second")
+	teams.action(1,"ability",{"x":-100})
+	combat_ticks(1)
+	check(teams.state_for(1).me.cd2 == 1. and p.body.evade_velocity.x < 0 and p.pulse_cd == 89,"sidestep recovers at one second independently of Flash Pulse")
+	combat_ticks(100)
 	teams.aim(2,0.,0.)
 	teams.action(1,"sidearm_alt",{})
 	combat_ticks(1)
 	check(not q.flash and not q.imprint,"turning away avoids flash")
 	return true
 
-func bullseye() -> bool:
+func coin_impact() -> bool:
 	duel()
 	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	var p: Dictionary = teams.players[1]
 	var q: Dictionary = teams.players[2]
 	p.slot = 1
 	p.body.position = Vector3(0,80,0)
-	q.body.position = Vector3(0,80,-12)
-	p.ammo[1] = 2
-	teams.aim(1,.12,-.05)
+	q.body.position = Vector3(0,80,-7)
+	teams.aim(1,0,-.08)
 	teams.action(1,"ability",{})
-	combat_ticks(60)
-	check(not p.bull_cd and p.ammo[1]==2,"outside three degrees spends nothing")
-	teams.aim(1,0,-.05)
+	combat_ticks(1)
+	check(p.coins == 2 and p.ammo[1] == 6 and not p.body.scoped,"E tosses a coin without shooting or zooming")
+	teams.aim(1,PI,0)
+	combat_ticks(85)
+	check(not teams.combat.orbs and p.ammo[1] == 6 and not p.shot_seq and q.body.hp == 100,"an unprimed toss never spends a round")
+	teams.aim(1,0,-.08)
+	teams.action(1,"ability",{})
+	teams.action(1,"charge",{})
+	combat_ticks(10)
+	teams.action(1,"slot_1",{})
+	combat_ticks(80)
+	check(not p.shot_seq and not p.charging,"holstering Frontier cancels the primed fan")
+	teams.action(1,"slot_2",{})
+	combat_ticks(32)
+	q.body.hp = 300
 	teams.action(1,"ability",{})
 	combat_ticks(12)
-	check(p.locked.size()==1 and p.ammo[1]==2 and p.body.scoped,"lock takes 12 ticks")
-	var wall := test_wall()
-	q.body.position = Vector3(0,80,-24)
-	teams.aim(1,0,-.025)
-	combat_ticks(48)
-	check(not p.bull_cd and p.ammo[1]==2,"cover cancels acquisition")
-	wall.free()
-	teams.action(1,"ability",{})
-	combat_ticks(65)
-	check(p.ammo[1]==0 and p.bull_cd==595 and q.body.hp==43,"two actual cylinder rounds, 45 then 12")
-	p.bull_cd = 0
-	p.reload = 0
-	p.cooldown = 0
-	p.ammo[1] = 1
-	teams.aim(1,0,.5)
-	teams.action(1,"sidearm_alt",{})
-	combat_ticks(16)
-	var coin: Dictionary = teams.combat._owned(p,"Disc")
-	teams.action(1,"ability",{})
-	for i in 14:
-		var aim: Vector3 = (p.start+p.body.eye_offset).direction_to(coin.position)
-		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
+	teams.aim(1,PI,0)
+	teams.action(1,"charge",{})
+	combat_ticks(42)
+	check(teams.state_for(1).me.fan == 6 and not p.shot_seq,"a full fan waits for the airborne coin")
+	for i in 30:
 		combat_ticks(1)
-	check(p.refund_seq==1 and p.ammo[1]==1 and not p.salvo,"coin lock refunds once without extending the volley")
+		if not teams.combat.orbs: break
+	check(p.shot_seq == 1 and p.salvo == 5 and not p.charging and q.body.hp == 265,"contact releases the first fan round immediately")
+	if not p.shot_seq: return false
+	var impact: Vector3 = p.bursts.back().event[1]
+	check(impact.distance_to(q.start) < 1. and p.look.z > .99 and not p.refund_seq,"coin contact consumes the coin without a refund or camera turn")
+	teams.action(1,"release_charge",{})
+	for i in 5:
+		p.body.position.x += .4
+		combat_ticks(4)
+		check(p.shot_seq == i+1,"coin fan waits five ticks between rounds")
+		combat_ticks(1)
+		var direction: Vector3 = p.shot[1].direction_to(p.shot[2])
+		check(direction.is_equal_approx(p.shot[1].direction_to(impact)),"each round aims at the same impact point as the shooter moves")
+	check(p.shot_seq == 6 and q.body.hp == 90 and not p.ammo[1] and p.reload == 90,"all six fan rounds spend ammo and start one normal reload")
+	combat_ticks(95)
+	check(p.shot_seq == 6 and p.ammo[1] == 6 and not p.salvo,"releasing Aim after contact cannot fire twice")
 	return true
 
-func bullseye_sweep() -> bool:
+func coin_landing() -> bool:
 	duel()
-	for id in [3,4,5,6]: enter(id)
 	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	var p: Dictionary = teams.players[1]
 	p.slot = 1
-	p.body.position = Vector3(0,80,0)
-	for id in [2,4,6]:
-		bodies[id].position = Vector3((id-4)*3.,80,-24)
+	var ground := test_wall()
+	ground.rotation.x = PI/2
+	ground.position = Vector3(0,79,-6)
+	ground.force_update_transform()
+	teams.aim(1,0,-.08)
 	teams.action(1,"ability",{})
-	for id in [2,4,6]:
-		var aim: Vector3 = (p.body.position+p.body.eye_offset).direction_to(bodies[id].position)
-		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
-		combat_ticks(12)
-	check(p.locked.size() == 3 and p.ammo[1] == 5,"three distinct locks trigger the fan early")
-	combat_ticks(25)
-	check(bodies[2].hp == 43 and bodies[4].hp == 76 and bodies[6].hp == 76,"Bullseye cycles through three locks in order")
-	check(not p.ammo[1] and not p.salvo and p.locked.is_empty(),"no extra shot or stale locks after the cylinder empties")
+	combat_ticks(58)
+	var coin: Dictionary = teams.combat._owned(p,"Disc")
+	teams.aim(1,PI,0)
+	teams.action(1,"charge",{})
+	combat_ticks(16)
+	check(teams.state_for(1).me.fan_primed and not p.shot_seq,"an airborne miss holds the fan")
+	for i in 12:
+		combat_ticks(1)
+		if coin.has("rest_normal"): break
+	check(coin.has("rest_normal") and not p.charging and p.shot_seq == 1 and p.salvo == 2,"ground contact releases only the three primed rounds")
+	combat_ticks(10)
+	check(p.shot_seq == 3 and p.ammo[1] == 3 and not p.refund_seq,"a miss still spends every queued shot")
+	if p.shot_seq:
+		check(p.shot[2].distance_to(coin.position) < .03 and p.look.z > .99,"the fan strikes the ground where the coin landed")
+	teams.action(1,"release_charge",{})
+	combat_ticks(32)
+	teams.action(1,"fire",{})
+	combat_ticks(1)
+	check(p.shot_seq == 4 and p.shot[2].z > 0 and not p.shot[5],"the next single shot uses the crosshair")
+	p.ammo[1] = 0
+	teams.aim(1,0,-.08)
+	teams.action(1,"ability",{})
+	teams.action(1,"charge",{})
+	combat_ticks(80)
+	check(p.shot_seq == 4 and not p.salvo and p.reload,"a landing during an empty reload cannot grant a fan")
+	ground.free()
 	return true
 
 func coin_motion() -> bool:
@@ -927,7 +968,7 @@ func coin_motion() -> bool:
 		teams.players[id].slot = 1
 		bodies[id].position = Vector3(100*(id-1),80,0)
 		teams.aim(id,0,0)
-		teams.action(id,"sidearm_alt",{})
+		teams.action(id,"ability",{})
 	bodies[2].velocity = motion
 	for shot in [1,2]:
 		var drift := 0.
@@ -979,16 +1020,19 @@ func coin_bounce() -> bool:
 	p.body.ground = true
 	p.body.position.z = 8.
 	p.body.velocity = Vector3.FORWARD*90.
-	teams.action(1,"sidearm_alt",{})
+	teams.action(1,"ability",{})
+	teams.action(1,"charge",{})
 	combat_ticks(1)
 	p.body.velocity = Vector3.BACK*90.
 	combat_ticks(12)
 	var disc: Dictionary = combat._owned(p,"Disc")
 	check(disc.get("banked",false) and disc.position.z > -11.9 and is_equal_approx(disc.velocity.z,72.) and disc.velocity.y > 0,"release momentum carries the coin into a thin wall after reversal")
+	check(not p.shot_seq and teams.state_for(1).me.fan_primed,"a wall bounce keeps the fan primed")
+	teams.action(1,"cancel_charge",{})
 	p.body.velocity = Vector3.ZERO
 	combat_ticks(1)
 	var eye: Vector3 = p.start+p.body.eye_offset
-	combat._hitscan(p,eye,eye.direction_to(disc.position),combat.KITS.Rogue[1],false)
+	shoot_coin(disc)
 	check(disc.kick == 1 and disc.time == combat.DISC_LIFE,"revolver kicks a bounced coin")
 	# Drop onto the top face of the same box.
 	var watcher: Dictionary = teams.players[2]
@@ -999,13 +1043,17 @@ func coin_bounce() -> bool:
 	disc.position = Vector3(0,85.05,-12)
 	disc.velocity = Vector3.DOWN*6
 	disc.history = [disc.position]
+	teams.action(1,"charge",{})
 	combat_ticks(1)
 	var landed: Vector3 = disc.position
+	check(p.shot_seq == 1 and p.salvo == 1 and not p.charging,"a kicked coin commits the fan during shot recovery")
 	check(not watcher.flash,"landing a shot coin has no flash")
 	check(disc in combat.orbs and disc.velocity == Vector3.ZERO and disc.history.is_empty(),"landing retires shot history")
 	check(not combat._owned(p,"Disc") and disc not in combat._cores(),"resting coin is no longer a target")
 	p.body.position.x += 3.
-	combat_ticks(1)
+	combat_ticks(29)
+	check(p.shot_seq == 2 and p.ammo[1] == 5 and not p.salvo,"the primed round fires when recovery ends")
+	check(p.shot[2].z > landed.z and p.shot[2].y < 85.,"the front of the wall intercepts the shot toward its top")
 	check(teams.state_for(1).orbs[0].position == landed,"landed coin stays at the collision point")
 	combat._hitscan(p,eye,eye.direction_to(landed),combat.KITS.Rogue[1],false)
 	check(disc.kick == 1 and disc.position == landed,"resting coin stays put when shot")
@@ -1032,7 +1080,7 @@ func coin_stack() -> bool:
 	var combat = teams.combat
 	bodies[2].hp = 500
 	for i in 4:
-		teams.action(1,"sidearm_alt",{})
+		teams.action(1,"ability",{})
 		combat_ticks(1)
 	check(combat.orbs.size() == 3 and p.coins == 0 and p.disc_cd == 117,"three throws cap without restarting timer")
 	combat_ticks(25)
@@ -1071,7 +1119,7 @@ func coin_paths() -> bool:
 	for i in 122:
 		if i < 3:
 			p.body.velocity = motions[i]
-			teams.action(1,"sidearm_alt",{})
+			teams.action(1,"ability",{})
 		else:
 			p.body.velocity = Vector3.ZERO
 			teams.aim(1,-1.7,-.6)
@@ -1111,7 +1159,7 @@ func coin_timing() -> bool:
 			p.salvo = 0
 			q.body.hp = 100
 			teams.aim(1,0,.95)
-			teams.action(1,"sidearm_alt",{})
+			teams.action(1,"ability",{})
 			combat_ticks(age-1)
 			if fan: p.charging = combat.FAN_LOAD_TICKS
 			combat_ticks(1)
@@ -1143,7 +1191,7 @@ func coin_shots() -> bool:
 	var q: Dictionary = teams.players[2]
 	q.body.ground = true
 	q.body.velocity = Vector3.ZERO
-	teams.action(1,"sidearm_alt",{})
+	teams.action(1,"ability",{})
 	combat_ticks(1)
 	var disc: Dictionary = combat._owned(p,"Disc")
 	check(not disc.is_empty() and p.disc_cd == 120 and p.coins == 2,"toss starts recharge")
@@ -1205,7 +1253,7 @@ func coin_targeting() -> bool:
 	ally.body.position = Vector3(1,80,-3)
 	far.body.position = Vector3(14,80,-6)
 	near.body.position = Vector3(0,80,-13)
-	teams.action(1,"sidearm_alt",{})
+	teams.action(1,"ability",{})
 	combat_ticks(30)
 	var disc: Dictionary = combat._owned(p,"Disc")
 	var aim: Vector3 = disc.position-p.start-p.body.eye_offset
@@ -1247,7 +1295,7 @@ func coin_range() -> bool:
 	teams.aim(1,0,0)
 	var combat = teams.combat
 	for distance in [27.99,28.01]:
-		teams.action(1,"sidearm_alt",{})
+		teams.action(1,"ability",{})
 		combat_ticks(30)
 		var disc: Dictionary = combat._owned(p,"Disc")
 		# Put the shooter and coin on opposite sides of the range threshold.
@@ -1261,7 +1309,7 @@ func coin_range() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(q.body.hp == 55,"direct revolver deals 45 at 80 m")
-	teams.action(1,"sidearm_alt",{})
+	teams.action(1,"ability",{})
 	combat_ticks(12)
 	var coin: Dictionary = combat._owned(p,"Disc")
 	var eye: Vector3 = p.start+p.body.eye_offset
@@ -1330,7 +1378,7 @@ func respawn_deployables() -> bool:
 	teams.aim(3,0,0)
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})
-	teams.action(3,"sidearm_alt",{})
+	teams.action(3,"ability",{})
 	combat_ticks(20)
 	check(teams.state_for(2).scanned and teams.state_for(3).me.disc_active,"teammates have active deployables")
 	var beacon_cd: int = hacker.beacon_cd

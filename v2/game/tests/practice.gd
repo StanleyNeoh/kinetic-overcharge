@@ -62,7 +62,7 @@ func coin_visuals() -> bool:
 	view.select_slot(2)
 	advance(15)
 	for i in 3:
-		game.team_action("sidearm_alt")
+		game.team_action("ability")
 		advance(8)
 	var coins: Array = game.team_state.orbs
 	var others: Array = game.view_for(2).orbs

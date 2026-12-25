@@ -6,11 +6,13 @@ const SPLASH := 4.5
 const DAMAGE := 14.
 const RADIUS := 5.
 const HP := 250
+const RECALL_DELAY := 10*60
 const RECHARGE := 30*60
 const REPAIR := 12.5 / 60.
 
 static func repair(combat, p: Dictionary):
-	if p.barrier_cd == 1: p.dome_hp = float(HP)
+	# Only a destroyed dome gets a full rebuild when its cooldown ends.
+	if p.barrier_cd == 1 and p.dome_hp == 0.: p.dome_hp = float(HP)
 	elif not p.barrier_cd and p.dome_hp < HP and not combat._owned(p,"Barrier"):
 		p.dome_hp = minf(HP,p.dome_hp + REPAIR)
 
@@ -55,6 +57,7 @@ static func deploy(combat, p: Dictionary):
 	var center: Vector3 = floor_hit.position
 	if p.body.ray(p.start,center+Vector3.UP*.1): return
 	combat.barriers.append({"kind":"Barrier","owner":p.id,"team":p.team,"position":center,"hp":maxi(1,floori(p.dome_hp))})
+	p.barrier_cd = RECALL_DELAY
 	combat._burst(p,center,"Barrier")
 
 # Sweep the outer half-sphere. Only an entry can block fire. A blast that starts

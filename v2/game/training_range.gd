@@ -222,7 +222,7 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
 	if role == "Rogue" and slot == 2:
 		if key in ["flash","afterimage","pistol"]: return "Flashpoint"
-		if key in ["disc","bank","revolver","bullseye"]: return "Frontier"
+		if key in ["disc","bank","revolver","coin_hit"]: return "Frontier"
 	return game.inventory.equipment_name(slot,role)
 
 func select(i: int):

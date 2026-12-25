@@ -46,8 +46,6 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 		if visible and p.slot and p.pulse_cd and not p.evade_cd and distance < 8.:
 			return {"action":"ability2","label":"afterimage"}
 		return {}
-	if visible and p.slot and distance > 32. and p.ammo[1] >= 2 and not p.bull_cd and not p.scan:
-		return {"action":"ability2","aim":body.position.direction_to(_at),"aligned":.999,"label":"bullseye"}
 	if distance>32. or distance<(11. if visible else 4.) or bot.intent.get("evade",false):
 		return {}
 	if bot.intent.get("assigned",false) or (teams.phase=="live" and teams.timer<35): return {}
@@ -319,6 +317,6 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		return {}
 	var intent := {"aim":_throw,"aligned":.9993,"slot":1,"busy":true,"hold":not visible}
 	if p.slot:
-		intent.merge({"action":"sidearm_alt","label":"disc"})
+		intent.merge({"action":"ability2","label":"disc"})
 		_retry = bot.tick+36
 	return intent
