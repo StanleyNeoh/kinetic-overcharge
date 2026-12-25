@@ -14,6 +14,8 @@ Press **C** during play, then **1–3** for team radio or **4–7** for match em
 
 The Mac app leaves the microphone off by default. You can still hear teammates and use radio and emotes. To speak in game, select **Settings → Audio → Microphone → Push to talk**. Restart the app after changing this setting.
 
+If Discord loses your voice on Mac, leave native full screen using the green window button. From a window, press **F11** or choose **Settings → Graphics → Display → Borderless fullscreen** to fill the screen while staying in windowed mode.
+
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
 ## Release notes · 2.2.1

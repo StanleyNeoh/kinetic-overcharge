@@ -18,6 +18,14 @@ With Smart App Control on, extract the complete Windows ZIP into a fresh folder.
 
 On 25 December 2026, one Windows PC running `VerifiedAndReputableDesktop` blocked the original v2.1.1 EXE (SHA-256 prefix `D786890B77D0`). A playtest with the stock Godot 4.8 EXE (`582330ED96D4`) and the same 12 other files opened the game window and connected a local WebRTC host and guest. Neither step produced a game block event. Repeat the check on each affected PC.
 
+## Discord voice on macOS
+
+The [microphone test](../../../game/tests/microphone.gd) checks window geometry and game voice controls. Use the exported app on a Mac to check Discord with the game in focus.
+
+1. Keep the game's microphone permission denied and **Settings → Audio → Microphone** off. Start a Discord call and confirm the other person can hear you before opening the app.
+2. Open the app from Finder. Speak while playing in **Windowed**, then **Borderless fullscreen**, then **Windowed** again. Check both directions of the call after each change. Relaunch with borderless selected and repeat.
+3. From a window, use the green macOS button to compare native full screen. If voice drops there, repeat with [Game Mode turned off](https://support.apple.com/en-us/105118) while still in full screen. Keep the Discord input device and voice mode the same throughout.
+
 ## Check simultaneous hosts
 
 Run each game’s `tests/network.gd` with one host and one guest per game. Use the same room code in both. Pass `--room=V2TEST05 --host --no-impact --tuning=quick` after the argument separator on each host, then `--room=V2TEST05 --join=127.0.0.1 --expect-quick` on its guest. Repeat with `--rtc` on all peers and `KO_ICE_SERVERS=[]` for local WebRTC. Wait for each host to report readiness before starting its guest.

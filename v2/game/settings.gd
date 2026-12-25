@@ -155,7 +155,7 @@ func build_graphics(card: VBoxContainer):
 	list.add_theme_constant_override("separation",8)
 	scroll.add_child(list)
 	var toggle := ["Off","On"]
-	option(list,"fullscreen","Display",["Windowed","Fullscreen"])
+	option(list,"fullscreen","Display",["Windowed","Borderless fullscreen" if OS.has_feature("macos") else "Fullscreen"])
 	option(list,"fps","Frame limit",["Unlimited","60 FPS","120 FPS","144 FPS","30 FPS","45 FPS","90 FPS","165 FPS","240 FPS"])
 	option(list,"vsync","VSync",toggle)
 	choices.vsync.disabled = OS.has_feature("web")
@@ -233,9 +233,12 @@ func save_settings():
 			elif game.can_send(1): game.rename_pilot.rpc_id(1,callsign.text)
 	if cfg.save(PATH) != OK: game.tell("Could not save settings")
 
+func is_fullscreen(window: Window, use_borderless: bool) -> bool:
+	return window.mode == Window.MODE_FULLSCREEN or (use_borderless and window.borderless)
+
 func toggle_fullscreen():
 	# Escape can leave browser fullscreen without changing the option.
-	var active := get_window().mode == Window.MODE_FULLSCREEN
+	var active := is_fullscreen(get_window(),OS.has_feature("macos"))
 	if DisplayServer.get_name() == "headless": active = bool(choices.fullscreen.selected)
 	choices.fullscreen.select(0 if active else 1)
 	apply_display()
@@ -244,14 +247,32 @@ func toggle_fullscreen():
 func apply_display():
 	if DisplayServer.get_name() == "headless": return
 	var window := get_window()
-	if choices.fullscreen.selected:
+	var bounds := Rect2i()
+	if OS.has_feature("macos"):
+		# Native fullscreen can activate Game Mode and disrupt other apps' voice calls.
+		var screen := window.current_screen
+		bounds = Rect2i(DisplayServer.screen_get_position(screen),DisplayServer.screen_get_size(screen))
+	set_display(window,bool(choices.fullscreen.selected),bounds)
+
+func set_display(window: Window, fullscreen: bool, borderless_bounds := Rect2i()):
+	var use_borderless := borderless_bounds.has_area()
+	if fullscreen:
+		if is_fullscreen(window,use_borderless): return
 		window_rect = Rect2i(window.position,window.size)
-		window.mode = Window.MODE_FULLSCREEN
+		if use_borderless:
+			window.mode = Window.MODE_WINDOWED
+			window.borderless = true
+			window.size = borderless_bounds.size
+			window.position = borderless_bounds.position
+		else:
+			window.mode = Window.MODE_FULLSCREEN
 	else:
 		window.mode = Window.MODE_WINDOWED
+		if use_borderless and window.borderless: window.borderless = false
 		if window_rect.has_area():
 			window.size = window_rect.size
 			window.position = window_rect.position
+			window_rect = Rect2i()
 
 func preset_value(key: String, index: int) -> int:
 	return Graphics.preset_value(key,index,OS.has_feature("web"))

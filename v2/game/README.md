@@ -80,6 +80,8 @@ Type a command in team chat (**Y**) to keep an emote within the team. **Enter** 
 
 The Mac app leaves the microphone off by default. To speak in game, choose **Settings → Audio → Microphone → Push to talk** and restart the app. Switching it off stops transmission immediately. Restart to release the input driver. Incoming voice, text chat, radio and emotes work with the microphone off.
 
+For Discord calls on Mac, start in a window and press **F11** or choose **Settings → Graphics → Display → Borderless fullscreen**. This fills the current monitor without entering native macOS full screen. Press **F11** again to restore the window. The green macOS button still uses native full screen, which can activate [Game Mode](https://support.apple.com/en-us/105118) and change Bluetooth behavior.
+
 ## Source and export
 
 Run all commands from the repository root. Keep the [V2 sources](../concepts/round-2/) beside the project. [The asset loader](assets.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/v2_assets/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It packs the music, synthesized fallback cues and ten fallback loops. If present, the [local recording bank](../concepts/README.md#game-audio) travels inside the game pack. Without it, calls still show captions and the game uses synthesized effects and ambience.
