@@ -4,6 +4,7 @@ const Catalog = preload("res://arena_catalog.gd")
 const Arena = preload("res://arena.gd")
 const Site = preload("res://district/site.gd")
 const Pilot = preload("res://pilot.gd")
+const Teams = preload("res://team_match.gd")
 var pilot := Pilot.new()
 var checks := 0
 var failures := 0
@@ -81,6 +82,39 @@ func terrain(edge: float, bottom: float):
 			var hit := pilot.ray(p+Vector3.UP*Catalog.CEILING,p+Vector3.UP*(bottom-1.))
 			check(not hit.is_empty(),"hole at "+str(p))
 
+func respawns() -> bool:
+	var teams := Teams.new()
+	var rival := Pilot.new()
+	root.add_child(rival)
+	rival.arena_id = pilot.arena_id
+	rival.lower_limit = pilot.lower_limit
+	teams.action(1,"sandbox",{})
+	teams.join(1,pilot,"")
+	teams.join(2,rival,"")
+	for id in [1,2]:
+		var p: Dictionary = teams.players[id]
+		var body: Pilot = p.body
+		# An opponent above the deck can see both sides of the spawn wall.
+		teams.players[3-id].body.position = Teams.BASES[p.team]+Vector3.UP*25.
+		body.position = Vector3.UP
+		body.crouched = id==2
+		teams._death(p)
+		teams._spawn(p)
+		var at := body.position
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = body.collider.shape
+		query.collision_mask = body.collision_mask
+		query.transform.origin = at
+		check(not body.out_of_bounds(at) and body.get_world_3d().direct_space_state.intersect_shape(query,1).is_empty(),
+			"blocked or out-of-bounds respawn at "+str(at))
+		for tick in 10: body.step([0.,0.,Vector2.ZERO,0])
+		check(body.ground and body.position.distance_to(at)<.1,"unstable respawn at "+str(at))
+		if pilot.arena_id==Catalog.OVERCHARGE:
+			check(at.y<Teams.DECK_Y,"use free ground cover when the deck is exposed")
+	teams.clear()
+	rival.free()
+	return true
+
 func run():
 	root.add_child(pilot)
 	for id in Catalog.NAMES.size():
@@ -92,6 +126,7 @@ func run():
 		site.assemble(false)
 		pilot.lower_limit = site.floor_limit
 		await physics_frame
+		check(respawns(),"team respawns completed")
 		var limit: float = Catalog.LIMITS[id]
 		var edge := limit-3.
 		var high := Vector3.UP*(Catalog.CEILING-3.)

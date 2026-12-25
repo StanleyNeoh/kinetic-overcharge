@@ -226,8 +226,12 @@ func _sheltered_return(p: Dictionary, fallback: Vector3) -> Vector3:
 		var lane: int = (p.slot_id-1+i)%4
 		var x := (width+1.5*(lane >> 1))*(1 if lane%2 == 0 else -1)
 		var at := Vector3(x*side,.903,BASES[p.team].z)
+		if body.out_of_bounds(at): continue
 		var floor_hit := body.ray(at+Vector3.UP,at-Vector3.UP)
 		if floor_hit.is_empty() or absf(floor_hit.position.y) > .05: continue
+		# A ray inside Avalanche's snowbank can still hit the buried floor.
+		# Count initial overlaps and sweep to standing height if killed crouching.
+		if body.test_move(Transform3D(Basis.IDENTITY,at),Vector3.UP*body.stance_drop,null,body.safe_margin,true): continue
 		# Prefer a different return site, but never rule out the only free
 		# covered lane just because the pilot died there on a prior life.
 		var space := maxf(1.,at.distance_to(p.death_site))
