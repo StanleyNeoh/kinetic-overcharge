@@ -18,6 +18,15 @@ With Smart App Control on, extract the complete Windows ZIP into a fresh folder.
 
 On 25 December 2026, one Windows PC running `VerifiedAndReputableDesktop` blocked the original v2.1.1 EXE (SHA-256 prefix `D786890B77D0`). A playtest with the stock Godot 4.8 EXE (`582330ED96D4`) and the same 12 other files opened the game window and connected a local WebRTC host and guest. Neither step produced a game block event. Repeat the check on each affected PC.
 
+## Multiple displays on macOS
+
+[Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/platform/macos/display_server_macos.mm#L262-L287) hides a screen-sized borderless window when the app loses focus. The [display checks](../../../game/tests/microphone.gd) verify that V2 requests borderless maximization with multiple displays. Check actual focus changes in the exported Mac app.
+
+1. Extend the desktop across two displays. If possible, pair a Retina display with a standard display. Move the game to the second display and press **F11** at Home.
+2. Click and type in another app on the first display. Check that the game stays visible on the second display and the other app keeps keyboard focus. The menu bar and Dock may remain visible.
+3. Click back into the game and press **F11**. Check the original window size and position. Repeat on the first display using **Settings → Graphics → Display → Borderless fullscreen**, then relaunch with that setting saved.
+4. Launch with one display and check that **F11** still fills the whole screen.
+
 ## Discord voice on macOS
 
 The [microphone test](../../../game/tests/microphone.gd) checks window geometry and game voice controls. Use the exported app on a Mac to check Discord with the game in focus.

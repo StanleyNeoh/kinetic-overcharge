@@ -81,7 +81,7 @@ Type a command in team chat (**Y**) to keep an emote within the team. **Enter** 
 
 The Mac app leaves the microphone off by default. To speak in game, choose **Settings → Audio → Microphone → Push to talk** and restart the app. Switching it off stops transmission immediately. Restart to release the input driver. Incoming voice, text chat, radio and emotes work with the microphone off.
 
-For Discord calls on Mac, start in a window and press **F11** or choose **Settings → Graphics → Display → Borderless fullscreen**. This fills the current monitor without entering native macOS full screen. Press **F11** again to restore the window. The green macOS button still uses native full screen, which can activate [Game Mode](https://support.apple.com/en-us/105118) and change Bluetooth behavior.
+On Mac, move the window to the display you want and press **F11** or choose **Settings → Graphics → Display → Borderless fullscreen**. With multiple displays, the game fills the available desktop so it stays visible when you click another app. The menu bar and Dock may remain visible. With one display, the game fills the whole screen. Press **F11** again to restore the window. The green macOS button uses native full screen, which can activate [Game Mode](https://support.apple.com/en-us/105118) and affect Discord calls.
 
 ## Source and export
 

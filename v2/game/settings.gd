@@ -252,9 +252,9 @@ func apply_display():
 		# Native fullscreen can activate Game Mode and disrupt other apps' voice calls.
 		var screen := window.current_screen
 		bounds = Rect2i(DisplayServer.screen_get_position(screen),DisplayServer.screen_get_size(screen))
-	set_display(window,bool(choices.fullscreen.selected),bounds)
+	set_display(window,bool(choices.fullscreen.selected),bounds,DisplayServer.get_screen_count())
 
-func set_display(window: Window, fullscreen: bool, borderless_bounds := Rect2i()):
+func set_display(window: Window, fullscreen: bool, borderless_bounds := Rect2i(), screen_count := 1):
 	var use_borderless := borderless_bounds.has_area()
 	if fullscreen:
 		if is_fullscreen(window,use_borderless): return
@@ -262,8 +262,13 @@ func set_display(window: Window, fullscreen: bool, borderless_bounds := Rect2i()
 		if use_borderless:
 			window.mode = Window.MODE_WINDOWED
 			window.borderless = true
-			window.size = borderless_bounds.size
-			window.position = borderless_bounds.position
+			if screen_count > 1:
+				# Godot hides screen-sized borderless Mac windows on app deactivation.
+				# Let macOS maximize on this display without enabling that behavior.
+				window.mode = Window.MODE_MAXIMIZED
+			else:
+				window.size = borderless_bounds.size
+				window.position = borderless_bounds.position
 		else:
 			window.mode = Window.MODE_FULLSCREEN
 	else:

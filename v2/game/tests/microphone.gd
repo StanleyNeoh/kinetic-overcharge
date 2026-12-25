@@ -24,6 +24,17 @@ func check_display(settings):
 	var original := Rect2i(2100,240,1280,720)
 	window.size = original.size
 	window.position = original.position
+	settings.set_display(window,true,screen,2)
+	check(window.borderless and window.mode == Window.MODE_MAXIMIZED,"Mac with two displays uses borderless maximization")
+	check(window.size != screen.size,"do not force the screen-sized frame that Godot hides on focus loss")
+	check(settings.is_fullscreen(window,true),"F11 recognizes a maximized borderless window")
+	# Simulate the desktop bounds macOS supplies when the window is maximized.
+	window.position = screen.position + Vector2i(0,48)
+	window.size = screen.size - Vector2i(0,160)
+	settings.set_display(window,true,screen,2)
+	settings.set_display(window,false,screen,2)
+	check(window.mode == Window.MODE_WINDOWED and not window.borderless and Rect2i(window.position,window.size) == original,
+		"restore the window on the second display")
 	settings.set_display(window,true,screen)
 	check(window.mode == Window.MODE_WINDOWED and window.borderless,"Mac avoids native fullscreen")
 	check(Rect2i(window.position,window.size) == screen,"borderless fills the current display")
@@ -31,7 +42,7 @@ func check_display(settings):
 	settings.set_display(window,true,screen)
 	settings.set_display(window,false,screen)
 	check(not window.borderless and Rect2i(window.position,window.size) == original,"restore the original Mac window after reapplying fullscreen")
-	settings.set_display(window,true)
+	settings.set_display(window,true,Rect2i(),2)
 	check(window.mode == Window.MODE_FULLSCREEN,"other platforms still use native fullscreen")
 	check(settings.is_fullscreen(window,true),"F11 recognizes native fullscreen from the Mac window button")
 	settings.set_display(window,false)
