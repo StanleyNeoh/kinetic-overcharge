@@ -256,6 +256,14 @@ func _initialize():
 	var before: Vector3 = runner.position
 	step(8)
 	check(absf(runner.position.z-lane)<.1 and before.distance_to(runner.position)>.1,"runner resumes its route")
+	var path: Dictionary = game.training.targets.paths[14]
+	var route_time: float = path.time
+	var combat = game.teams.combat
+	combat.Demolisher.detonate(combat,game.teams.players[1],{"position":runner.position})
+	step(299)
+	check(runner.web_lines and path.physics and path.time == route_time,"web holds a Free World runner off its scripted route")
+	step(30)
+	check(not runner.web_lines and path.time > route_time,"Free World runner resumes its route when the web expires")
 	game.restart_practice()
 	check(not game.pilot.safe,"impact on by default")
 	step(2)

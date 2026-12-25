@@ -1595,20 +1595,41 @@ func demolisher() -> bool:
 	q.body.position = Vector3(0,80,-10)
 	teams.action(1,"ability",{})
 	combat_ticks(1)
-	check(p.mine_loaded and not p.mine_cd and combat.orbs.is_empty(),"E prepares one sticky without firing")
+	check(p.mine_loaded and not p.mine_cd and combat.orbs.is_empty(),"Ability loads a Web Grenade without firing")
 	teams.action(1,"fire",{})
-	combat_ticks(50)
-	check(q.body.web_lines.size() >= 3 and q.snared and not p.mine_loaded and p.mine_cd>0,"web bursts against the floor")
-	q.body.position.x += 12.
-	q.body.step([0.,0.,Vector2.RIGHT,0])
-	check(q.body.web_lines.size()<5,"individual strands can snap")
-	for i in 180: q.body.step([0.,0.,Vector2.ZERO,0])
-	check(q.body.web_lines.is_empty(),"all strands expire")
+	combat_ticks(1)
+	check(not p.mine_loaded and teams.state_for(1).me.cd1 == 8.,"Web Grenade starts an eight-second cooldown on fire")
+	for i in 50:
+		if q.snared: break
+		combat_ticks(1)
+	var strands: int = q.body.web_lines.size()
+	check(strands >= 3 and teams.state_for(2).me.snared == 5.,"floor burst catches the target for five seconds")
+	q.body.velocity = Vector3.FORWARD*60.
+	tick({2:Pilot.BOOST | Pilot.REAR})
+	for i in 60:
+		teams.before_tick()
+		q.body.step([0.,0.,Vector2.UP,Pilot.SPRINT])
+		teams.after_tick()
+	check(q.body.web_lines.size() == strands and q.body.position.z > -12.,"boost and sustained sprint cannot escape a taut web")
+	teams.aim(2,0.,0.)
+	combat._evade(q,Vector2.UP)
+	check(q.body.evade_ticks > 0 and q.body.evade_velocity.z < 0.,"Afterimage starts away from the anchors")
+	tick({},q.body.evade_ticks)
+	check(q.body.position.z > -12. and q.body.web_lines.size() == strands,"Afterimage respects the same web limit")
+	var wall := test_wall()
+	q.body.position = Vector3(0,80,-22)
+	tick()
+	check(q.body.web_lines.size() == strands and q.body.velocity.z > 0.,"stretch and intervening cover leave every strand pulling")
+	wall.free()
+	tick({},q.snared-1)
+	check(q.body.web_lines.size() == strands and q.snared == 1,"all strands hold through the last tick")
+	tick()
+	check(q.body.web_lines.is_empty() and not teams.state_for(2).me.snared,"web and countdown expire together")
 	q.body.position = Vector3(0,80,-10)
-	p.mine_cd = 0
-	p.cooldown = 0
-	p.reload = 0
-	p.ammo[0] = 4
+	combat_ticks(p.mine_cd-2)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(p.mine_cd == 1 and not p.mine_loaded,"web cannot reload one tick early")
 	teams.aim(1,0,.1)
 	teams.action(1,"ability",{})
 	teams.action(1,"fire",{})

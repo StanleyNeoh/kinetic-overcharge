@@ -523,7 +523,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 			caption(Vector2(x,174),"Enter the home ring to score",L,17)
 	scan_markers(state,mine)
 	var labels: Array[Rect2] = []
-	if info.get("snared",0.) > 0: caption(size*.5+Vector2(0,86),"WEB   %.1fs   /   BOOST TO BREAK"%tenths(info.snared),HOT,16)
+	if info.get("snared",0.) > 0: caption(size*.5+Vector2(0,86),"WEBBED   %.1fs"%tenths(info.snared),HOT,16)
 	var pilots: Array[Rect2] = []
 	var incoming: bool = info.warning in ["Lock","Missile"]
 	var distant := []

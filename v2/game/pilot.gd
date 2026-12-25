@@ -378,6 +378,7 @@ func step(cmd: Array):
 	elif remote_index == -1 and rockets:
 		remote_index = rockets.size()-1
 	if controlling_rocket():
+		if web_lines: _tick_web()
 		velocity = Vector3.ZERO
 		sprinting = false
 		jump_buffer = 0.
@@ -538,8 +539,9 @@ func finish_motion():
 		return
 	motion_pending = false
 	velocity = limit_speed(velocity,motion_dt)
-	if web_lines: _stretch_web()
+	if web_lines: velocity = _web_velocity(velocity)
 	resolve_motion(motion_flags)
+	if web_lines: _tick_web()
 	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
 	if out_of_bounds(position):
@@ -556,20 +558,23 @@ func finish_motion():
 		else:
 			reset()
 
-func _stretch_web():
-	var pull := Vector3.ZERO
-	for i in range(web_lines.size()-1,-1,-1):
-		var strand: Dictionary = web_lines[i]
+func _tick_web():
+	# A burst attaches all its strands at once. They expire as a group.
+	for strand in web_lines:
 		strand.ticks -= 1
-		var delta: Vector3 = strand.at-position
-		var extension: float = delta.length()-strand.length
-		var away := maxf(0.,-velocity.dot(delta.normalized()))
-		if strand.ticks <= 0 or extension > 3.2 or (extension > .1 and away > 34.) or ray(position,strand.at):
-			web_lines.remove_at(i)
-			continue
-		if extension > 0.:
-			pull += delta.normalized()*(extension*16.+away*.6)
-	velocity += pull.limit_length(34.)*motion_dt
+	if web_lines[0].ticks <= 0: web_lines.clear()
+
+func _web_velocity(v: Vector3) -> Vector3:
+	if motion_dt <= 0.: return v
+	for strand in web_lines:
+		# Keep the next step inside the strand's reach. Recover existing
+		# stretch at up to 10 m/s so a displacement cannot launch the pilot.
+		var offset: Vector3 = position-strand.at
+		var reach := maxf(strand.length,offset.length()-10.*motion_dt)
+		var next := offset+v*motion_dt
+		var excess := next.length()-reach
+		if excess > 0.: v -= next.normalized()*(excess/motion_dt)
+	return v
 
 func resolve_motion(flags: int):
 	var was_ground := ground
@@ -584,7 +589,9 @@ func resolve_motion(flags: int):
 	var jumping := bool(flags & JUMP)
 	var travel := velocity*motion_dt
 	if evade_ticks > 0:
-		travel += evade_velocity * motion_dt
+		var combined := velocity+evade_velocity
+		if web_lines: combined = _web_velocity(combined)
+		travel = combined*motion_dt
 		evade_ticks -= 1
 	ground = false
 	var worst := 0.0

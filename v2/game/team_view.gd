@@ -741,7 +741,7 @@ func refresh(dt: float):
 	for entry in state.players.values():
 		if not fx.active: break
 		for line in entry.get("web",[]):
-			var strain := clampf((entry.position.distance_to(line.at)-line.length)/3.2,0.,1.)
+			var strain := smoothstep(line.length-Combat.Demolisher.WEB_SLACK,line.length,entry.position.distance_to(line.at))
 			var tint := Color("33b7dc").lerp(Color("fff5a0"),strain)
 			fx.tracer(entry.position,line.at,tint,.92,.025)
 			fx.glow(line.at,.075,tint,1.)

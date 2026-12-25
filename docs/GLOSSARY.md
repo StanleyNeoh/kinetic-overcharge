@@ -128,7 +128,7 @@ The Autocannon places one 5 m radius dome with 250 HP. Allies can shoot through 
 Operator’s grenade launcher. A direct hit deals 55 damage, doubled against an airborne pilot. After ground contact, a hit or the 1.5-second fuse triggers a weaker explosion.
 
 **Web Grenade**
-Demolisher’s alternate round. Impact or a second Ability press tangles visible enemies within 10 m in breakable lines attached to the surroundings for up to three seconds.
+Demolisher’s alternate round. Impact or a second Ability press tethers visible enemies within 10 m to nearby terrain for five seconds. Boosts cannot break the lines. The eight-second cooldown starts when you fire.
 
 **Sentry**:
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.

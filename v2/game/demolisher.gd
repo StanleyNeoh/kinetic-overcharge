@@ -7,9 +7,10 @@ const SPEED := 55.
 const GRAVITY := 26.
 const SPLASH := 18.
 const FUSE := 90
-const MINE_COOLDOWN := 12*60
-const WEB_TIME := 180
+const MINE_COOLDOWN := 8*60
+const WEB_TIME := 5*60
 const WEB_REACH := 25.
+const WEB_SLACK := .5
 const CAPTURE := 10.
 
 static func fire(combat, p: Dictionary, eye: Vector3, aim: Vector3):
@@ -45,7 +46,7 @@ static func detonate(combat,p: Dictionary,orb: Dictionary):
 		for j in anchors.size():
 			var anchor := anchors[posmod(j+q.id,anchors.size())]
 			if q.body.ray(q.start,anchor): continue
-			q.body.web_lines.append({"at":anchor,"length":q.start.distance_to(anchor)+.5,"ticks":WEB_TIME})
+			q.body.web_lines.append({"at":anchor,"length":q.start.distance_to(anchor)+WEB_SLACK,"ticks":WEB_TIME})
 			if q.body.web_lines.size() == 5: break
 	combat._burst(p,at,"Grapple")
 

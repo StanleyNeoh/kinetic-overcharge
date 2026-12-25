@@ -632,7 +632,6 @@ func before():
 		p.body.motion_rate = 1.
 		p.body.armored = p.armor > 0
 		p.body.healing_blocked = p.recovery > 0 or p.armor > 0
-		p.snared = p.body.web_lines[0].ticks if p.body.web_lines else 0
 		# Resolve shared reflect and held guard before any projectile advances.
 		if p.role != "Rogue" or p.body.whip_drawn or p.slot != 0 or p.commands.get("slot",0) != 0 or p.body.tool_equipped or p.body.hammer:
 			p.guard_held = false
@@ -673,6 +672,7 @@ func after():
 	for p in live:
 		if p.mirage and p.body.hp > 0: p.mirage.move(self)
 	for p in live:
+		p.snared = p.body.web_lines[0].ticks if p.body.web_lines else 0
 		# A successful boost extinguishes fire before damage due on this tick.
 		if p.burn_owner: _burn(p)
 		if p.body.tool_cue: _burst(p,p.start,p.body.tool_cue)

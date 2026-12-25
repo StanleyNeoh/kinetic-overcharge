@@ -21,7 +21,7 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 | [Plasma Whip](../../../docs/studies/equipment/whip.png) | [Profile](whip.png) · [Turn](whip.webp) · [Blender](whip.blend) · [GLB](whip.glb) | GripR holds the wrapped handle. Tip pins the simulated cord. Lash shows its resting shape in previews. |
 | [Ricochet Coin](../../../docs/studies/equipment/coin.png) | [Turn](coin.webp) · [Blender](coin.blend) · [GLB](coin.glb) | The origin sits at the center of the reeded rim. Both faces carry the wing and orbit mark. |
 | [Demolisher grenade](../../../docs/studies/equipment/grenade.png) | [Turn](grenade.webp) · [Blender](grenade.blend) · [GLB](grenade.glb) | Gold bands and raised ribs show tumble and bounce. |
-| [Web Grenade](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | Cyan anchors mark the breakable lines deployed at impact or on an airburst. |
+| [Web Grenade](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | Cyan anchor ports deploy the lines on impact or during an airburst. |
 | [Wings](../../../docs/studies/equipment/wings.png) | [Turn](wings.webp) · [Blender](wings.blend) · [GLB](wings.glb) | The open wings identify the flight option in Character select. |
 | [Grapple winch](../../../docs/studies/equipment/winch.png) | [Turn](winch.webp) · [Blender](winch.blend) · [GLB](winch.glb) | Paired spools replace the flight pack on grapple loadouts. |
 | [Grapple](../../../docs/studies/equipment/grapple.png) | [Turn](grapple.webp) · [Blender](grapple.blend) · [GLB](grapple.glb) | Reel and Anchor move independently. Keep the tip on the winch axis. |

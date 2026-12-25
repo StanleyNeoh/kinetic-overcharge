@@ -56,7 +56,7 @@ const CHAPTERS = [
 		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
 		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."],
 		["pill","Demolisher","Hit the bot directly with {fire} for 55 damage or 110 in the air. Aim above distant targets. Rollers detonate on contact or after 1.5 s for reduced damage.",1,12],
-		["mine","Web Grenade","Press {ability} to load. Fire at the floor near a bot or press {ability} again in flight. Boost away to snap strands.",1,12],
+		["mine","Web Grenade","Press {ability} to load. Fire at the floor near a bot or press {ability} again in flight. The web holds for 5 seconds, even through boosts.",1,12],
 		["cannon","Explosive shells","Hold {fire} and land two shells. Lead moving targets. Direct hits deal 24 damage. Nearby pilots take up to 14 splash damage.",2,26],
 		["barrier","Hold the line","Deploy a 5 m dome with {ability} and block a shot. Recall it with {ability} 10 s after placement. It repairs 12.5 HP/s in storage.",2,20]
 	]],

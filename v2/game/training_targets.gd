@@ -92,7 +92,7 @@ func free_world(options: Dictionary):
 # Pause the route while the ordinary pilot controller resolves a push or pull.
 func displaced(p: Dictionary,path: Dictionary,dt: float) -> bool:
 	var body: Pilot = p.body
-	var pulled: bool = game.pilot.tethered and game.pilot.anchor_id==p.id
+	var pulled: bool = not body.web_lines.is_empty() or (game.pilot.tethered and game.pilot.anchor_id==p.id)
 	if p.influence>0 or pulled:
 		path.physics = true
 		body.deployed = false
@@ -124,7 +124,8 @@ func move(id: int,path: Dictionary,dt: float):
 		path.time = 0.
 		b.hp = path.health
 	if b.frozen: return
-	if game.training.map==0 and displaced(p,path,dt): return
+	if game.training.map==0 or b.web_lines or path.physics or path.returning:
+		if displaced(p,path,dt): return
 	path.time += dt*b.motion_rate*speed
 	var t: float = path.time
 	var u := fmod(t,2.4)/2.4
