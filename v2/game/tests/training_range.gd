@@ -130,9 +130,19 @@ func practice(key: String):
 			act("fire",50)
 			act("reload",115)
 		"flash","afterimage":
-			act("sidearm_alt",1)
-			check(game.teams.players[2].flash>0 and not game.team_state.me.flash,"pulse flashes only facing opponent")
-			act("ability",2)
+			press(KEY_E)
+			tick(1)
+			check(game.teams.players[2].flash>0 and not game.team_state.me.flash and not game.pilot.evade_ticks,"E flashes only the facing opponent without moving")
+			Input.action_press("left")
+			for down in [true,false]:
+				var click := InputEventMouseButton.new()
+				click.button_index = MOUSE_BUTTON_RIGHT
+				click.pressed = down
+				Input.parse_input_event(click)
+				Input.flush_buffered_events()
+			Input.action_release("left")
+			tick(2)
+			check(game.pilot.evade_velocity.x < 0 and game.teams.players[2].imprint.get("active",false),"right-click uses the held direction and leaves an Afterimage")
 			game.team_view.refresh(1./60.)
 		"transfer":
 			act("ability",10)

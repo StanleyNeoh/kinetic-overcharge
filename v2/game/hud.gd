@@ -773,12 +773,16 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			if info.barrier_count: status = "DEPLOYED   /   %d HP"%info.barrier_hp
 			else: status = "DOME BROKEN" if info.cd2 else "STORED   /   %d HP"%info.barrier_hp
 		if info.weapon == "Revolver" and status == "READY":
-			status = key("aim")+("   HOLD TO FAN" if info.skin == "Frontier" else ("   FLASH  %.1fs"%info.pulse_cd if info.pulse_cd else "   FLASH PULSE"))
+			if info.skin == "Frontier": status = key("aim")+"   HOLD TO FAN"
+			elif info.skin == "Flashpoint" and enabled:
+				status = key("aim")+"   AFTERIMAGE"
+				if info.evade_cd: status += "   %.1fs"%tenths(info.evade_cd)
 		word(at+Vector2(14,47),status,14,DIM)
 		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
 		var cd: float = info.cd2 if info.slot else info.cd1
 		var label := "READY" if cd<=0 else "%.1fs"%tenths(cd)
 		var ability: String = ABILITIES[p.role][info.slot]
+		if info.weapon == "Revolver": ability = Assets.SIDEARM_ABILITIES.get(info.skin,ability)
 		if info.weapon == "Mirage": ability = "Clone"
 		if info.weapon == "Marksman rifle":
 			ability = "Mark for Death"
@@ -795,12 +799,11 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Rocket launcher":
 			if info.reload > 0: label = "RELOAD"
 			elif cd <= 0: label = "LOCK" if p.windup else ("READY" if info.ready_target else "AIM")
-		elif p.role == "Rogue":
-			if info.slot and info.skin == "Frontier":
-				ability = "Coin  %d/3"%info.coins
-				if info.coins: label = "READY"
-			elif info.slot: ability = "Afterimage"
-			elif info.weapon == "Twin Fangs": ability = "Transfer" if game.pilot.tethered else "Grapple"
+		elif info.weapon == "Revolver" and info.skin == "Frontier":
+			ability = "Coin  %d/3"%info.coins
+			if info.coins: label = "READY"
+		elif p.role == "Rogue" and not info.slot:
+			if info.weapon == "Twin Fangs": ability = "Transfer" if game.pilot.tethered else "Grapple"
 			else:
 				ability += "  %d/3"%info.charges
 				label = rogue_recharge_label(info)

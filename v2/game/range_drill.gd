@@ -84,7 +84,7 @@ func status() -> String:
 		if game.team_state.me.cd2: return "READY IN   %.1f s"%game.team_state.me.cd2
 		return "DEPLOY A CLONE"
 	if key in ["flash","afterimage"]:
-		return "FLASH PULSE" if not game.team_state.me.pulse_cd else "REPOSITION"
+		return "FLASH PULSE" if not game.team_state.me.cd2 else "REPOSITION"
 	if key == "reel":
 		if not game.pilot.tethered: return "HOOK THE BEAM"
 		return "LINE   %.1f m   /   %.1f m/s"%[game.pilot.rope_length,game.pilot.reel_speed]
@@ -203,8 +203,8 @@ func bot(id: int) -> Array:
 				act("ability1")
 				act("fire")
 		"flash":
-			if t == 0: act("sidearm_alt")
-			if t == 5: act("ability2")
+			if t == 0: act("ability2")
+			if t == 5: act("sidearm_alt")
 		"disc":
 			if t == 0:
 				p.coins = Combat.DISC_CAPACITY

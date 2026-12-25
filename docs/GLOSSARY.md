@@ -154,7 +154,7 @@ A **Rogue** ability that spends a charge to turn towards the crosshair, gain spe
 
 **Flash Pulse and Afterimage**
 
-Aim with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Ability moves the user up to 6 m and recharges in one second. Opponents flashed during the previous second see an image at the original position.
+In V2, press Ability with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Tap Aim for Afterimage to move up to 6 m once per second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
 In V2, press Ability with Frontier to toss a coin. Each hit from its owner's revolver returns one round, kicks the coin into another arc and redirects the shot to the nearest visible enemy in range. In V2, the coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. The coin becomes a target after 0.2 seconds. Ricochets within 28 m deal 45 damage per single shot or 35 per fan round. After 1.5 seconds of continuous airtime, a gold ring signals a crit for 90 or 70 damage respectively. Kicks and wall or ceiling bounces preserve airtime. Landing ends it. V1 uses a 25 m range.

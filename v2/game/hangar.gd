@@ -42,7 +42,7 @@ const PROFILE := {
 
 static func revolver_hint(weapon: String) -> String:
 	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Ability tosses a coin. Shoot it to ricochet or hold Aim to fan where it lands."
-	return "Tap Fire to shoot. Aim flashes foes facing you within 15 m. Ability sidesteps 6 m every second and leaves an image for flashed foes."
+	return "Tap Fire to shoot. Press Ability to flash foes facing you within 15 m. Tap Aim to sidestep up to 6 m and leave an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")
 var game
@@ -425,7 +425,7 @@ func deploy():
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
-	if kit.role == "Rogue": secondary = "Guard / Fan fire" if kit.revolver()=="Frontier" else "Guard / Flash Pulse"
+	if kit.role == "Rogue": secondary = "Guard / Fan fire" if kit.revolver()=="Frontier" else "Guard / Afterimage"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"

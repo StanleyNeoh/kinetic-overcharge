@@ -175,6 +175,12 @@ func options() -> bool:
 	claim.kind = "smoke"
 	claim.at = player.position
 	check(not bot.rogue.plan(teams,p,bot,order),"tossed into incoming smoke")
+	p.loadout.revolver = "Flashpoint"
+	p.charges = 0
+	bot.contact = player.position+Vector3.RIGHT*6.
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "ability2","use Ability for Flash Pulse")
+	p.pulse_cd = 150
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "sidearm_alt","follow Flash Pulse with Afterimage on Aim")
 	return true
 
 func recovery() -> bool:

@@ -360,7 +360,8 @@ func _input(event: InputEvent):
 			charge_action = &"aim"
 			game.team_action("charge")
 		else:
-			game.team_action("sidearm_alt")
+			var move := Input.get_vector("left","right","forward","back")
+			game.team_action("sidearm_alt",{"x":roundi(move.x*100),"y":roundi(move.y*100)})
 		return
 	if event.is_action_pressed("aim") and game.bindings.toggle_aim:
 		aim_latched = not aim_latched
@@ -381,10 +382,7 @@ func _input(event: InputEvent):
 	if action != "":
 		if action in ["fire","reload"]: charge_action = &""
 		get_viewport().set_input_as_handled()
-		if action == "ability" and revolver() and game.team_state.me.skin == "Flashpoint":
-			var move := Input.get_vector("left","right","forward","back")
-			game.team_action(action,{"x":roundi(move.x*100),"y":roundi(move.y*100)})
-		else: game.team_action(action)
+		game.team_action(action)
 
 func update_ink():
 	var q := Graphics.profile.values

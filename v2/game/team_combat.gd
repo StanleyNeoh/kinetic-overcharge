@@ -370,7 +370,7 @@ func private_state(p: Dictionary) -> Dictionary:
 				barrier_hp = dome.hp
 	if p.role == "Hacker" and p.loadout.get("sniper") == "Marksman rifle": primary = p.mark_cd
 	var frontier := _frontier(p)
-	if p.role == "Rogue" and p.loadout.get("revolver") != "Frontier": secondary = p.evade_cd
+	if p.role == "Rogue" and p.loadout.get("revolver") != "Frontier": secondary = p.pulse_cd
 	var duration := charge_ticks(kit.name)
 	return {"sentry":not sentry.is_empty(),"pickup":_can_pickup(p,sentry),"sentry_ammo":sentry.get("ammo",-1),"beacon_loaded":p.beacon_loaded,"placed":not beacon.is_empty(),
 		"coins":p.coins,"skin":p.loadout.get(prop,Assets.REVOLVERS[0] if prop=="revolver" else ""),
@@ -382,7 +382,7 @@ func private_state(p: Dictionary) -> Dictionary:
 		"blade":blade_state(p) if weapon in ["Katana","Twin Fangs"] else {},"health":health,"ready_target":p.ready_target,"damage":damage,"charge":minf(1.,float(p.charging)/duration),"weapon":weapon,"slot":p.slot,"ammo":ammo,"capacity":capacity,
 		"airshot_hit":p.airshot_until > combat_tick,
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
-		"imprint":p.imprint,"pulse_cd":p.pulse_cd/60.,
+		"imprint":p.imprint,"evade_cd":p.evade_cd/60.,
 		"fan":fan_size(p) if p.charging and frontier else 0,
 		"fan_primed":frontier and p.charging > 0 and not disc.is_empty(),
 		"refund_seq":p.refund_seq,"refund_fan":p.refund_fan,
@@ -545,14 +545,12 @@ func queue(p: Dictionary, command: String, data := {}) -> String:
 		p.commands.guard = command == "guard"
 		return ""
 	if command == "sidearm_alt":
-		if settings.abilities and p.role == "Rogue" and p.slot and not _frontier(p) and not p.body.tool_equipped:
-			p.commands.sidearm_alt = p.look
-		return ""
-	if command == "ability2" and p.role == "Rogue" and not _frontier(p):
+		if not settings.abilities or p.role != "Rogue" or not p.slot or _frontier(p) or p.body.tool_equipped: return ""
 		var x = data.get("x",0)
 		var y = data.get("y",0)
 		if not x is int or not y is int: return "Invalid direction"
-		p.commands.evade = Vector2(clampi(x,-100,100),clampi(y,-100,100)).normalized()
+		p.commands.sidearm_alt = Vector2(clampi(x,-100,100),clampi(y,-100,100)).normalized()
+		return ""
 	if command not in ["charge","release_charge","cancel_charge","fire","reload","practice","ability1","ability2"]:
 		return "Unknown action"
 	if command in ["ability1","ability2"] and not settings.abilities:
@@ -1069,9 +1067,8 @@ func _flash_pulse(p: Dictionary):
 		q.flash_immunity = FLASH_IMMUNITY
 		q.imprint = {"at":p.start,"owner":p.id,"life":p.spawn_id,"yaw":atan2(-p.look.x,-p.look.z),"time":60,"active":false}
 
-func _evade(p: Dictionary):
+func _evade(p: Dictionary, move: Vector2):
 	if p.evade_cd or p.freeze or p.body.frozen: return
-	var move: Vector2 = p.commands.get("evade",Vector2.ZERO)
 	var aim: Vector3 = p.look
 	var right := aim.cross(Vector3.UP).normalized()
 	if right.is_zero_approx(): right = p.body.wing_right
@@ -1733,8 +1730,8 @@ func _abilities(p: Dictionary):
 				if _frontier(p):
 					if second and p.coins: _toss_disc(p)
 				else:
-					if p.commands.has("sidearm_alt"): _flash_pulse(p)
-					if second: _evade(p)
+					if second: _flash_pulse(p)
+					if p.commands.has("sidearm_alt"): _evade(p,p.commands.sidearm_alt)
 			elif weapon_kit(p).name == "Twin Fangs":
 				if "reload" in p.commands:
 					p.body.tethered = false

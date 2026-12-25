@@ -64,7 +64,7 @@ const CHAPTERS = [
 		["revolver","Frontier","Tap {fire} for 45 damage. Hold {aim} to queue rounds and release to fan. Press {ability} to toss a coin.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
 		["disc","Ricochet Coin","Tap {ability} and keep moving straight. After 0.2 s, shoot the coin to refund the round and hit a visible bot within 28 m. Gold means double damage after 1.5 s.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
 		["bank","Coin wall bounce","Tap {ability} to toss at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
-		["flash","Flash Pulse","Aim Flashpoint at the facing bot within 15 m. Press {aim} to flash it. Move and tap {ability} for Afterimage.",2,10,"Turn away or use cover to avoid the pulse. Keep tracking the real pilot through the fading image."],
+		["flash","Flash Pulse","Point Flashpoint at the facing bot within 15 m. Press {ability} to flash it. Move and tap {aim} for Afterimage.",2,10,"Turn away or use cover to avoid the pulse. Keep tracking the real pilot through the fading image."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Each cut deals 45 damage. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A fully charged cut crits for 90 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 90 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
@@ -78,7 +78,7 @@ const CHAPTERS = [
 		["scissor","Scissor Cut","Hold {fire} for half a second, then release within 5 m. Build speed toward the target for up to 100 damage.",1,4],
 		["intercept","Passing attack","Use {boost} to close the gap. Time a slash with {fire} while moving toward the target at 15 m/s or faster. The airborne path hints at blade reach.",1,9],
 		["coin_hit","Direct toss","Toss a coin at the bot with {ability}, then hold {aim}. Your queued shots fire where the coin hits the bot or lands on the ground.",2,7],
-		["afterimage","Afterimage","Use {aim} to flash the bot. Move sideways and press {ability} to leave a fading silhouette behind. You can sidestep every second.",2,10],
+		["afterimage","Afterimage","Press {ability} to flash the bot. Within a second, move sideways and tap {aim} to leave a fading silhouette behind. You can sidestep every second.",2,10],
 		["pistol","Flashpoint","Tap {fire} twice to hit with two pistol rounds. Each body shot deals 25 damage.",2,14]
 	]]
 ]

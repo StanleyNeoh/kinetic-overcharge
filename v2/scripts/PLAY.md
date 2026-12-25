@@ -23,6 +23,6 @@ For multiplayer, match the version and revision in `BUILD.txt` on every machine.
 - **Bram Ward · Operator** can load a Web Grenade with **E**, fire, then press **E** to burst it in flight. His Autocannon deploys one 250 HP dome. After 10 seconds, press **E** to recall it for repairs at 12.5 HP per second. A destroyed dome takes 30 seconds to rebuild.
 - **Ren Calder · Rogue** can reflect with either sword for one second, then guard. Katana keeps Dash slash. Twin Fangs replaces wings with an integrated grapple. **E** attaches or transfers, **R** releases and **Space** reels. Lower your view while reeling to extend the line. Time your cut with the forecast.
 - **Frontier** fires once on left-click. Hold right-click and release to fan. Press **E** to toss a coin. Left-click the coin for a ricochet or keep holding right-click to fan automatically where it hits an enemy or lands.
-- **Flashpoint** flashes facing enemies on right-click. Press **E** to sidestep up to 6 m once per second.
+- **Flashpoint** uses **E** for Flash Pulse and **right-click** for Afterimage. You can sidestep up to 6 m once per second. Do it within one second of a pulse to leave an image for flashed enemies.
 - Try the new weapons in **Practice → School**. Each drill lends you the gear it needs and keeps your saved loadout.
 - Everyone in a multiplayer room needs the new build.

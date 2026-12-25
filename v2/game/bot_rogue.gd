@@ -42,9 +42,9 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	var distance := body.position.distance_to(_at)
 	if p.loadout.get("revolver") != "Frontier":
 		if visible and p.slot and distance < 14. and not p.pulse_cd:
-			return {"action":"sidearm_alt","aim":body.position.direction_to(_at),"aligned":.9,"label":"flash"}
+			return {"action":"ability2","aim":body.position.direction_to(_at),"aligned":.9,"label":"flash"}
 		if visible and p.slot and p.pulse_cd and not p.evade_cd and distance < 8.:
-			return {"action":"ability2","label":"afterimage"}
+			return {"action":"sidearm_alt","label":"afterimage"}
 		return {}
 	if distance>32. or distance<(11. if visible else 4.) or bot.intent.get("evade",false):
 		return {}
