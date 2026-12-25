@@ -65,6 +65,8 @@ var slabs := {}
 var footprints: Array[AABB] = []
 var gates := []
 var static_blocks: Array[MeshInstance3D] = []
+var detailed_blocks: Array[GeometryInstance3D] = []
+const BLOCK_CELL := 180.
 var block_colors := {}
 var basic_blocks: Node3D
 var collecting := false
@@ -91,11 +93,7 @@ func box_material(color: Color, solid: bool) -> Material:
 		materials[color] = mat
 	return slabs.get(color, materials[color]) if solid else materials[color]
 
-# Group repeated detail with the same lifetime and cull range.
-func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Transform3D], cull := true):
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = box_material(tint,false)
+static func instances(mesh: Mesh, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = mesh
@@ -103,6 +101,14 @@ func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Tr
 	for i in transforms.size(): batch.set_instance_transform(i,transforms[i])
 	var model := MultiMeshInstance3D.new()
 	model.multimesh = batch
+	return model
+
+# Group repeated detail with the same lifetime and cull range.
+func trim_batch(parent: Node3D, size: Vector3, tint: Color, transforms: Array[Transform3D], cull := true):
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = box_material(tint,false)
+	var model := instances(mesh,transforms)
 	if cull and size.length() < 24.:
 		model.visibility_range_end = Graphics.profile.detail_distance()
 		model.visibility_range_end_margin = 6.
@@ -164,6 +170,29 @@ func apply_inlays(flush: FlushFaces, root_block: MeshInstance3D = null):
 			block.mesh = Finish.cut_faces(block.mesh,local,cuts[0])
 	trim_poses.clear()
 
+# Use the same culling cells at both detail levels. A detailed instance must
+# share the original mesh (including bevel and UVs) and material. Keep the
+# source nodes in place for collision and for switching to Basic.
+func batch_detailed_blocks():
+	var batches := {}
+	for block in static_blocks:
+		var shape: Variant = block.mesh.size if block.mesh is BoxMesh else block.mesh
+		var key := [(block.position/BLOCK_CELL).round(),shape,block.material_override]
+		batches.get_or_add(key,[]).append(block)
+	for key in batches:
+		var blocks: Array = batches[key]
+		if blocks.size()==1:
+			detailed_blocks.append(blocks[0])
+			continue
+		var poses: Array[Transform3D] = []
+		for block in blocks:
+			poses.append(block.transform)
+			block.hide()
+		var group := instances(blocks[0].mesh,poses)
+		group.material_override = key[2]
+		add_child(group)
+		detailed_blocks.append(group)
+
 # Basic detail replaces the bevels and concrete shader with flat boxes. Keep
 # physics on the originals, and split the visuals into cells for frustum culling.
 func build_basic_blocks():
@@ -171,7 +200,7 @@ func build_basic_blocks():
 	add_child(basic_blocks)
 	var batches := {}
 	for block in static_blocks:
-		var key := [(block.position/180.).round(),block_colors[block]]
+		var key := [(block.position/BLOCK_CELL).round(),block_colors[block]]
 		var poses: Array[Transform3D] = batches.get_or_add(key,[] as Array[Transform3D])
 		poses.append(Transform3D(block.basis*Basis.from_scale(block.mesh.get_aabb().size),block.position))
 	for key in batches:
@@ -181,7 +210,7 @@ func build_basic_blocks():
 func show_basic(enabled: bool):
 	if enabled and not basic_blocks: build_basic_blocks()
 	if basic_blocks: basic_blocks.visible = enabled
-	for block in static_blocks: block.visible = not enabled
+	for block in detailed_blocks: block.visible = not enabled
 
 func box(at: Vector3, size: Vector3, color: Color, solid := true, angle := Vector3.ZERO, floor_bounds := Rect2()) -> Node3D:
 	# Only the flat practice floors extend to the visual horizon. Keep
@@ -499,6 +528,7 @@ func build_arena():
 			sky_portal(Vector3(0,650+350*i,600*i-600), 118, ICE)
 	collecting = false
 	finish_practice()
+	batch_detailed_blocks()
 	Graphics.profile.basic.connect(show_basic.bind(true))
 	Graphics.profile.textured.connect(show_basic.bind(false))
 	if not Graphics.profile.values.detail: show_basic(true)

@@ -120,7 +120,7 @@ func add_event(at: Vector3, tint: Color, size: float, shot := [], own := false):
 	events.append({"at":at,"tint":tint,"size":size,"shot":shot,"own":own,"age":0.0})
 
 func combat(id: int, p: Dictionary, own: bool, obscured: bool):
-	if not active: return
+	if not active or not (p.has("shot") or p.has("bursts")): return
 	var prev: Dictionary = seen.get(id,{"shot":0,"burst":0})
 	if p.has("shot") and p.shot[Shot.SEQ] > prev.shot:
 		prev.shot = p.shot[Shot.SEQ]

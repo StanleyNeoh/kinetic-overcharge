@@ -1,6 +1,6 @@
 # V2 · Performance log fields
 
-[Run the benchmark](../../../game/README.md#measure-performance) · [Benchmark scene](../../../game/tests/performance.gd)
+[Measurements](README.md) · [Run the benchmark](../../../game/README.md#measure-performance) · [Benchmark scene](../../../game/tests/performance.gd)
 
 | Name | Measurement |
 | --- | --- |
@@ -8,6 +8,8 @@
 | `move-N` | Overcharge, Vertigo, Reactor, Avalanche and Free World, 300 callbacks each with forward input and slot changes |
 | `live-N` | Overcharge, Vertigo and Reactor, 360 callbacks each in real time |
 | `crowd-N` | Free World with 40 targets, 360 callbacks in real time |
+
+The [Windows measurements](windows-20261226/) keep the original log filenames in `before/` and `after/`. For full suites, N numbers repetitions within each build. For `pair-maps-N`, `pair-move-N` and `pair-crowd-N`, N gives launch order within each scenario across both builds. Runs 1 and 4 use the baseline. Runs 2 and 3 use the candidate. These repeat the same scenarios without captures.
 
 The engine header gives the Godot version, renderer and driver. `READY` records the time in integer microseconds from instantiation of the game scene through its addition to the tree, then GPU name, viewport width and height in pixels, 3D scale and preset index (1 for Balanced). It excludes application launch, preloading the benchmark and the first render. The harness exercises eager setup. The standalone title screen can defer the initial arena.
 

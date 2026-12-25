@@ -167,4 +167,9 @@ static func equipment(key: String, skin := "") -> Node3D:
 	return item
 
 static func weapon_key(weapon: String) -> String:
-	return {"Marksman rifle":"marksman","Twin Fang":"fangs","Rocket launcher":"launcher","Power hammer":"hammer"}.get(weapon,weapon.to_lower())
+	match weapon:
+		"Marksman rifle": return "marksman"
+		"Twin Fang": return "fangs"
+		"Rocket launcher": return "launcher"
+		"Power hammer": return "hammer"
+		_: return weapon.to_lower()

@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # Red Needle. The river cut, spires and arch share one triangulated sandstone

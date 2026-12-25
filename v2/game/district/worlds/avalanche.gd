@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # Last chair. The pistes meet the frozen lake at the level of the

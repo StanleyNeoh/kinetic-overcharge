@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 # Combine rigid, indexed triangles with plain or world-triplanar paint.

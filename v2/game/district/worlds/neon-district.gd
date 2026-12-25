@@ -1,4 +1,5 @@
-﻿extends "res://district/site.gd"
+﻿@tool
+extends "res://district/site.gd"
 
 # Lantern Square. Shopfronts face the intersection, loading doors face the alleys.
 const INK := "19162e"

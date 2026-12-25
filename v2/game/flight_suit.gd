@@ -155,9 +155,10 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		for panel in panels:
 			panel.material_overlay = overlay
 			panel.ignore_occlusion_culling = overlay==outline or overlay==highlight
-	if p.freeze > 0 or position.distance_to(p.position)>5: position = p.position
-	position = position.lerp(p.position,1-exp(-32*dt))
-	rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
+	if position != p.position:
+		if p.freeze > 0 or position.distance_squared_to(p.position)>25: position = p.position
+		else: position = position.lerp(p.position,1-exp(-32*dt))
+	if rotation.y != p.yaw: rotation.y = lerp_angle(rotation.y,p.yaw,1-exp(-30*dt))
 	var frozen: bool = p.freeze>0
 	if show_outline: outline.set_shader_parameter("frozen",frozen)
 	if not frozen: spread = move_toward(spread,float(p.deployed),dt*6.)
@@ -169,9 +170,11 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	var weight := minf(1.,p.velocity.length()/8.) if (p.ground or running) and not frozen else 0.
 	if not frozen: stride += dt*(1.-float(p.get("slow",0.)))*14*weight
 	var low: bool = p.get("crouched",false)
-	spine.position.y = sin(stride*2)*.03*weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
+	var height := sin(stride*2)*.03*weight - (preload("res://pilot.gd").CROUCH_DROP if low else 0.)
+	if spine.position.y != height: spine.position.y = height
 	wall_lean = wall_lean.move_toward(wall if running else Vector3.ZERO,dt*8.)
-	spine.basis = Utility.spine_basis(p.axis,transform.basis,spread,weight,wall_lean)
+	var lean := Utility.spine_basis(p.axis,transform.basis,spread,weight,wall_lean)
+	if spine.basis != lean: spine.basis = lean
 	if not visible: return
 	pose_time -= dt
 	var unchanged: bool = equipped == p.get("prop","") and finish == p.get("skin","")
@@ -185,7 +188,11 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		pose_time *= (1+int(p.get("slot_id",0))%phases)/float(phases)
 	# Travel and wing deployment still update above. When neither a limb
 	# nor a grip has moved, keep the existing skin buffers.
-	var still: bool = weight==0. and p.get("prop","") not in ["katana","fangs"]
+	var still: bool = weight==0. and (p.get("prop","")!="katana" or p.has("blade"))
+	if still and p.has("blade"):
+		var blade: Dictionary = p.blade
+		still = not (blade.get("draw",0.) or blade.get("guard",false) or blade.get("follow",0.)
+			or blade.get("swing",0.) or blade.get("hook",false))
 	if still and resting and low==resting_low and unchanged: return
 	resting = still
 	resting_low = low

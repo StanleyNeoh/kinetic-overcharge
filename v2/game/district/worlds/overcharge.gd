@@ -1,4 +1,5 @@
-﻿extends "res://district/site.gd"
+﻿@tool
+extends "res://district/site.gd"
 
 # Pan surface y=0. The two ramps meet the duct bed at x=+/-152.
 const SALT := "ffe6bd@snow_02"

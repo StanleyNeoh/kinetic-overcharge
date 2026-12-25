@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Standalone operation](standalone/README.md) | Can each game run and build alone? | [Isolation check](../../tooling/check_isolation.py) · [Export scripts](../../scripts/) |
 | [Multiplayer](multiplayer/README.md) | Can guests move and recover from a host stall? | [Room fixture](../../game/tests/link_latency.gd) · [Log fields](multiplayer/schema.md) |
-| [Performance](../../game/README.md#measure-performance) | How much time does the game spend entering arenas and rendering frames? | [Benchmark](../../tooling/benchmark-windows.ps1) · [Log fields](performance/schema.md) |
+| [Performance](performance/README.md) | How long do arena entry and frame intervals take? | [Benchmark](../../tooling/benchmark-windows.ps1) · [Comparison](../../tooling/compare-performance.ps1) · [Log fields](performance/schema.md) |
 | [Playable arenas](arena-plans/README.md) | Where are the routes, collision checks and hidden rooms? | [Atlas](arena-plans/index.html) · [Survey format](arena-plans/schema.md) |
 | [Bot tactics](bot-tactics/README.md) | How do positioning, flight and teamwork change with the same aim skill? | [Controller](../bot-tactics.md) · [Tactical states](bot-tactics/playbooks.md) · [Coordination checks](bot-tactics/README.md#team-coordination) · [Hill example](bot-tactics/hill.html) |
 | [Pilot hitboxes](pilot-hitboxes/README.md) | Do shots align with faces in Free World? | [Lineup](../field-kit/pilots.html#trio/hitbox) · [Model test](../../game/tests/pilot_hits.gd) |

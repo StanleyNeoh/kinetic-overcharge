@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # Vertigo · mountain opera at sunrise. All coordinates are metres from the

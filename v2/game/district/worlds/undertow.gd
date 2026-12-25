@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # PETREL | X east, Z south, keel and both dry docks at chart datum.

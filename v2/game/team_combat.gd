@@ -278,11 +278,19 @@ func reset():
 		p.charges = 3
 		p.coins = DISC_CAPACITY
 
-func public_state(p: Dictionary) -> Dictionary:
-	var state := {"armor":p.armor/60.0,"recovery":p.recovery/60.0,"freeze":p.freeze,"slow":float(p.slow)/STALL_FULL,"tracked":p.tracked,
-		"shield":p.shield/60.0,
-		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
-		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
+func describe_combat(p: Dictionary, state: Dictionary):
+	state.armor = p.armor/60.0
+	state.recovery = p.recovery/60.0
+	state.freeze = p.freeze
+	state.slow = float(p.slow)/STALL_FULL
+	state.tracked = p.tracked
+	state.shield = p.shield/60.0
+	state.casting = p.casting
+	state.windup = p.windup/60.0
+	state.target = p.target
+	state.pulse_seq = p.pulse_seq
+	state.pulse_origin = p.body.pulse_origin if p.body else Vector3.ZERO
+	state.redirect_seq = p.redirect_seq
 	if p.body and not p.body.hammer:
 		state.prop = "grapple" if p.body.tool_equipped else Assets.weapon_key(weapon_kit(p).name)
 		if state.prop in p.loadout: state.skin = p.loadout[state.prop]
@@ -300,7 +308,6 @@ func public_state(p: Dictionary) -> Dictionary:
 	if p.bursts:
 		state.bursts = []
 		for entry in p.bursts: state.bursts.append(entry.event)
-	return state
 
 func _burst(p: Dictionary, at: Vector3, kind: String, trail := PackedVector3Array()):
 	p.burst_seq += 1

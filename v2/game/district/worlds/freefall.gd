@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # The central island is cut away at the sides. Two constant-grade footpaths

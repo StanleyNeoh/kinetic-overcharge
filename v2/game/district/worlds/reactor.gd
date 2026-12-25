@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # Reactor. All approach and return paths are integrated into the pressure shell.

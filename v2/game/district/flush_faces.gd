@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 # A raised finish can compete with its backing at flight distances even

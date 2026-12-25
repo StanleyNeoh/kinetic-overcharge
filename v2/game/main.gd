@@ -1587,12 +1587,17 @@ func public_roster() -> Dictionary:
 	for key in roster:
 		if not rows.has(key): continue
 		var body: Pilot = roster[key]
-		if training and key in training.targets.paths: training.targets.describe(key,rows[key])
-		if body.wall_running: rows[key].wall_normal = body.wall_normal
-		rows[key].merge({"position":body.position,"velocity":body.velocity,
-			"ground":body.ground,"crouched":body.crouched,"axis":body.axis,
-			"deployed":body.deployed,"yaw":headings.get(key,0.0),
-			"pitch":asin(clampf(teams.players[key].look.y,-1,1))})
+		var row: Dictionary = rows[key]
+		if training and key in training.targets.paths: training.targets.describe(key,row)
+		if body.wall_running: row.wall_normal = body.wall_normal
+		row.position = body.position
+		row.velocity = body.velocity
+		row.ground = body.ground
+		row.crouched = body.crouched
+		row.axis = body.axis
+		row.deployed = body.deployed
+		row.yaw = headings.get(key,0.0)
+		row.pitch = asin(clampf(teams.players[key].look.y,-1,1))
 	return rows
 
 # Only public rows are reused within a single broadcast. Recipient-specific

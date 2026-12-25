@@ -88,7 +88,9 @@ On Mac, move the window to the display you want and press **F11** or choose **Se
 
 Run all commands from the repository root. Keep the [V2 sources](../concepts/round-2/) beside the project. [The asset loader](assets.gd) reads the pilot rigs, props, paintings and material scans. The [export plugin](addons/v2_assets/plugin.gd) converts the selected GLBs to shared binary scenes with pilot detail levels. It packs the music, synthesized fallback cues and ten fallback loops. If present, the [local recording bank](../concepts/README.md#game-audio) travels inside the game pack. Without it, calls still show captions and the game uses synthesized effects and ambience.
 
-Editor play builds models and synthesized sounds on first use and reuses them in `.godot/` on later launches. Changes to a source GLB, its conversion scripts, the synthesizer or the engine version invalidate the corresponding cached data. The first launch after a change can take longer. Use the release build for player-facing measurements. The game constructs the ten environments from [individual scripts](district/worlds/) using [shared geometry and furniture](district/site.gd). The [Blender preview](../tooling/preview/) runs separately.
+Export builds [render batches](district/batches.gd) for all ten [worlds](district/worlds/). The game loads the selected world's meshes and transforms, then uses the [site script](district/site.gd) to place collision shapes, signs and moving parts. Headless tests without a pack still exercise the geometry compiler.
+
+Editor play caches district batches, models and synthesized sounds in `.godot/` on first use. Changing an input file, its conversion scripts or the engine version invalidates the corresponding cache. Use the release build for player-facing measurements. The [Blender preview](../tooling/preview/) runs separately.
 
 ## Local editor setup
 
@@ -154,7 +156,7 @@ Serve the complete `build/v2/web/` directory over HTTPS or localhost. The [expor
 
 ## Measure performance
 
-Run the [Windows benchmark](../tooling/benchmark-windows.ps1) on a quiet machine with the same editor and release template. Each invocation builds a separate instrumented copy in `build/v2-perf/`. The normal game keeps its original entry point. The suite measures wall time between process callbacks. See the [log fields](../docs/studies/performance/schema.md) for units and sampling rules.
+Run the [Windows benchmark](../tooling/benchmark-windows.ps1) on a quiet machine with the same editor and release template. Each invocation builds a separate instrumented copy in `build/v2-perf/`. The normal game keeps its original entry point. The suite measures wall time between process callbacks. See the [comparison and evidence](../docs/studies/performance/README.md) and [log fields](../docs/studies/performance/schema.md).
 
 ```powershell
 .\v2\tooling\benchmark-windows.ps1 -Suite -Runs 3 -Capture

@@ -1,7 +1,7 @@
+@tool
 extends Node3D
 
-const RigidBatch = preload("res://rigid_batch.gd")
-const FlushFaces = preload("flush_faces.gd")
+const Batches = preload("batches.gd")
 const Catalog = preload("res://arena_catalog.gd")
 # Beyond the longest view distance even from the outer flight boundary.
 const HORIZON := 6000
@@ -32,6 +32,7 @@ var _surfaces := {}
 var _fine := []
 var _markers := []
 var _render := true
+var _collect := true
 var _fluids := []
 var _cloudbank: MultiMeshInstance3D
 var _wheel: Node3D
@@ -180,7 +181,7 @@ func _put(kind: String, at: Vector3, size: Vector3, paint: String, solid: bool, 
 		shape_id = "cyl"
 	_hit(at,basis,size,shape_id,mesh,solid)
 	parts += 1
-	if not _render: return
+	if not _collect: return
 	if not _paints.has(paint):
 		var color := Color(paint.get_slice("@",0).trim_suffix("!"))
 		var finish := paint.get_slice("@",1) if "@" in paint else ""
@@ -215,59 +216,39 @@ func _finish(surface: String, transparent: bool) -> StandardMaterial3D:
 	_materials[key] = m
 	return m
 
-func assemble(render := true):
-	_render = render
-	build()
-	var flush := FlushFaces.new()
-	for key in _cells: flush.collect(key,_cells[key])
-	flush.resolve()
-	# Tapered crystals can have hundreds of different radii. A MultiMesh
-	# per unique mesh would submit each crystal separately. Merge singletons
-	# in the same cell, keeping moving, fading and transparent parts separate.
-	var clusters := {}
-	for key in _cells:
-		var row: Array = _cells[key]
-		var cuts: Dictionary = flush.cuts.get(key,{})
-		if row.size()==2 and key[0] is CylinderMesh and not (key[3] or key[4] or key[5]) and key[1]!="Waterfall":
-			cuts.get_or_add(0,{})
-		if not cuts.is_empty():
-			var bucket := [key[1],key[2],key[3],key[5]]
-			if not clusters.has(bucket): clusters[bucket] = RigidBatch.new()
-			for i in cuts:
-				clusters[bucket].append(key[0],row[i],row[i+1],cuts[i])
-			if cuts.size()*2==row.size(): continue
-		var group := MultiMeshInstance3D.new()
+func _display(batch: Dictionary, rotors: Array):
+	var group: GeometryInstance3D
+	if batch.has("instances"):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = key[0]
-		mm.instance_count = row.size()/2-cuts.size()
-		var instance := 0
-		for i in range(0,row.size(),2):
-			if cuts.has(i): continue
-			mm.set_instance_transform(instance,row[i])
-			mm.set_instance_color(instance,row[i+1])
-			instance += 1
+		mm.mesh = batch.mesh
+		mm.instance_count = batch.instances.size()/16
+		mm.buffer = batch.instances
+		group = MultiMeshInstance3D.new()
 		group.multimesh = mm
-		if key[1]=="Waterfall": _fluids.append(group)
-		else: group.material_override = _finish(key[1],key[4])
-		if key[1]=="sky":
-			_cloudbank = group
-			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if key[1]=="!" or key[4] or key[3]: group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if key[3]: _fine.append(group)
-		if key[5]: key[5].add_child(group)
-		else: add_child(group)
-	for bucket in clusters:
-		if clusters[bucket].indices.is_empty(): continue
-		var group := MeshInstance3D.new()
-		group.mesh = clusters[bucket].bake()
-		if bucket[0]=="Waterfall": _fluids.append(group)
-		else: group.material_override = _finish(bucket[0],false)
-		if bucket[0]=="!" or bucket[2]: group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if bucket[2]: _fine.append(group)
-		if bucket[3]: bucket[3].add_child(group)
-		else: add_child(group)
+	else:
+		group = MeshInstance3D.new()
+		group.mesh = batch.mesh
+	if batch.surface=="Waterfall": _fluids.append(group)
+	else: group.material_override = _finish(batch.surface,batch.transparent)
+	if batch.surface=="sky": _cloudbank = group
+	if batch.surface in ["sky","!"] or batch.transparent or batch.fine:
+		group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if batch.fine: _fine.append(group)
+	if batch.rotor>=0: rotors[batch.rotor].add_child(group)
+	else: add_child(group)
+
+func assemble(render := true, batches: Batches = null) -> Batches:
+	_render = render
+	_collect = render and not batches
+	build()
+	var rotors := _rotors.keys()
+	if _collect:
+		batches = Batches.new()
+		batches.compile(_cells,rotors)
+	if render:
+		for batch in batches.groups: _display(batch,rotors)
 	_meshes.clear()
 	set_physics_process(not _rotors.is_empty())
 	_cells.clear()
@@ -276,6 +257,7 @@ func assemble(render := true):
 	_paints.clear()
 	_bodies.clear()
 	_moving_bodies.clear()
+	return batches
 
 func quality(district, options: Dictionary):
 	if _cloudbank:

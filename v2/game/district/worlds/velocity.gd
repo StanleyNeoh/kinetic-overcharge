@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # The first straight follows X. The scale cut, railway cars and side ramps

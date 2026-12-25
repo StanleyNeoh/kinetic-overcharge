@@ -688,7 +688,7 @@ func public_roster() -> Dictionary:
 		}
 		if phase == "result" and final_mode == "ctf":
 			rows[p.id].captures = p.captures
-		rows[p.id].merge(combat.public_state(p))
+		combat.describe_combat(p,rows[p.id])
 	return rows
 
 func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:

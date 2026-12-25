@@ -1,3 +1,4 @@
+@tool
 extends "res://district/site.gd"
 
 # Moth points north (-Z). The starboard panels are in the sail shop.

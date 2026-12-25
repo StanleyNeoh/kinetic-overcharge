@@ -11,6 +11,15 @@ var teams := Match.new()
 var passed := 0
 var failed := 0
 
+class Fixture extends Site:
+	func build():
+		box(Vector3(0,-.5,0),Vector3(8,1,4),"ffffff")
+		box(Vector3(-2,-.25,0),Vector3(2,.5,2),"ff0000!",true,Vector3(0,.4,0))
+		box(Vector3(20,0,0),Vector3(3,8,.16),"b6eaff90@Waterfall",false)
+		rotate_detail(Vector3(30,10,0),Vector3.UP)
+		box(Vector3(31,12,3),Vector3(1,.5,2),"ff0000",false)
+		fixed_detail()
+
 func _initialize():
 	run.call_deferred()
 
@@ -74,6 +83,58 @@ func check_inlays():
 	check(site.parts==12 and site.solids==12,"inlay collision coverage")
 	site.free()
 
+func check_exported_batches():
+	var source := Fixture.new()
+	var compiled := source.assemble()
+	var path := "user://test-batches-%d.res"%OS.get_process_id()
+	var saved := ResourceSaver.save(compiled,path,ResourceSaver.FLAG_COMPRESS)
+	source.free()
+	check(saved==OK,"save district batches")
+	if saved!=OK: return
+	var loaded := ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_IGNORE) as Site.Batches
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	check(loaded!=null,"reload district batches")
+	if not loaded: return
+	var site := Fixture.new()
+	var used := site.assemble(true,loaded)
+	check(used==loaded and not site._collect,"use saved geometry without collecting or cutting faces")
+	check(site.parts==4 and site.solids==4 and site.footprints.size()==1,"independent collision and minimap")
+	check(is_equal_approx(painted_area(site,Plane(Vector3.UP,0),Color.WHITE),28.),"saved deck cut")
+	check(site._fluids.size()==1 and site._fine.size()==1,"retain quality groups")
+	check(site._rotors.has(site._fine[0].get_parent()),"attach rotating detail to the new rotor")
+	var rotor := loaded.groups.filter(func(batch): return batch.rotor==0)
+	check(rotor.size()==1 and rotor[0].instances==PackedFloat32Array([
+		1,0,0,1, 0,.5,0,2, 0,0,2,3, 1,0,0,1]),"local transform rows and tint")
+	site.free()
+
+# Count independently by shell dimensions and type, even for meshes shared
+# by reference. Each distinct group needs at least one rendering instance.
+func check_detailed_blocks(arena: Arena):
+	var expected := {}
+	for block in arena.static_blocks:
+		var key := [(block.position/arena.BLOCK_CELL).round(),block.mesh.get_class(),
+			block.mesh.get_aabb().size,block.material_override]
+		expected.get_or_add(key,[]).append(block)
+	var count := expected.size()
+	print("FREE WORLD BLOCKS ",arena.static_blocks.size()," groups=",arena.detailed_blocks.size()," minimum=",count)
+	check(count>0 and count<arena.static_blocks.size() and arena.detailed_blocks.size()==count,"one instance per distinct block group")
+	if count!=arena.detailed_blocks.size(): return
+	var i := 0
+	for key in expected:
+		var blocks: Array = expected[key]
+		var item := arena.detailed_blocks[i]
+		i += 1
+		if blocks.size()==1:
+			check(item==blocks[0],"retain unique block")
+			continue
+		var mm: MultiMesh = item.multimesh
+		check(item.material_override==key[3] and mm.mesh==blocks[0].mesh and mm.instance_count==blocks.size(),"shared shell and material")
+		check(blocks.all(func(b): return not b.visible and b.get_child(0) is StaticBody3D),"keep collision without duplicate draws")
+		# The dummy renderer discards transforms.
+		if DisplayServer.get_name()!="headless":
+			for j in blocks.size():
+				check(mm.get_instance_transform(j)==blocks[j].transform,"preserve instance placement")
+
 # Count actual front-facing triangles at a point inside the paint. Physics
 # still includes the complete backing and cannot detect a duplicate layer.
 func one_finish(arena: Arena, point: Vector3, note: String):
@@ -98,8 +159,10 @@ func practice_finishes():
 	var arena := Arena.new()
 	arena.training_world = true
 	root.add_child(arena)
+	check_detailed_blocks(arena)
 	for basic in [false,true,false]:
 		arena.show_basic(basic)
+		check(arena.detailed_blocks.all(func(b): return b.visible!=basic),"switch detailed batches")
 		one_finish(arena,Vector3(60.32,0,126.12),"Free World insignia")
 		one_finish(arena,Vector3(3.01,12.05,95.02),"Free World runway arrow")
 		one_finish(arena,Vector3(42.3,32.5,.1),"Free World roof")
@@ -156,6 +219,7 @@ func probe(face: Vector3, aim: Vector3, label: String):
 
 func run():
 	check_inlays()
+	check_exported_batches()
 	practice_finishes()
 	root.add_child(pilot)
 	teams.join(1,pilot,"")

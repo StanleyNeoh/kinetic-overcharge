@@ -111,11 +111,12 @@ func check_fang_pose():
 	root.add_child(suit)
 	suit.pose(pose,.05,false,false)
 	check(suit.grips.has("R") and suit.grips.has("L"),"Twin Fang has two grips")
+	check(suit.resting,"stationary Twin Fang can reuse its pose")
 	var ready: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
 	pose.blade = {"hook":true}
 	suit.pose(pose,.1,false,false)
 	var extended: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
-	check(extended.z < ready.z,"remote right sword points forward to cast the hook")
+	check(not suit.resting and extended.z < ready.z,"remote right sword points forward to cast the hook")
 	for cut in [1,0]:
 		pose.blade = {"swing":.8,"cut":cut}
 		suit.pose(pose,.1,false,false)
@@ -123,6 +124,19 @@ func check_fang_pose():
 			var blade: Node3D = suit.fangs["Fang"+side]
 			var striking: bool = side == ("R" if cut else "L")
 			check(suit.grips[side] == blade.position and (blade.position.x < -.1) == striking,"remote strike grip "+side)
+	pose.blade = {}
+	suit.pose(pose,.1,false,false)
+	check(suit.resting and suit.fangs.FangR.to_global(suit.FANG_TIP).is_equal_approx(ready),"return both swords to rest")
+	pose.prop = "katana"
+	pose.blade = {"guard":false,"follow":0.}
+	suit.pose(pose,.1,false,false)
+	var lowered := suit.gear.transform
+	pose.blade.guard = true
+	suit.pose(pose,.1,false,false)
+	check(not suit.resting and suit.gear.transform!=lowered,"guard interrupts a resting katana")
+	pose.blade.guard = false
+	suit.pose(pose,.1,false,false)
+	check(suit.resting and suit.gear.transform.is_equal_approx(lowered),"restore katana after guard")
 	suit.free()
 
 func check_hangar() -> bool:
@@ -303,6 +317,8 @@ func check_expansion(id: int, arena: Arena):
 	var slug: String = Catalog.FOLDERS[id]
 	var base: Array = BASELINES[slug]
 	var world = arena.district.site
+	if FileAccess.file_exists("res://project.binary"):
+		check(not world._collect and not world._fine.is_empty(),slug+" loads the exported district batches")
 	var area := Rect2(Vector2.ZERO,Vector2.ZERO)
 	for path in arena.custom.courses+world.walks+[world.channels]:
 		for point in path: area = area.expand(Vector2(point.x,point.z))

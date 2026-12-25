@@ -28,6 +28,8 @@ const SURFACES := {
 }
 
 const Site = preload("res://district/site.gd")
+const Cache = preload("res://asset_cache.gd")
+const Batches = preload("res://district/batches.gd")
 var site: Site
 # The ten districts use the same eight immutable scans. Keep a single copy
 # across map changes. apply_sky releases unused scans on a quality downgrade.
@@ -66,7 +68,17 @@ func assemble(id: int, settings: Dictionary):
 	var path: String = "res://district/worlds/"+NAMES[id]+".gd"
 	site = load(path).new()
 	add_child(site)
-	site.assemble()
+	var cache: Cache
+	var batches: Batches
+	if OS.has_feature("template") or FileAccess.file_exists(Batches.PATH%NAMES[id]):
+		batches = load(Batches.PATH%NAMES[id])
+	elif DisplayServer.get_name()!="headless":
+		cache = Cache.new(NAMES[id]+".res",[path,"res://arena_catalog.gd","res://district/site.gd",
+			"res://district/batches.gd","res://district/flush_faces.gd","res://rigid_batch.gd"])
+		if cache.current(): batches = ResourceLoader.load(cache.path) as Batches
+	var compiled := site.assemble(true,batches)
+	if cache and not batches and ResourceSaver.save(compiled,cache.path)==OK:
+		cache.mark_ready()
 	illuminate(id)
 	env.ambient_light_energy += .24 if id in [5,6,9] else .19
 	if id in [5,6,9]:
