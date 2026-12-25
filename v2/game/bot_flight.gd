@@ -301,7 +301,7 @@ func _low_health(body: Pilot, direction: Vector3, release: int) -> Array:
 	var angle := clampf(atan2(altitude,maxf(1.,(_landing-eye).slide(Vector3.UP).length())),.65,1.35)
 	var cmd := _guide("No safe boost" if body.healing_blocked or body.armored else "Wait for lift",direction,angle,Vector2.ZERO,release)
 	var look := -Basis.from_euler(Vector3(_pitch,_yaw,0)).z
-	if not body.wings_enabled and not body.fang_drawn and not release and look.y>.5:
+	if not body.fang_drawn and not release and look.y>.5:
 		var anchor := body.ray(eye,eye+look*Pilot.Utility.HOOK_SPEED*Pilot.Utility.HOOK_TICKS*Pilot.DT)
 		if anchor and anchor.position.y>body.position.y+6.:
 			cmd[3] = Pilot.UTILITY | Pilot.USE_TOOL

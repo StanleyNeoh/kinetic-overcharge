@@ -22,7 +22,7 @@ const TITLES := {
 	"push_to_talk":"Team voice", "match_voice":"Match voice", "fullscreen":"Fullscreen",
 	"jump":"Jump / hold wings",
 	"back":"Back / glide brake", "aim":"Aim / alt fire",
-	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Movement tool",
+	"ability":"Ability / melee", "reset":"Reset course", "slot_3":"Draw Grapple",
 	"field_of_view":"Toggle FOV", "practice":"Practice hit",
 }
 # Axis bindings use signed (axis + 1), buttons start at 100.
@@ -209,7 +209,7 @@ func _ready():
 	pad_grid.hide()
 	pad_grid.columns = 6
 	for action in PAD:
-		var title_text: String = {"help":"Open controls","reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","jump":"Jump / hold wings"}.get(action,action.capitalize())
+		var title_text: String = {"help":"Open controls","reset":"Retry / reload","rear_blast":"Boost forward","forward_blast":"Boost back","jump":"Jump / hold wings","slot_3":"Draw Grapple"}.get(action,action.capitalize())
 		add_button(pad_grid, title_text, listen.bind(action))
 		var value := Label.new()
 		value.custom_minimum_size.x = 115

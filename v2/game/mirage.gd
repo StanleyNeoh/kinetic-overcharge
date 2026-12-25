@@ -86,7 +86,6 @@ func prepare(p: Dictionary, combat):
 	ticks += 1
 	wait = maxi(0,wait-1)
 	actor.start = actor.body.position
-	actor.body.equip_mobility("Wings" if p.body.wings_enabled else "Grapple",false)
 	# Deployment copied this tick's already-reduced player timers.
 	if ticks > 1:
 		for key in combat.TIMERS:
@@ -130,7 +129,7 @@ func move(combat):
 			strafe *= -1.
 			flags |= Pilot.JUMP
 		elif ticks%127 == 0: flags |= Pilot.JUMP
-	elif body.velocity.y < -5. and body.wings_enabled: flags |= Pilot.WING
+	elif body.velocity.y < -5.: flags |= Pilot.WING
 	body.step([heading,asin(clampf(actor.look.y,-1.,1.)),motion,flags])
 	image.decoy.position = body.position
 
@@ -138,7 +137,7 @@ func public_state() -> Dictionary:
 	var body: Pilot = actor.body
 	return {"slot_id":actor.slot_id,"slow":0.,"casting":"","role":"Hacker","team":actor.team,"position":body.position,"velocity":body.velocity,
 		"axis":body.axis,"yaw":atan2(-actor.look.x,-actor.look.z),"deployed":body.deployed,
-		"ground":body.ground,"crouched":body.crouched,"mobility":"Wings" if body.wings_enabled else "Grapple","prop":"mirage","pulse_seq":0,
+		"ground":body.ground,"crouched":body.crouched,"prop":"mirage","pulse_seq":0,
 		"redirect_seq":0,"freeze":0,"armor":0,"shield":actor.shield/60.,"recovery":0}
 
 func hud() -> Dictionary:

@@ -42,7 +42,7 @@ _Avoid_: Jet thrust
 A launch away from a nearby rocket impact.
 
 **Grapple**:
-In V2, choose Grapple or Wings for slot 3. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Twin Fang uses the same tether in slot 1 and can reel the line to zero.
+In V2, every pilot has Grapple in slot 3 and can use it during a Glide. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Opening or folding the wings keeps the tether attached. Twin Fang uses the same tether in slot 1 and can reel the line to zero.
 
 **Melee**:
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.

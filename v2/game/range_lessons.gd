@@ -25,7 +25,7 @@ const CHAPTERS = [
 	]],
 	["Tools and impact","Operator",[
 		["swap","Switch equipment","Select {slot_2} for the minigun, {slot_3} for the grapple and {slot_1} for rockets. You can also cycle slots.",1],
-		["hook","Grapple","Aim up at the lime panel. Hold {fire} to attach. Release to detach.",3],
+		["hook","Grapple","Aim up at the lime panel. Hold {fire} to attach. Hold {jump} to glide while tethered. Release {fire} to detach.",3],
 		["reel","Reel in","Hold {fire} on the lime panel. Keep holding and add {aim}. Feel the pull ease below 20 m and stop at 4 m.",3],
 		["swing","Swing and release","Hold {fire} on the beam. Boost sideways with {boost}. Release {fire} on the wide arc to carry speed.",3],
 		["pull","Pull a pilot","Hold {fire} on the bot, then hold {aim} to pull together. Wings resist the pull.",3,16,"The bot will hook and reel you in. Boost sideways or use your own grapple."],

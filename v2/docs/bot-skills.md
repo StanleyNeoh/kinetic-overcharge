@@ -158,7 +158,7 @@ Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire fo
 
 ### Twin Fang
 
-With Twin Fang selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and sweep. Check that the target remains in front during the five-tick windup. Twin Fang leaves the mobility choice intact. Guard and Dash slash require the katana.
+With Twin Fang selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and sweep. Check that the target remains in front during the five-tick windup. Both Rogue primaries allow flight and Grapple. Guard and Dash slash require the katana.
 
 ### Dash slash
 

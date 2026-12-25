@@ -132,11 +132,7 @@ static func model(path: String) -> Node3D:
 		models[path] = load(scene) if FileAccess.file_exists(scene) else source_model(path)
 	return models[path].instantiate()
 
-static func mobility(_role: String, choices: Dictionary) -> String:
-	return choices.get("mobility","Wings")
-
 static func gear_options(key: String) -> Array:
-	if key == "mobility": return ["Wings","Grapple"]
 	if key in PRIMARIES: return PRIMARIES[key]
 	if key == "shotgun": return HACKER_SECONDARIES
 	if key == "minigun": return OPERATOR_SECONDARIES
@@ -145,7 +141,7 @@ static func gear_options(key: String) -> Array:
 # Only catalog choices can cross the save or match boundary.
 static func valid_loadout(choices: Dictionary, include_defaults := false) -> Dictionary:
 	var result := {}
-	for key in WEAPONS + ["mobility"]:
+	for key in WEAPONS:
 		var options := gear_options(key)
 		if choices.get(key) in options: result[key] = choices[key]
 		elif include_defaults: result[key] = options[0]

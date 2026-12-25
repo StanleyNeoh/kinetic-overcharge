@@ -335,9 +335,7 @@ func launch(side: bool):
 	players[1].loadout.launcher = lesson_weapon(row[0],1,"Operator")
 	players[1].loadout.katana = lesson_weapon(row[0],1,"Rogue")
 	players[1].loadout.revolver = lesson_weapon(row[0],2,"Rogue")
-	var mobility := "Grapple" if row[0] in ["swap","hook","reel","swing","pull","melee"] else "Wings"
-	players[1].loadout.mobility = mobility
-	players[2].loadout = {"mobility":mobility,"revolver":players[1].loadout.revolver}
+	players[2].loadout = {"revolver":players[1].loadout.revolver}
 	players[2].next = "Hacker"
 	players[3].next = "Operator"
 	var slot: int = row[3]

@@ -925,7 +925,7 @@ func think(teams, id: int, order := {}) -> Array:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
-			if not p.body.wings_enabled and not p.body.fang_drawn and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
+			if not p.body.fang_drawn and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")

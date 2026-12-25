@@ -18,7 +18,7 @@ func check(ok: bool, label: String):
 
 func start(at: Vector3, velocity: Vector3, ground: bool, mode := "hill"):
 	teams.action(1,"sandbox",{})
-	teams.action(1,"class",{"role":"Rogue","mobility":"Wings"})
+	teams.action(1,"class",{"role":"Rogue"})
 	if mode != "sandbox":
 		teams.action(1,"settings",{"mode":mode})
 		teams.action(1,"start",{})
@@ -112,8 +112,6 @@ func safety():
 	check(control.guiding and avoid[3] & Pilot.BRAKE,"did not yield aim before impact")
 	control.reset()
 	start(Vector3(0,-97.1,62),Vector3.ZERO,true)
-	teams.players[1].loadout.mobility = "Grapple"
-	pilot.equip_mobility("Grapple")
 	pilot.hp = 8.
 	pilot.heal = 3.
 	var reeled := false

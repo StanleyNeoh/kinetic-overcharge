@@ -150,8 +150,18 @@ func _initialize():
 	for i in 3: await physics_frame
 	assert(session.pilot.velocity.y > 4)
 	assert(session.pilot.deployed)
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	button(JOY_BUTTON_X)
+	button(JOY_BUTTON_RIGHT_STICK)
+	for i in 2: await physics_frame
+	assert(session.pilot.tool_equipped and session.pilot.deployed)
+	assert(session.pilot.motion_flags & session.Pilot.REEL)
+	assert(session.pilot.hook_flying or session.pilot.tethered)
+	button(JOY_BUTTON_X,false)
+	button(JOY_BUTTON_RIGHT_STICK,false)
 	axis(JOY_AXIS_TRIGGER_RIGHT,1)
 	for i in 3: await physics_frame
+	assert(not session.pilot.hook_flying and not session.pilot.tethered)
 	assert(session.pilot.deployed and session.pilot.velocity.dot(ahead) > 10)
 	button(JOY_BUTTON_A,false)
 	for i in 2: await physics_frame

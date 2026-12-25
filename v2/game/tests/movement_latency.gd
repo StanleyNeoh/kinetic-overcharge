@@ -23,6 +23,7 @@ func _initialize():
 	check(recovery(),"recovery checks completed")
 	check(presentation(),"presentation checks completed")
 	check(first_input(),"first input checks completed")
+	check(guest_grapple(),"guest grapple checks completed")
 	for scenario in ["local","fixed","jitter","burst","guest_pause","host_pause"]:
 		check(run_route(scenario),scenario+" completed")
 	floor_body.free()
@@ -84,6 +85,29 @@ func runner() -> Pilot:
 	root.add_child(pilot)
 	for i in 8: pilot.step([0.,0.,Vector2.ZERO,0])
 	return pilot
+
+func guest_grapple() -> bool:
+	var body := runner()
+	var guest := runner()
+	body.position.y = 24.
+	body.ground = false
+	guest.restore(body.snapshot())
+	var host := Stream.new()
+	var client := Stream.new()
+	var held := Pilot.WING | Pilot.JUMP | Pilot.UTILITY | Pilot.REEL
+	for i in 8:
+		var flags := held | (Pilot.USE_TOOL if i == 0 else 0)
+		var batch := client.predict(guest,[0.,-.8,Vector2.ZERO,flags])
+		host.receive(client.tick,batch)
+		host.advance(body)
+	check(body.deployed and body.tethered and body.reel_speed > 0.,"host reels a gliding guest toward the floor")
+	# A correction for the attached frame must replay the more recent release.
+	client.predict(guest,[0.,-.8,Vector2.ZERO,held | Pilot.RELEASE_TOOL])
+	client.reconcile(guest,host.tick,host.snapshot(body))
+	check(guest.deployed and guest.tool_equipped and not guest.tethered,"replay detaches without interrupting the glide")
+	body.free()
+	guest.free()
+	return true
 
 func first_input() -> bool:
 	# Vary both the delivery slot and the phase of the 30 Hz snapshot clock.

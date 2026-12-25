@@ -159,7 +159,7 @@ func _initialize():
 		assert(session.menu)
 		print("CONTROLS saved")
 	else:
-		session.team_action("class",{"role":"Hacker","mobility":"Grapple"})
+		session.team_action("class",{"role":"Hacker"})
 		await physics_frame
 		key(KEY_3)
 		key(KEY_3,false)
@@ -207,8 +207,6 @@ func _initialize():
 		key(KEY_O)
 		assert(Input.is_action_pressed("aim"))
 		key(KEY_O, false)
-		session.team_action("class",{"role":"Hacker","mobility":"Wings"})
-		await physics_frame
 		var pilot = session.pilot
 		key(KEY_J)
 		for i in 3: await physics_frame
@@ -226,9 +224,6 @@ func _initialize():
 		key(KEY_J,false)
 		print("CONTROLS flight ", pilot.velocity, " axis ", pilot.axis)
 		session.show_menu(true)
-		session.team_action("class",{"role":"Hacker","mobility":"Grapple"})
-		await physics_frame
-		assert(not session.pilot.wings_enabled)
 		press("Settings")
 		press("Controls")
 		press("Defaults")
@@ -248,6 +243,7 @@ func _initialize():
 		assert(session.equipped_slot == 3)
 		mouse(MOUSE_BUTTON_LEFT)
 		mouse(MOUSE_BUTTON_RIGHT)
+		key(KEY_SPACE)
 		key(KEY_Q)
 		key(KEY_E)
 		key(KEY_E,false)
@@ -261,8 +257,9 @@ func _initialize():
 		key(KEY_E,false)
 		assert(session.team_view.melee_cooldown() < 0.3)
 		var flags: int = session.input_frame()[3]
-		for flag in [session.Pilot.BOOST,session.Pilot.REAR,session.Pilot.UTILITY,session.Pilot.USE_TOOL,session.Pilot.REEL]:
+		for flag in [session.Pilot.WING,session.Pilot.BOOST,session.Pilot.REAR,session.Pilot.UTILITY,session.Pilot.USE_TOOL,session.Pilot.REEL]:
 			assert(flags & flag)
+		key(KEY_SPACE,false)
 		assert(not session.team_view.aim_latched)
 		assert(not session.input_frame()[3] & session.Pilot.USE_TOOL)
 		mouse(MOUSE_BUTTON_RIGHT,false)

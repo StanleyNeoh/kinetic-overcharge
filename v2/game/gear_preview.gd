@@ -37,7 +37,6 @@ func display(key: String, variant: String):
 	if current == key+variant: return
 	current = key+variant
 	if model: model.free()
-	if key == "mobility": key = "wings" if variant == "Wings" else "grapple"
 	model = Assets.equipment(key,variant)
 	studio.add_child(model)
 	model.rotation = Vector3(.24,.3,-.12)

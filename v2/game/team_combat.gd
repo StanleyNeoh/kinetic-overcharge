@@ -178,9 +178,9 @@ func switch_role(p: Dictionary, choices: Dictionary):
 	var old_secondary := secondary_kit(p.role,p.loadout)
 	var same_revolver: bool = p.role != "Rogue" or choices.get("revolver",Assets.REVOLVERS[0]) == p.loadout.get("revolver",Assets.REVOLVERS[0])
 	p.loadout = choices
-	p.body.equip_mobility(Assets.mobility(p.next,choices),primary == TWIN_FANG)
 	if p.role == p.next and old_primary == primary and old_secondary == secondary and same_revolver:
 		return
+	p.body.select_fang(primary == TWIN_FANG)
 	p.beacon_loaded = false
 	p.reflect = 0
 	_clear_deployables(p)
@@ -241,7 +241,7 @@ func spawn(p: Dictionary):
 	p.snared = 0
 	if p.body:
 		p.body.web_lines.clear()
-		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),primary_kit(p.role,p.loadout) == TWIN_FANG)
+		p.body.select_fang(primary_kit(p.role,p.loadout) == TWIN_FANG)
 	p.salvo_size = 0
 	p.burn_until = 0
 	p.burn_owner = 0
@@ -285,7 +285,6 @@ func public_state(p: Dictionary) -> Dictionary:
 		"casting":p.casting,"windup":p.windup/60.0,"target":p.target,
 		"pulse_seq":p.pulse_seq,"pulse_origin":p.body.pulse_origin if p.body else Vector3.ZERO,"redirect_seq":p.redirect_seq}
 	if p.body and not p.body.hammer:
-		state.mobility = Assets.mobility(p.role,p.loadout)
 		state.prop = "grapple" if p.body.tool_equipped else Assets.weapon_key(weapon_kit(p).name)
 		if state.prop in p.loadout: state.skin = p.loadout[state.prop]
 		elif state.prop == "revolver": state.skin = Assets.REVOLVERS[0]
@@ -606,7 +605,7 @@ func before():
 		if p.body and p.alive:
 			live.append(p)
 			p.start = p.body.position
-			p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == TWIN_FANG)
+			p.body.select_fang(weapon_kit(p) == TWIN_FANG)
 			var right: Vector3 = p.look.cross(Vector3.UP)
 			if right.length_squared() > .000001: p.body.wing_right = right.normalized()
 			p.warning = ""
@@ -752,7 +751,7 @@ func _equipment(p: Dictionary):
 		_damage(p,p,99,false,false,false,"Practice hit")
 	if p.commands.get("slot",p.slot) != p.slot:
 		p.slot = p.commands.slot
-		p.body.equip_mobility(Assets.mobility(p.role,p.loadout),weapon_kit(p) == TWIN_FANG)
+		p.body.select_fang(weapon_kit(p) == TWIN_FANG)
 		p.swing = 0
 		p.scoped = false
 		p.charging = 0

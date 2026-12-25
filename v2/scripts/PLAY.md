@@ -8,7 +8,7 @@ Extract the entire ZIP into a new folder. Keep the game files together.
 
 Choose **Practice → First flight** for a guided start, or **Explore → Choose arena** to fly solo. Press **Esc** to see controls, change settings or return home. In Explore, choose **Show a clue** to find a hidden detail.
 
-Choose **Create lobby → Time trial** to race a course. In team modes you can add bots to play locally. Use **1** and **2** for class equipment and choose Wings or Grapple in the mobility slot. Hold Jump to fly with Wings. Draw Grapple with **3**.
+Choose **Create lobby → Time trial** to race a course. In team modes you can add bots to play locally. Use **1** and **2** for class equipment. Every pilot can use Wings and Grapple together. Hold **Space** to glide, press **3** to draw Grapple, hold **left click** to hook and hold **right click** to reel. Release **left click** to detach and keep gliding.
 
 Press **C** during play, then **1–3** for team radio or **4–7** for match emotes. **Esc** cancels. In solo play you hear your own calls. Hold **V** to speak to your team or **B** for the match. Adjust music, ambience, effects, recorded lines and incoming voice chat separately under **Settings → Audio**.
 

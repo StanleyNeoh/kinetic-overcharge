@@ -39,7 +39,6 @@ func check_return_fire(ui, index: int):
 func check_swing(run):
 	var corner: Dictionary = run.course.legs[1]
 	var pilot = game.pilot
-	pilot.equip_mobility("Grapple",true)
 	pilot.position = corner.start+Vector3.UP*4
 	var anchor: Vector3 = corner.start+Vector3(13,19,-22)
 	var aim: Vector3 = (pilot.position+pilot.eye_offset).direction_to(anchor)
@@ -93,17 +92,12 @@ func check_pause_loadout():
 func check_loadouts():
 	var original: String = game.active_role
 	for role in game.inventory.ROLES:
-		game.team_action("class",{"role":role,"mobility":"Wings"})
-		step()
-		game.team_view.select_slot(3)
-		step()
-		check(game.pilot.wings_enabled and not game.pilot.tool_equipped,"Wings blocks grapple for "+role)
 		if role == "Rogue":
-			game.team_action("class",{"role":role,"mobility":"Wings","katana":"Twin Fang"})
+			game.team_action("class",{"role":role,"katana":"Twin Fang"})
 			game.team_view.select_slot(1)
 			step()
-			check(game.team_state.me.weapon == "Twin Fang" and game.pilot.fang_drawn and game.pilot.wings_enabled,"Twin Fang available on this course")
-		game.team_action("class",{"role":role,"mobility":"Grapple","katana":"Katana"})
+			check(game.team_state.me.weapon == "Twin Fang" and game.pilot.fang_drawn,"Twin Fang available on this course")
+		game.team_action("class",{"role":role,"katana":"Katana"})
 		step()
 		for slot in [1,2,3]:
 			game.team_view.select_slot(slot)
@@ -113,7 +107,7 @@ func check_loadouts():
 			if role == "Rogue" and slot == 1: expected = "Katana"
 			if slot < 3: check(game.team_state.me.weapon == expected,"equipped "+expected)
 			else: check(game.pilot.tool_equipped,"grapple available for "+role)
-	game.team_action("class",{"role":original,"mobility":"Wings"})
+	game.team_action("class",{"role":original})
 	game.team_view.select_slot(1)
 	step()
 

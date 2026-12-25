@@ -370,7 +370,9 @@ func class_brief(profile: Array):
 	for i in 2:
 		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment_name(i+1),profile[i*2+1]]
 		abilities[i*2+1].text = keep_units(profile[i*2+2])
-	for i in range(4,7): abilities[i].text = ""
+	abilities[4].text = "%s    Grapple"%key("slot_3")
+	abilities[5].text = "Hold %s to hook and %s to reel. Hold %s to glide while tethered."%[key("fire"),key("aim"),key("jump")]
+	abilities[6].text = ""
 	abilities[7].text = MODES[mode][1]
 	if mode == "join": abilities[7].text = "The host selects the mode and arena."
 	elif mode in ["lts","elimination"]: abilities[7].text = "Once a rival joins, press %s in the arena to start the match."%key("roster")

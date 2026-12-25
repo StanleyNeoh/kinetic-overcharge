@@ -116,7 +116,28 @@ func practice(key: String):
 			game.pitch = .5
 			move(25,Pilot.WING if key == "dive" else Pilot.WING | Pilot.BRAKE)
 			move(1)
-		"hook","pull","reel","swing":
+		"hook":
+			Input.action_press("jump")
+			tick(2)
+			mouse(MOUSE_BUTTON_LEFT,true)
+			tick(6)
+			check(game.pilot.deployed and game.pilot.tethered,"fire Grapple during a glide")
+			var seen: Dictionary = game.view_for(2).players[1]
+			check(seen.deployed and seen.prop == "grapple" and seen.get("anchor") == game.pilot.anchor,"other pilots see the wings, Grapple and cable")
+			Input.action_release("jump")
+			tick(1)
+			check(not game.pilot.deployed and game.pilot.tethered,"folding wings keeps the line attached")
+			var length: float = game.pilot.rope_length
+			Input.action_press("jump")
+			mouse(MOUSE_BUTTON_RIGHT,true)
+			tick(6)
+			check(game.pilot.deployed and game.pilot.rope_length < length,"reopen wings and reel while gliding")
+			mouse(MOUSE_BUTTON_RIGHT,false)
+			mouse(MOUSE_BUTTON_LEFT,false)
+			tick(1)
+			check(game.pilot.deployed and not game.pilot.tethered,"releasing Grapple keeps wings open")
+			Input.action_release("jump")
+		"pull","reel","swing":
 			move(12,Pilot.UTILITY | Pilot.USE_TOOL | Pilot.REEL)
 			if key == "reel":
 				check(not guide.drill.complete,"reel requires the full stroke")

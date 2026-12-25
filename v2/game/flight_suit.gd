@@ -128,15 +128,14 @@ static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, re
 var winch: Node3D
 
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
-	var mode: String = p.get("mobility","Wings")
-	if mode != "Wings" and not winch:
+	var grappling: bool = p.get("prop","") == "grapple"
+	if grappling and not winch:
 		winch = Assets.equipment("winch")
 		spine.add_child(winch)
 		winch.position = Vector3(0,.1,.25)
 		winch.rotation.y = PI
-	if winch:
-		winch.visible = mode != "Wings"
 		winch.scale = Vector3.ONE*.72
+	if winch: winch.visible = grappling
 	var paint: Material = highlight if amplified else (outline if show_outline else null)
 	flare = maxf(0,flare-dt)
 	# TeamView handles through-wall visibility for outlines and scanners.

@@ -5,7 +5,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39126
-const VERSION = "ko-v2-7"
+const VERSION = "ko-v2-8"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -497,10 +497,8 @@ func input_frame() -> Array:
 	pending_flight = 0
 	if not Input.is_action_pressed("jump"): wait_for_jump_release = false
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
-	if held:
-		flags |= Pilot.JUMP
-		if pilot.wings_enabled: flags |= Pilot.WING
-	var glide := pilot.wings_enabled and not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
+	if held: flags |= Pilot.JUMP | Pilot.WING
+	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3: flags |= Pilot.UTILITY

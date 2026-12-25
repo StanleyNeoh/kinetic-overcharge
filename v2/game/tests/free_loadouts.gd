@@ -37,7 +37,7 @@ func choose_sidearm(weapon: String):
 	check(picker.key=="sniper","keyboard focus updates equipment")
 	check(picker.nameplate.text == "IRIS VALE" and picker.class_label.text == "HACKER","keyboard previews Iris with her class")
 	picker.tabs.Rogue.pressed.emit()
-	check(picker.key=="revolver" and not picker.variants[2].button.visible,"two Rogue revolvers")
+	check(picker.key=="revolver" and picker.variants.size()==2,"two Rogue revolvers")
 	check(picker.nameplate.text == "REN CALDER" and picker.class_label.text == "ROGUE" and "Ren" in picker.confirm.text,"select Ren and keep Rogue loadout")
 	picker.variants[1].button.pressed.emit()
 	var previous: Dictionary = game.inventory.loadout.duplicate()
@@ -55,6 +55,8 @@ func choose_sidearm(weapon: String):
 	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Twin Fang","persist "+weapon)
 	for old_name in ["Twin Fangs","Plasma Whip"]:
 		check(saved.valid_loadout({"katana":old_name}) == {"katana":"Twin Fang"},"migrate "+old_name)
+	for old_choice in ["Wings","Grapple"]:
+		check(saved.valid_loadout({"mobility":old_choice,"katana":"Twin Fang"}) == {"katana":"Twin Fang"},"discard old "+old_choice+" choice and keep weapons")
 	check(saved.valid_loadout({"revolver":"Ember","other":"Frontier","grapple":"Glacier"}) == {"grapple":"Glacier"},"reject unknown models")
 	check(entry.is_visible_in_tree() and not picker.visible,"return to caller")
 
@@ -90,8 +92,7 @@ func exercise(mode: String):
 		entry.pressed.emit()
 		check(game.menu and picker.is_visible_in_tree() and "immediately" in picker.hint.text,mode+" browse from pause")
 		picker.tabs[role].pressed.emit()
-		picker.weapons[2].button.pressed.emit()
-		picker.variants[0 if role == "Rogue" else 1].button.pressed.emit()
+		check(picker.weapons.size()==2 and not picker.draft.has("mobility"),"only primary and secondary are selectable")
 		picker.confirm.pressed.emit()
 		check(game.menu and not picker.visible and entry.has_focus(),mode+" return to pause")
 		game.show_menu(false)
@@ -99,8 +100,8 @@ func exercise(mode: String):
 		check(p.role==role and game.active_role==role,mode+" "+role)
 		press("slot_3")
 		advance()
-		if role == "Rogue": check(game.pilot.fang_drawn and game.pilot.wings_enabled and game.equipped_slot!=3,mode+" Twin Fang with wings")
-		else: check(game.pilot.tool_equipped and game.equipped_slot==3 and not game.pilot.wings_enabled,mode+" grapple")
+		check(game.pilot.tool_equipped and game.equipped_slot==3 and not game.pilot.fang_drawn,mode+" "+role+" draws Grapple")
+		check(game.inventory.equipment_name(3)=="Grapple" and not p.loadout.has("mobility"),mode+" shared Grapple")
 		for slot in 2:
 			press("slot_"+str(slot+1))
 			advance(55)
@@ -110,6 +111,7 @@ func exercise(mode: String):
 			var ammo: int = p.ammo[slot]
 			game.pitch = .65
 			if weapon == "Twin Fang":
+				check(game.pilot.fang_drawn,label+" returns from Grapple")
 				press("aim")
 				press("aim",false)
 			else:

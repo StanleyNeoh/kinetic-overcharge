@@ -246,9 +246,6 @@ func rebuilding_minigun() -> bool:
 	return info.get("weapon","") in ["Rocket launcher","Demolisher"] and not info.get("cannon",false) and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
-	if slot == 3 and game.pilot.wings_enabled:
-		if game.equipped_slot in [1,2]: return
-		slot = 1
 	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
 	cancel_charge()
 	game.equipped_slot = slot
@@ -322,7 +319,7 @@ func _input(event: InputEvent):
 			options.scope = clampi(options.scope-step,2,10)
 			persist()
 		else:
-			var next := wrapi(game.equipped_slot + step,1,3 if game.pilot.wings_enabled else 4)
+			var next := wrapi(game.equipped_slot + step,1,4)
 			if next == 2 and rebuilding_minigun(): next += step
 			select_slot(next)
 		return
@@ -638,7 +635,6 @@ func refresh(dt: float):
 		# Spectators use the scoreboard colors for teams 1 and 2.
 		present_beacons(state.get("beacons",[]),0)
 		return
-	if game.equipped_slot == 3 and game.pilot.wings_enabled: game.equipped_slot = 1
 	var utility: bool = game.equipped_slot == 3
 	if paused or utility or follow_slot:
 		cancel_charge()

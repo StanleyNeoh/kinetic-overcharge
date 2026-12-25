@@ -49,7 +49,7 @@ func equipment_name(index: int, selected: String = role) -> String:
 	if index == 1: return Combat.primary_kit(selected,loadout).name
 	if selected == "Rogue" and index == 2: return revolver()
 	if index == 2: return Combat.secondary_kit(selected,loadout).name
-	return Assets.mobility(selected,loadout)
+	return equipment(index,selected)
 
 func equipment(index: int, selected: String = role) -> String:
 	if index == 3: return "Grapple"

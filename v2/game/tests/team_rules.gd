@@ -740,7 +740,6 @@ func mirage_switch() -> bool:
 	var q: Dictionary = teams.players[2]
 	var combat = teams.combat
 	p.loadout.shotgun = "Mirage"
-	p.loadout.mobility = "Grapple"
 	teams.ready_kit(p)
 	p.slot = 1
 	p.body.position = Vector3(0,80,0)
@@ -762,7 +761,7 @@ func mirage_switch() -> bool:
 	check(teams.players.size() == 2 and combat.live.size() == 3,"clone is a target with no seat")
 	var enemy: Dictionary = teams.state_for(2)
 	check(enemy.players[1].has("clone") and not enemy.me.clone and not enemy.players[1].clone.has("b"),"control marker is private")
-	check(enemy.players[1].clone.mobility == "Grapple" and not ai.body.wings_enabled,"clone matches the visible mobility kit")
+	check(enemy.players[1].clone.deployed == ai.body.deployed,"clone shows its own wing state")
 	check(not enemy.players[1].clone.has("shot"),"no clone shot effects reach opponents")
 	combat._damage(q,ai,67.)
 	check(teams.state_for(2).me.health.get(ai.id,Vector2.ZERO).x == 33,"enemy earns the same health feedback on the AI")
@@ -804,7 +803,6 @@ func mirage_switch() -> bool:
 		if not p.mirage: return false
 		match reason:
 			"tool":
-				p.loadout.mobility = "Grapple"
 				p.body.tool_equipped = true
 			"timeout":
 				teams.action(1,"body_switch",{})
@@ -1943,9 +1941,10 @@ func rockets() -> bool:
 		if not shooter.ammo[0]: check(shooter.reload > 0,"last salvo starts reload")
 	for role in ["Hacker","Rogue","Operator"]:
 		teams.action(1,"sandbox",{})
-		teams.action(1,"class",{"role":role,"mobility":"Grapple"})
-		tick({1:Pilot.UTILITY|Pilot.USE_TOOL})
+		teams.action(1,"class",{"role":role})
+		tick({1:Pilot.WING|Pilot.JUMP|Pilot.UTILITY|Pilot.USE_TOOL})
 		check(bodies[1].tool_cue == "Grapple" and bodies[1].rockets.is_empty(),"grapple only for "+role)
+		check(bodies[1].deployed and bodies[1].tool_equipped,"Grapple and wings together for "+role)
 		if role != "Operator":
 			check(not Pilot.Utility.launch(bodies[1],Vector3.ZERO,Vector3.UP),"reject direct launch for "+role)
 	teams.action(1,"sandbox",{})
@@ -2337,7 +2336,6 @@ func class_switch() -> bool:
 
 func guest_melee() -> bool:
 	duel()
-	teams.players[2].loadout.mobility = "Grapple"
 	teams.action(1,"settings",{"mode":"elimination"})
 	teams.action(1,"start",{})
 	bodies[1].position = Vector3(0,30,0)
@@ -2365,7 +2363,6 @@ func guest_melee() -> bool:
 
 func melee() -> bool:
 	duel()
-	teams.players[1].loadout.mobility = "Grapple"
 	enter(3)
 	enter(4)
 	var flags := {1:Pilot.UTILITY}

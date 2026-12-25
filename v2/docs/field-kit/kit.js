@@ -21,7 +21,7 @@ const trioViews = {
   concept: ["Concept drawing", group + "ink.png", "The selected full-figure concept for costumes and gestures."],
   ready: ["Ready 1", group + "ink-hands-ready.png", "Hacker supports the rifle wrap. Operator shoulders the launcher with its rear out of frame. Rogue balances the coin."],
   ready2: ["Ready 2", group + "ink-hands-ready-2.png", "Shotgun, minigun and katana. Operator’s left knuckles face forward over the minigun crossbar. Rogue holds one blade centrally with both hands."],
-  hook: ["Grapple ready", group + "ink-hands-grapple-ready.png", "Each pilot can choose Grapple in place of Wings. The anchor and spool share a forward axis."],
+  hook: ["Grapple ready", group + "ink-hands-grapple-ready.png", "Every pilot can fire and reel the Grapple while gliding. The anchor and spool share a forward axis."],
   aim: ["Aim 1", group + "ink-hands-aim.png", "Hacker sees only the circular scope. Operator looks through the launcher sight. Rogue raises the revolver."],
   aim2: ["Aim 2", group + "ink-hands-aim-2.png", "Only the support hand shows under the shotgun. Operator keeps the left hand on the crossbar. Rogue holds a central guard."],
   hookAim: ["Grapple aim", group + "ink-hands-grapple-aim.png", "The three claws frame the anchor. Compare the cuffs and gloves with the tool centered."],

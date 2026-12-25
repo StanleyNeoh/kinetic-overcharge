@@ -48,8 +48,7 @@ const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index",
-	"wings_enabled","fang_selected","grab_target","evade_ticks","evade_velocity","web_lines"]
-var wings_enabled := true
+	"fang_selected","grab_target","evade_ticks","evade_velocity","web_lines"]
 # Drawing Grapple temporarily covers the selected weapon without changing its slot.
 var fang_selected := false
 var fang_drawn: bool:
@@ -58,13 +57,6 @@ var grab_target := 0
 var evade_ticks := 0
 var evade_velocity := Vector3.ZERO
 var web_lines: Array = []
-
-func equip_mobility(mode: String, fang := false):
-	if wings_enabled != (mode == "Wings"): Utility.release_hook(self)
-	wings_enabled = mode == "Wings"
-	select_fang(fang)
-	if not wings_enabled: deployed = false
-	if wings_enabled: tool_equipped = false
 
 func select_fang(selected: bool):
 	if selected == fang_selected: return
@@ -359,8 +351,6 @@ func step(cmd: Array):
 	if disabled:
 		return
 	var flags: int = cmd[3]
-	if not wings_enabled: flags &= ~WING
-	if wings_enabled: flags &= ~UTILITY
 	if hammer:
 		flags &= SPRINT | CROUCH | JUMP | PRESS
 		tethered = false
@@ -442,7 +432,7 @@ func step(cmd: Array):
 			try_vault(wish)
 	# Jump and glide share a button. Wall runs and kicks take precedence
 	# when the pilot passes alongside a vertical surface.
-	var permanent := wings_enabled and not hammer and bool(modifier_id & Modifier.PERMANENT_WINGS)
+	var permanent := not hammer and bool(modifier_id & Modifier.PERMANENT_WINGS)
 	var can_run := not (ground or takeoff or tethered or permanent or flags & BOOST)
 	if not can_run: _clear_wall()
 	var on_wall := can_run and _wall_step(flags)
