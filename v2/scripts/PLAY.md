@@ -18,7 +18,7 @@ If Discord loses your voice on Mac, leave native full screen using the green win
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.2.1
+## Release notes · 2.2.2
 
 - Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
 - **Iris Vale · Hacker** can mark a bracketed target for the team. A kill during the mark halves the remaining cooldown. Mirage deploys a moving double with your callsign every 22 seconds.
