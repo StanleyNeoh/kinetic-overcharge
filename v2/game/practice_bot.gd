@@ -338,7 +338,7 @@ func engage(teams, p: Dictionary, distance: float):
 			secondary = distance < 27. and not p.sentry_cd and not teams.combat._owned(p,"Sentry")
 		"Rogue":
 			if p.loadout.get("katana") == "Twin Fang":
-				secondary = distance > (24. if teams.settings.abilities else 7.)
+				secondary = distance > (24. if teams.settings.abilities else teams.combat.TWIN_FANG.reach)
 			else:
 				secondary = not (distance<=4.2 or p.dash>0 or (not p.slot and distance<7.))
 			if p.slot and distance>teams.combat.DISC_RANGE and p.ammo[1] and not lined_up(p): return
@@ -348,8 +348,9 @@ func engage(teams, p: Dictionary, distance: float):
 		return
 	if p.body.fang_drawn:
 		if not p.body.tethered and not p.body.hook_flying:
-			if distance <= 7. and p.cooldown <= 1: request(teams,p,"sweep","sweep")
-			elif distance > 7. and p.ready_target == target: request(teams,p,"ability1","grab")
+			if distance <= teams.combat.TWIN_FANG.reach:
+				if p.cooldown <= 1: request(teams,p,"fire","strike")
+			elif p.ready_target == target: request(teams,p,"ability1","grab")
 		return
 	if not p.slot and p.role == "Rogue":
 		if p.cooldown > 1 or distance > 4.2:

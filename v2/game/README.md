@@ -56,9 +56,9 @@ Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/r
 | Manual hook | Hold left click | Send the hook straight at terrain or a pilot. Release left click to detach. |
 | Grab | Tap **E** | Launch at the bracketed enemy closest to the crosshair within 90 m. A launch starts a 3-second cooldown. Tap **E** again to detach immediately. Cover and smoke can prevent a lock. A press without a target costs nothing. |
 | Reel | Hold right click while the hook is out | Reel toward terrain or pull both pilots together. The line can shorten to zero. Solid surfaces and pilot contact still stop movement. Release right click to stop reeling. |
-| Sweep | Tap right click while detached | Sweep both swords in a 120° arc up to 7 m ahead. Each damaging hit stops the pilot and deals 45 base damage. The sweep lands after five ticks and recovers in 0.4 seconds from the press. |
+| Rapid melee | Tap or hold right click while detached | Tap for one immediate strike. Hold to alternate blades six times per second, faster than the katana. Each strike hits the nearest target in a 90° arc up to 7 m ahead for 45 base damage. A damaging hit stops the pilot. |
 
-Try **Grab → reel → release → sweep**. Let go of right click and press it again for the strike. Holding it through detachment never starts a sweep. In midair, a dotted forecast shows slack and a solid line shows tension. The ring estimates when a moving target will enter sweep range.
+Try **Grab → reel → release → rapid melee**. Release right click, detach, then hold right click again to attack. Holding it through detachment keeps the blades idle. In midair, a dotted forecast shows slack and a solid line shows tension. The ring estimates when a moving target will enter melee range.
 
 ## Multiplayer
 

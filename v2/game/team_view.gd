@@ -276,8 +276,9 @@ func overcharged() -> bool:
 	return active and game.pilot.armored
 
 func _input(event: InputEvent):
-	if event.is_action_released("fire"): fire_held = false
-	if game == null or game.panel.selector.visible or game.chat.editing: return
+	if game == null: return
+	if event.is_action_released("fire") or (event.is_action_released("aim") and twin_fang()): fire_held = false
+	if game.panel.selector.visible or game.chat.editing: return
 	if game.chat.choosing_call(event): return
 	if game.mouse_free and event is InputEventMouse: return
 	if game.spectating and not game.menu and not open:
@@ -343,11 +344,16 @@ func _input(event: InputEvent):
 		get_viewport().set_input_as_handled()
 		return
 	if twin_fang():
-		# Fire is carried by the same movement stream as slot 3.
-		if event.is_action_pressed("fire") or event.is_action_pressed("reload"): return
+		# Fire casts the hook through the movement stream. Only a fresh
+		# detached Aim press can start a chain of melee attacks.
+		if event.is_action_pressed("fire"):
+			fire_held = false
+			return
+		if event.is_action_pressed("reload"): return
 		if event.is_action_pressed("aim"):
 			if not game.pilot.tethered and not game.pilot.hook_flying and not Input.is_action_pressed("fire"):
-				game.team_action("sweep")
+				fire_held = true
+				game.team_action("fire")
 			return
 	if katana():
 		if event.is_action_pressed("aim"):

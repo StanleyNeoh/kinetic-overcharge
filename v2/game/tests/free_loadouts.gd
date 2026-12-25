@@ -55,6 +55,7 @@ func choose_sidearm(weapon: String):
 	check(saved.role=="Rogue" and saved.revolver()==weapon and saved.loadout.katana=="Twin Fang","persist "+weapon)
 	for old_name in ["Twin Fangs","Plasma Whip"]:
 		check(saved.valid_loadout({"katana":old_name}) == {"katana":"Twin Fang"},"migrate "+old_name)
+	check(saved.Assets.gear_options("katana") == ["Katana","Twin Fang"] and "whip" not in saved.Assets.ITEMS,"retired Whip is absent from loadouts and exports")
 	for old_choice in ["Wings","Grapple"]:
 		check(saved.valid_loadout({"mobility":old_choice,"katana":"Twin Fang"}) == {"katana":"Twin Fang"},"discard old "+old_choice+" choice and keep weapons")
 	check(saved.valid_loadout({"revolver":"Ember","other":"Frontier","grapple":"Glacier"}) == {"grapple":"Glacier"},"reject unknown models")

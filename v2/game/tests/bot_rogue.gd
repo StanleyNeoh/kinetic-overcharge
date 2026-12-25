@@ -205,9 +205,9 @@ func twin_fang() -> bool:
 	for i in 150:
 		if not step(bot,rival.position): return false
 		reeled = reeled or (player.anchor_id == 2 and player.reel_speed > 0.)
-		if teams.players[2].get("last_damage_kind","") == "Twin Fang": break
+		if rival.hp <= 10.: break
 	check(reeled and bot.stats.get("grab_issued",0) == 1,"Twin Fang bot keeps the first grab and reels a visible rival")
-	check(not player.tethered and teams.players[2].get("last_damage_kind","") == "Twin Fang","Twin Fang bot releases before sweeping")
+	check(not player.tethered and teams.players[2].get("last_damage_kind","") == "Twin Fang" and rival.hp == 10.,"Twin Fang bot releases before landing two rapid strikes")
 	check(not p.guard_held and p.charges == 3,"Twin Fang bot never requests a katana dash or guard")
 	return true
 

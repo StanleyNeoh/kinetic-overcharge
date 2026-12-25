@@ -72,9 +72,11 @@ func check_fang_hook():
 	tick(1)
 	check(not game.pilot.tethered and not game.teams.players[1].swing,"releasing the manual line leaves both blades ready")
 	mouse(MOUSE_BUTTON_RIGHT,true)
-	tick(6)
+	tick(1)
 	mouse(MOUSE_BUTTON_RIGHT,false)
-	check(target.hp == 55,"point-blank sweep lands after releasing a fully reeled hook")
+	check(target.hp == 55,"point-blank strike lands immediately after releasing a fully reeled hook")
+	tick(12)
+	check(target.hp == 55,"a tap lands only one strike")
 
 func practice(key: String):
 	match key:
@@ -190,7 +192,7 @@ func practice(key: String):
 			tick(2)
 			check(game.pilot.evade_velocity.x < 0 and game.teams.players[2].imprint.get("active",false),"right-click uses the held direction and leaves an Afterimage")
 			game.team_view.refresh(1./60.)
-		"lash":
+		"fang_hook":
 			mouse(MOUSE_BUTTON_LEFT,true)
 			tick(1)
 			check(game.pilot.hook_flying and game.pilot.tool_cue == "Fang hook","left click launches and sounds the manual hook")
@@ -201,30 +203,34 @@ func practice(key: String):
 			tick(12)
 			check(game.pilot.rope_length < start,"holding Aim through flight reels the hook")
 			mouse(MOUSE_BUTTON_LEFT,false)
-			tick(1)
-			check(not game.pilot.tethered and not game.teams.players[1].swing,"release while reeling never sweeps")
+			tick(12)
+			check(not game.pilot.tethered and not game.teams.players[1].swing,"holding reel through release never starts melee")
 			mouse(MOUSE_BUTTON_RIGHT,false)
-		"grab","whip_combo":
-			if key == "whip_combo":
+		"grab","fang_combo":
+			if key == "fang_combo":
 				check_fang_hook()
 				guide.restart()
 				tick(5)
 			use_ability(6)
 			check(game.pilot.anchor_id == 2,"grab attaches to the bracketed bot")
 			check(game.team_state.me.cd1 > 0,"Grab timer runs while attached")
-			if key == "whip_combo":
+			if key == "fang_combo":
 				for i in 80:
 					move(1,Pilot.REEL)
 					if game.pilot.position.distance_to(game.teams.players[2].body.position) < 6.5: break
 				check(guide.drill.reeled,"grab pulls the two pilots together")
 				use_ability(1)
 				check(not game.pilot.tethered,"tap ability again to detach")
-				act("sweep",7)
-		"sweep":
+				act("fire")
+		"fang_strikes":
 			mouse(MOUSE_BUTTON_RIGHT,true)
-			tick(28)
+			tick(10)
+			check(game.teams.players[2].body.hp == 55 and not guide.drill.complete,"first strike starts the drill")
+			tick(1)
+			check(game.teams.players[2].body.hp == 10 and guide.drill.complete,"holding Aim strikes again after ten ticks")
 			mouse(MOUSE_BUTTON_RIGHT,false)
-			check(game.teams.players[2].body.hp == 55,"held right click sweeps just once")
+			tick(12)
+			check(game.teams.players[2].body.hp == 10,"releasing Aim stops the attack")
 		"pistol":
 			act("fire",14)
 			act("fire",2)
@@ -337,6 +343,17 @@ func practice(key: String):
 		_: return
 	check(guide.drill.complete,"objective "+key)
 
+func check_retired_drills():
+	var saved := ConfigFile.new()
+	for key in ["sweep","lash","whip_combo","grab"]: saved.set_value("play",key,true)
+	saved.set_value("receive","scope",true)
+	check(saved.save(guide.save_path) == OK,"write old School progress")
+	guide.load_progress()
+	for key in ["fang_strikes","fang_hook","fang_combo","grab"]:
+		check(guide.done([key]),"keep progress for "+key)
+	check(guide.done(["scope"],true) and guide.progress.get_section_keys("play").size() == 4,"migrate once without duplicating progress")
+	guide.progress.clear()
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -375,6 +392,7 @@ func _initialize():
 	guide.pause(true)
 	guide.save_path = "user://range_test.cfg"
 	guide.progress.clear()
+	check_retired_drills()
 	await physics_frame
 	check(game.menu and guide.visible and game.arena.training_range,"range browser")
 	guide.choose(4)
@@ -426,7 +444,7 @@ func _initialize():
 			if row[0] == "mirage":
 				check(game.inventory.loadout.shotgun == "Pump shotgun","Mirage loan preserves shotgun preference")
 				game.inventory.loadout.shotgun = "Mirage"
-			if row[0] in ["glide","tap","wall","hook","lash","pistol","disc","mine"]: await capture(row[0])
+			if row[0] in ["glide","tap","wall","hook","fang_hook","pistol","disc","mine"]: await capture(row[0])
 			practice(row[0])
 			if row[0] == "marksman":
 				guide.restart()
@@ -434,7 +452,7 @@ func _initialize():
 				game.pitch = 0.
 				act("fire")
 				check(guide.drill.complete and game.teams.players[2].loss == 210,"one marksman headshot clears the drill")
-			if row[0] in ["whip_combo","afterimage","barrier"]: await capture(row[0])
+			if row[0] in ["fang_combo","afterimage","barrier"]: await capture(row[0])
 			if row[0] == "heavy":
 				var target: Dictionary = game.teams.players[2]
 				check(guide.drill.complete and target.alive and target.body.hp == 10,"heavy cut completes without killing the target")

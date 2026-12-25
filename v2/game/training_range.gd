@@ -41,13 +41,23 @@ var retry_flight: Button
 var continue_school: Button
 var play_bots: Button
 
+func load_progress():
+	if not FileAccess.file_exists(save_path) or progress.load(save_path) != OK: return
+	# Retired Plasma Whip drills only had a play side. Save the new keys
+	# with the next completed drill, keeping progress from either version.
+	var retired := {"sweep":"fang_strikes","lash":"fang_hook","whip_combo":"fang_combo"}
+	for old_key in retired:
+		if not progress.has_section_key("play",old_key): continue
+		if progress.get_value("play",old_key): progress.set_value("play",retired[old_key],true)
+		progress.erase_section_key("play",old_key)
+
 func setup(main):
 	game = main
 	saved_modifier = game.modifier_id
 	game.modifier_id = Pilot.Modifier.STANDARD
 	game.start_practice(false)
 	game.practice_mode = "range"
-	if FileAccess.file_exists(SAVE): progress.load(SAVE)
+	load_progress()
 	var ui = game.hangar
 	theme = ui.theme
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -218,7 +228,7 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
 	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
 	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
-	if role == "Rogue" and slot == 1: return "Twin Fang" if key in ["sweep","lash","grab","whip_combo"] else "Katana"
+	if role == "Rogue" and slot == 1: return "Twin Fang" if key in ["fang_strikes","fang_hook","grab","fang_combo"] else "Katana"
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
 	if role == "Rogue" and slot == 2:
 		if key in ["flash","afterimage","pistol"]: return "Flashpoint"
@@ -325,7 +335,7 @@ func launch(side: bool):
 	players[2].practice_spawn = start+Vector3.FORWARD*distance if row.size() > 4 else Map.LINE+Vector3.FORWARD*20
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
 	# Keep the roaming target out of the teaching lane for assisted grabs.
-	if row[0] in ["grab","whip_combo","sweep"]: players[3].practice_spawn = start + Vector3.BACK*25.
+	if row[0] in ["grab","fang_combo","fang_strikes"]: players[3].practice_spawn = start + Vector3.BACK*25.
 	players[1].next = group[1]
 	players[1].loadout = game.inventory.loadout.duplicate()
 	# Drill-specific weapons stay on the training copy of the loadout.
@@ -361,7 +371,7 @@ func launch(side: bool):
 	game.equip(players[1].role)
 	game.equipped_slot = slot
 	game.yaw = 0.
-	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","lash"] else -atan2(.6,distance)
+	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","fang_hook"] else -atan2(.6,distance)
 	if row[0] == "grab": game.yaw = -.48
 	if row[0] == "pill": game.pitch = -.055
 	if row[0] == "mine": game.pitch = -.11

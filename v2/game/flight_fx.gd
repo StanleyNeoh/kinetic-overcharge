@@ -135,7 +135,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		prev.burst = burst[Burst.SEQ]
 		var kind: String = burst[Burst.KIND]
 		var at: Vector3 = burst[Burst.POSITION]
-		if kind in ["coin-flick","radar-double","Fang grab","Fang sweep"]:
+		if kind in ["coin-flick","radar-double","Fang grab","Fang strike"]:
 			ability_cue.emit(kind,at,own)
 			continue
 		if kind in ["Grapple","Fang hook"]:

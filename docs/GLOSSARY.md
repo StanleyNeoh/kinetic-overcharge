@@ -140,7 +140,7 @@ A class that fights with a katana or Twin Fang in slot 1 and the Frontier revolv
 Hold Aim with the katana to reflect frontal shots for one second, then halve frontal damage. A second reflection requires a one-second recovery and a fresh press.
 
 **Twin Fang**
-Rogue’s paired swords in V2. Hold Fire to hook a surface or pilot. A hooked pilot loses momentum on contact. Hold Aim to reel the line down to zero and release Fire to detach. Tap Aim while detached to sweep both blades for 45 damage within 7 m.
+Rogue’s paired swords in V2. Hold Fire to hook a surface or pilot. A hooked pilot loses momentum on contact. Hold Aim to reel the line down to zero and release Fire to detach. While detached, tap Aim for one strike or hold it to alternate blades six times per second. Each strike deals 45 damage to one target within 7 m.
 
 **Grab**
 With Twin Fang drawn, press Ability to launch the hook at the bracketed visible enemy. Launching starts a three-second cooldown. Press Ability again to release at any time.

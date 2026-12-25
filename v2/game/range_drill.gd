@@ -62,18 +62,18 @@ func status() -> String:
 		if ticks < next_attack: return "BOT IN   %.1f s"%((next_attack-ticks)/60.)
 		return ("SEEN" if complete else "INCOMING")+"   /   "+Assets.pilot_label(game.teams.players[2].role).to_upper()
 	if complete: return "DRILL COMPLETE"
-	if key == "lash":
+	if key == "fang_hook":
 		if reeled: return "RELEASE FIRE"
 		return "REEL IN" if hooked else "HOOK THE BEAM"
-	if key in ["grab","whip_combo"]:
-		if reeled: return "RELEASE GRAB" if hooked else "SWEEP"
+	if key in ["grab","fang_combo"]:
+		if reeled: return "RELEASE GRAB" if hooked else "STRIKE"
 		if not hooked and game.team_state.me.cd1: return "GRAB IN   %.1f s"%game.team_state.me.cd1
 		return "REEL IN" if hooked else "GRAB THE BOT"
 	if key == "mine":
 		if game.team_state.me.web_flying: return "BURST NEAR TARGET"
 		return "FIRE NEAR TARGET" if game.teams.players[1].mine_loaded else "LOAD WEB GRENADE"
 	if key == "mark": return "KEEP TRACKING" if game.team_state.me.lock_progress else "AIM AND MARK"
-	if key in ["marksman","cannon"]: return "HITS   %d / 2"%hits
+	if key in ["marksman","cannon","fang_strikes"]: return "HITS   %d / 2"%hits
 	if key == "barrier":
 		var me: Dictionary = game.team_state.me
 		if not me.barrier_count: return "DEPLOY DOME"
@@ -331,13 +331,15 @@ func observe(cmd: Array) -> bool:
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
 		"coin_hit": complete = source == "Revolver" and p.disc_used and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
-		"sweep": complete = source == Combat.TWIN_FANG.name
+		"fang_strikes":
+			if source == Combat.TWIN_FANG.name: hits += 1
+			complete = hits >= 2
 		"grab": complete = b.anchor_id == q.id and b.grab_target == q.id
-		"lash","whip_combo":
+		"fang_hook","fang_combo":
 			if b.tethered and not hooked: rope = b.rope_length
-			var correct: bool = not b.anchor_id if key == "lash" else b.anchor_id == q.id and b.grab_target == q.id
+			var correct: bool = not b.anchor_id if key == "fang_hook" else b.anchor_id == q.id and b.grab_target == q.id
 			if b.tethered and correct and b.rope_length < rope-.3: reeled = true
-			complete = reeled and not b.tethered and (key == "lash" or source == Combat.TWIN_FANG.name)
+			complete = reeled and not b.tethered and (key == "fang_hook" or source == Combat.TWIN_FANG.name)
 		"afterimage": complete = q.imprint.get("active",false)
 		"pistol":
 			if source == "Flashpoint": hits += 1

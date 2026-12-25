@@ -502,7 +502,10 @@ func input_frame() -> Array:
 	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3: flags |= Pilot.UTILITY
-	if (equipped_slot == 3 or team_view.twin_fang()) and Input.is_action_pressed("aim"): flags |= Pilot.REEL
+	if equipped_slot == 3 or team_view.twin_fang():
+		if pilot.hook_flying or pilot.tethered: team_view.fire_held = false
+		if Input.is_action_pressed("aim"):
+			flags |= Pilot.AUTO_FIRE if equipped_slot == 1 and team_view.fire_held else Pilot.REEL
 	if pilot.ground and Input.is_action_pressed("sprint"):
 		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):
@@ -873,7 +876,7 @@ func step_roster(cmd: Array, commands := {}):
 			if commands.has(id): continue
 			var weapon: String = teams.combat.weapon_kit(p).name
 			# Never turn a held button into a charge or release on a different weapon.
-			if not p.armor and weapon not in ["Sniper","Minigun","Mirage","Autocannon"]: continue
+			if not p.armor and weapon not in ["Sniper","Minigun","Mirage","Autocannon","Twin Fang"]: continue
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
 			if p.commands.has("fire"): continue
 			var spinning: bool = id != 1 and weapon == "Minigun" and p.charging > 0

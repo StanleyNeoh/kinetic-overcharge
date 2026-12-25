@@ -767,7 +767,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Katana" and info.blade.guard:
 			status = "REFLECT" if info.reflect else "GUARD   /   50%"
 		elif info.weapon == "Twin Fang":
-			status = key("aim")+"   REEL" if game.pilot.tethered or game.pilot.hook_flying else key("fire")+" HOOK   /   "+key("aim")+" SWEEP"
+			status = key("aim")+"   REEL" if game.pilot.tethered or game.pilot.hook_flying else key("fire")+" HOOK   /   "+key("aim")+" MELEE"
 		elif info.weapon == "Demolisher" and info.mine_loaded: status = "WEB GRENADE LOADED"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
 		elif info.weapon == "Autocannon":

@@ -29,7 +29,7 @@ const PRIMARY_HINTS := {
 	"Sniper":"Unlimited range. Aim to charge up to 100 damage. Ability loads a lethal Beacon Round that reveals enemies near the impact to your team.",
 	"Marksman rifle":"Aim down sights. Tap Fire for 70 damage or 210 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
 	"Katana":"Hold Fire for an energy wave. Hold Aim to reflect for 1 s, then block half damage. Ability dashes forward.",
-	"Twin Fang":"Hold Fire to hook and stop a pilot. Hold Aim to reel into contact. Tap Aim when free to sweep both blades. Ability grabs or releases.",
+	"Twin Fang":"Hold Fire to hook and stop a pilot. Hold Aim to reel in or, when detached, strike rapidly with alternating blades. Ability grabs or releases.",
 	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",
 	"Demolisher":"Fire just above the reticle. Bounced hits deal less. Ability loads a Web Grenade. Fire, then press Ability again for an airburst."
 }
@@ -428,7 +428,7 @@ func deploy():
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
 	if kit.role == "Rogue":
-		secondary = "Reel or sweep" if kit.equipment_name(1) == "Twin Fang" else "Guard"
+		secondary = "Reel or melee" if kit.equipment_name(1) == "Twin Fang" else "Guard"
 		secondary += " / Fan fire" if kit.revolver()=="Frontier" else " / Afterimage"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"

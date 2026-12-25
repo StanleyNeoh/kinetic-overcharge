@@ -116,11 +116,13 @@ func check_fang_pose():
 	suit.pose(pose,.1,false,false)
 	var extended: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
 	check(extended.z < ready.z,"remote right sword points forward to cast the hook")
-	pose.blade = {"swing":19./24.}
-	suit.pose(pose,.1,false,false)
-	for side in ["R","L"]:
-		var blade: Node3D = suit.fangs["Fang"+side]
-		check(suit.grips[side] == blade.position and blade.position.x < -.1,"remote sweep grip "+side)
+	for cut in [1,0]:
+		pose.blade = {"swing":.8,"cut":cut}
+		suit.pose(pose,.1,false,false)
+		for side in ["R","L"]:
+			var blade: Node3D = suit.fangs["Fang"+side]
+			var striking: bool = side == ("R" if cut else "L")
+			check(suit.grips[side] == blade.position and (blade.position.x < -.1) == striking,"remote strike grip "+side)
 	suit.free()
 
 func check_hangar() -> bool:
@@ -204,7 +206,7 @@ func check_hangar() -> bool:
 		check(emitter.weapon==Assets.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
 		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
 		if item=="Twin Fang":
-			for pose in [{"hook":true},{"swing":19./24.},{}]:
+			for pose in [{"hook":true},{"swing":.8,"cut":1},{"swing":.8,"cut":0},{}]:
 				info.blade = pose
 				game.team_view.present_emitter(.05,info)
 				for side in [-1,1]:

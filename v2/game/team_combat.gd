@@ -20,8 +20,7 @@ const Demolisher = preload("res://demolisher.gd")
 const Marksman = preload("res://marksman.gd")
 const Autocannon = preload("res://autocannon.gd")
 const PISTOL := {"name":"Revolver","reach":200,"power":25,"delay":12,"capacity":15,"reload":72,"pistol":true}
-const TWIN_FANG := {"name":"Twin Fang","reach":7.,"power":45,"delay":24,"capacity":1,"reload":0}
-const SWEEP_WINDUP := 5
+const TWIN_FANG := {"name":"Twin Fang","reach":7.,"power":45,"delay":10,"capacity":1,"reload":0}
 # Trial values in metres, HP and host ticks. Air and ground use the same profile.
 const SPIN_START := 15
 const SPIN_MAX := 75
@@ -312,7 +311,7 @@ func _burst(p: Dictionary, at: Vector3, kind: String, trail := PackedVector3Arra
 
 func blade_state(p: Dictionary) -> Dictionary:
 	if p.body and p.body.fang_drawn:
-		return {"swing":p.swing/float(TWIN_FANG.delay),"hook":p.body.tethered or p.body.hook_flying}
+		return {"swing":p.swing/float(TWIN_FANG.delay),"cut":p.cut,"hook":p.body.tethered or p.body.hook_flying}
 	return {"draw":minf(1.,p.charging/float(BLADE_TICKS)),"follow":smoothstep(0.,20.,p.follow),"link":p.link,"guard":p.blocking,"cut":p.cut,"swing":p.swing/16.,"parry":p.parry/10.,"dash":p.dash/15.}
 
 func charge_ticks(weapon: String) -> int:
@@ -553,7 +552,7 @@ func queue(p: Dictionary, command: String, data := {}) -> String:
 		if not x is int or not y is int: return "Invalid direction"
 		p.commands.sidearm_alt = Vector2(clampi(x,-100,100),clampi(y,-100,100)).normalized()
 		return ""
-	if command not in ["sweep","charge","release_charge","cancel_charge","fire","reload","practice","ability1","ability2"]:
+	if command not in ["charge","release_charge","cancel_charge","fire","reload","practice","ability1","ability2"]:
 		return "Unknown action"
 	if command in ["ability1","ability2"] and not settings.abilities:
 		return "Abilities off"
@@ -716,26 +715,57 @@ func after():
 				source.hit_seq += 1
 				source.hit = "ELIMINATION"
 
-func _melee(p: Dictionary):
-	p.melee_buffer = 0
-	p.melee_cd = MELEE_TICKS
+func _melee_target(p: Dictionary, aim: Vector3, reach: float) -> Dictionary:
 	# Use pre-step positions like fire so a boost through the target still connects.
-	var nearest := MELEE_REACH
+	var nearest := reach
 	var target := {}
 	for q in live:
 		if q.id == p.id or q.body.hp <= 0 or (q.team == p.team and not settings.friendly):
 			continue
 		var offset: Vector3 = q.start - p.start
 		var distance := offset.length()
-		if distance > nearest or offset.normalized().dot(p.melee_look) < cos(PI/4):
+		# A fully reeled pilot can overlap the wielder, leaving no aim vector.
+		var contact: bool = p.body.fang_drawn and distance <= Pilot.Utility.TORSO_RADIUS
+		if distance > nearest or (not contact and offset.normalized().dot(aim) < cos(PI/4)):
 			continue
 		if not p.body.ray(p.start,q.start):
 			nearest = distance
 			target = q
+	return target
+
+func _melee(p: Dictionary):
+	p.melee_buffer = 0
+	p.melee_cd = MELEE_TICKS
+	var target := _melee_target(p,p.melee_look,MELEE_REACH)
 	if target:
 		_burst(p,target.start,"Strike")
 		var scale := _guard(target,p.start.direction_to(target.start))
 		_damage(p,target,target.body.hp*scale,false,target.shield > 0 or not scale,false,"Melee")
+
+func _fang_strike(p: Dictionary, aim: Vector3):
+	p.ready_target = 0
+	p.cut = (p.cut+1)%2
+	p.swing = TWIN_FANG.delay
+	p.cooldown = TWIN_FANG.delay
+	_burst(p,p.start,"Fang strike")
+	var target := _melee_target(p,aim,TWIN_FANG.reach)
+	var nearest: float = p.start.distance_to(target.start) if target else TWIN_FANG.reach
+	var core := {}
+	for b in _cores():
+		if b.team == p.team or b.hp <= 0: continue
+		var point := core_point(b,p.start)
+		var delta: Vector3 = point-p.start
+		if delta.length() > nearest or delta.normalized().dot(aim) < cos(PI/4): continue
+		if p.body.ray(p.start,point): continue
+		nearest = delta.length()
+		core = b
+	if core:
+		_damage_beacon(p,core,TWIN_FANG.power)
+	elif target:
+		var direction: Vector3 = aim if nearest <= Pilot.Utility.TORSO_RADIUS else p.start.direction_to(target.start)
+		var scale := _guard(target,direction)
+		if scale > 0.: target.body.stop_momentum()
+		_damage(p,target,TWIN_FANG.power*scale,false,not scale,false,TWIN_FANG.name)
 
 func _equipment(p: Dictionary):
 	var kit := weapon_kit(p)
@@ -761,14 +791,8 @@ func _equipment(p: Dictionary):
 	if kit == TWIN_FANG:
 		if p.body.tool_equipped or p.body.tethered or p.body.hook_flying:
 			p.swing = 0
-		elif p.swing == TWIN_FANG.delay - SWEEP_WINDUP:
-			_cut_hits(p,p.sweep_aim,TWIN_FANG,false,TWIN_FANG.reach)
-		elif p.commands.has("sweep") and not p.cooldown:
-			p.ready_target = 0
-			p.sweep_aim = p.commands.sweep
-			p.swing = TWIN_FANG.delay
-			p.cooldown = TWIN_FANG.delay
-			_burst(p,p.start,"Fang sweep")
+		elif p.commands.has("fire") and not p.cooldown:
+			_fang_strike(p,p.commands.fire)
 		return
 	if kit.name == "Mirage" and not p.cooldown and not "fire" in p.commands:
 		p.spray = maxi(0,p.spray-1)
@@ -1183,9 +1207,6 @@ func _slash(p: Dictionary, aim: Vector3, charged: bool, kit: Dictionary):
 	p.cooldown = 27 if charged else kit.delay
 	p.swing = 16
 	_blade_arc(p,aim,"Heavy slash" if charged else "Slash",reach*.7)
-	_cut_hits(p,aim,kit,charged,reach)
-
-func _cut_hits(p: Dictionary, aim: Vector3, kit: Dictionary, charged: bool, reach: float):
 	var struck := {}
 	for b in _cores():
 		var target := core_point(b,p.start)
@@ -1195,12 +1216,9 @@ func _cut_hits(p: Dictionary, aim: Vector3, kit: Dictionary, charged: bool, reac
 	for q in live:
 		if p == q or (q.team == p.team and not settings.friendly): continue
 		var delta: Vector3 = q.start-p.start
-		# A fully reeled pilot can overlap the wielder, leaving no aim vector.
-		var contact := kit == TWIN_FANG and delta.length() <= Pilot.Utility.TORSO_RADIUS
-		if delta.length() > reach or (not contact and delta.normalized().dot(aim) < .5): continue
+		if delta.length() > reach or delta.normalized().dot(aim) < .5: continue
 		if p.body.ray(p.start,q.start).is_empty():
-			var scale := _guard(q,aim if contact else delta.normalized())
-			if kit == TWIN_FANG and scale > 0.: q.body.stop_momentum()
+			var scale := _guard(q,delta.normalized())
 			_damage(p,q,kit.power*scale,charged,not scale,false,kit.name)
 			struck[q.id] = true
 	if charged:

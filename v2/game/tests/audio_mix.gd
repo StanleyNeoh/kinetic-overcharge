@@ -92,19 +92,20 @@ func _initialize():
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
 	check(events == ["coin-flick","Redirect","Strike"],"no repeated bursts or doubled dash sounds")
-	row.bursts = [[5,Vector3.ZERO,"Fang hook"],[6,Vector3.ZERO,"Fang grab"],[7,Vector3.ZERO,"Fang sweep"]]
+	row.bursts = [[5,Vector3.ZERO,"Fang hook"],[6,Vector3.ZERO,"Fang grab"],[7,Vector3.ZERO,"Fang strike"]]
 	events.clear()
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
-	check(events == ["Fang grab","Fang sweep"],"owner hears each attack once without repeating the predicted hook")
+	check(events == ["Fang grab","Fang strike"],"owner hears each attack once without repeating the predicted hook")
 	events.clear()
 	fx.combat(2,row,false,false)
-	check(events == ["Fang hook","Fang grab","Fang sweep"],"other pilots hear all three Twin Fang attacks")
+	check(events == ["Fang hook","Fang grab","Fang strike"],"other pilots hear all three Twin Fang attacks")
 	fx.free()
 	for key in mix.FANG_CUES:
 		var player: AudioStreamPlayer = mix.clips[key]
 		var stream: AudioStreamWAV = player.stream
 		check(player.bus == &"Effects" and stream.data.count(0) < stream.data.size(),key+" has audio on the effects bus")
+	check(mix.clips["Fang strike"].stream.get_length() < preload("res://team_combat.gd").TWIN_FANG.delay/60.,"each strike finishes sounding before the next one")
 	var pilot := preload("res://pilot.gd").new()
 	var reel: AudioStreamPlayer = mix.clips["Fang reel"]
 	pilot.select_fang(true)

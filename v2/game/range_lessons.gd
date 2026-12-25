@@ -73,11 +73,10 @@ const CHAPTERS = [
 		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."],
 	]],
 	["Interception","Rogue",[
-		# Keep the original drill keys so saved School progress carries over.
-		["sweep","Twin Fang sweep","While detached, tap {aim} to sweep both blades. Strike the bot within 7 m for 45 damage.",1,5],
-		["lash","Hook and reel","Hold {fire} to hook the lime beam. Hold {aim} to shorten the line. Release {fire} to let go.",1],
+		["fang_strikes","Twin Fang melee","While detached, hold {aim} to alternate blades. Land two strikes within 7 m for 45 damage each.",1,5],
+		["fang_hook","Hook and reel","Hold {fire} to hook the lime beam. Hold {aim} to shorten the line. Release {fire} to let go.",1],
 		["grab","Assisted grab","Tap {ability} when brackets appear. The hook stops the bot on contact. Grab recharges in 3 s. Tap {ability} again to release.",1,21],
-		["whip_combo","Pull and sweep","Tap {ability} to grab. Hold {aim} to pull together. Release {aim}, tap {ability} to detach, then tap {aim} within 7 m to sweep.",1,12],
+		["fang_combo","Pull and strike","Tap {ability} to grab. Hold {aim} to pull together. Release {aim}, tap {ability} to detach, then hold {aim} within 7 m to strike.",1,12],
 		["coin_hit","Quick ricochet","Toss a coin toward the bot with {ability}. Tap {fire} on the gold ring before the coin reaches the bot to land a 90 damage crit.",2,7],
 		["afterimage","Afterimage","Press {ability} to flash the bot. Within a second, move sideways and tap {aim} to leave a fading silhouette behind. You can sidestep every second.",2,10],
 		["pistol","Flashpoint","Tap {fire} twice to hit with two pistol rounds. Each body shot deals 25 damage.",2,14]

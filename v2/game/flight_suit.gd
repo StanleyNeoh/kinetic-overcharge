@@ -112,17 +112,19 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 const FANG_TIP := Vector3(-.434,.35,-.092)
 
 static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, reduced: bool):
-	# Both edges cross on the fifth tick. Stagger their heights for clearance.
+	# Snap one sword forward and recover before the opposite hand strikes.
 	var phase: float = 1. - blade.get("swing",0.)
-	var cut := smoothstep(.03,.26,phase) * (1. - smoothstep(.32,.87,phase))
-	if reduced: cut *= .35
+	var active := "R" if blade.get("cut",1) else "L"
+	var strike := smoothstep(-.1,.2,phase) * (1. - smoothstep(.35,.95,phase))
+	if reduced: strike *= .35
 	for side in ["L","R"]:
 		var s := 1. if side == "R" else -1.
+		var cut := strike if side == active and not blade.get("hook",false) else 0.
 		var hook := float(side == "R" and blade.get("hook",false))
 		var label: String = "Fang"+side
 		var part: Node3D = parts[label]
-		part.position = rest[label].origin + Vector3(-.14*cut-.09*hook,-.04+(.06+.04*s)*cut,s*.1*cut)
-		part.rotation = Vector3(s*lerpf(.94,.51,cut),s*lerpf(-.41,.92,cut)+.1*hook,.25*cut+.55*hook)
+		part.position = rest[label].origin + Vector3(-.17*cut-.09*hook,-.04+.06*cut,s*.09*cut)
+		part.rotation = Vector3(s*lerpf(.94,.51,cut),s*lerpf(-.41,.45,cut)+.1*hook,.42*cut+.55*hook)
 		parts["Grip"+side].position = part.position
 
 var winch: Node3D

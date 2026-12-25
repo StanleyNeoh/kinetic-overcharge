@@ -4,7 +4,7 @@ const AssetCache = preload("res://asset_cache.gd")
 const Library = preload("res://sound_library.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
 	"Beacon","Strike","Grapple","Sentry","Pickup","Empty","Flash"]
-const FANG_CUES := ["Fang hook","Fang grab","Fang sweep","Fang catch","Fang release","Fang reel"]
+const FANG_CUES := ["Fang hook","Fang grab","Fang strike","Fang catch","Fang release","Fang reel"]
 const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","gate","impact",
 	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"] + FANG_CUES
 const BANK := "res://assets/audio/cues.bin"
@@ -413,6 +413,7 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 	var filtered := 0.
 	var click := key in ["accept","back","invalid"]
 	var samples := 1984 if click else (3087 if key == "damage" else 11025)
+	if key == "Fang strike": samples = roundi(sound.mix_rate*.15)
 	data.resize(samples*2)
 	for i in samples:
 		var t := float(i)/22050.0
@@ -468,15 +469,12 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			"Launch": value = (low*.75+sin(TAU*208*t)*.19)*exp(-7*t)
 			"Lock": value = sin(TAU*960*t)*pow(cos(25*t),12)*.44*exp(-3*t)
 			"Strike": value = (low*.92+sin(TAU*205*t)*.23)*exp(-16*t)
-			"Fang sweep":
-				# Two steel edges ring as the blades cross on the fifth tick.
-				var snap := t - 5./60.
-				var rush := smoothstep(0.,.072,t)*(1.-smoothstep(.083,.19,t))
-				value = (1.5*low + .15*sin(TAU*(145.*t+1780.*t*t)))*rush
-				if snap >= 0.:
-					value += (.85*noise+.75*low)*exp(-48.*snap)
-					value += (.28*sin(TAU*1220.*snap)+.16*sin(TAU*1870.*snap))*exp(-19.*snap)
-					value += .18*sin(TAU*2433.*snap)*exp(-31.*snap)
+			"Fang strike":
+				# One short edge sound per hand, clear of the next strike.
+				var rush := smoothstep(0.,.015,t)*(1.-smoothstep(.024,.105,t))
+				value = (1.35*low + .14*sin(TAU*(190.*t+2350.*t*t)))*rush
+				value += (.7*noise+.5*low)*exp(-65.*t)
+				value += (.24*sin(TAU*1220.*t)+.12*sin(TAU*1870.*t))*exp(-32.*t)
 			"Fang hook","Fang grab":
 				# A rising, fluttering zip. The assisted launch adds a higher overtone.
 				var phase := TAU*(270.*t+2690.*t*t)

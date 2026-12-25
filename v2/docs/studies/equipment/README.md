@@ -11,7 +11,7 @@ Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../fie
 - Hacker supports the shotgun pump from below. Her trigger hand drops out of sight [when aiming](../../field-kit/pilots.html#trio/aim2). Only the [sniper scope](../../field-kit/pilots.html#trio/aim) blacks out the surrounding view. The [Mirage SMG](../../field-kit/pilots.html#trio/mirage) has a short fore-end and an open stock. Aim switches to the clone. The centered preview tests alignment only. The [marksman rifle](../../field-kit/pilots.html#trio/marksman) keeps the periphery open while aiming.
 - Operator rests the launcher over his shoulder. The full-width front collar ends the tube. His left hand holds the minigun’s transverse handle during carry and moves underneath during inspection. Compare the [front quarter](minigun.png) with the [rear quarter](handle.png). The crossbar appears end-on in a side view. The [Autocannon](../../field-kit/pilots.html#trio/autocannon) rests on the left palm under the red shroud.
 - Rogue centers the katana with both hands and the edge down. In [Fan Shot](../../field-kit/pilots.html#trio/fan), his left hand passes palm down over the hammer with the thumb nearest the viewer. The pose follows [fan fire](../../../game/flight_emitter.gd).
-- Rogue carries [Twin Fang](fangs.png) with one sword in each hand. In **Practice → School → Interception**, check that the [right sword extends for a hook](fangs-hook.png) and the line follows its point. The [shared pose](../../../game/flight_suit.gd) brings the [blades across each other during a sweep](fangs-sweep.png). Both hands should follow their hilts through recovery.
+- Rogue carries [Twin Fang](fangs.png) with one sword in each hand. In **Practice → School → Interception**, check that the [right sword extends for a hook](fangs-hook.png) and the line follows its point. Hold Aim while detached to check the [shared melee pose](../../../game/flight_suit.gd). The swords should alternate, with one hand striking while the other stays ready. Both hands should follow their hilts through recovery.
 - The shared [Grapple](../../field-kit/pilots.html#trio/hook) uses a single axis through the winch and anchor. Each pilot [inspects it one-handed](../../field-kit/pilots.html#trio/hookInspect).
 
 ## Inventory and evidence
@@ -49,7 +49,7 @@ In Godot 4.8 Compatibility, check all 21 GLBs for colors, vertices and named piv
 
 The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Twin Fang and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
 
-[Swing checks](../../../game/tests/swing_forecast.gd) check that the hook stops a flying pilot, reels to zero and holds both pilots together. [Team checks](../../../game/tests/team_rules.gd) cover contact between the two pilot capsules. The [School checks](../../../game/tests/training_range.gd) cover the manual hook, reeling, assisted grab, release and sweep.
+[Swing checks](../../../game/tests/swing_forecast.gd) check that the hook stops a flying pilot, reels to zero and holds both pilots together. [Team checks](../../../game/tests/team_rules.gd) cover contact between the two pilot capsules and the interval between strikes. The [School checks](../../../game/tests/training_range.gd) cover the manual hook, reeling, assisted grab, release and rapid melee.
 
 ## Rebuild and verify
 

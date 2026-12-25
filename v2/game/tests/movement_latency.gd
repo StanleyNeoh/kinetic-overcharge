@@ -27,11 +27,11 @@ func _initialize():
 	for scenario in ["local","fixed","jitter","burst","guest_pause","host_pause"]:
 		check(run_route(scenario),scenario+" completed")
 	floor_body.free()
-	check(guest_minigun(),"guest minigun checks completed")
+	check(guest_auto_fire(),"guest automatic attack checks completed")
 	print("MOVEMENT LATENCY failures=",failures)
 	quit(int(failures > 0))
 
-func guest_minigun() -> bool:
+func guest_auto_fire() -> bool:
 	var game = preload("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -73,6 +73,16 @@ func guest_minigun() -> bool:
 	check(p.charging >= Combat.SPIN_START and p.shot_seq == shots,"motor alone cannot fire in silence")
 	for i in Combat.SPIN_MAX: game.step_roster(idle)
 	check(not p.charging and p.shot_seq == shots,"silence expires the held trigger")
+	game.teams.action(2,"class",{"role":"Rogue","katana":"Twin Fang"})
+	var before: int = p.burst_seq
+	game.handle_action(2,"fire",{"press_tick":host.tick+1},Vector2.ZERO)
+	for i in 60:
+		host.receive(host.tick+1,[fire])
+		game.step_roster(idle)
+	check(p.burst_seq == before+6 and p.cut == 0,"guest holds Twin Fang for six alternating strikes in one second")
+	host.receive(host.tick+1,[idle])
+	game.step_roster(idle)
+	check(not p.swing and p.burst_seq == before+6,"release on the next ready tick stops guest melee")
 	guest.free()
 	game.free()
 	return true
