@@ -876,41 +876,34 @@ func coin_impact() -> bool:
 	check(p.coins == 2 and p.ammo[1] == 6 and not p.body.scoped,"E tosses a coin without shooting or zooming")
 	teams.aim(1,PI,0)
 	combat_ticks(85)
-	check(not teams.combat.orbs and p.ammo[1] == 6 and not p.shot_seq and q.body.hp == 100,"an unprimed toss never spends a round")
+	check(not teams.combat.orbs and p.ammo[1] == 6 and not p.shot_seq and q.body.hp == 100,"a toss alone never spends a round")
 	teams.aim(1,0,-.08)
 	teams.action(1,"ability",{})
 	teams.action(1,"charge",{})
 	combat_ticks(10)
 	teams.action(1,"slot_1",{})
 	combat_ticks(80)
-	check(not p.shot_seq and not p.charging,"holstering Frontier cancels the primed fan")
+	check(not p.shot_seq and not p.charging,"holstering Frontier cancels the queued fan")
 	teams.action(1,"slot_2",{})
 	combat_ticks(32)
-	q.body.hp = 300
 	teams.action(1,"ability",{})
 	combat_ticks(12)
 	teams.aim(1,PI,0)
 	teams.action(1,"charge",{})
 	combat_ticks(42)
-	check(teams.state_for(1).me.fan == 6 and not p.shot_seq,"a full fan waits for the airborne coin")
+	check(teams.state_for(1).me.fan == 6 and not p.shot_seq,"a full fan waits for Aim release")
 	for i in 30:
 		combat_ticks(1)
 		if not teams.combat.orbs: break
-	check(p.shot_seq == 1 and p.salvo == 5 and not p.charging and q.body.hp == 265,"contact releases the first fan round immediately")
-	if not p.shot_seq: return false
+	check(not teams.combat.orbs and not p.shot_seq and not p.salvo and p.ammo[1] == 6 and q.body.hp == 100,"enemy contact cannot fire the held fan")
+	check(teams.state_for(1).me.fan == 6,"all rounds remain queued after contact")
 	var impact: Vector3 = p.bursts.back().event[1]
 	check(impact.distance_to(q.start) < 1. and p.look.z > .99 and not p.refund_seq,"coin contact consumes the coin without a refund or camera turn")
 	teams.action(1,"release_charge",{})
-	for i in 5:
-		p.body.position.x += .4
-		combat_ticks(4)
-		check(p.shot_seq == i+1,"coin fan waits five ticks between rounds")
-		combat_ticks(1)
-		var direction: Vector3 = p.shot[1].direction_to(p.shot[2])
-		check(direction.is_equal_approx(p.shot[1].direction_to(impact)),"each round aims at the same impact point as the shooter moves")
-	check(p.shot_seq == 6 and q.body.hp == 90 and not p.ammo[1] and p.reload == 90,"all six fan rounds spend ammo and start one normal reload")
-	combat_ticks(95)
-	check(p.shot_seq == 6 and p.ammo[1] == 6 and not p.salvo,"releasing Aim after contact cannot fire twice")
+	combat_ticks(1)
+	check(p.shot_seq == 1 and p.salvo == 5 and p.shot[2].z > 0,"releasing Aim fires toward the crosshair")
+	combat_ticks(25)
+	check(p.shot_seq == 6 and q.body.hp == 100 and not p.ammo[1] and p.reload == 90,"the manual fan ignores the old impact point")
 	return true
 
 func coin_landing() -> bool:
@@ -929,26 +922,25 @@ func coin_landing() -> bool:
 	teams.aim(1,PI,0)
 	teams.action(1,"charge",{})
 	combat_ticks(16)
-	check(teams.state_for(1).me.fan_primed and not p.shot_seq,"an airborne miss holds the fan")
+	check(teams.state_for(1).me.fan == 3 and not p.shot_seq,"Aim queues rounds while the coin is airborne")
 	for i in 12:
 		combat_ticks(1)
 		if coin.has("rest_normal"): break
-	check(coin.has("rest_normal") and not p.charging and p.shot_seq == 1 and p.salvo == 2,"ground contact releases only the three primed rounds")
-	combat_ticks(10)
-	check(p.shot_seq == 3 and p.ammo[1] == 3 and not p.refund_seq,"a miss still spends every queued shot")
-	if p.shot_seq:
-		check(p.shot[2].distance_to(coin.position) < .03 and p.look.z > .99,"the fan strikes the ground where the coin landed")
+	check(coin.has("rest_normal") and p.charging and not p.shot_seq and not p.salvo and p.ammo[1] == 6,"ground contact cannot fire the held fan")
+	var queued: int = teams.state_for(1).me.fan
 	teams.action(1,"release_charge",{})
-	combat_ticks(32)
+	combat_ticks(1+(queued-1)*teams.combat.FAN_INTERVAL)
+	check(p.shot_seq == queued and p.ammo[1] == 6-queued and p.shot[2].z > 0,"release fires the queued rounds along the crosshair after landing")
+	combat_ticks(30)
 	teams.action(1,"fire",{})
 	combat_ticks(1)
-	check(p.shot_seq == 4 and p.shot[2].z > 0 and not p.shot[5],"the next single shot uses the crosshair")
+	check(p.shot_seq == queued+1 and p.shot[2].z > 0 and not p.shot[5],"the next single shot uses the crosshair")
 	p.ammo[1] = 0
 	teams.aim(1,0,-.08)
 	teams.action(1,"ability",{})
 	teams.action(1,"charge",{})
 	combat_ticks(80)
-	check(p.shot_seq == 4 and not p.salvo and p.reload,"a landing during an empty reload cannot grant a fan")
+	check(p.shot_seq == queued+1 and not p.salvo and p.reload,"a landing during an empty reload cannot grant a fan")
 	ground.free()
 	return true
 
@@ -1029,7 +1021,7 @@ func coin_bounce() -> bool:
 	combat_ticks(12)
 	var disc: Dictionary = combat._owned(p,"Disc")
 	check(disc.get("banked",false) and disc.position.z > -11.9 and is_equal_approx(disc.velocity.z,72.) and disc.velocity.y > 0,"release momentum carries the coin into a thin wall after reversal")
-	check(not p.shot_seq and teams.state_for(1).me.fan_primed,"a wall bounce keeps the fan primed")
+	check(not p.shot_seq and teams.state_for(1).me.fan == 2,"a wall bounce leaves the fan charging")
 	teams.action(1,"cancel_charge",{})
 	p.body.velocity = Vector3.ZERO
 	combat_ticks(1)
@@ -1048,14 +1040,13 @@ func coin_bounce() -> bool:
 	teams.action(1,"charge",{})
 	combat_ticks(1)
 	var landed: Vector3 = disc.position
-	check(p.shot_seq == 1 and p.salvo == 1 and not p.charging,"a kicked coin commits the fan during shot recovery")
+	check(p.shot_seq == 1 and not p.salvo and p.charging,"a kicked coin landing during recovery leaves Aim held")
 	check(not watcher.flash,"landing a shot coin has no flash")
 	check(disc in combat.orbs and disc.velocity == Vector3.ZERO and disc.history.is_empty(),"landing retires shot history")
 	check(not combat._owned(p,"Disc") and disc not in combat._cores(),"resting coin is no longer a target")
 	p.body.position.x += 3.
 	combat_ticks(29)
-	check(p.shot_seq == 2 and p.ammo[1] == 5 and not p.salvo,"the primed round fires when recovery ends")
-	check(p.shot[2].z > landed.z and p.shot[2].y < 85.,"the front of the wall intercepts the shot toward its top")
+	check(p.shot_seq == 1 and p.ammo[1] == 6 and not p.salvo and p.charging,"recovery cannot trigger a delayed fan")
 	check(teams.state_for(1).orbs[0].position == landed,"landed coin stays at the collision point")
 	combat._hitscan(p,eye,eye.direction_to(landed),combat.KITS.Rogue[1],false)
 	check(disc.kick == 1 and disc.position == landed,"resting coin stays put when shot")
@@ -1151,7 +1142,7 @@ func coin_timing() -> bool:
 	p.slot = 1
 	p.body.position = Vector3(0,80,0)
 	q.body.position = Vector3(6,80,-5)
-	# Use real trigger presses at the last locked tick and both time boundaries.
+	# Check the arming boundary and longer flights with both trigger modes.
 	for age in [3,11,12,89,90]:
 		for fan in [false,true]:
 			combat.clear_coins(p)
@@ -1168,7 +1159,6 @@ func coin_timing() -> bool:
 			var coin: Dictionary = combat._owned(p,"Disc")
 			if not coin: return false
 			var ready: bool = age >= 12
-			var crit: bool = age >= 90
 			var label := "tick %d fan=%s"%[age,fan]
 			check(teams.state_for(1).me.disc_active == ready and (coin in combat._cores()) == ready,"coin readiness "+label)
 			check(coin.history.size() == clampi(age-11,0,7),"only armed positions count "+label)
@@ -1178,9 +1168,9 @@ func coin_timing() -> bool:
 				check(coin.kick == 0 and p.refund_seq == refunds and p.ammo[1] == 5 and q.body.hp == 100,"early shot passes through "+label)
 				continue
 			p.salvo = 0
-			var damage := (35 if fan else 45)*(2 if crit else 1)
+			var damage := 70 if fan else 90
 			check(coin.kick == 1 and p.refund_seq == refunds+1 and q.body.hp == 100-damage,"ricochet damage "+label)
-			check(p.hit == ("CRIT" if crit else "HIT") and not p.headshot_seq,"ricochet feedback "+label)
+			check(p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"ricochet feedback "+label)
 	return true
 
 func coin_shots() -> bool:
@@ -1200,15 +1190,14 @@ func coin_shots() -> bool:
 	if not disc: return false
 	var start: Vector3 = disc.position
 	p.body.ground = true
-	# Hit at ticks 29, 59 and 89 so the third shot lands just before crits start.
 	combat_ticks(28)
 	check(combat.orbs.size() == 1 and disc.position.y > start.y+1.,"coin rises")
 	shoot_coin(disc)
 	check(p.disc_used and combat.orbs.size() == 1 and p.ammo[1] == 6,"shot keeps coin in play and returns the round")
 	check(disc.time == combat.DISC_LIFE and disc.velocity.y > 0 and disc.history == [disc.position],"jump retains only the fresh arc")
-	check(q.alive and q.body.hp == 55 and p.kills == 0,"first coin shot leaves a full-health pilot at 55 HP")
-	check(p.receipts.any(func(r): return not r.event[3] and r.event[2] == 45 and r.event[5] == 1.),"coin hit reports 45 damage without a crit")
-	check(p.hit == "HIT" and q.received == "HIT" and not p.headshot_seq,"both pilots get regular hit feedback")
+	check(q.alive and q.body.hp == 10 and p.kills == 0,"first coin shot leaves a full-health pilot at 10 HP")
+	check(p.receipts.any(func(r): return r.event[3] and r.event[2] == 90 and r.event[5] == 2.),"coin hit reports a 90 damage crit")
+	check(p.hit == "CRIT" and q.received == "CRIT" and not p.headshot_seq,"both pilots get crit feedback without a direct headshot")
 	var first: Vector3 = disc.velocity
 	combat_ticks(23)
 	teams.action(1,"fire",{})
@@ -1218,11 +1207,10 @@ func coin_shots() -> bool:
 	shoot_coin(disc)
 	check(p.ammo[1] == 6 and p.coins == 2 and disc.time == combat.DISC_LIFE,"second shot reuses the same coin")
 	check(disc.velocity.is_equal_approx(Vector3(-3.75,5,0)) and disc.hp == combat.DISC_HP,"second kick goes left without damaging the coin")
-	check(q.alive and q.body.hp == 10 and p.kills == 0,"second coin shot leaves 10 HP")
+	check(not q.alive and p.kills == 1 and p.amount == 90,"second coin shot eliminates the same pilot")
+	check(q.has("death") and q.death.critical and q.death.multiplier == 2.,"coin elimination preserves the crit")
 	combat_ticks(29)
 	shoot_coin(disc)
-	check(not q.alive and p.kills == 1 and p.amount == 45,"third coin shot eliminates the same pilot")
-	check(q.has("death") and not q.death.critical and q.death.multiplier == 1.,"coin elimination has no crit bonus")
 	check(disc.velocity == Vector3.UP*6 and p.ammo[1] == 6,"third kick rises vertically and refunds the round")
 	teams.aim(1,PI/2,0)
 	check(disc.age == 90 and disc.time > 0,"kicks preserve total airtime")
@@ -1231,7 +1219,7 @@ func coin_shots() -> bool:
 	combat_ticks(29)
 	shoot_coin(disc)
 	check(disc.velocity.is_equal_approx(first),"fourth kick repeats the first after turning")
-	check(q.body.hp == 10 and p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"keeping the same coin aloft earns a 90 damage crit")
+	check(q.body.hp == 10 and p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"longer airtime keeps the same 90 damage crit")
 	combat_ticks(combat.DISC_LIFE)
 	check(combat.orbs.is_empty(),"unattended coin expires")
 	wall.free()
@@ -1265,8 +1253,8 @@ func coin_targeting() -> bool:
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
-	check(far.alive and far.body.hp == 65 and p.amount == 35,"fan ricochet deals 35 damage")
-	check(p.hit == "HIT" and p.hit_multiplier == 1. and not p.headshot_seq,"fan ricochet reports a regular hit")
+	check(far.alive and far.body.hp == 30 and p.amount == 70,"fan ricochet deals 70 damage")
+	check(p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"fan ricochet reports a crit")
 	check(near.body.hp == 100 and ally.body.hp == 100,"ricochet skips cover and allies")
 	check(p.ammo[1] == 6 and p.salvo == 1 and teams.state_for(1).me.refund_seq == 1,"fan refunds the shot without extending the burst")
 	check(teams.state_for(1).me.fanning,"fan animates hammer")

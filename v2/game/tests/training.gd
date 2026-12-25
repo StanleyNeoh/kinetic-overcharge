@@ -137,17 +137,17 @@ func check_marker_accuracy():
 	game.team_view._input(click)
 	step()
 	check(stats.shots == 1 and game.team_state.me.ammo == 5,"left click fires one precision shot")
-	step(72)
-	check(not game.team_state.me.disc_active and stats.shots == 1,"an unprimed landing leaves accuracy unchanged")
 	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
 	game.team_view._input(click)
 	step(17)
-	check(game.team_state.me.fan == 3 and stats.shots == 1,"held Aim queues without firing")
+	check(game.team_state.me.disc_active and game.team_state.me.fan == 3 and stats.shots == 1,"held Aim queues while the coin is airborne")
+	step(55)
+	check(not game.team_state.me.disc_active and game.team_state.me.fan == 5 and stats.shots == 1,"holding right-click through landing spends no rounds")
 	click.pressed = false
 	game.team_view._input(click)
-	step(11)
-	check(stats.shots == 4 and game.team_state.me.ammo == 2,"release fires three rounds")
+	step(21)
+	check(stats.shots == 6 and game.team_state.me.ammo == 0,"releasing right-click fires the five queued rounds")
 
 func check_lineup():
 	var roles_by_kind := {}

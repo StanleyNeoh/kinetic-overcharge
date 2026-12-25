@@ -147,7 +147,7 @@ In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 secon
 
 **Fan fire**
 
-Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, keep holding Aim while your Ricochet Coin is airborne to prime the fan. When the coin hits an enemy or lands on the ground, the queued rounds fire at that spot. Each automatic round deals 35 damage. Manually aimed fan rounds can deal 105 on a direct headshot.
+Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, a fan round deals 35 damage to the body, 70 on a ricochet or 105 on a direct headshot.
 
 **Dash slash**:
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
@@ -157,7 +157,7 @@ A **Rogue** ability that spends a charge to turn towards the crosshair, gain spe
 In V2, press Ability with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Tap Aim for Afterimage to move up to 6 m once per second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
-In V2, press Ability with Frontier to toss a coin. Each hit from its owner's revolver returns one round, kicks the coin into another arc and redirects the shot to the nearest visible enemy in range. In V2, the coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. The coin becomes a target after 0.2 seconds. Ricochets within 28 m deal 45 damage per single shot or 35 per fan round. After 1.5 seconds of continuous airtime, a gold ring signals a crit for 90 or 70 damage respectively. Kicks and wall or ceiling bounces preserve airtime. Landing ends it. V1 uses a 25 m range.
+In V2, press Ability with Frontier to toss a coin. The coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. A gold ring marks the coin as a target after 0.2 seconds. Shooting your coin returns one round, kicks it into another arc and redirects the shot to the nearest visible enemy within 28 m. Every ricochet scores a crit for 90 damage per single shot or 70 per fan round. The coin can bounce off walls and ceilings until it lands or hits an enemy. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

@@ -175,7 +175,7 @@ func shared_corner():
 		if bot.target or not mover.body.ray(mover.body.position+mover.body.eye_offset,enemy.body.position+Vector3.UP*.7): hidden = false
 		if mover.refund_seq>prior and enemy.body.hp<100.: break
 	check(hidden and only_scan,"only the live scan informed the protected Rogue")
-	check(mover.refund_seq>prior and enemy.body.hp==55.,"real beacon contact led to a 45 damage corner shot")
+	check(mover.refund_seq>prior and enemy.body.hp==10.,"real beacon contact led to a 90 damage ricochet crit")
 
 # After a knockback the floor under Overcharge's ramp looks safe.
 # A straight approach to the central ring walks into the sloping ceiling.

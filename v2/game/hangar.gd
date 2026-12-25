@@ -37,11 +37,11 @@ const PRIMARY_HINTS := {
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Hit a pilot to kill and plant a beacon, even midair. Or shoot a surface. Recall after 15 s.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Launch enemies and punish airborne targets.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
-	"Rogue":["Revolver shots deal 45 damage. Direct headshots deal triple damage.","Dash slash","Dash forward through enemies. Hold Aim with the katana to halve frontal damage.","Ricochet Coin","Shoot your coin after 0.2 s to refund the round and hit the nearest visible enemy within 28 m.",Color("c89bff")]
+	"Rogue":["Revolver shots deal 45 damage. Direct headshots deal triple damage.","Dash slash","Dash forward through enemies. Hold Aim with the katana to halve frontal damage.","Ricochet Coin","Shoot your coin after 0.2 s to refund the round and crit the nearest visible enemy within 28 m.",Color("c89bff")]
 }
 
 static func revolver_hint(weapon: String) -> String:
-	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Ability tosses a coin. Shoot it to ricochet or hold Aim to fan where it lands."
+	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Toss a coin with Ability, then shoot it for a 2× crit."
 	return "Tap Fire to shoot. Press Ability to flash foes facing you within 15 m. Tap Aim to sidestep up to 6 m and leave an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")

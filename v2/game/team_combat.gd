@@ -79,7 +79,6 @@ const DISC_HP := 30
 const DISC_DELAY := 120
 const DISC_CAPACITY := 3
 const DISC_ARM_TICKS := 12
-const DISC_CRIT_TICKS := 90
 const FLASH_TICKS := 48
 const FLASH_HOLD := 10
 const FLASH_IMMUNITY := 120
@@ -384,7 +383,6 @@ func private_state(p: Dictionary) -> Dictionary:
 		"melee_cd":p.melee_cd/60.0,"salvo":salvo_size(p) if weapon == "Rocket launcher" and p.charging else 0,
 		"imprint":p.imprint,"evade_cd":p.evade_cd/60.,
 		"fan":fan_size(p) if p.charging and frontier else 0,
-		"fan_primed":frontier and p.charging > 0 and not disc.is_empty(),
 		"refund_seq":p.refund_seq,"refund_fan":p.refund_fan,
 		"fanning":weapon == "Revolver" and (p.salvo > 0 or (p.shot_ticks > SHOT_VISIBLE_TICKS-FAN_INTERVAL and p.shot[Shot.KIND] == "Revolver" and p.shot[Shot.CHARGED])),
 		"reload_duration":kit.reload/60.0,"reload":p.reload/60.0,"cooldown":p.cooldown/60.0,"cd1":primary/60.0,"cd2":secondary/60.0,
@@ -869,15 +867,11 @@ func _spend_round(p: Dictionary, kit: Dictionary):
 func _fire_revolver(p: Dictionary, kit: Dictionary, aim: Vector3, rounds: int):
 	_spend_round(p,kit)
 	var eye: Vector3 = p.start + p.body.eye_offset
-	# Only an impact starts a salvo before its first shot. Manual fans follow the crosshair.
-	if not p.salvo: p.fan_point = Vector3.INF
-	var coin_fan: bool = p.fan_point.is_finite()
 	var fan: bool = p.salvo > 0 or rounds > 1
-	if coin_fan: aim = eye.direction_to(p.fan_point)
-	elif fan: aim = _spread_aim(p,aim,1.)
+	if fan: aim = _spread_aim(p,aim,1.)
 	p.salvo = rounds-1
 	if p.salvo: p.cooldown = FAN_INTERVAL
-	_hitscan(p,eye,aim,kit,fan,false,coin_fan)
+	_hitscan(p,eye,aim,kit,fan)
 
 func _guard(q: Dictionary, direction: Vector3, reflected := false) -> float:
 	if not q.blocking or q.look.dot(-direction) < (.17 if q.reflect else .5): return 1.
@@ -899,7 +893,7 @@ func _spread_aim(p: Dictionary, aim: Vector3, degrees: float) -> Vector3:
 	var angle := deg_to_rad(degrees)*sqrt(rng.randf())
 	return aim.rotated(axis,angle).rotated(aim,rng.randf()*TAU)
 
-func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false, coin_fan := false):
+func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false):
 	if kit.name == "Minigun" and not reflected: aim = _spread_aim(p,aim,1.8)
 	var end: Vector3 = eye + aim * kit.reach
 	var wall: Dictionary = p.body.ray(eye,end)
@@ -907,7 +901,7 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 	var hit := _trace(p,eye,end)
 	var disc := {}
 	var bounce := Vector3.INF
-	if kit.name == "Revolver" and not kit.has("pistol") and not reflected and not coin_fan:
+	if kit.name == "Revolver" and not kit.has("pistol") and not reflected:
 		# Clip the ray at the first solid hit. Prefer the most recent position
 		# across all coins, then the closest coin on that ray.
 		var limit: Vector3 = hit.get("point",end)
@@ -945,13 +939,11 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 		var scale := _guard(q,aim,reflected)
 		if not scale:
 			_damage(p,q,0,false,true)
-			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true,coin_fan)
+			_hitscan(q,q.start+q.body.eye_offset,q.look,kit,charged,true)
 			return
 		if p.has("range_stats"): p.range_stats.hits += 1
-		# Coins use the head for visibility. Only airtime earns a ricochet crit.
-		var critical: bool = disc.age >= DISC_CRIT_TICKS if ricochet else Pilot.Utility.head_hit(hit.point,q.start,q.body)
-		_damage(p,q,amount*scale,critical and not coin_fan,false,false,"Flashpoint" if kit.has("pistol") else kit.name,ricochet)
-		if kit.name == "Revolver": q.last_coin_fan = coin_fan
+		var critical := ricochet or Pilot.Utility.head_hit(hit.point,q.start,q.body)
+		_damage(p,q,amount*scale,critical,false,false,"Flashpoint" if kit.has("pistol") else kit.name,ricochet)
 
 func _shotgun(p: Dictionary, eye: Vector3, aim: Vector3, draw: float):
 	var side := aim.cross(Vector3.UP).normalized()
@@ -1537,15 +1529,6 @@ func _coin_contact(disc: Dictionary, owner: Dictionary, end: Vector3) -> Vector3
 		first = fraction
 	return disc.position+travel*first if is_finite(first) else Vector3.INF
 
-func _release_coin_fan(p: Dictionary, point: Vector3):
-	if not p.charging or not _frontier(p) or p.body.tool_equipped or p.body.hammer or p.armor: return
-	if not settings.abilities or p.freeze or p.salvo or p.reload or not p.ammo[1]: return
-	# Commit only the rounds already queued. The gun still respects shot recovery and cover.
-	p.salvo = fan_size(p)
-	p.charging = 0
-	p.fan_point = point
-	if not p.cooldown: _fire_revolver(p,weapon_kit(p),p.look,p.salvo)
-
 func _move_disc(disc: Dictionary, owner: Dictionary):
 	var body: Pilot = owner.body
 	disc.previous = disc.position
@@ -1555,7 +1538,6 @@ func _move_disc(disc: Dictionary, owner: Dictionary):
 	if contact.is_finite():
 		orbs.erase(disc)
 		_burst(owner,contact,"Ricochet")
-		_release_coin_fan(owner,contact)
 		return
 	if wall:
 		var normal: Vector3 = wall.normal
@@ -1565,7 +1547,6 @@ func _move_disc(disc: Dictionary, owner: Dictionary):
 			disc.velocity = Vector3.ZERO
 			# Retire every past shot position as soon as the coin lands.
 			disc.history.clear()
-			_release_coin_fan(owner,wall.position)
 			return
 		if absf(normal.y) <= 0.65: disc.banked = true
 		disc.velocity -= normal * (1.0 + DISC_RESTITUTION) * disc.velocity.dot(normal)

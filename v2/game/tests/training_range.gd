@@ -163,23 +163,10 @@ func practice(key: String):
 		"scissor":
 			act("charge",32)
 			act("release_charge",4)
-		"coin_hit":
-			use_ability(12)
-			var aim := InputEventAction.new()
-			aim.action = "aim"
-			aim.pressed = true
-			game.team_view._input(aim)
-			tick(42)
-			check(game.team_state.me.fan_primed and game.team_state.me.fan == 6 and not guide.drill.complete,"hold Aim to prime all six rounds")
-			game.yaw += PI
-			tick(42)
-			check(not game.team_state.me.fan_primed and not game.team_state.me.ammo,"coin fires the fan before Aim is released")
-			aim.pressed = false
-			game.team_view._input(aim)
 		"pistol":
 			act("fire",14)
 			act("fire",2)
-		"disc","bank":
+		"disc","bank","coin_hit":
 			act("ability",2)
 			tick(34)
 			if key == "bank":
@@ -192,6 +179,8 @@ func practice(key: String):
 				game.yaw = atan2(-aim.x,-aim.z)
 				game.pitch = asin(aim.normalized().y)
 			act("fire",10)
+			if key == "coin_hit":
+				check(guide.drill.complete and game.teams.players[2].body.hp == 10 and game.team_state.me.ammo == 6,"quick ricochet crits for 90 and refunds the shot")
 		"beacon":
 			game.pitch = -.2
 			act("ability")

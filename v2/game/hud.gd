@@ -367,7 +367,7 @@ func scan_markers(state: Dictionary, mine: Dictionary):
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
-		if orb.own and orb.age >= Combat.DISC_CRIT_TICKS*Pilot.DT:
+		if orb.own:
 			draw_arc(at,10.,0.,TAU,28,Emitter.DISC_LIGHT,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
@@ -758,7 +758,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.get("sentry",false): status = "SENTRY   /   %d ROUNDS"%info.sentry_ammo
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
 		elif info.weapon == "Revolver" and info.get("fan",0):
-			status = ("COIN PRIMED" if info.fan_primed else "RELEASE")+"   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
+			status = "RELEASE   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
@@ -833,7 +833,6 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
 		if info.charge == 1:
 			var prompt := "FULL SPEED" if info.weapon == "Minigun" else "RELEASE"
-			if info.get("fan_primed",false): prompt = "COIN PRIMED"
 			caption(size*.5+Vector2(0,-51),prompt,L,13)
 	var alerts := []
 	if p.has("burning"):

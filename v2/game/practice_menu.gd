@@ -140,7 +140,7 @@ func refresh():
 	if selected == 0:
 		result.position.y = 566
 		if kit.role == "Rogue":
-			result.text = "Frontier   /   Toss a coin with Ability. Hold Aim to fan on impact."
+			result.text = "Frontier   /   Toss a coin with Ability. Shoot it for a 2× crit."
 			if kit.revolver() == "Flashpoint":
 				result.text = "Flashpoint   /   %s   Afterimage      %s   Flash Pulse"%[ui.key("aim"),ui.key("ability")]
 		elif kit.role == "Hacker":

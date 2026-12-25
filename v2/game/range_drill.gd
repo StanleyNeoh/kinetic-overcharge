@@ -329,7 +329,7 @@ func observe(cmd: Array) -> bool:
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
-		"coin_hit": complete = source == "Revolver" and q.get("last_coin_fan",false)
+		"coin_hit": complete = source == "Revolver" and p.disc_used and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
 		"transfer":
 			if b.tethered:
 				if not hooked: first_anchor = b.anchor
