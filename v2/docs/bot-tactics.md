@@ -152,7 +152,7 @@ Compare a protected ground path, a low Glide, a high crossing and a mixed route 
 **Fly through normal controls.** Use the [pilot model](../game/pilot.gd#L239) to predict a few short trajectories. Carry forward velocity, wing alignment, gravity, current view, turn limits and health. Sweep the full capsule along the best candidates. Execute the first part, observe the actual result and predict again. Budget expensive checks across pilots. Reuse stable paths and invalidate them after a collision, sudden velocity change or failed arrival.
 
 - Trade height for speed in clear space, pull up before a turn, use Air brake when the exit would be overshot, and land with room to fight.
-- A Backwards glide can keep a pursuer in view. The wings and weapon share one view. When a shot would spoil a turn, the pilot must choose. Never aim independently of the flight controls.
+- The wings and weapon share one view. Facing a pursuer directly behind the pilot stalls the wings. Fold them to shoot back if there is room to fall. Otherwise keep facing the escape route.
 - Estimate a safe number of Boosts using current HP, modifiers and the true cost of the next pulse. Account for delayed healing and the Terrain bonus. Protect an exit reserve when entering a risky fight. Do not assume future healing.
 - A Power hammer carrier uses ground routes, super jumps, air strafing and wall movement. If stranded, evaluate a legal throw to score, hand off or save the hammer, then check that equipment has returned before attempting flight.
 

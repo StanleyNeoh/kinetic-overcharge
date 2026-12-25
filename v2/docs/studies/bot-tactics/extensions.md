@@ -25,7 +25,7 @@ The host sets roles and enables catches. The [catch check](../../../game/main.gd
 | P11 Build a gap | Runner starts under pressure | Take the fastest clear line with a second exit | Gap safe or hunter cuts ahead |
 | P12 Climb out | Hunter below, launch or Boost available | Gain height without stalling | Hunter follows or safe exit opens |
 | P13 Dive through a gap | Pursuer higher with less turning room | Descend beneath an obstruction | Clear room to pull up |
-| P14 Watch the hunter | Rear pressure likely | Backwards glide along a known clear lane | Need forward sight to turn |
+| P14 Watch the hunter | Rear pressure likely | Fold wings for a brief look back over a clear lane | Need forward sight to turn or recover |
 | P15 Force an overshoot | Hunter closing fast | Air brake and turn outside the catch radius | Hunter passes or slows |
 | P16 Attempt a Reversal | Hunter overshoots | Turn onto their trailing side without exposing a catch | Advantage gained or lost |
 | P17 Defend the escape | Hunter threatens a direct tag | Use a legal class action while maintaining flight | Line broken or firing risks collision |

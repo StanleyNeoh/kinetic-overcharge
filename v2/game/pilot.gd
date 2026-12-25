@@ -264,7 +264,7 @@ static func impact(speed: float) -> float:
 	return minf(8.0, maxf(0, speed-10) * 0.1)
 
 func alignment() -> float:
-	return absf(axis.dot(velocity.normalized())) if deployed and velocity.length()>0.1 else 1.0
+	return clampf(axis.dot(velocity.normalized()), 0., 1.) if deployed else 1.
 
 var terrain_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO,Vector3.ZERO,1)
 
@@ -274,28 +274,24 @@ func ray(start: Vector3, end: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(terrain_ray)
 
 func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: float, brake: bool, opening: bool):
+	# A sharp reversal turns the wings with the view. Interpolating
+	# opposite vectors would leave the nose stuck on the old heading.
+	if opening or (motion_dt > 0. and axis.dot(look) < -.5):
+		axis = look
+	else:
+		axis = axis.lerp(look, motion_dt*10).normalized()
 	var speed := velocity.length()
 	var direction := velocity.normalized()
 	if speed <= gravity * motion_dt:
 		velocity.y -= gravity*motion_dt
 		return
-	var target := look
-	if absf(axis.dot(target)) <= 0.00001:
-		# Match dominant component signs to keep ties symmetric.
-		if axis[axis.abs().max_axis_index()] * target[target.abs().max_axis_index()] < 0:
-			target = -target
-	elif axis.dot(target)<0:
-		target = -target
-	if not opening:
-		axis = axis.lerp(target, motion_dt*10).normalized()
-	var guide := axis if axis.dot(direction)>=0 else -axis
 	var aligned := alignment()
-	if aligned <= 0.00001: guide = Vector3.ZERO
-	# As the wing stalls, gravity takes over from both lift and steering.
-	var authority := smoothstep(3,15,speed)
+	# Reverse flow stalls the wings even at speed. Leave a little steering
+	# at right angles so a level pilot can turn out of a vertical fall.
+	var authority := smoothstep(3,15,speed) * smoothstep(-.05,.5,axis.dot(direction))
 	var lift := Vector3.UP.slide(direction) * gravity * 0.97 * authority * aligned
 	var steer_input := wish + (look - flat_forward) * forward_input
-	var steer := guide.slide(direction) + steer_input.slide(direction)*0.31
+	var steer := axis.slide(direction) + steer_input.slide(direction)*0.31
 	# Finite lateral force makes fast turns sweep wider. Braking trades speed for grip.
 	var turn_force := lerpf(44 if brake else 72, 132 if brake else 104, smoothstep(40,80,speed))
 	var acceleration := Vector3.DOWN * gravity + lift + steer.limit_length() * turn_force * authority
@@ -305,6 +301,9 @@ func fly(look: Vector3, wish: Vector3, flat_forward: Vector3, forward_input: flo
 	velocity = travel * maxf(0, speed - gravity * travel.y * motion_dt)
 	var drag := 0.028 + (1-aligned)*0.95 + (1.3 if brake else 0.0)
 	velocity *= 1-drag*motion_dt
+	# Shed reverse drift without braking the fall or adding forward thrust.
+	var backwards := maxf(0., -velocity.dot(flat_forward))
+	velocity += flat_forward * minf(backwards, turn_force * motion_dt)
 
 func near_terrain(origin: Vector3) -> bool:
 	var pulse := SphereShape3D.new()
@@ -438,7 +437,6 @@ func step(cmd: Array):
 	var on_wall := can_run and _wall_step(flags)
 	var opening := not deployed
 	deployed = not ground and not on_wall and (permanent or bool(flags & WING))
-	if deployed and opening: axis = look
 	if not ground and not on_wall:
 		if deployed:
 			fly(look,wish,-basis_view.z,maxf(0,-move.y),brake,opening)

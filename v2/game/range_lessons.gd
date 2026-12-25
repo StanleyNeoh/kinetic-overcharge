@@ -20,7 +20,7 @@ const CHAPTERS = [
 		["glide","Deploy wings","Sprint off the edge, then hold {jump}. Steer toward the hoop. Open wings take body hits.",1,15,"The sniper fires from the deck. Sprint off the edge, hold {jump} and glide away from the firing line."],
 		["look","Steer a glide","Hold {jump} in the air and aim down to dive. Aim steadies over 1.5 s of gliding or falling. Boosting resets it.",1,15,"Glide off the deck with {jump}. Turn and dive as the sniper lines up a shot behind you."],
 		["brake","Glide brake","Hold {jump} off the edge. Hold {brake} to slow down. Fold your wings to reduce your target size.",1,15,"Glide off the deck. Hold {brake} and turn to change speed and direction before the next shot."],
-		["dive","Dive and recover","Hold {jump}, look down to dive, then pull up toward the horizon to level out.",1,15,"Glide off the deck and dive under the shot. Pull up toward the horizon to recover."],
+		["dive","Dive and recover","Looking back or climbing too long stalls your wings. Hold {jump}, dive to gain speed, then level out.",1,15,"Glide off the deck and dive under the shot. Pull up toward the horizon to recover."],
 		["fold","Fold wings","Run off the deck. Hold {jump} to glide, then release in the air to return to free fall.",1,15,"Glide off the deck. Release {jump} before the sniper fires to fold your wings and drop out of sight."]
 	]],
 	["Tools and impact","Operator",[

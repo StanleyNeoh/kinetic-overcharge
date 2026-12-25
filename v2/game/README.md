@@ -10,7 +10,8 @@ Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOvercharge
 - **Create lobby** offers Pursuit, time trials and team modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
 - **Character select** opens from the lobby, Practice, and the in-game menu. During play, press **Esc** or **Start** and choose **Character select**. You can also open it from the roster. Hover or move focus to preview a pilot, their class and their equipment. Each player keeps their own callsign. Choose a primary and secondary weapon. Every pilot carries both Wings and Grapple. **Confirm** saves the pilot and equipment. **Back** discards edits.
 - **Switching during play** takes effect immediately in Free World, solo training, School, Explore, Pursuit, Time Trial and the sandbox. Restart a School drill to restore its required gear. In competitive matches, your selection applies on your next spawn, round or rematch. Online play continues while you browse.
-- **Flight and Grapple** work together. Hold **Jump** to glide and press **3** to draw Grapple. Hold **Fire** to hook terrain or another pilot, hold **Aim** to reel and release **Fire** to detach. You can fold or reopen your wings while tethered. Press **1** or **2** to return to your class weapons.
+- **Glide** by holding **Jump** in the air. Dive to gain speed and pull up to climb. If you turn to face behind you or hold a steep climb too long, the wings stall and you drop. Aim down to regain speed, then ease back toward the horizon.
+- **Grapple** works during a Glide. Press **3** to draw it. Hold **Fire** to hook terrain or another pilot, hold **Aim** to reel and release **Fire** to detach. You can fold or reopen your wings while tethered. Press **1** or **2** to return to your class weapons.
 - **Explore, Pursuit and Time Trial** keep your full loadout. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
 - **Death feed** shows the four most recent deaths in the upper right for five seconds each. The arrow points from the attacker and weapon to the fallen pilot. Players and spectators see the same feed.
 - **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Iris, Bram and Ren facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](combat_courses.gd) keep their original layouts and scoring.
@@ -180,6 +181,7 @@ try {
     & $godot --path v2/game --headless --script res://tests/microphone.gd
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --configure
     & $godot --path v2/game --headless --script res://tests/controls.gd '--' --fly
+    & $godot --path v2/game --headless --script res://tests/glide.gd
     & $godot --path v2/game --headless --script res://tests/public_room.gd
     & $godot --path v2/game --headless --script res://tests/connection_log.gd
     & $godot --path v2/game --headless --script res://tests/asset_cache.gd

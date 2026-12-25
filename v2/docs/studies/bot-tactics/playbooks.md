@@ -83,7 +83,7 @@ Enemy kills score and pilots return after three seconds. Value the difference be
 | D09 Attack a landing | Visible pilot has few exits | Pre-aim ground beside the projected touchdown | Target changes trajectory |
 | D10 Dive on isolation | Lone target below, exit clear | Make one descending pass, retain escape speed | Pass ends or another threat appears |
 | D11 Reverse pursuit | Pursuer commits to an overshoot | Brake or turn behind cover and take their trailing angle | Advantage gained or escape required |
-| D12 Fight while retreating | Pursuer inside weapon range | Backwards glide toward support while firing | Safety, lost sight or unsafe turn |
+| D12 Fight while retreating | Pursuer inside weapon range | Fold wings and fire back while coasting toward support | Safety, lost sight or unsafe turn |
 | D13 Disengage wounded | Low survival chance and no clean trade | Break sight, conserve HP and recover | Safe to rejoin or chased |
 | D14 Reset the weapon | Reload would lose an open duel | Break behind cover or change to a viable secondary | Ready or rushed |
 | D15 Deny a return lane | Enemy eliminated, next approach predictable | Cover the contested crossing away from spawn | Return takes another path |
@@ -112,7 +112,7 @@ Track living pilots, reserved returns and the shared pool separately. At tied ti
 | L09 Press a temporary advantage | Local numbers favor us briefly | Overload one angle before enemy returns | Reinforcement appears or target retreats |
 | L10 Deny a regroup | Enemies separated by terrain | Watch the connection between them | They reconnect or choose different lanes |
 | L11 Collapse on a straggler | Isolated rival and escape route known | Send one pilot ahead and a second behind | Enemy support appears or contact fades |
-| L12 Fight a retreat | Forced back with a pursuer | Glide backwards through a covered corridor | Ally takes the angle or turn required |
+| L12 Fight a retreat | Forced back with a pursuer | Fold wings to cover the retreat through a sheltered corridor | Ally takes the angle or turn required |
 | L13 Escape a collapse | Attackers closing from both sides | Use a Launch channel or high exit outside both lines | Ground route safe again |
 | L14 Defend a life lead | More effective lives near timeout | Maintain separation with mutual support | Score equalizes or safe route lost |
 | L15 Recover a deficit | Time running out, fewer effective lives | Force a synchronized fight against a separated enemy | Parity reached or target unavailable |
@@ -165,7 +165,7 @@ There is no match score. Use this as a place to experience believable, varied op
 | S04 Follow a flight route | Rival strings together aerial turns | Track the visible route with separation | Sight expires or next turn unsafe |
 | S05 Lead an aerial chase | Rival pursues consistently | Fly a readable route with several possible turns | Rival falls behind or cuts ahead |
 | S06 Attempt a Reversal | Pursuer closes too quickly | Trade speed for a turn and try to pursue them | Advantage gained or attempt fails |
-| S07 Defend while chased | Pursuer holds steady range | Backwards glide and return fire | Escape or blind corner |
+| S07 Defend while chased | Pursuer holds steady range | Fold wings and return fire while falling | Escape or blind corner |
 | S08 Intercept a repeat route | Same exit observed repeatedly | Take a shortcut to the likely landing | Route prediction fails or contact returns |
 | S09 Hold a doorway | Rival pushes through one interior | Take a protected offset angle | Rival enters elsewhere or angle exposed |
 | S10 Break a held doorway | Same defender stops repeated entry | Approach through a window or opposite floor | Defender moves or attack resolves |

@@ -148,9 +148,11 @@ func crossing():
 	check(not control.guiding and cmd[3]==Pilot.SPRINT,"ground route replaced by flight")
 	pilot.ground = false
 	pilot.position = Vector3(0,6,25)
-	cmd = control.steer(p,PI,0.,Vector2.DOWN,0,Flight.HILL,destination,{"backwards":true},.08,true)
-	check(not control.guiding and cmd[3]&Pilot.WING and cmd[2]==Vector2.DOWN,"failed to glide backwards")
 	pilot.deployed = true
+	cmd = control.steer(p,PI,0.,Vector2.DOWN,Flight.WINGS,Flight.HILL,destination,{"evade":true},.08,true)
+	check(not control.guiding and cmd[0]==PI and not cmd[3]&Pilot.WING and cmd[2]==Vector2.DOWN,"fold wings to cover a retreat")
+	cmd = control.steer(p,PI,0.,Vector2.DOWN,0,Flight.HILL,destination,{"air":true},.08,true)
+	check(not cmd[3]&Pilot.WING,"an air route cannot glide away from the pilot's aim")
 	cmd = control.steer(p,PI,0.,Vector2.DOWN,0,Flight.HILL,destination,{"brake":true},.08,true)
 	check(not control.guiding and cmd[3]&Pilot.BRAKE,"ignored combat brake")
 

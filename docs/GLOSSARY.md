@@ -13,26 +13,26 @@ Wing-assisted flight in which a player trades altitude for speed or speed for al
 _Avoid_: Hover
 
 **Wing vector**:
-The direction used for glide steering and alignment. Reversing the vector leaves glide behaviour unchanged.
+The direction the wings point during a **Glide**. In V2 the nose follows the pilot’s view.
 
 **Wing alignment**:
-How closely the **Wing vector** lines up with the flight path in either direction. At 0% drag from misalignment peaks, while retracted wings read 100% and provide no lift.
+How closely the **Wing vector** lines up with the flight path. In V2, flying nose first gives 100% alignment. Sideways or reverse travel gives 0% and maximum drag from misalignment. Retracted wings read 100% and provide no lift.
 
 **Backwards glide**:
-An efficient **Glide** with the player looking opposite the direction of travel, allowing the player to watch a pursuer while coasting.
+In V1 only, an efficient **Glide** while looking opposite the direction of travel. In V2, turning to face a pursuer directly behind you causes a **Glide stall**.
 
 **Free-fall**:
 Airborne motion with the wings retracted. Gravity curves the player’s path while **Air strafing** provides limited control.
 
 **Glide steering**
 
-While jump is held in the air, the **Wing vector** turns towards the nearer of parallel or antiparallel alignment with the view.
+Hold Jump in the air and aim along the intended flight path. In V2, faster turns require more room.
 
 **Air brake**:
 A control available with deployed wings that adds braking force to drag from **Wing alignment** while preserving some steering control.
 
 **Glide stall**:
-A loss of lift and steering at low speed during a **Glide**. The pilot descends and regains control as speed builds.
+A loss of lift and steering during a **Glide**. In V2, a pilot who runs out of speed in a steep climb or turns against the flight path starts to fall. Aim down to build speed, then level out to recover.
 
 **Boost**:
 A propulsion pulse from behind the player that adds momentum towards the crosshair. Each paid boost costs 10 HP and delays healing for at least 0.55 seconds. Pulses stack without a cooldown and can kill the player.

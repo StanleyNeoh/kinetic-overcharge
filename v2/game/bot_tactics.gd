@@ -308,7 +308,7 @@ func _deathmatch(p: Dictionary, bot):
 	if _enemy:
 		var closing: float = bot.observed_velocity.dot(bot.contact.direction_to(_origin))
 		if closing>12 and _distance<12 and _press>.5: _offer("D11",.87,{"brake":true,"spacing":5.})
-		if _hurt and p.body.deployed: _offer("D12",.93,{"backwards":true,"evade":true})
+		if _hurt and p.body.deployed: _offer("D12",.93,{"evade":true})
 		if _hurt: _offer("D13",.9,_escape())
 		if p.reload: _offer("D14",.84,{"evade":true,"angle":true})
 		if _distance>20. and not bids.has("D07"): _offer("D07",.45+.22*(1.-_engage),_angle())
@@ -346,7 +346,7 @@ func _survival(teams, p: Dictionary, bot, counts: Dictionary):
 	if _pattern in ["lane","flank"]: _offer("L10",.72,_angle())
 	if bot.visible_count==1 and _ally_count>1 and _distance<30 and _partner.distance_to(bot.contact)<25:
 		_offer("L11",.71,_flank(p,bot))
-	if _hurt and _enemy and p.body.deployed: _offer("L12",.91,{"evade":true,"backwards":true})
+	if _hurt and _enemy and p.body.deployed: _offer("L12",.91,{"evade":true})
 	if bot.visible_count>1 and _ally_count<_rival_count:
 		_offer("L13",.89,_escape())
 	if _late:
@@ -400,7 +400,7 @@ func _sandbox(p: Dictionary, bot):
 		if p.body.deployed:
 			_offer("S05",.58,{"air":true,"spacing":22.})
 			if _distance<9: _offer("S06",.72,{"brake":true})
-			if _hurt: _offer("S07",.84,{"backwards":true,"evade":true})
+			if _hurt: _offer("S07",.84,{"evade":true})
 		if _pattern in ["lane","flank"]: _offer("S08",.77,_angle())
 		if _pattern=="rush": _offer("S09",.69,{"angle":true,"spacing":8.})
 		if _pattern=="perch": _offer("S10",.73,_flank(p,bot))

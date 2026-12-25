@@ -66,17 +66,18 @@ func steer(p: Dictionary, yaw: float, pitch: float, move: Vector2, flags: int, w
 				# there is headroom, otherwise bleed speed along its face.
 				var room := not body.test_move(body.global_transform,Vector3.UP*6.)
 				return _guide("Brake",body.velocity.slide(hit.get_normal()),.55 if room else 0.,Vector2.ZERO,Pilot.BRAKE | Pilot.WING)
-		if intent.get("ground",false) or intent.get("hold",false):
+		# Fold the wings to shoot back at a pursuer without stalling.
+		if intent.get("ground",false) or intent.get("hold",false) or (combat and intent.get("evade",false)):
 			if flags & Pilot.WING: flags &= ~(WINGS | Pilot.BRAKE)
 		elif not p.get("blind",false) and not body.wall_running and not body.tethered and not flags & (Pilot.UTILITY | Pilot.BOOST):
 			if intent.get("brake",false) and body.deployed:
 				flags |= WINGS | Pilot.BRAKE
 				phase = "Brake"
-			elif intent.get("air",false) or intent.get("backwards",false):
+			elif intent.get("air",false):
 				if combat:
 					_yaw = yaw
 					_pitch = pitch
-				var flight := _cross(body,destination,combat,intent.get("backwards",false))
+				var flight := _cross(body,destination,combat)
 				if flight: return flight
 	_yaw = yaw
 	_pitch = pitch
@@ -308,20 +309,13 @@ func _low_health(body: Pilot, direction: Vector3, release: int) -> Array:
 			phase = "Hook"
 	return cmd
 
-func _cross(body: Pilot, destination: Vector3, combat: bool, backwards: bool) -> Array:
+func _cross(body: Pilot, destination: Vector3, combat: bool) -> Array:
 	var flat := (destination-body.position).slide(Vector3.UP)
 	var distance := flat.length()
 	var direction := flat.normalized()
 	var speed := body.velocity.dot(direction)
 	var facing := -Basis(Vector3.UP,_yaw).z.dot(direction)
-	# Keep the actual view on the pursuer while taking a clear exit.
-	if combat and not body.ground and (backwards or facing<-.82):
-		var retreat_speed := Basis(Vector3.UP,_yaw).z.dot(body.velocity)
-		if retreat_speed>11. and absf(_pitch)<.6 and not body.test_move(body.global_transform,body.velocity*.5):
-			phase = "Backwards glide"
-			return [_yaw,_pitch,Vector2.DOWN,WINGS]
-		return []
-	if backwards or distance<maxf(8.,speed*.6): return []
+	if distance<maxf(8.,speed*.6): return []
 	if combat and (facing<.8 or absf(_pitch)>.5): return []
 	if body.ground:
 		if distance<19. or facing<.75 or body.stamina<60: return []
