@@ -4,11 +4,19 @@ const Assets = preload("res://assets.gd")
 const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const START := 120
+# Repeat every two seconds unless the lesson calls for a different cadence.
+const DEFAULT_PERIOD := 120
+const EVASION_DRILLS := [
+	"crouch","run","hop","vault","strafe","wall","kick","recover",
+	"boost","stack","launch","glide","look","brake","dive","fold"
+]
 const PERIOD := {
 	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"minigun":60,"sentry":60,
 	"beacon":300,"revolver":84,"disc":420,"flash":420,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
-	"melee":60,"pull":120,"pulse":105
+	"melee":60,"pulse":105,"reload":180,"disarm":78,"mark":240,"mirage":240,
+	"mine":Combat.Demolisher.MINE_COOLDOWN,"bank":240,"coin_hit":180,"afterimage":180,
+	"grab":Combat.GRAB_COOLDOWN,"fang_combo":Combat.GRAB_COOLDOWN,"jumpjet":210
 }
 var game
 var next_attack := START
@@ -43,6 +51,7 @@ var hits := 0
 var last_incoming := 0
 var player_incoming := 0
 var attack_seen := false
+var shot_target := Vector3.ZERO
 var destroyed := {}
 
 func on_wave_hit(attacker: int, kind: String):
@@ -52,7 +61,7 @@ func _init(main, data: Array, side: bool):
 	game = main
 	row = data
 	key = row[0]
-	if key == "disarm": game.teams.combat.wave_destroyed_core.connect(on_wave_hit)
+	if key == "disarm" and not side: game.teams.combat.wave_destroyed_core.connect(on_wave_hit)
 	receiving = side
 	last_incoming = game.teams.players[2].incoming_seq
 	player_incoming = game.teams.players[1].incoming_seq
@@ -112,13 +121,30 @@ func status() -> String:
 func act(action: String):
 	game.teams.action(2,action,{})
 
+func instructor_slot(t := 0) -> int:
+	if key == "swap": return int(t >= 30 and t < 96)
+	return int(row[3] == 2)
+
+func sniper_drill(p: Dictionary, t: int) -> Array:
+	# Commit to a point before firing so movement can beat a hitscan shot.
+	if t <= -24 or (t > 0 and t <= DEFAULT_PERIOD-24):
+		shot_target = game.pilot.position
+		if key == "crouch":
+			shot_target = Pilot.Utility.head_center(shot_target,game.pilot)+Vector3.UP*game.pilot.stance_drop
+	var aim: Vector3 = shot_target-p.body.position-p.body.eye_offset
+	var yaw := atan2(-aim.x,-aim.z)
+	var pitch := asin(aim.normalized().y)
+	game.teams.aim(p.id,yaw,pitch)
+	if t == 0: act("fire")
+	return [yaw,pitch,Vector2.ZERO,0]
+
 func bot(id: int) -> Array:
 	var idle := [PI,0.,Vector2.ZERO,0]
 	var p: Dictionary = game.teams.players[id]
 	if receiving and id == 2 and (not p.alive or not game.teams.players[1].alive):
 		next_attack = ticks+61
 	if not p.alive: return idle
-	if key == "disarm":
+	if key == "disarm" and not receiving:
 		if id != 2: return idle
 		var kind := "Beacon"
 		if not destroyed.has(kind) and ticks%120 == 10 and not game.teams.combat._owned(p,kind):
@@ -140,8 +166,11 @@ func bot(id: int) -> Array:
 	if key == "barrier" and blocked_shot: return idle
 	var t := ticks-next_attack
 	if receiving:
-		if not (key == "sentry" and game.teams.combat.sentries) and p.slot != mini(row[3]-1,1): act("slot_2" if row[3] == 2 else "slot_1")
-		if t >= 0: t %= int(PERIOD[key])
+		if t >= 0: t %= int(PERIOD.get(key,DEFAULT_PERIOD))
+		if t == 0: volleys += 1
+		var slot := instructor_slot(t)
+		if not (key == "sentry" and game.teams.combat.sentries) and p.slot != slot: act("slot_2" if slot else "slot_1")
+		if key in EVASION_DRILLS: return sniper_drill(p,t)
 	var aim: Vector3 = game.pilot.position-b.position-b.eye_offset
 	var distance := aim.length()
 	if key in ["combo","airshot"] and t <= 0: aim.y -= .9
@@ -153,6 +182,11 @@ func bot(id: int) -> Array:
 		elif b.controlling_rocket():
 			aim = game.pilot.position-b.rockets[b.remote_index][0]
 	if key == "pulse": aim = -aim
+	if key == "disarm":
+		var beacon: Dictionary = game.teams.combat._owned(game.teams.players[1],"Beacon")
+		if beacon: aim = beacon.position-b.position-b.eye_offset
+	if key == "jumpjet" and t == 0: aim = Vector3.DOWN
+	if key == "mine": aim.y -= .75
 	var yaw := atan2(-aim.x,-aim.z)
 	var pitch := asin(aim.normalized().y)
 	game.teams.aim(id,yaw,pitch)
@@ -167,20 +201,50 @@ func bot(id: int) -> Array:
 			act("fire")
 		return [yaw,pitch,Vector2.ZERO,flags]
 	if t < 0: return [yaw,pitch,Vector2.ZERO,0]
-	if t == 0: volleys += 1
 	var move := Vector2.ZERO
-	var reach: float = {"melee":2.1,"slash":3.,"heavy":4.5,"dash":9.,"pulse":6.,"minigun":9.,"sentry":18.,"guard":3.}.get(key,float(row[4])+3.)
+	var reach: float = {"melee":2.1,"slash":3.,"heavy":4.5,"dash":9.,"pulse":6.,"minigun":9.,"sentry":18.,"guard":3.,"fang_strikes":6.}.get(key,float(row[4])+3.)
 	if distance > reach and not p.dash:
 		move = Vector2.DOWN if key == "pulse" else Vector2.UP
 		if distance > reach+5: flags |= Pilot.SPRINT
 	match key:
+		"swap":
+			if t == 0 or instructor_slot(t): act("fire")
+		"jumpjet":
+			if t == 0: flags |= Pilot.JUMP
+			if t == 0 or t == 36: act("fire")
+		"reload":
+			if t == 0: act("fire")
+			if t == 50: act("reload")
+		"mirage":
+			if t == 0 and not p.mirage:
+				p.mirage_cd = 0
+				act("ability2")
+			if t == 36: act("body_switch")
+			if t in [12,17,22,48,53,58]: act("fire")
+		"mark":
+			if t == 0: act("ability1")
+			if t == 45: act("fire")
+		"marksman","pistol","cannon","fang_strikes":
+			if t == 0 or t == Combat.weapon_kit(p).delay: act("fire")
+		"mine":
+			if t == 0:
+				act("ability1")
+				act("fire")
+		"barrier":
+			if t == 0 and not game.teams.combat._owned(p,"Barrier"): act("ability2")
+			if t == 30 or t == 45: act("fire")
+		"grab","fang_combo":
+			if t == 0: act("ability1")
+			if key == "fang_combo" and t < 36: flags |= Pilot.REEL
+			if t == 36 and (b.tethered or b.hook_flying): act("ability1")
+			if key == "fang_combo" and t == 40: act("fire")
 		"tap":
 			if t == 0:
 				act("charge")
 				act("release_charge")
 		"revolver":
 			if t == 0: act("fire")
-		"charge","heavy","wave","salvo":
+		"charge","heavy","wave","salvo","disarm":
 			if t == 0: act("charge")
 			if t == 52: act("release_charge")
 		"minigun": act("fire")
@@ -196,21 +260,23 @@ func bot(id: int) -> Array:
 			if t == 0:
 				p.smoke_cd = 0
 				act("ability2")
-		"beacon":
+		"beacon","core":
 			if t == 0 and not game.teams.combat._owned(p,"Beacon"):
 				p.beacon_cd = 0
 				game.teams.aim(id,yaw,-.15)
 				act("ability1")
 				act("fire")
-		"flash":
+		"flash","afterimage":
 			if t == 0: act("ability2")
 			if t == 5: act("sidearm_alt")
-		"disc":
+			if key == "afterimage" and t == 65: act("fire")
+		"disc","bank","coin_hit":
 			if t == 0:
+				if key == "bank": game.teams.aim(id,-.66,0.)
 				p.coins = Combat.DISC_CAPACITY
 				p.disc_cd = 0
 				act("ability2")
-			if t == 48:
+			if t == {"bank":66,"coin_hit":36}.get(key,48):
 				var disc: Dictionary = game.teams.combat._owned(p,"Disc")
 				if disc:
 					aim = disc.position-b.position-b.eye_offset
@@ -221,7 +287,7 @@ func bot(id: int) -> Array:
 		"dash":
 			if t == 0: act("ability1")
 
-		"rocket","sniper","combo","airshot","guide":
+		"rocket","sniper","combo","airshot","guide","hook","reel","swing","pill":
 			if t == 0: act("fire")
 			if t == 10 and key == "combo": act("ability1")
 			if t == 31 and key == "airshot": act("fire")
@@ -238,8 +304,9 @@ func bot(id: int) -> Array:
 		"melee":
 			flags |= Pilot.UTILITY
 			if t == 0: act("melee")
-		"pull":
-			flags = Pilot.UTILITY | Pilot.REEL
+		"pull","fang_hook":
+			flags = Pilot.REEL
+			if key == "pull": flags |= Pilot.UTILITY
 			if t == 0: flags |= Pilot.USE_TOOL
 			if t == 90: flags |= Pilot.RELEASE_TOOL
 		"pulse":
@@ -262,11 +329,13 @@ func observe(cmd: Array) -> bool:
 	if receiving:
 		# A successful dodge or interruption counts too. Never require a death.
 		var duration: int = {"disc":355,"scope":210,"beacon":190,"smoke":150}.get(key,105)
-		if ticks > START:
-			attack_seen = attack_seen or q.shot_ticks or q.swing or q.dash or q.blocking or q.casting \
-				or p.flash or q.pulse_cd or q.body.boosted or q.body.hook_flying or q.body.tethered or q.melee_cd or q.body.rockets.size() \
-				or combat.sentries.size() or combat.beacons.size() or combat.clouds.size() or combat.orbs.size()
-		complete = ticks >= START+duration and (attack_seen or q.deaths > 0 or key in ["missile","combo"])
+		# Only the instructor's shots, effects and actions count. A defender
+		# can place a beacon or fire a projectile before the bot attacks.
+		if volleys and not attack_seen:
+			attack_seen = q.shot_ticks or not q.bursts.is_empty() or q.blocking or q.body.boosted \
+				or q.melee_cd or q.mirage or q.lock_ticks
+		var denied_lock := volleys > 0 and key in ["missile","combo","grab","fang_combo"]
+		complete = ticks >= START+duration and (attack_seen or q.deaths > 0 or denied_lock)
 		return complete
 	var flags: int = cmd[3]
 	var struck: bool = q.incoming_seq > last_incoming and q.loss > 0

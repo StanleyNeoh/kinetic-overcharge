@@ -206,6 +206,7 @@ func choose(i: int):
 
 func defense_kit(key: String) -> Array:
 	var role: String = game.inventory.role
+	if key in ["hook","reel","swing"]: return [role,3]
 	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","disc"])
 	return [role,2 if secondary else 1]
 
@@ -222,6 +223,8 @@ func defense_hint(row: Array) -> String:
 			return "Break sight during the lock. If the missile launches, move behind cover."
 		"combo" when role != "Hacker":
 			return "The bot fires at your feet, then locks on. Boost sideways and get behind cover."
+		"disarm" when role == "Hacker":
+			return "Load a beacon with {ability} and fire at the floor. The bot sends a katana wave to destroy it. Place it behind cover."
 	return row[5]
 
 func lesson_weapon(key: String, slot: int, role: String) -> String:
@@ -243,9 +246,8 @@ func select(i: int):
 	overview.text = row[1]
 	var weapon := lesson_weapon(row[0],row[3],group[1])
 	objective.text = "%s    /    %s    /    Slot %d\n%s"%[Assets.pilot_label(group[1]),weapon,row[3],explain(attack_hint(row))]
-	receive.visible = row.size() > 5
 	var kit := defense_kit(row[0])
-	defense.text = "DEFEND    /    %s    /    %s\n%s"%[Assets.pilot_label(kit[0]),lesson_weapon(row[0],kit[1],kit[0]),explain(defense_hint(row))] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
+	defense.text = "DEFEND    /    %s    /    %s\n%s"%[Assets.pilot_label(kit[0]),lesson_weapon(row[0],kit[1],kit[0]),explain(defense_hint(row))]
 	receive.text = "Replay defense" if done(row,true) else "Receive attack"
 	begin.text = "Practice again" if done(row) else "Start drill"
 
@@ -290,7 +292,7 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		if event.is_action_pressed("reset"): restart()
 		elif event.keycode == KEY_N and not game.bindings.layout.values().has(KEY_N): advance()
-		elif event.keycode == KEY_F and drill.row.size() > 5 and not game.bindings.layout.values().has(KEY_F):
+		elif event.keycode == KEY_F and flight_step < 0 and not game.bindings.layout.values().has(KEY_F):
 			chapter = current
 			index = lesson
 			launch(not drill.receiving)
@@ -309,16 +311,11 @@ func restart():
 func advance():
 	chapter = current
 	index = lesson+1
-	while chapter < Course.CHAPTERS.size():
-		var rows: Array = Course.CHAPTERS[chapter][2]
-		while index < rows.size():
-			if not drill.receiving or rows[index].size() > 5:
-				launch(drill.receiving)
-				return
-			index += 1
+	if index >= Course.CHAPTERS[chapter][2].size():
 		chapter += 1
 		index = 0
-	pause(true)
+	if chapter < Course.CHAPTERS.size(): launch(drill.receiving)
+	else: pause(true)
 
 func launch(side: bool):
 	flight_step = -1
@@ -330,9 +327,22 @@ func launch(side: bool):
 	prompt = ""
 	var players: Dictionary = game.teams.players
 	var start := Map.start(row[0])
-	var distance: float = row[4] if row.size() > 4 else 24.
+	var distance: float = row[4]
+	var target := start+Vector3.FORWARD*distance
+	if not side and (start != Map.LINE or drill.key in ["swap","jumpjet"]):
+		# Keep solo practice lanes clear, including the grapple beam.
+		target = Map.LINE+Vector3.FORWARD*20
+		distance = 24.
+	elif side and start.y > Map.LINE.y:
+		# Shoot from the corner of the deck, leaving the run-up clear.
+		start += Vector3.BACK*13.
+		target = start+Vector3(6,0,-distance)
+	elif side and drill.key == "bank":
+		# The thrower needs the white block beside the original firing line.
+		start = target
+		target = Map.LINE
 	players[1].practice_spawn = start
-	players[2].practice_spawn = start+Vector3.FORWARD*distance if row.size() > 4 else Map.LINE+Vector3.FORWARD*20
+	players[2].practice_spawn = target
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
 	# Keep the roaming target out of the teaching lane for assisted grabs.
 	if row[0] in ["grab","fang_combo","fang_strikes"]: players[3].practice_spawn = start + Vector3.BACK*25.
@@ -345,11 +355,11 @@ func launch(side: bool):
 	players[1].loadout.launcher = lesson_weapon(row[0],1,"Operator")
 	players[1].loadout.katana = lesson_weapon(row[0],1,"Rogue")
 	players[1].loadout.revolver = lesson_weapon(row[0],2,"Rogue")
-	players[2].loadout = {"revolver":players[1].loadout.revolver}
+	players[2].loadout = players[1].loadout.duplicate() if side else {}
 	players[2].next = "Hacker"
 	players[3].next = "Operator"
 	var slot: int = row[3]
-	if row[0] == "disarm":
+	if not side and row[0] == "disarm":
 		players[2].practice_spawn.x -= 4
 	if side:
 		players[2].next = group[1]
@@ -365,20 +375,23 @@ func launch(side: bool):
 		p.body.tool_equipped = false
 	game.teams.action(1,"sandbox",{})
 	players[1].slot = mini(slot-1,1)
-	players[2].slot = mini(row[3]-1,1) if side else 0
+	players[2].slot = drill.instructor_slot() if side else 0
 	game.apply_team_state(game.view_for(1))
 	game.team_view.active = game.teams.active
 	game.equip(players[1].role)
 	game.equipped_slot = slot
-	game.yaw = 0.
-	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing","fang_hook"] else -atan2(.6,distance)
-	if row[0] == "grab": game.yaw = -.48
-	if row[0] == "pill": game.pitch = -.055
-	if row[0] == "mine": game.pitch = -.11
-	if row[0] == "bank":
-		# Catch the inside face so the rebound has a clear line to the bot.
-		game.yaw = -0.66
-		game.pitch = 0.
+	game.yaw = PI if side and row[0] == "bank" else 0.
+	game.pitch = -atan2(.6,distance)
+	if row[0] in ["hook","reel","swing"] or (not side and row[0] == "fang_hook"): game.pitch = atan2(17.5,33.)
+	if not side:
+		match row[0]:
+			"grab": game.yaw = -.48
+			"pill": game.pitch = -.055
+			"mine": game.pitch = -.11
+			"bank":
+				# Catch the inside face so the rebound has a clear line to the bot.
+				game.yaw = -0.66
+				game.pitch = 0.
 	game.camera.position = start+Vector3.UP*.6
 	game.camera.rotation = Vector3(game.pitch,game.yaw,0)
 	pause(false)
@@ -422,6 +435,6 @@ func draw_guide(h):
 	if not game.bindings.using_pad:
 		var keys: Array = game.bindings.layout.values()
 		if not keys.has(KEY_N): hint += "    N  Next"
-		if row.size() > 5 and not keys.has(KEY_F): hint += "    F  Swap"
+		if not keys.has(KEY_F): hint += "    F  Swap"
 	h.word(Vector2(x-302,46),drill.status(),16,LIME if drill.complete else HOT,true)
 	h.word(Vector2(x-302,75),hint,14,Color.WHITE,true)

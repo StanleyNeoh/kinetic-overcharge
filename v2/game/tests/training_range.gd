@@ -354,6 +354,89 @@ func check_retired_drills():
 	check(guide.done(["scope"],true) and guide.progress.get_section_keys("play").size() == 4,"migrate once without duplicating progress")
 	guide.progress.clear()
 
+func check_movement_defense():
+	guide.choose(0)
+	guide.begin.pressed.emit()
+	press(KEY_F)
+	check(guide.drill.receiving and guide.drill.key == "crouch","swap on a movement drill")
+	move(119,Pilot.CROUCH)
+	check(not guide.drill.attack_seen and not guide.done(["crouch"],true),"countdown earns no credit")
+	move(110,Pilot.CROUCH)
+	check(guide.drill.attack_seen and game.pilot.hp == 100,"duck the standing shot")
+	check(guide.done(["crouch"],true) and not guide.done(["crouch"]),"dodging earns only defense progress")
+	press(KEY_ESCAPE)
+	check(guide.receive.text == "Replay defense" and guide.begin.text == "Start drill","separate replay labels")
+	guide.receive.pressed.emit()
+	check(guide.drill.ticks == 0 and not guide.drill.complete,"fresh defense replay")
+	press(KEY_N)
+	tick(100)
+	move(30,Pilot.SPRINT,Vector2.RIGHT)
+	check(guide.drill.key == "run" and guide.drill.attack_seen and game.pilot.hp == 100,"sprint across the firing line")
+	press(KEY_F)
+	check(not guide.drill.receiving and guide.drill.key == "run","swap back to practice")
+	guide.choose(0)
+	guide.select(7)
+	guide.receive.pressed.emit()
+	press(KEY_N)
+	check(guide.drill.receiving and guide.drill.key == "boost","advance into Flight school on defense")
+	guide.pause(true)
+
+func check_instructor(key: String):
+	# Inspect the first volley before a repeat or respawn can mask a wrong kit.
+	var p: Dictionary = game.teams.players[1]
+	var bot: Dictionary = game.teams.players[2]
+	var combat = game.teams.combat
+	match key:
+		"crouch": check(not p.alive,"standing in the crouch lane takes a headshot")
+		"run","hop","vault","strafe","wall","kick","recover","boost","stack","launch","glide","look","brake","dive","fold":
+			check(game.pilot.hp == 15 and p.last_damage_kind == "Sniper","clear firing line "+key)
+		"hook","reel","swing":
+			check(game.pilot.hp == 55 and p.last_damage_kind == "Direct rocket","incoming rocket "+key)
+		"swap":
+			check(game.pilot.hp == 55,"open with a rocket")
+			tick(50)
+			check(bot.slot == 1 and bot.ammo[1] < 120,"switch to minigun fire")
+		"jumpjet":
+			check(bot.body.velocity.y > 0 and not bot.body.ground,"instructor rocket jumps")
+			tick(55)
+			check(game.pilot.hp < 100 and bot.ammo[0] == 4,"fire from above")
+		"reload":
+			tick(40)
+			check(bot.reload > 0 and game.pilot.hp == 15,"reload after one sniper round")
+		"core": check(game.team_state.scanned,"scan the defender")
+		"mirage":
+			tick(40)
+			check(bot.mirage and bot.mirage.side_b and p.last_damage_kind == "Mirage","switch bodies and shoot")
+		"marksman":
+			check(game.pilot.hp == 30,"first marksman shot")
+			tick(15)
+			check(not p.alive and p.last_damage_kind == "Marksman rifle","marksman follow-up")
+		"mark":
+			check(bot.lock_ticks > 0,"mark acquisition")
+			tick(20)
+			check(p.marked > 0,"mark the defender")
+		"pill": check(game.pilot.hp == 45 and p.last_damage_kind == "Direct grenade","direct Demolisher hit")
+		"mine": check(p.snared > 0,"defender caught in web")
+		"barrier","cannon":
+			tick(50)
+			check(game.pilot.hp == 52 and p.last_damage_kind == "Autocannon","two incoming shells "+key)
+			if key == "barrier": check(not combat._owned(bot,"Barrier").is_empty(),"fire through a dome")
+		"bank","coin_hit":
+			tick(60)
+			check(bot.disc_used and game.pilot.hp == 10 and bot.disc_bank_hit == (key == "bank"),"instructor ricochet "+key)
+		"disarm":
+			check(not guide.drill.attack_seen,"defender's beacon is not an incoming attack")
+			tick(70)
+			check(p.beacon_cd > 0 and combat._owned(p,"Beacon").is_empty(),"instructor wave destroys the beacon")
+		"fang_strikes": check(game.pilot.hp == 10 and p.last_damage_kind == "Twin Fang","two blade strikes")
+		"fang_hook","grab","fang_combo":
+			check(bot.body.anchor_id == 1 and (bot.body.grab_target == 1) == (key != "fang_hook"),"instructor hook "+key)
+			if key == "fang_combo":
+				tick(30)
+				check(not bot.body.tethered and game.pilot.hp == 55 and p.last_damage_kind == "Twin Fang","release into melee")
+		"afterimage": check(p.flash > 0 and p.imprint.get("active",false),"flash and sidestep")
+		"pistol": check(game.pilot.hp == 50 and p.last_damage_kind == "Flashpoint","two Flashpoint shots")
+
 func _initialize():
 	await physics_frame
 	game = preload("res://main.tscn").instantiate()
@@ -385,7 +468,11 @@ func _initialize():
 		guide.restart()
 		check(game.active_role == role and game.inventory.role == role,"replay and restart as "+role)
 		guide.advance()
-		check(game.active_role == role and guide.drill.key == "beacon","next defense as "+role)
+		check(guide.drill.receiving and game.active_role == role and guide.drill.key == "reload","next defense as "+role)
+		guide.choose(0)
+		guide.receive.pressed.emit()
+		move(125,Pilot.CROUCH)
+		check(game.active_role == role and guide.drill.attack_seen and game.pilot.hp == 100,"duck the shot as "+role)
 		if role != "Hacker":
 			game.training_menu()
 			await process_frame
@@ -395,6 +482,11 @@ func _initialize():
 	check_retired_drills()
 	await physics_frame
 	check(game.menu and guide.visible and game.arena.training_range,"range browser")
+	guide.first_flight()
+	press(KEY_F)
+	check(guide.flight_step == 0 and not guide.drill.receiving,"First flight stays a guided takeoff")
+	guide.open_school()
+	check_movement_defense()
 	guide.choose(4)
 	guide.select(4)
 	await capture("browser")
@@ -478,67 +570,73 @@ func _initialize():
 				guide.restart()
 				tick(3)
 				check(not guide.drill.complete and game.teams.players[2].body.hp == 100,"restart")
-			if row.size() > 5:
-				guide.launch(true)
-				var expected_slot := 2 if row[0] in ["beacon","missile"] else 1
-				check(game.active_role == "Hacker" and game.equipped_slot == expected_slot,"defense loadout "+row[0])
-				if row[0] == "combo":
-					game.pitch = -.2
-					act("ability")
-					check(game.team_state.me.beacon_loaded,"defender has beacon round")
-					act("fire")
-					check(game.team_state.me.placed,"defender deploys beacon before the lock")
-				tick(135)
-				if row[0] == "flash":
-					check(game.team_state.me.flash > 0 and game.pilot.hp==100,"instructor flashes without damage")
-					var flash = game.team_view.flash
-					game.team_view.refresh(1./60.)
-					check(flash.visible and not game.team_view.haze.visible and flash.material.get_shader_parameter("opacity") == 1.,"Flash Pulse fully blocks the view without smoke")
-					var dim: bool = game.team_view.options.dim
-					game.team_view.options.dim = true
-					game.team_view.refresh(1./60.)
-					check(flash.material.get_shader_parameter("dim") and flash.material.get_shader_parameter("opacity") == 1.,"dim flashes block the same view")
-					game.team_view.options.dim = dim
-					tick(game.teams.players[1].flash - 21)
-					game.team_view.refresh(1./60.)
-					check(flash.material.get_shader_parameter("opacity") == 1.,"the view stays fully blocked through 0.8 seconds")
-					tick(10)
-					game.team_view.refresh(1./60.)
-					var opacity: float = flash.material.get_shader_parameter("opacity")
-					check(opacity > 0. and opacity < 1.,"vision returns gradually")
-					tick(11)
-					game.team_view.refresh(1./60.)
-					check(not flash.visible,"flash clears")
-				if row[0] == "disc":
-					tick(1)
-					check(game.teams.combat._owned(game.teams.players[2],"Disc").size() > 0,"instructor fires disc")
-					var coin: Dictionary = game.teams.combat._owned(game.teams.players[2],"Disc")
-					if coin:
-						var aim: Vector3 = coin.position-game.pilot.position-game.pilot.eye_offset
-						game.yaw = atan2(-aim.x,-aim.z)
-						game.pitch = asin(aim.normalized().y)
-						act("fire",2)
-						check(not game.teams.combat._owned(game.teams.players[2],"Disc"),"shooting disarms disc")
-				if row[0] in ["missile","minigun","beacon","sentry"]: await capture("incoming_"+row[0])
-				if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
-				if row[0] == "minigun": check(game.teams.players[2].shot_seq > 0,"incoming minigun fire")
-				if row[0] == "missile":
-					act("ability")
-					var orbs: Array = game.teams.combat.orbs
-					check(orbs.size() == 1 and not orbs[0].target,"smoke breaks guidance without deleting missile")
-				if row[0] == "beacon":
-					check(game.team_state.scanned,"active scan before smoke")
-					act("ability")
-					check(not game.team_state.scanned,"smoke hides Hacker from beacon")
-				tick(355)
-				var p: Dictionary = game.teams.players[1]
-				print("RECEIVE ",row[0]," hp=",game.pilot.hp," deaths=",p.deaths," seen=",guide.drill.attack_seen)
-				check(guide.drill.complete,"receiver "+row[0])
-				if guide.drill.volleys < 2: tick(300)
-				check(guide.drill.volleys >= 2,"repeat "+row[0])
+			# Reopen the briefing and let the last practice inputs expire.
+			guide.pause(true)
+			await process_frame
+			check(guide.receive.is_visible_in_tree() and "DEFEND" in guide.defense.text,"defense available "+row[0])
+			check(guide.defense.position.y+guide.defense.size.y <= guide.receive.position.y,"defense briefing fits "+row[0])
+			guide.receive.pressed.emit()
+			var expected_slot := 2 if row[0] in ["beacon","missile"] else 1
+			if row[0] in ["hook","reel","swing"]: expected_slot = 3
+			check(game.active_role == "Hacker" and game.equipped_slot == expected_slot,"defense loadout "+row[0])
+			if row[0] in ["combo","disarm"]:
+				game.pitch = -.2
+				act("ability")
+				check(game.team_state.me.beacon_loaded,"defender has beacon round")
+				act("fire")
+				check(game.team_state.me.placed,"defender deploys beacon "+row[0])
+			tick(135)
+			check_instructor(row[0])
+			if row[0] == "flash":
+				check(game.team_state.me.flash > 0 and game.pilot.hp==100,"instructor flashes without damage")
+				var flash = game.team_view.flash
+				game.team_view.refresh(1./60.)
+				check(flash.visible and not game.team_view.haze.visible and flash.material.get_shader_parameter("opacity") == 1.,"Flash Pulse fully blocks the view without smoke")
+				var dim: bool = game.team_view.options.dim
+				game.team_view.options.dim = true
+				game.team_view.refresh(1./60.)
+				check(flash.material.get_shader_parameter("dim") and flash.material.get_shader_parameter("opacity") == 1.,"dim flashes block the same view")
+				game.team_view.options.dim = dim
+				tick(game.teams.players[1].flash - 21)
+				game.team_view.refresh(1./60.)
+				check(flash.material.get_shader_parameter("opacity") == 1.,"the view stays fully blocked through 0.8 seconds")
+				tick(10)
+				game.team_view.refresh(1./60.)
+				var opacity: float = flash.material.get_shader_parameter("opacity")
+				check(opacity > 0. and opacity < 1.,"vision returns gradually")
+				tick(11)
+				game.team_view.refresh(1./60.)
+				check(not flash.visible,"flash clears")
+			if row[0] == "disc":
+				tick(1)
+				check(game.teams.combat._owned(game.teams.players[2],"Disc").size() > 0,"instructor fires disc")
+				var coin: Dictionary = game.teams.combat._owned(game.teams.players[2],"Disc")
+				if coin:
+					var aim: Vector3 = coin.position-game.pilot.position-game.pilot.eye_offset
+					game.yaw = atan2(-aim.x,-aim.z)
+					game.pitch = asin(aim.normalized().y)
+					act("fire",2)
+					check(not game.teams.combat._owned(game.teams.players[2],"Disc"),"shooting disarms disc")
+			if row[0] in ["missile","minigun","beacon","sentry"]: await capture("incoming_"+row[0])
+			if row[0] == "missile": check(game.team_state.me.warning == "Missile","incoming missile warning")
+			if row[0] == "minigun": check(game.teams.players[2].shot_seq > 0,"incoming minigun fire")
+			if row[0] == "missile":
+				act("ability")
+				var orbs: Array = game.teams.combat.orbs
+				check(orbs.size() == 1 and not orbs[0].target,"smoke breaks guidance without deleting missile")
+			if row[0] == "beacon":
+				check(game.team_state.scanned,"active scan before smoke")
+				act("ability")
+				check(not game.team_state.scanned,"smoke hides Hacker from beacon")
+			tick(355)
+			var p: Dictionary = game.teams.players[1]
+			print("RECEIVE ",row[0]," hp=",game.pilot.hp," deaths=",p.deaths," seen=",guide.drill.attack_seen)
+			check(guide.drill.attack_seen and guide.drill.complete and guide.done(row,true),"receiver "+row[0])
+			if guide.drill.volleys < 2: tick(300)
+			check(guide.drill.volleys >= 2,"repeat "+row[0])
 			await process_frame
 	var saved := ConfigFile.new()
-	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 64 and saved.get_section_keys("receive").size() == 25,"all progress saved")
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 64 and saved.get_section_keys("receive").size() == 64,"all progress saved")
 	guide.pause(true)
 	guide.advance()
 	check(guide.visible,"final drill returns to browser")
