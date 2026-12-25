@@ -42,7 +42,7 @@ const PROFILE := {
 
 static func revolver_hint(weapon: String) -> String:
 	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Toss a coin with Ability, then shoot it for a 2× crit."
-	return "Tap Fire to shoot. Press Ability to flash foes facing you within 15 m. Tap Aim to sidestep up to 6 m and leave an image for flashed foes."
+	return "Tap Fire to shoot. Press Ability to blind foes facing you within 15 m. Tap Aim to dash up to 9 m and leave an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")
 var game

@@ -576,7 +576,7 @@ func resolve_motion(flags: int):
 	var was_flat := floor_axis.y > .9999
 	# Probe a slope without nudging a stationary capsule downhill. Flat
 	# landings still need the height correction below on large slabs.
-	if was_ground and not was_flat and velocity == Vector3.ZERO:
+	if was_ground and not was_flat and velocity == Vector3.ZERO and not evade_ticks:
 		var support := move_and_collide(Vector3.DOWN * .01, true)
 		if support and support.get_normal().y > .65:
 			floor_axis = support.get_normal()

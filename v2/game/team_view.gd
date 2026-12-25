@@ -70,7 +70,8 @@ func look_scale() -> float:
 
 func setup(main):
 	game = main
-	game.hud.add_child(flash)
+	# Cover the world and radar even when chat or a menu opens above the flash.
+	game.hud.radar.add_sibling(flash)
 	game.hud.add_child(sheet)
 	sheet.setup(self)
 	add_child(timed)

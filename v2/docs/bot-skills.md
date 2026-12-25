@@ -154,7 +154,7 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 
 ## Rogue
 
-Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire for a single precision shot. Flashpoint pairs a directional flash with a sidestep that recharges in one second. A flash interrupts target tracking for up to 0.8 seconds.
+Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire for a single precision shot. Flashpoint pairs a directional flash with a 9 m sidestep that recharges in one second. A flash interrupts bot tracking for 1.15 seconds, including the 0.35-second fade.
 
 ### Plasma Whip
 

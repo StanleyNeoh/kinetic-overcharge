@@ -424,11 +424,24 @@ func _initialize():
 				tick(135)
 				if row[0] == "flash":
 					check(game.team_state.me.flash > 0 and game.pilot.hp==100,"instructor flashes without damage")
+					var flash = game.team_view.flash
 					game.team_view.refresh(1./60.)
-					check(game.team_view.flash.visible and not game.team_view.haze.visible,"flash shows a separate afterimage")
-					tick(48)
+					check(flash.visible and not game.team_view.haze.visible and flash.material.get_shader_parameter("opacity") == 1.,"Flash Pulse fully blocks the view without smoke")
+					var dim: bool = game.team_view.options.dim
+					game.team_view.options.dim = true
 					game.team_view.refresh(1./60.)
-					check(not game.team_view.flash.visible,"flash clears")
+					check(flash.material.get_shader_parameter("dim") and flash.material.get_shader_parameter("opacity") == 1.,"dim flashes block the same view")
+					game.team_view.options.dim = dim
+					tick(game.teams.players[1].flash - 21)
+					game.team_view.refresh(1./60.)
+					check(flash.material.get_shader_parameter("opacity") == 1.,"the view stays fully blocked through 0.8 seconds")
+					tick(10)
+					game.team_view.refresh(1./60.)
+					var opacity: float = flash.material.get_shader_parameter("opacity")
+					check(opacity > 0. and opacity < 1.,"vision returns gradually")
+					tick(11)
+					game.team_view.refresh(1./60.)
+					check(not flash.visible,"flash clears")
 				if row[0] == "disc":
 					tick(1)
 					check(game.teams.combat._owned(game.teams.players[2],"Disc").size() > 0,"instructor fires disc")

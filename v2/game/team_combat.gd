@@ -80,9 +80,11 @@ const DISC_HP := 30
 const DISC_DELAY := 120
 const DISC_CAPACITY := 3
 const DISC_ARM_TICKS := 12
-const FLASH_TICKS := 48
-const FLASH_HOLD := 10
+const FLASH_HOLD_TICKS := 48
+const FLASH_FADE_TICKS := 21
 const FLASH_IMMUNITY := 120
+const AFTERIMAGE_DISTANCE := 9.
+const AFTERIMAGE_TICKS := 9
 const DISC_LIFE := 180
 const DISC_RADIUS := Pilot.Utility.DISC_RADIUS
 const DISC_RANGE := 28.
@@ -1067,7 +1069,8 @@ func _flash_pulse(p: Dictionary):
 		var facing: float = q.look.dot(eye.direction_to(at))
 		if range_m > 15. or facing < .5 or p.look.dot(at.direction_to(eye)) < .707: continue
 		if covered(p,at,eye) or _smoke(p,at,eye): continue
-		q.flash = roundi(FLASH_TICKS*facing*(1.-.4*range_m/15.))
+		q.flash = FLASH_HOLD_TICKS + FLASH_FADE_TICKS
+		q.blind = maxi(q.smoke_blind,q.flash)
 		q.flash_immunity = FLASH_IMMUNITY
 		q.imprint = {"at":p.start,"owner":p.id,"life":p.spawn_id,"yaw":atan2(-p.look.x,-p.look.z),"time":60,"active":false}
 
@@ -1079,8 +1082,8 @@ func _evade(p: Dictionary, move: Vector2):
 	var direction := (right*move.x - aim*move.y).normalized()
 	if direction.is_zero_approx(): direction = right
 	p.evade_cd = 60
-	p.body.evade_ticks = 11
-	p.body.evade_velocity = direction*(6./(11*Pilot.DT))
+	p.body.evade_ticks = AFTERIMAGE_TICKS
+	p.body.evade_velocity = direction*(AFTERIMAGE_DISTANCE/(AFTERIMAGE_TICKS*Pilot.DT))
 	for q in live:
 		if q.imprint and q.imprint.owner == p.id and q.imprint.life == p.spawn_id: q.imprint.active = true
 

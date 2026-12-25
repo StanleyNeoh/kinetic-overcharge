@@ -1,10 +1,9 @@
 extends ColorRect
 
 const Combat = preload("res://team_combat.gd")
-const DURATION := Combat.FLASH_TICKS / 60.
-const HOLD := Combat.FLASH_HOLD / 60.
+const FADE := Combat.FLASH_FADE_TICKS / 60.
 
-var elapsed := -1.
+var time_left := -1.
 var can_capture := false
 
 func _ready():
@@ -16,16 +15,16 @@ func _ready():
 
 func clear():
 	hide()
-	if elapsed >= 0.: material.set_shader_parameter("still_frame",null)
-	elapsed = -1.
+	if time_left >= 0.: material.set_shader_parameter("still_frame",null)
+	time_left = -1.
 	can_capture = false
 
 func present(remaining: float, dt: float, dim: bool, paused: bool):
 	if remaining <= 0.:
-		if elapsed >= 0.: clear()
+		if time_left >= 0.: clear()
 		can_capture = not paused
 		return
-	if elapsed < 0.:
+	if time_left < 0.:
 		# Copy the last rendered frame once. Camera, controls and simulation stay live.
 		var frame: ImageTexture
 		if can_capture and not paused and DisplayServer.get_name() != "headless":
@@ -33,12 +32,11 @@ func present(remaining: float, dt: float, dim: bool, paused: bool):
 			if image and not image.is_empty(): frame = ImageTexture.create_from_image(image)
 		material.set_shader_parameter("still_frame",frame)
 		material.set_shader_parameter("captured",frame != null)
-		elapsed = 0.
+		time_left = remaining
 	elif not paused:
-		elapsed += dt
+		time_left = maxf(0.,time_left-dt)
 	# Smooth between host snapshots without replaying a delayed flash.
-	elapsed = maxf(elapsed,DURATION-remaining)
-	visible = not paused and elapsed < DURATION
+	time_left = minf(time_left,remaining)
+	visible = time_left > 0.
 	material.set_shader_parameter("dim",dim)
-	material.set_shader_parameter("wash",1.-smoothstep(0.,.34,elapsed))
-	material.set_shader_parameter("opacity",1.-smoothstep(HOLD,DURATION,elapsed))
+	material.set_shader_parameter("opacity",smoothstep(0.,FADE,time_left))

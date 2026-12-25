@@ -157,7 +157,7 @@ A **Rogue** katana ability that spends a charge to turn towards the crosshair, g
 
 **Flash Pulse and Afterimage**
 
-In V2, press Ability with Flashpoint to flash facing enemies in a 90-degree cone within 15 m. Tap Aim for Afterimage to move up to 6 m once per second. Opponents flashed during the previous second see an image at the original position.
+In V2, press Ability with Flashpoint to blind facing enemies in a 90-degree cone within 15 m. Flash Pulse blocks sight for 0.8 seconds, then fades over 0.35 seconds. Tap Aim for Afterimage to move up to 9 m in 0.15 seconds once per second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
 In V2, press Ability with Frontier to toss a coin. The coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. A gold ring marks the coin as a target after 0.2 seconds. Shooting your coin returns one round, kicks it into another arc and redirects the shot to the nearest visible enemy within 28 m. Every ricochet scores a crit for 90 damage per single shot or 70 per fan round. The coin can bounce off walls and ceilings until it lands or hits an enemy. V1 uses a 25 m range.

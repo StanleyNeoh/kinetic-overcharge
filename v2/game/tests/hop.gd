@@ -47,6 +47,14 @@ func slope_starts(platform: StaticBody3D) -> bool:
 			for tick in 30: p.step([0., 0., Vector2.UP, 0])
 			check(p.ground and p.position.y > turn.y and p.position.z < turn.z - 1.,
 				"reverse and climb uphill" + label)
+			p.reset()
+			for tick in 30: p.step([0., 0., Vector2.ZERO, 0])
+			start = p.position
+			p.evade_ticks = 9
+			p.evade_velocity = Vector3.RIGHT * 60.
+			for tick in 9: p.step([0., 0., Vector2.ZERO, 0])
+			check(not p.evade_ticks and absf(p.position.x - start.x - 9.) < .01,
+				"Afterimage sidesteps from rest across a slope" + label)
 	return true
 
 func _initialize():
