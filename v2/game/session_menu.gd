@@ -1,5 +1,6 @@
 extends PanelContainer
 # The menu never reads clipboard contents or starts discovery on its own.
+const Assets = preload("res://assets.gd")
 const Style = preload("res://ui_style.gd")
 const INK = Style.INK
 const LIME = Style.GOLD
@@ -53,11 +54,11 @@ var trial_card: PanelContainer
 var route: Label
 var route_note: Label
 var record: Label
-var classes := {}
+var body := VBoxContainer.new()
+var character_select: Button
+var selector := preload("res://character_select.gd").new()
 var change_class: Button
 var match_rules: Button
-var picking := false
-var picks: HBoxContainer
 var class_status: Label
 var description: Label
 var equipment: Label
@@ -133,7 +134,10 @@ func setup(main):
 	hide()
 	add_theme_stylebox_override("panel",surface(INK,24))
 	theme = Style.theme()
-	var body := VBoxContainer.new()
+	game.hud.add_child(selector)
+	selector.setup(game)
+	visibility_changed.connect(func():
+		if not visible and selector.visible and selector.backing == body: selector.close())
 	add_child(body)
 	body.add_theme_constant_override("separation",15)
 	var header := branded_header(body)
@@ -157,10 +161,7 @@ func setup(main):
 	resume.custom_minimum_size.y = 54
 	resume.add_theme_font_override("font",strong)
 	resume.add_theme_font_size_override("font_size",21)
-	change_class = button(nav,"Change class",func():
-		picking = not picking
-		refresh()
-		if picking: classes[game.inventory.role].grab_focus())
+	change_class = button(nav,"Character select",func(): selector.open(body,change_class,choose))
 	match_rules = button(nav,"Match rules",func():
 		game.team_view.toggle()
 		game.team_view.sheet.toggle_options())
@@ -210,19 +211,8 @@ func setup(main):
 	class_card = kit.get_parent()
 	class_card.custom_minimum_size.x = 666
 	kit_heading = kit.get_child(0)
-	picks = row(kit)
-	for role in game.inventory.ROLES:
-		var pick := button(picks,role,choose.bind(role))
-		pick.toggle_mode = true
-		pick.tooltip_text = Hangar.PROFILE[role][0]
-		pick.custom_minimum_size.y = 48
-		pick.add_theme_font_override("font",strong)
-		var color: Color = Hangar.PROFILE[role][5]
-		pick.add_theme_stylebox_override("pressed",surface(color,7))
-		pick.add_theme_stylebox_override("hover_pressed",surface(color.lightened(0.2),7))
-		pick.add_theme_color_override("font_pressed_color",INK)
-		pick.add_theme_color_override("font_hover_pressed_color",INK)
-		classes[role] = pick
+	character_select = button(kit,"Character select",func(): selector.open(body,character_select,choose),true)
+	character_select.custom_minimum_size.y = 48
 	class_status = text(kit,"",17,LIME)
 	description = text(kit,"",16,WHITE)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -294,7 +284,7 @@ func bot_options(table: GridContainer, id: int):
 	popup.add_separator("Class")
 	for i in game.TeamMatch.ROLES.size():
 		var role: String = game.TeamMatch.ROLES[i]
-		popup.add_radio_check_item(role,i)
+		popup.add_radio_check_item(Assets.pilot_label(role),i)
 		popup.set_item_checked(popup.item_count-1,role == game.lobby_roles[id])
 	popup.add_separator("Difficulty")
 	for i in Bot.LEVELS.size():
@@ -337,15 +327,17 @@ func refresh_roster():
 		side_buttons[side].text = "Join "+game.TeamMatch.TEAM_NAMES[side] if versus else ("Play" if game.spectating else "Playing")
 		side_buttons[side].disabled = (game.lobby_teams[mine] == side or count >= game.lobby_capacity) if versus else not game.spectating
 		if not versus and side == 1 and count == 0: continue
-		cell(table,"PILOT",122,DIM)
-		cell(table,"CLASS",66,DIM)
+		cell(table,"PLAYER",122,DIM)
+		cell(table,"PILOT",66,DIM)
 		cell(table,"TYPE" if versus else "",61,DIM)
 		cell(table,"",36,DIM)
 		for id in game.lobby_roles:
 			if game.lobby_teams[id] != side: continue
 			var bot: bool = id in game.bot_levels
 			cell(table,"Bot %d"%(id-2147483647) if bot else humans[id],122,LIME if id == mine else WHITE)
-			cell(table,game.lobby_roles[id],66,WHITE)
+			var pilot := Style.PilotCell.new(66)
+			table.add_child(pilot)
+			pilot.display(game.lobby_roles[id],WHITE)
 			cell(table,Bot.LEVELS[game.bot_levels[id]] if bot else ("You" if id == mine else "Human"),61,DIM)
 			if bot and game.lobby_manager: bot_options(table,id)
 			else: cell(table,"",36,DIM)
@@ -385,11 +377,7 @@ func restart_training():
 	game.show_menu(false)
 
 func choose(role: String):
-	if game.in_lobby:
-		game.inventory.role = role
-		if game.inventory.save() != OK: game.tell("Could not save inventory")
-		game.team_action("class",{"role":role})
-	else: game.inventory.choose(game,role)
+	game.inventory.choose(game,role)
 	refresh()
 
 # A dedicated server's manager can move the group, but leaving only closes
@@ -427,13 +415,12 @@ func cancel_exit():
 	exit_source = null
 
 func open():
-	picking = false
 	show()
 	refresh()
 	reset_size()
 	if game.in_lobby:
 		if game.lobby_manager: lobby_mode.grab_focus()
-		else: classes[game.inventory.role].grab_focus()
+		else: character_select.grab_focus()
 	else: resume.grab_focus()
 
 func cancel():
@@ -491,9 +478,9 @@ func refresh():
 	change_class.visible = not game.in_lobby and not game.spectating
 	class_card.visible = game.in_lobby or change_class.visible
 	class_card.custom_minimum_size.x = 455 if trial else 666
-	picks.visible = game.in_lobby or picking
+	character_select.visible = game.in_lobby
 	observer_row.visible = game.in_lobby
-	kit_heading.text = "SELECT YOUR CLASS" if game.in_lobby else ("CHANGE CLASS" if picking else "LOADOUT")
+	kit_heading.text = "PILOT & TEAMS" if game.in_lobby else "LOADOUT"
 	for detail in [description,equipment,abilities]: detail.visible = not game.in_lobby
 	side_row.visible = game.in_lobby
 	invite.visible = game.in_lobby and game.local_room
@@ -563,24 +550,22 @@ func refresh():
 	var mine: Dictionary = state.get("players",{}).get(multiplayer.get_unique_id(),{})
 	var role: String = mine.next if active and mine else inventory.role
 	if game.in_lobby: role = game.lobby_roles.get(multiplayer.get_unique_id(),role)
-	for key in classes: classes[key].set_pressed_no_signal(key == role)
 	var profile: Array = Hangar.PROFILE[role]
-	class_status.text = ("Selected    /    " + role + "      ·      " + inventory.equipment(1,role) + "   +   " + inventory.equipment(2,role)) if game.in_lobby else "Current    /    " + role
-	if active and mine:
-		class_status.text = "Current    /    " + mine.role
-		if mine.next != mine.role:
-			class_status.text += "      Next    /    " + mine.next
-	description.text = profile[0]
-	equipment.text = "%s    /    %s"%[inventory.equipment(1,role),profile[1]]
-	abilities.text = "%s    /    %s"%[inventory.equipment(2,role),profile[3]]
+	if game.in_lobby:
+		class_status.text = "%s    /    %s      ·      %s   +   %s"%[Assets.PILOT_NAMES[role],role,inventory.equipment_name(1,role),inventory.equipment_name(2,role)]
+	elif active and mine and (mine.next != mine.role or state.me.get("loadout_pending",false)):
+		class_status.text = "Queued    /    "+Assets.pilot_label(mine.next)
+	else:
+		class_status.text = "Current    /    "+Assets.pilot_label(role)
+	description.text = Hangar.revolver_hint(inventory.revolver()) if role=="Rogue" else profile[0]
+	equipment.text = "%s    /    %s"%[inventory.equipment_name(1,role),profile[1]]
+	if inventory.equipment_name(1,role) == "Demolisher": equipment.text = "Demolisher    /    Grapple mine"
+	if inventory.equipment_name(1,role) == "Marksman rifle": equipment.text = "Marksman rifle    /    Mark for Death"
+	if inventory.equipment_name(1,role) == "Twin Fangs": equipment.text = "Twin Fangs    /    Cross-cut and dash"
+	abilities.text = "%s    /    %s"%[inventory.equipment_name(2,role),profile[3]]
+	if inventory.equipment_name(2,role) == "Mirage": abilities.text = "Mirage SMG    /    Body switch"
+	if inventory.equipment_name(2,role) == "Autocannon": abilities.text = "Autocannon    /    Barrier dome"
 	if not status.text:
-		status.text = "Esc    Resume     /     Choose a class to switch immediately."
+		status.text = selector.timing()
 		if game.exploring:
 			status.text = "Esc    Resume     /     Look for 30 hidden details. No timer or score."
-		elif game.practice_mode == "solo":
-			status.text = "Choose a class to switch immediately. Resume to test your abilities."
-		elif active:
-			status.text = "Class changes take effect immediately in the sandbox." if state.phase == "sandbox" else "Class changes apply on your next spawn."
-			if state.phase == "result": status.text = "Class changes apply on rematch."
-			elif state.phase == "break" or state.settings.mode == "elimination" and state.phase != "sandbox":
-				status.text = "Class changes apply next round."

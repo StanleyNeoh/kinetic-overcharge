@@ -6,13 +6,17 @@ const CARRY = {
 	"launcher": Vector3(.235,-.15,-.37),
 	"sniper": Vector3(.18,-.175,-.39),
 	"shotgun": Vector3(.16,-.14,-.32),
+	"mirage": Vector3(.16,-.145,-.35),
+	"marksman":Vector3(.17,-.167,-.38),"autocannon":Vector3(.21,-.19,-.44),
+	"demolisher": Vector3(.205,-.17,-.42),"fangs":Vector3(0,-.165,-.435),
 	"minigun": Vector3(.185,-.275,-.58),
 	"revolver": Vector3(.15,-.115,-.36),
+	"frontier": Vector3(.15,-.115,-.36),
 	"katana": Vector3(0,-.14,-.49),
 }
-const SIGHTS = {"grapple":.095,"launcher":.145,"sniper":.104,"shotgun":.069,"minigun":.21,"revolver":.056,"katana":.14}
-const ITEMS = ["sniper","launcher","revolver","shotgun","minigun","katana","grapple","sentry","beacon","coin","hammer"]
-const TEXTURED = ["sniper","launcher","revolver","shotgun","minigun","sentry"]
+const SIGHTS = {"marksman":.104,"autocannon":.14,"fangs":.12,"demolisher":.14,"grapple":.095,"launcher":.145,"sniper":.104,"shotgun":.069,"mirage":.074,"minigun":.21,"revolver":.056,"frontier":.056,"katana":.14}
+const ITEMS = ["sniper","marksman","autocannon","launcher","revolver","frontier","shotgun","mirage","demolisher","fangs","minigun","katana","grapple","sentry","beacon","coin","hammer"]
+const TEXTURED = ["sniper","marksman","autocannon","launcher","revolver","frontier","shotgun","mirage","demolisher","fangs","minigun","sentry"]
 var cam := Camera3D.new()
 var contour := MeshInstance3D.new()
 var dest := ""
@@ -90,7 +94,10 @@ func check_item(folder: String, key: String):
 		assert(absf(bounds.position.y)<.0001)
 	for part in {"sentry":["Swivel","Elevation","Rotor"],"minigun":["Rotor"],
 			"beacon":["Sweep"],"grapple":["Reel","Anchor"],"revolver":["Hammer","Cylinder"],
-			"shotgun":["Pump"],"hammer":["GripR","GripL"]}.get(key,[]):
+			"frontier":["Hammer","Cylinder"],
+			"demolisher":["Drum","GripL"],"fangs":["FangR","FangL","GripL"],
+			"marksman":["Bolt","Magazine","GripL"],"autocannon":["Bolt","Magazine","GripL"],
+			"mirage":["Bolt","Magazine","GripL"],"shotgun":["Pump"],"hammer":["GripR","GripL"]}.get(key,[]):
 		assert(item.find_child(part,true,false) is Node3D)
 	if key=="minigun":
 		var grip := item.find_child("GripL",true,false) as Node3D
@@ -119,6 +126,12 @@ func check_item(folder: String, key: String):
 		cam.position = center + Vector3(0,0,3)
 		cam.look_at(center)
 		cam.size = 1.08*maxf(bounds.size.y,bounds.size.x*9/16)
+		if key == "fangs":
+			# Separate the twin profiles in projection while keeping the grips level.
+			cam.position = center + Vector3(0,1.45,3)
+			cam.look_at(center)
+			cam.rotate_object_local(Vector3.BACK,-.52)
+			cam.size = .54
 		contour.material_override.set_shader_parameter("gap_m",cam.size*.006)
 		await capture(key+"-inspect")
 		cam.transform = three_quarter
@@ -159,7 +172,7 @@ func check_item(folder: String, key: String):
 			var hit := pos + ray*((target.z-pos.z)/ray.z)
 			assert(hit.distance_to(target)<.001)
 			assert(cam.unproject_position(hit).distance_to(root.size*.5)<.25)
-			if key=="katana":
+			if key in ["katana","fangs"]:
 				assert(item.find_child("GripL",true,false))
 				assert(is_zero_approx(pos.x))
 			elif not ads:
@@ -175,7 +188,9 @@ func run():
 	draw = DisplayServer.get_name()!="headless"
 	setup()
 	turns = args.has("turns") and draw
-	var keys = args.slice(2) if args.size()>2 and not turns else ITEMS
+	var keys = args.slice(2)
+	keys.erase("turns")
+	if keys.is_empty(): keys = ITEMS
 	for key in keys:
 		await check_item(args[0],key)
 	print("Equipment review PASS ",keys.size())

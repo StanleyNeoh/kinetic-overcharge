@@ -2,9 +2,9 @@
 
 const pilots = {
   trio: ["The trio", "Compare the pilots on one floor with the same camera. Select a pilot to inspect their rig and team uniforms."],
-  hacker: ["Hacker", "A compact torso, narrow stance and long split coat. Check the angular eyelids with the visor off, then compare the fingertips against the optic."],
-  operator: ["Operator", "A deep chest, broad shoulders and wide stance. Check the fist against the opposite gauntlet and the neck under the hairline."],
-  rogue: ["Rogue", "A tapered jacket, long legs and staggered boots. Follow the coin toss and check the gaze under the swept fringe."]
+  hacker: ["Hacker", "A compact torso, narrow stance and long split coat. Check the angular eyelids with the visor off, then compare the fingertips against the optic.", "Iris Vale"],
+  operator: ["Operator", "A deep chest, broad shoulders and wide stance. Check the fist against the opposite gauntlet and the neck under the hairline.", "Bram Ward"],
+  rogue: ["Rogue", "A tapered jacket, long legs and staggered boots. Follow the coin toss and check the gaze under the swept fringe.", "Ren Calder"]
 };
 const study = "../studies/pilots/";
 const group = "../../concepts/round-2/characters/trio/";
@@ -29,6 +29,12 @@ const trioViews = {
   inspect2: ["Inspect 2", group + "ink-hands-inspect-2.png", "The left palm supports the idle minigun from below, exposing the handle across the housing. Rogue turns the blade for inspection."],
   hookInspect: ["Grapple inspect", group + "ink-hands-grapple-inspect.png", "Each pilot holds the grapple in one hand. The cable shows above the closed side plate."],
   fan: ["Fan Shot", group + "ink-hands-fan-shot.png", "Rogue sweeps the left hand over the hammer, palm down and thumb toward the viewer."],
+  sidearms: ["Rogue’s sidearms", "../../concepts/round-2/equipment/sidearms.png", "Open Character select from the lobby, Practice or the in-game menu. Frontier has Bullseye and Flashpoint has fan fire and coin flash. Both use Ricochet Coin."],
+  mirage: ["Mirage SMG", "../../concepts/round-2/equipment/mirage.png", "Hacker’s alternate secondary has a short barrel, an open stock and twin cyan markings. Press Ability to create a clone, then Aim to switch bodies every 0.5 seconds. Only the body you control can fire."],
+  marksman: ["Marksman rifle", "../../concepts/round-2/equipment/marksman.png", "Hacker’s open sight frames a single target. Track them with Ability for half a second to share their position for ten seconds."],
+  autocannon: ["Autocannon", "../../concepts/round-2/equipment/autocannon.png", "Operator’s Autocannon fires explosive shells. Deploy a 250 HP dome every 20 seconds. Each blocks incoming enemy fire until destroyed or the round ends. Allies can shoot through."],
+  demolisher: ["Demolisher", "../../concepts/round-2/equipment/demolisher.png", "A grenade launcher with a red rotary drum, open bore and yellow ladder sight."],
+  fangs: ["Twin Fangs", "../../concepts/round-2/equipment/fangs.png", "A pair of curved short swords with red wraps, gold guards and hooked points."],
   utilities: ["Utilities", "../../concepts/round-2/equipment/utilities.png", "Operator’s deployed minigun, Hacker’s Beacon Round sensor and Rogue’s Ricochet Coin."],
   hammer: ["Power hammer", "../../concepts/round-2/equipment/power-hammer.png", "The shaft meets the center of the head at a right angle."],
   equipment: ["3D equipment", "../studies/equipment/models.png", "Each prop is framed separately. Open the equipment gallery for rotations and source files."]
@@ -70,10 +76,13 @@ function showView() {
   const id = Object.hasOwn(pilots, name) ? name : "trio";
   const views = viewsFor(id);
   const view = Object.hasOwn(views, key) ? key : "front";
-  const [title, brief] = pilots[id];
+  const [role, brief, title = role] = pilots[id];
   const [label, src, caption] = views[view];
   document.title = title + " · " + label + " · V2 Field kit";
   document.querySelector("#title").textContent = title;
+  const subtitle = document.querySelector("#class");
+  subtitle.hidden = id === "trio";
+  subtitle.textContent = role;
   document.querySelector("#brief").textContent = view !== "hitbox" ? brief :
     id === "trio" ? "Select a pilot to see where a shot registers on the model." :
     "Compare the headshot, body shot and miss at the marked heights above the floor.";

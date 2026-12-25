@@ -7,7 +7,7 @@ const STANCES := ["Portrait","Standing","Wings"]
 const UNIFORMS := ["Original","Blue","Red"]
 const MOTIVES := {"Hacker":"JUSTICE","Operator":"ORDER","Rogue":"FREEDOM"}
 const BIOS := {
-	"Hacker":"An experimental scientist who challenges protocol. She marks threats with beacons and escapes behind a smoke decoy.",
+	"Hacker":"An experimental scientist who challenges protocol. She marks threats with beacons and misdirects rivals with smoke or a switching clone.",
 	"Operator":"The safety engineer behind the containment system. He brings heavy firepower and a deployable sentry.",
 	"Rogue":"A test pilot who pushes past flight limits. He turns a thrown coin into a second shot."
 }
@@ -33,7 +33,6 @@ var profile: Label
 var nameplate: Label
 var bio: Label
 var equipment := []
-var choose: Button
 var frame := SubViewportContainer.new()
 var camera := Camera3D.new()
 var model := GalleryPilot.new()
@@ -89,8 +88,9 @@ func browse(key: String, n: int):
 	index = posmod(n,items.size())
 	for tab in sections: ui.mark_selection(sections[tab],tab==section)
 	counter.text = "%02d   /   %02d"%[index+1,items.size()]
-	title.text = items.keys()[index]
-	picture.texture = Assets.painting(items[title.text])
+	var item: String = items.keys()[index]
+	title.text = Assets.PILOT_NAMES[item]+"   /   "+item if item in Assets.ROLES else item
+	picture.texture = Assets.painting(items[item])
 	if full.visible: full.queue_redraw()
 
 func step(direction: int):
@@ -122,7 +122,8 @@ func _input(event: InputEvent):
 func build_pilots():
 	ui.label(pilots,"PILOT SHOWCASE",44,19,370,37,Style.PAPER).add_theme_font_override("font",Style.display())
 	for key in Assets.ROLES:
-		roles[key] = ui.button(pilots,key,410+roles.size()*154,25,143,44,inspect.bind(key),17)
+		roles[key] = ui.button(pilots,Assets.first_name(key),410+roles.size()*154,25,143,44,inspect.bind(key),17)
+		roles[key].accessibility_name = Assets.PILOT_NAMES[key]+", "+key
 	pilots.draw.connect(draw_stage)
 	ui.place(pilots,frame,25,100,678,501)
 	frame.stretch = true
@@ -158,16 +159,15 @@ func build_pilots():
 	for i in 3:
 		poses.append(ui.button(pilots,STANCES[i],104+i*180,622,163,48,pose.bind(i)))
 		uniforms.append(ui.button(pilots,UNIFORMS[i],736+164*i,523,151,44,uniform.bind(posmod(i-1,3))))
-	profile = ui.label(pilots,"",736,123,460,17,Style.GOLD,true)
-	nameplate = ui.label(pilots,"",730,143,485,54,Style.PAPER)
+	profile = ui.label(pilots,"",736,181,460,17,Style.GOLD,true)
+	nameplate = ui.label(pilots,"",730,112,485,50,Style.PAPER)
 	nameplate.add_theme_font_override("font",Style.display())
 	bio = ui.label(pilots,"",736,215,474,17,Style.MUTED)
 	for i in 2:
 		equipment.append(ui.label(pilots,"",736,324+i*54,486,19,Style.PAPER,true))
 	ui.label(pilots,"03     GRAPPLE",736,432,480,19,Style.MUTED,true)
 	ui.label(pilots,"UNIFORM",736,489,480,15,Style.GOLD,true)
-	choose = ui.button(pilots,"",736,615,479,55,set_default,19)
-	ui.highlight(choose,true)
+	ui.label(pilots,"Choose your pilot in the lobby or Practice.",736,630,482,17,Style.MUTED)
 
 func draw_stage():
 	Style.stripe(pilots,68,116,478,476,114,Color("252538"))
@@ -188,13 +188,19 @@ func show_pilots(button: Button):
 func inspect(key: String):
 	role = key
 	for tab in roles: ui.mark_selection(roles[tab],tab==key)
-	profile.text = "0%d    /    %s"%[Assets.ROLES.find(key)+1,MOTIVES[key]]
-	nameplate.text = role.to_upper()
+	nameplate.text = Assets.PILOT_NAMES[role].to_upper()
+	profile.text = role.to_upper()+"    /    "+MOTIVES[key]
+	profile.add_theme_color_override("font_color",ui.PROFILE[role][5])
 	bio.text = BIOS[role]
 	for i in 2:
-		equipment[i].text = "0%d     %s    /    %s"%[i+1,ui.kit.equipment(i+1,role),ui.PROFILE[role][1+i*2]]
+		equipment[i].text = "0%d     %s    /    %s"%[i+1,ui.kit.equipment_name(i+1,role),ui.PROFILE[role][1+i*2]]
 		equipment[i].add_theme_color_override("font_color",ui.PROFILE[role][5])
-	choose.text = "FLY AS "+role.to_upper()
+		if i == 0 and ui.kit.equipment_name(1,role) == "Demolisher": equipment[i].text = "01     Demolisher    /    Grapple mine"
+		if i == 0 and ui.kit.equipment_name(1,role) == "Marksman rifle": equipment[i].text = "01     Marksman rifle    /    Mark for Death"
+		if i == 1 and ui.kit.equipment_name(2,role) == "Autocannon": equipment[i].text = "02     Autocannon    /    Barrier dome"
+		if i == 0 and ui.kit.equipment_name(1,role) == "Twin Fangs": equipment[i].text = "01     Twin Fangs    /    Cross-cut"
+		if i == 1 and ui.kit.equipment_name(2,role) == "Mirage":
+			equipment[i].text = "02     Mirage SMG    /    Body switch"
 	model.turn = -.24
 	pose(stance)
 
@@ -219,10 +225,6 @@ func rotate_pilot(event: InputEvent):
 func turn(angle: float):
 	model.turn += angle
 	model.rotation.y = model.turn
-
-func set_default():
-	ui.select_role(role)
-	close()
 
 func close():
 	if full.visible:

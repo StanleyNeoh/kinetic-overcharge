@@ -8,14 +8,14 @@ Check each weapon in two poses. Keep the centre of the screen clear while carryi
 
 Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../field-kit/pilots.html#trio/ready2) with [Inspect 1](../../field-kit/pilots.html#trio/inspect) and [Inspect 2](../../field-kit/pilots.html#trio/inspect2). The numbers pair the drawings. Rogue’s katana remains his primary weapon.
 
-- Hacker supports the shotgun pump from below. Her trigger hand drops out of sight [when aiming](../../field-kit/pilots.html#trio/aim2). Only the [sniper scope](../../field-kit/pilots.html#trio/aim) blacks out the surrounding view.
-- Operator rests the launcher over his shoulder. The full-width front collar ends the tube. His left hand holds the minigun’s transverse handle during carry and moves underneath during inspection. Compare the [front quarter](minigun.png) with the [rear quarter](handle.png). The crossbar appears end-on in a side view.
+- Hacker supports the shotgun pump from below. Her trigger hand drops out of sight [when aiming](../../field-kit/pilots.html#trio/aim2). Only the [sniper scope](../../field-kit/pilots.html#trio/aim) blacks out the surrounding view. The [Mirage SMG](../../field-kit/pilots.html#trio/mirage) has a short fore-end and an open stock. Aim switches to the clone. The centered preview tests alignment only. The [marksman rifle](../../field-kit/pilots.html#trio/marksman) keeps the periphery open while aiming.
+- Operator rests the launcher over his shoulder. The full-width front collar ends the tube. His left hand holds the minigun’s transverse handle during carry and moves underneath during inspection. Compare the [front quarter](minigun.png) with the [rear quarter](handle.png). The crossbar appears end-on in a side view. The [Autocannon](../../field-kit/pilots.html#trio/autocannon) rests on the left palm under the red shroud.
 - Rogue centers the katana with both hands and the edge down. In [Fan Shot](../../field-kit/pilots.html#trio/fan), his left hand passes palm down over the hammer with the thumb nearest the viewer. The pose follows [fan fire](../../../game/flight_emitter.gd).
 - The shared [Grapple](../../field-kit/pilots.html#trio/hook) uses a single axis through the winch and anchor. Each pilot [inspects it one-handed](../../field-kit/pilots.html#trio/hookInspect).
 
 ## Inventory and evidence
 
-[The asset loader](../../../game/assets.gd) loads the six class weapons, Grapple, Beacon, sentry, Ricochet Coin and Power hammer. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
+[The asset loader](../../../game/assets.gd) loads the twelve class weapons, Grapple, Beacon, sentry, Ricochet Coin and Power hammer. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
 
 [Godot model sheet](models.png) · [Carry on left and aim on right](cameras.png) · [Sniper carry](sniper-ready.png)
 
@@ -26,17 +26,23 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 | Model | Triangles | What to inspect |
 | --- | ---: | --- |
 | [Launcher](launcher.png) | 30,104 | Segmented casing, front collar, stitched strap and sight supports |
+| [Demolisher](demolisher.png) | 6,624 | Orange drum, recessed muzzle, shoulder pad and ladder sight |
 | [Minigun](minigun.png) | 32,774 | Barrel clamps, feed cover, belt links and transverse grip |
-| [Revolver](revolver.png) | 8,164 | Checkered grip, cylinder recesses and visible front sight above the hammer |
+| [Autocannon](autocannon.png) | 5,140 | Split red shroud, exposed shells, sliding barrel and paired sight posts |
+| [Marksman rifle](marksman.png) | 6,196 | Open aperture, cyan inserts, magazine and reciprocating bolt |
+| [Flashpoint](revolver.png) | 8,164 | Checkered grip, cylinder recesses and visible front sight above the hammer |
+| [Frontier](frontier.png) | 7,324 | Long black barrel, fluted cylinder, half-moon sight, curved wood grip and star medallion |
 | [Shotgun](shotgun.png) | 10,692 | Ribbed pump, vented fore-end, receiver and iron sights |
+| [Mirage SMG](mirage.png) | 4,432 | Open stock, cyan chevrons, short shroud, separate bolt and magazine |
+| [Twin Fangs](fangs.png) | 2,256 | Hooked tips, separate grips, gold guards and red fullers |
 | [Sniper rifle](sniper.png) | 19,620 | Open stock, bolt, wrapped fore-end and recessed amber lens |
 | [Sentry](sentry.png) | 32,586 | Shared minigun with the belt offset around the elevation hinge |
 
-[Procedural materials](../../../concepts/round-2/tools/equipment/finishes.py) use repeating local UVs and 512 × 512 color maps. Each finish has its own roughness and metallic values. In Blender 5.3.1, reopen the six weapon files and check the packed images, UV layer, vertex colors, finite positions and nonzero triangle areas. The generator checks manifold edges per solid. Separate solids intersect by design.
+[Procedural materials](../../../concepts/round-2/tools/equipment/finishes.py) use repeating local UVs and 512 × 512 color maps. Each finish has its own roughness and metallic values. In Blender 5.3.1, reopen the twelve textured files and check the packed images, UV layer, vertex colors, finite positions and nonzero triangle areas. The generator checks manifold edges per solid. Separate solids intersect by design.
 
-In Godot 4.8 Compatibility, check all eleven GLBs for colors, vertices and named pivots. Each rotation has 48 views. For the six weapons, also check UVs, texture size and vertex color use. The [pilot outline shader](../../../concepts/round-2/tools/rogue-ink-01/contour.gdshader) uses a distance-relative threshold in perspective and a fixed depth gap in orthographic views. It runs in the preview camera. The GLBs contain the materials and painted shading.
+In Godot 4.8 Compatibility, check all seventeen GLBs for colors, vertices and named pivots. Each rotation has 48 views. For the twelve textured models, also check UVs, texture size and vertex color use. The [pilot outline shader](../../../concepts/round-2/tools/rogue-ink-01/contour.gdshader) uses a distance-relative threshold in perspective and a fixed depth gap in orthographic views. It runs in the preview camera. The GLBs contain the materials and painted shading.
 
-The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, revolver, shotgun, minigun, katana and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
+The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Twin Fangs and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
 
 ## Rebuild and verify
 
@@ -52,5 +58,7 @@ $env:BLENDER_USER_EXTENSIONS = "$frames/extensions"
 if ($LASTEXITCODE) { throw 'Equipment build failed' }
 & .tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe --rendering-method gl_compatibility --windowed --resolution 1280x720 --audio-driver Dummy --quit-after 2600 --path v2/tooling/preview --log-file "$frames/review.log" --script "$study/review.gd" '--' $models $frames turns
 if ($LASTEXITCODE) { throw 'Godot review failed' }
+& .tools/windows/godot/4.8/Godot_v4.8-stable_win64_console.exe --rendering-method gl_compatibility --windowed --resolution 1920x560 --audio-driver Dummy --quit-after 30 --path v2/tooling/preview --script "$study/sidearms.gd" '--' $models
+if ($LASTEXITCODE) { throw 'Sidearm sheet failed' }
 & "$study/publish.ps1"
 ```

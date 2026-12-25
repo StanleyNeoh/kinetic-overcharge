@@ -8,6 +8,29 @@ const MUTED := Color("cccadb")
 const SLATE := Color("2d2c40")
 const CORAL := Color("ff8463")
 
+# The player column holds callsigns. The adjacent pilot column identifies the character.
+class PilotCell extends VBoxContainer:
+	const Assets = preload("res://assets.gd")
+	var given := Label.new()
+	var subtitle := Label.new()
+
+	func _init(width: int):
+		custom_minimum_size = Vector2(width,32)
+		alignment = BoxContainer.ALIGNMENT_CENTER
+		add_theme_constant_override("separation",-2)
+		given.add_theme_font_size_override("font_size",14)
+		subtitle.add_theme_font_size_override("font_size",12)
+		subtitle.add_theme_color_override("font_color",MUTED)
+		add_child(given)
+		add_child(subtitle)
+
+	func display(role: String, tint: Color):
+		if subtitle.text != role:
+			subtitle.text = role
+			given.text = Assets.first_name(role) if role else ""
+			tooltip_text = Assets.PILOT_NAMES.get(role,"")
+		if given.get_theme_color("font_color") != tint: given.add_theme_color_override("font_color",tint)
+
 static func surface(tint: Color, margin: int, edge := Color.TRANSPARENT) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = tint

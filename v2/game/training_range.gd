@@ -1,5 +1,6 @@
 extends Control
 
+const Assets = preload("res://assets.gd")
 const Course = preload("res://range_lessons.gd")
 const Map = preload("res://range_map.gd")
 const Drill = preload("res://range_drill.gd")
@@ -28,6 +29,7 @@ var receive: Button
 var resume: Button
 var replay: Button
 var following: Button
+var character_select: Button
 var counter: Label
 var fraction := 0.
 var save_path := SAVE
@@ -65,7 +67,7 @@ func setup(main):
 		chapters.append(row)
 	var most_lessons: int = Course.CHAPTERS.map(func(group): return group[2].size()).max()
 	for i in most_lessons:
-		var row = ui.button(stage,"",390,154+46*i,374,41,select.bind(i),16)
+		var row = ui.button(stage,"",390,150+36*i,374,33,select.bind(i),16)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		lessons.append(row)
 	overview = ui.label(stage,"",802,154,422,23,Color.WHITE,true)
@@ -78,7 +80,9 @@ func setup(main):
 	resume = ui.button(stage,"Resume",48,614,192,52,pause.bind(false))
 	replay = ui.button(stage,"Restart drill",254,614,202,52,restart)
 	following = ui.button(stage,"Next drill   >",470,614,202,52,advance)
-	ui.label(stage,"Choose any drill. Progress saves on this device.",805,625,430,16,DIM)
+	character_select = ui.button(stage,"Character select",686,614,222,52,func():
+		game.panel.selector.open(stage,character_select,apply_loadout))
+	ui.label(stage,"Drill progress saves on this device.",930,625,306,16,DIM)
 	ui.place(self,flight_finish,0,0,760,208)
 	flight_finish.add_theme_stylebox_override("panel",game.panel.surface(Color("0c1627"),8))
 	ui.label(flight_finish,"FIRST FLIGHT    /    LANDED",36,26,660,26,LIME,true)
@@ -89,6 +93,10 @@ func setup(main):
 	flight_finish.hide()
 	layout()
 	pause(true)
+
+func apply_loadout(role: String):
+	game.inventory.choose(game,role)
+	select(index)
 
 func first_flight():
 	flight_finish.hide()
@@ -159,6 +167,9 @@ func background():
 func done(row: Array, side := false) -> bool:
 	return progress.get_value("receive" if side else "play",row[0],false)
 
+func chapter_title(group: Array) -> String:
+	return Assets.pilot_label(group[0]) if group[0] in Assets.ROLES else group[0]
+
 func choose(i: int):
 	chapter = i
 	var total := 0
@@ -170,7 +181,8 @@ func choose(i: int):
 			total += 1
 			if done(row): cleared += 1
 		count += cleared
-		chapters[c].text = "   %02d    %s    %d/%d"%[c+1,group[0],cleared,group[2].size()]
+		var title := chapter_title(group)
+		chapters[c].text = "   %02d    %s    %d/%d"%[c+1,title,cleared,group[2].size()]
 		game.hangar.mark_selection(chapters[c],c == chapter)
 	counter.text = "%02d   /   %02d     DRILLS COMPLETE"%[count,total]
 	fraction = float(count)/total
@@ -202,18 +214,33 @@ func defense_hint(row: Array) -> String:
 			return "The bot fires at your feet, then locks on. Boost sideways and get behind cover."
 	return row[5]
 
+func lesson_weapon(key: String, slot: int, role: String) -> String:
+	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
+	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
+	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
+	if role == "Rogue" and slot == 1: return "Twin Fangs" if key in ["crosscut","scope"] else "Katana"
+	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
+	if key == "flash" and role == "Rogue" and slot == 2: return "Flashpoint"
+	return game.inventory.equipment_name(slot,role)
+
 func select(i: int):
 	index = i
 	var group: Array = Course.CHAPTERS[chapter]
 	var row: Array = group[2][i]
 	for n in lessons.size(): game.hangar.mark_selection(lessons[n],n == i,ICE)
 	overview.text = row[1]
-	objective.text = "%s    /    %s    /    Slot %d\n%s"%[group[1],game.inventory.equipment(row[3],group[1]),row[3],explain(row[2])]
+	var weapon := lesson_weapon(row[0],row[3],group[1])
+	objective.text = "%s    /    %s    /    Slot %d\n%s"%[Assets.pilot_label(group[1]),weapon,row[3],explain(attack_hint(row))]
 	receive.visible = row.size() > 5
 	var kit := defense_kit(row[0])
-	defense.text = "DEFEND    /    %s    /    %s\n%s"%[kit[0],game.inventory.equipment(kit[1],kit[0]),explain(defense_hint(row))] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
+	defense.text = "DEFEND    /    %s    /    %s\n%s"%[Assets.pilot_label(kit[0]),lesson_weapon(row[0],kit[1],kit[0]),explain(defense_hint(row))] if receive.visible else "PRACTICE\nRepeat at your own pace. Open the chapter menu to restart or skip ahead."
 	receive.text = "Replay defense" if done(row,true) else "Receive attack"
 	begin.text = "Practice again" if done(row) else "Start drill"
+
+func attack_hint(row: Array) -> String:
+	if row[0] == "revolver" and game.inventory.revolver() == "Frontier":
+		return "Hold {aim} to focus. After 0.2 s, center the ring on a bot or airborne coin. Release to fire one Bullseye shot. You move and turn more slowly while focused."
+	return row[2]
 
 func explain(text: String) -> String:
 	var b = game.bindings
@@ -298,6 +325,15 @@ func launch(side: bool):
 	players[2].practice_spawn = start+Vector3.FORWARD*distance if row.size() > 4 else Map.LINE+Vector3.FORWARD*20
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
 	players[1].next = group[1]
+	players[1].loadout = game.inventory.loadout.duplicate()
+	# Drill-specific weapons stay on the training copy of the loadout.
+	players[1].loadout.shotgun = lesson_weapon(row[0],2,"Hacker")
+	players[1].loadout.sniper = lesson_weapon(row[0],1,"Hacker")
+	players[1].loadout.minigun = lesson_weapon(row[0],2,"Operator")
+	players[1].loadout.launcher = lesson_weapon(row[0],1,"Operator")
+	players[1].loadout.katana = lesson_weapon(row[0],1,"Rogue")
+	if row[0] == "flash" and not side: players[1].loadout.revolver = "Flashpoint"
+	players[2].loadout = {"revolver":"Flashpoint"} if row[0] == "flash" else {}
 	players[2].next = "Hacker"
 	players[3].next = "Operator"
 	var slot: int = row[3]
@@ -324,6 +360,8 @@ func launch(side: bool):
 	game.equipped_slot = slot
 	game.yaw = 0.
 	game.pitch = atan2(17.5,33.) if row[0] in ["hook","reel","swing"] else -atan2(.6,distance)
+	if row[0] == "pill": game.pitch = 0.
+	if row[0] == "mine": game.pitch = -.11
 	if row[0] == "bank":
 		# Catch the inside face so the rebound has a clear line to the bot.
 		game.yaw = -0.66
@@ -359,11 +397,13 @@ func draw_guide(h):
 	var w: float = x-52
 	h.draw_rect(Rect2(26,19,w,76),Color("0c1627f5"))
 	h.draw_rect(Rect2(26,19,5,76),tint)
-	h.word(Vector2(46,45),"%02d.%02d   /   %s"%[current+1,lesson+1,"RECEIVE" if drill.receiving else Course.CHAPTERS[current][0].to_upper()],14,tint,true)
+	var group: Array = Course.CHAPTERS[current]
+	var title := chapter_title(group)
+	h.word(Vector2(46,45),"%02d.%02d   /   %s"%[current+1,lesson+1,"RECEIVE" if drill.receiving else title.to_upper()],14,tint,true)
 	h.word(Vector2(46,75),row[1],18,Color.WHITE,true)
 	if prompt.is_empty() or pad_prompt != game.bindings.using_pad:
 		pad_prompt = game.bindings.using_pad
-		prompt = explain(defense_hint(row) if drill.receiving else row[2])
+		prompt = explain(defense_hint(row) if drill.receiving else attack_hint(row))
 	h.draw_multiline_string(h.font,Vector2(302,44),prompt,HORIZONTAL_ALIGNMENT_LEFT,x-630,16,3,DIM)
 	var hint: String = game.bindings.prompt("menu").replace("Escape","Esc")+"  Chapters"
 	if not game.bindings.using_pad:

@@ -8,13 +8,48 @@ Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOvercharge
 
 - **Explore → Choose arena** opens any of the ten worlds for a solo visit. Drop into the wind tunnel under Overcharge or follow the channel that drives Freefall’s waterwheel. Press **Esc → Show a clue** for an optional hint. Use the same menu to return to spawn, change settings or go home. Look for 30 physical discoveries per map. The cyan chevrons on the minimap mark nearby Launch channels. The altitude readout beside the map name helps you find the next landing. There is no collection counter or unlock requirement.
 - **Create lobby** offers Pursuit, time trials and team modes on these same ten layouts. Choose **Time trial** to race the gates. Each arena has five named courses, with individual best times. [Browse all 50 routes](../docs/studies/arena-plans/index.html#flights) by name, arena or difficulty. The menu shows each difficulty. Choose a team mode and add an opposing bot to play locally.
-- **Loadout** stays available during Explore, Pursuit and Time Trial. Use **1** and **2** for your class equipment and **3** for the grapple. Open the pause menu to change class. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
+- **Character select** opens from the lobby, Practice, and the in-game menu. During play, press **Esc** or **Start** and choose **Character select**. You can also open it from the roster. Hover or move focus to preview a pilot, their class and their equipment. Each player keeps their own callsign. Every pilot has two primary and two secondary weapons. Each choice changes the weapon’s handling or ability. The Grapple tile offers finishes. **Confirm** saves the pilot and equipment. **Back** discards edits.
+- **Switching during play** takes effect immediately in Free World, solo training, School, Explore, Pursuit, Time Trial and the sandbox. Restart a School drill to restore its required gear. In competitive matches, your selection applies on your next spawn, round or rematch. Online play continues while you browse.
+- **Explore, Pursuit and Time Trial** keep your full loadout. Use **1** and **2** for your class equipment and **3** for the grapple. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
 - **Death feed** shows the four most recent deaths in the upper right for five seconds each. The arrow points from the attacker and weapon to the fallen pilot. Players and spectators see the same feed.
-- **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Hacker, Operator and Rogue facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](combat_courses.gd) keep their original layouts and scoring.
-- **Pilot showcase** lets you rotate Hacker, Operator and Rogue, change uniforms, inspect a portrait or open their wings. **Fly as** sets your default pilot.
-- **Concept art** has 25 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
+- **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Iris, Bram and Ren facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](combat_courses.gd) keep their original layouts and scoring.
+- **Pilot showcase** introduces [Iris Vale](../docs/field-kit/pilots.html#hacker) (Hacker), [Bram Ward](../docs/field-kit/pilots.html#operator) (Operator) and [Ren Calder](../docs/field-kit/pilots.html#rogue) (Rogue). Rotate a pilot, change uniforms, inspect a portrait or open their wings.
+- **Concept art** has 31 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
 
 Press **Esc** in play to review the controls. For routes, see the [arena atlas](../docs/studies/arena-plans/index.html) and [design notes](../docs/studies/arena-plans/README.md). The atlas contains optional spoilers.
+
+### Hacker practice
+
+Open **Practice → School → Hacker** for Follow-up shot, Mark for Death and Body switch. School lends the weapon each drill requires and keeps your saved loadout.
+
+- **Sniper** charges a scoped body shot from 85 to 100 damage. Its Beacon Round places a sensor on impact and shares nearby contacts with the team.
+- **[Marksman rifle](../concepts/round-2/equipment/marksman.png)** has an open 1.8× sight. Tap Fire once per round, up to once every 0.4 seconds. An eight-round magazine reloads in 1.6 seconds. Body shots deal 45 damage and headshots deal 135.
+- **Mark for Death** works with an empty magazine. Aim at an opponent within 200 m, press Ability and keep them in sight for half a second. A successful mark reveals that pilot to the team for 10 seconds, even behind cover, and starts a 20-second cooldown. Losing sight during acquisition costs nothing.
+- **Pump shotgun** is Hacker’s default secondary. Hold Fire to tighten the spread. Ability deploys smoke and a decoy.
+- **Mirage SMG** trades the shotgun and smoke for automatic fire and Body switch. Hold Fire for 720 rounds per minute, with 30 rounds per magazine and a 1.5 second reload. Short bursts stay accurate. Within 25 m a hit deals 10 damage or 15 on a headshot.
+- **Body switch** creates a second Hacker for 15 seconds. Press Ability to deploy, then Aim to switch bodies. You can switch again after 0.5 seconds. Only the body you control can fire. The AI moves and tracks enemies without shooting. Each body keeps its own health, magazine and movement. The HUD identifies your body and shows the AI body’s health.
+- If the AI body dies or you switch weapons, you keep playing in your current body. If your controlled body dies, both die. Deployment recharges in 35 seconds.
+
+### Operator practice
+
+Open **Practice → School → Operator** for Demolisher, Grapple mine, Explosive shells and Hold the line.
+
+- **Rocket launcher** supports guided rockets, salvos and a homing missile. **[Demolisher](../concepts/round-2/equipment/demolisher.png)** fires four arcing grenades per drum. A direct hit deals 55 damage and an airshot deals 110. Splash reaches 18 m. Once a grenade hits the ground, it rolls for 1.5 seconds and explodes for up to 25 damage.
+- **Grapple mine** primes the next shot. Fire at a surface. After 0.5 seconds the mine grapples a visible enemy within 6 m, pulling them within 3 m for 2.5 seconds. Break sight or shoot the 30 HP mine to escape. The mine expires after 15 seconds idle. Its 20 second cooldown starts on firing.
+- **Minigun** spins up for sustained fire and can become a sentry. **[Autocannon](../concepts/round-2/equipment/autocannon.png)** fires four explosive shells per second with no spin-up. Each direct hit deals 24 damage. Nearby enemies take up to 14 splash damage within 4.5 m. Its 16-round magazine reloads in 2.3 seconds.
+- **Barrier dome** places a 4 m radius shield on open ground ahead of the Operator. Each dome absorbs 250 damage and stays until destroyed or the round ends, even if the Operator respawns or switches pilots. Place another every 20 seconds. Friendly shots pass through. Enemies can walk or fly inside to shoot past the shield. The Autocannon HUD shows your dome count and the nearest dome’s health.
+
+### Rogue practice
+
+Open **Practice → School → Rogue**. The **Revolver** lesson follows your choice. **Coin flash** lends you Flashpoint for the drill. Choose **Receive attack** to practice turning away or taking cover.
+
+- **Flashpoint** is the default revolver. Hold Aim to queue up to six shots, then release to fan for 35 damage per round.
+- **Frontier** uses Bullseye. Hold Aim for 0.2 seconds to focus. Your view narrows, turn speed halves and movement input drops to 60%. The ring locks one visible enemy or your own airborne coin within 10° of center, favoring the coin. Release for one shot. A locked body hit deals 45 damage. Use normal Fire for manual headshots.
+- **Ricochet Coin** works on both guns. Tap Ability to toss one of three coins. Shoot it after 0.2 seconds to recover the round and redirect it to the nearest visible enemy within 28 m. A coin returns every two seconds.
+- **Coin flash** is exclusive to Flashpoint. When you shoot your airborne coin, opponents within 28 m who face within 60° of it see a bright wash and a fading afterimage for 0.8 seconds. Pilots can still move and shoot. Cover and turning away prevent the flash. Landing is harmless.
+- **Katana** can send a charged wave at distant enemies. Hold Aim to halve frontal damage. Rear hits and splash bypass guard.
+- **[Twin Fangs](../concepts/round-2/equipment/fangs.png)** trades the wave and sustained guard for 30-damage cuts and Cross-cut. Tap Aim to dash in the movement direction, or forward while stationary. The dash deals 30 and reflects frontal shots for 0.25 seconds. Recovery takes 0.5 seconds and uses no charge. Practice timing in **School → Rogue → Twin Fangs**.
+- Both blades keep **Dash slash**. Press Ability to spend one of three charges on a forward dash for 70 damage.
 
 ## Multiplayer
 
@@ -116,7 +151,7 @@ Run the [Windows benchmark](../tooling/benchmark-windows.ps1) on a quiet machine
 
 ## Verify
 
-The [pilot hitbox check](tests/pilot_hits.gd) reads the eyes from both team variants of each V2 rig and checks shots against the posed models. Movement uses a shared 1.8 m capsule. Combat uses a separate torso and head for each class. [Compare the three hit zones](../docs/studies/pilot-hitboxes/README.md). The [surface test](tests/surfaces.gd) fires through openings and against thin geometry and water. The [loadout test](tests/free_loadouts.gd) exercises all three classes and both weapons per class. The [world check](tests/world.gd) uses isolated collision geometry. The [walking check](tests/walk.gd) drives a hammer carrier over each route from both ends. The [access check](tests/access.gd) searches for a connected path from the hill to every marked location with a full pilot capsule. The [integration check](tests/integration.gd) covers pilot selection, art, equipment, settings, exploration, multiplayer room setup, bases, objectives and gate clearance. Use a test profile for commands that write player preferences. Run both control checks in the same test profile. The first saves custom bindings and the second flies with them before restoring defaults.
+The [pilot hitbox check](tests/pilot_hits.gd) reads the eyes from both team variants of each V2 rig and checks shots against the posed models. Movement uses a shared 1.8 m capsule. Combat uses a separate torso and head for each class. [Compare the three hit zones](../docs/studies/pilot-hitboxes/README.md). The [surface test](tests/surfaces.gd) fires through openings and against thin geometry and water. The [loadout test](tests/free_loadouts.gd) exercises all three classes and the selected primary and secondary weapons for each class. The [world check](tests/world.gd) uses isolated collision geometry. The [walking check](tests/walk.gd) drives a hammer carrier over each route from both ends. The [access check](tests/access.gd) searches for a connected path from the hill to every marked location with a full pilot capsule. The [integration check](tests/integration.gd) covers pilot selection, art, equipment, settings, exploration, multiplayer room setup, bases, objectives and gate clearance. Use a test profile for commands that write player preferences. Run both control checks in the same test profile. The first saves custom bindings and the second flies with them before restoring defaults.
 
 ```powershell
 .\v2\tooling\check-world.ps1 -Map freefall -Survey

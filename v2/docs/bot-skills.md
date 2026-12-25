@@ -135,7 +135,7 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 
 ### Lock-on
 
-**Rules.** [Acquisition and tracking](../game/team_combat.gd#L1513) require the launcher, available ammunition, a visible target within the acquisition cone and a sustained lock. The acquisition and tracking half angles are 25° and 35°. Windup takes 12 ticks. Launch costs a rocket and starts a four-second cooldown. A lost lock has a shorter penalty. A direct hit deals 45 base damage and the blast radius is 8 m. Smoke, cover and hostile beacons can spoil guidance. A parry can reflect a missile.
+**Rules.** [Acquisition and tracking](../game/team_combat.gd#L1513) require the launcher, available ammunition, a visible target within the acquisition cone and a sustained lock. The acquisition and tracking half angles are 25° and 35°. Windup takes 12 ticks. Launch costs a rocket and starts a four-second cooldown. A lost lock has a shorter penalty. A direct hit deals 45 base damage and the blast radius is 8 m. Smoke, cover and hostile beacons can spoil guidance. Twin Fangs can reflect a missile during Cross-cut. Katana guard halves a frontal impact.
 
 | Opportunity | Proposed use | Reason to save the missile |
 | --- | --- | --- |
@@ -148,11 +148,13 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 | 7. Finish a fight | Spend a rocket when earned damage feedback makes a finish plausible | The enemy has broken sight or the last round is needed for a more urgent objective |
 | 8. Use weapon recovery | Start a legal lock during launcher recovery, preserving aim until it resolves | A reload, slot change, manual shot or charge will cancel the lock |
 | 9. Lead an ambush | Face a scanned exit and start acquisition only after a real target emerges | The sensor has no usable direct line |
-| 10. Counter a guard | Wait for a visible guard to turn toward another angle, or time a second threat after a parry | The target is facing the launcher and can plausibly reflect the shot |
+| 10. Counter a guard | Wait for a visible guard to turn toward another angle, or time a second threat after Cross-cut | The target is using Twin Fangs and facing the launcher |
 | 11. Cover a vertical retreat | Track a rising or descending enemy in open space where ground splash is unavailable | A known hostile beacon lies on the path or the missile cannot turn in time |
 | 12. Deliberately abandon a lock | Break off for emergency flight, lost line of sight or immediate lethal pressure | Preserve a viable cast through ordinary aim wobble instead of repeatedly switching weapons |
 
 ## Rogue
+
+Match bots carry Flashpoint. Both revolvers redirect shots off airborne coins. Only Flashpoint flashes opponents facing the coin. A flashed bot loses sight of opponents for 0.8 seconds. The instructor demonstrates the shot in **Practice → School → Rogue → Coin flash**.
 
 ### Dash slash
 
@@ -167,7 +169,7 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 | 3. Sidestep a precision shot | Redirect across a watched line toward cover after an observed shot or clear warning | Use the opponent's visible cues. Never read their trigger input |
 | 4. Make a quick S-turn | Dash sideways, turn toward a second exit during recovery and redirect when legal | The second route must still be open. Abort the second dash if the first already solved the problem |
 | 5. Feint an entry | Show one shoulder of an entrance, draw attention and cut toward the less watched route | A partner is ready to exploit the turn or the alternate route has value alone |
-| 6. Evade a missile | Cross its approach toward a wall that can break guidance, then reassess | An early sideways dash in open air may be tracked. Compare guard, parry and hard cover |
+| 6. Evade a missile | Cross its approach toward a wall that can break guidance, then reassess | An early sideways dash in open air may be tracked. Compare katana guard, Cross-cut and hard cover |
 | 7. Turn in flight | Redirect rising or gliding momentum across a pursuer's tracking line | A clean Glide, safe altitude and room to pull out remain after the turn |
 | 8. Recover from a fall | Aim upward and toward a clear shelf when a dash can replace an expensive Boost | Headroom, remaining speed and the landing are verified. A ceiling can waste the last charge |
 | 9. Reach a scoring boundary | Dash tangentially into the near edge of the hill before the next score | End within the scoring height and radius. The last holder cannot dash straight through and out |
@@ -225,7 +227,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 | 6. Above a balcony | Use a rising coin to expose a high pilot's landing | The coin never reaches the required height or distance |
 | 7. Difficult tracking shot | Use a close, predictable coin arc against a rapidly strafing opponent | A direct revolver shot would land earlier or has a better chance |
 | 8. Pursuit | Toss along an escape path, turn from cover and shoot the coin as the pursuer commits | A late turn costs the escape. The pursuer can stop short |
-| 9. Guard bypass | Place the second leg outside a visible katana guard's frontal arc | The target can turn toward the coin, block or parry |
+| 9. Guard bypass | Place the second leg outside a visible katana guard's frontal arc | The target can turn toward the coin, and block half the damage |
 | 10. Support an entry | Time the ricochet with a teammate's crossing so the defender must react to another angle | Smoke blocks the ricochet or a partner blocks the revolver shot |
 | 11. Interrupt an objective | Pressure a holder, thief or enemy near a dropped hammer from a protected angle | A closer eligible opponent can take the shot instead. Take the objective directly if time is too short |
 | 12. Follow a successful hit | Track the kicked coin to finish a wounded pilot or hit a second enemy | The next kick moves into cover, the target leaves or the coin is destroyed |

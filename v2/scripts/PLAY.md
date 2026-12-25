@@ -16,8 +16,11 @@ The Mac app leaves the microphone off by default. You can still hear teammates a
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.1.5
+## Release notes · 2.2.0
 
-- Each of Rogue’s three Ricochet Coins inherits your velocity when you throw it. At a steady speed and heading, you see the same arc you’d see standing still.
-- You can stop, reverse or boost away without steering a coin that’s already in the air. Each coin and its marker stay together as you move. Successive shots still kick the coin right, left, then up relative to the original throw.
-- Fixed flickering surfaces and markings in Free World, combat trials and official arenas.
+- Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
+- **Iris Vale · Hacker** can mark enemies for the team with the Marksman rifle. The Mirage SMG lets you switch bodies every 0.5 seconds. Only the body you control can fire.
+- **Bram Ward · Operator** can land direct hits with the Demolisher or trap an enemy with a Grapple mine. The Autocannon places a 250 HP dome every 20 seconds. Each dome stays until destroyed or the round ends.
+- **Ren Calder · Rogue** can guard with the Katana or reflect shots during a Twin Fangs dash. Flashpoint pairs fan fire with a coin flash. Frontier locks onto enemies and airborne coins with Bullseye. Both revolvers ricochet.
+- Try the new weapons in **Practice → School**. Each drill lends you the gear it needs and keeps your saved loadout.
+- Everyone in a multiplayer room needs the new build.

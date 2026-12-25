@@ -20,7 +20,11 @@ var flag_returns := [0.,0.]
 var clouds := []
 var beacons := []
 var orbs := []
+var domes := []
+var dome_mesh: SphereMesh
+var displayed_domes := PackedVector4Array()
 var haze := MeshInstance3D.new()
+var flash := preload("res://flash_view.gd").new()
 const Damage = Combat.Damage
 var popups := []
 var last_damage := 0
@@ -60,11 +64,17 @@ var climate := -1
 var combat_effects_ready := false
 var fx := preload("res://flight_fx.gd").new()
 
+func focusing() -> bool:
+	return charging and revolver() and game.team_state.me.get("skin") == "Frontier"
+
 func look_scale() -> float:
+	if focusing(): return .5
+	if active and game.equipped_slot == 1 and aiming_weapon and game.team_state.get("me",{}).get("weapon") == "Marksman rifle": return .56
 	return 0.75 / options.scope if scoped else 1.0
 
 func setup(main):
 	game = main
+	game.hud.add_child(flash)
 	game.hud.add_child(sheet)
 	sheet.setup(self)
 	add_child(timed)
@@ -186,12 +196,15 @@ func clear():
 	fx.reset()
 	if open: toggle()
 	for model in suits.values(): model.queue_free()
-	for node in clouds + orbs + timed.get_children(): node.queue_free()
+	for node in domes + clouds + orbs + timed.get_children(): node.queue_free()
 	for beacon in beacons: beacon.hide()
 	suits.clear()
 	orbs.clear()
+	domes.clear()
+	displayed_domes = PackedVector4Array()
 	clouds.clear()
 	haze.hide()
+	flash.clear()
 	emitter.hide()
 	emitter.kick = 0
 	melee_delay = 0
@@ -210,11 +223,14 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		fire_held = false
 
+func mirage() -> bool:
+	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon") == "Mirage"
+
 func launcher() -> bool:
 	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Rocket launcher"
 
 func katana() -> bool:
-	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") == "Katana"
+	return active and game.equipped_slot == 1 and game.team_state.get("me",{}).get("weapon","") in ["Katana","Twin Fangs"]
 
 func cancel_charge():
 	if guarding:
@@ -226,7 +242,7 @@ func cancel_charge():
 
 func rebuilding_minigun() -> bool:
 	var info: Dictionary = game.team_state.get("me",{})
-	return info.get("weapon","") == "Rocket launcher" and info.get("cd2",0.) > 0.
+	return info.get("weapon","") in ["Rocket launcher","Demolisher"] and not info.get("cannon",false) and info.get("cd2",0.) > 0.
 
 func select_slot(slot: int):
 	if game.pilot.hammer or (slot == 2 and rebuilding_minigun()): return
@@ -260,7 +276,7 @@ func overcharged() -> bool:
 
 func _input(event: InputEvent):
 	if event.is_action_released("fire"): fire_held = false
-	if game == null or game.chat.editing: return
+	if game == null or game.panel.selector.visible or game.chat.editing: return
 	if game.chat.choosing_call(event): return
 	if game.mouse_free and event is InputEventMouse: return
 	if game.spectating and not game.menu and not open:
@@ -328,10 +344,18 @@ func _input(event: InputEvent):
 	if katana():
 		if event.is_action_pressed("aim"):
 			cancel_charge()
-			guarding = true
-			game.team_action("guard")
+			if game.team_state.me.weapon == "Twin Fangs":
+				var motion := Input.get_vector("left","right","forward","back")
+				game.team_action("guard",{"x":roundi(motion.x*100),"y":roundi(motion.y*100)})
+			else:
+				guarding = true
+				game.team_action("guard")
 			return
 		if event.is_action_pressed("reload"): return
+	if mirage() and event.is_action_pressed("aim"):
+		get_viewport().set_input_as_handled()
+		if game.team_state.me.clone: game.team_action("body_switch")
+		return
 	if revolver() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
 		charging = true
@@ -585,14 +609,17 @@ func refresh(dt: float):
 	present_hill(state)
 	present_flags(state,dt)
 	if game.in_lobby: return
+	show_barriers(state.get("barriers",PackedVector4Array()))
 	if roster.size()>1:
 		var pixels: float = game.camera.get_camera_projection().y.y*get_window().size.y*.5
 		far_distance_squared = (pixels/5.)*(pixels/5.)
 	if game.spectating:
+		flash.clear()
 		legs.hide()
 		emitter.hide()
 		observe(roster,{"alive":false,"team":-1})
 		present_observed_pilots(state,dt)
+		present_decoys(state,dt)
 		# Spectators use the scoreboard colors for teams 1 and 2.
 		present_beacons(state.get("beacons",[]),0)
 		return
@@ -601,14 +628,16 @@ func refresh(dt: float):
 		cancel_charge()
 		aim_latched = false
 		fire_held = false
-	if overcharged() or katana() or launcher() or revolver(): aim_latched = false
-	var aiming: bool = not revolver() and not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
-	aiming_weapon = aiming or (utility and Input.is_action_pressed("aim"))
+	if overcharged() or katana() or launcher() or revolver() or mirage(): aim_latched = false
+	var aiming: bool = not mirage() and not revolver() and not launcher() and not katana() and not overcharged() and not utility and not follow_slot and not paused and (aim_latched if game.bindings.toggle_aim else Input.is_action_pressed("aim"))
+	aiming_weapon = aiming or focusing() or (utility and Input.is_action_pressed("aim"))
 	var was_scoped := scoped
 	scoped = game.equipped_slot == 1 and aiming and active and state.me.get("reload",0) <= 0 and state.me.get("weapon","") == "Sniper" and roster.get(multiplayer.get_unique_id(),{}).get("alive",false)
 	if scoped != was_scoped and active:
 		game.team_action("scope" if scoped else "unscope")
-	var target_fov: float = field_of_view()*(0.69 if aiming else 1.0)
+	var target_fov: float = field_of_view()*(0.69 if aiming or focusing() else 1.0)
+	if aiming and active and state.me.get("weapon") == "Marksman rifle":
+		target_fov = rad_to_deg(2*atan(tan(deg_to_rad(field_of_view())*.5)/1.8))
 	if scoped:
 		target_fov = rad_to_deg(2*atan(tan(deg_to_rad(field_of_view())*.5)/options.scope))
 		legs.hide()
@@ -650,6 +679,8 @@ func refresh(dt: float):
 		"kills":mine.kills,"headshot_seq":info.get("headshot_seq",0),"blade":blade,"scanned":state.get("scanned",false),
 		"pulse_seq":mine.pulse_seq}
 	var vision: Dictionary = info.get("vision",{}).get(follow_slot,info)
+	var exposed: bool = (mine.alive or follow_slot != 0) and state.phase not in ["break","result"]
+	flash.present(vision.get("flash",0.) if exposed else 0.,dt,options.dim or options.reduced,paused)
 	for key in suits.keys():
 		if key not in state.players or not state.players[key].online:
 			fx.seen.erase(key)
@@ -688,7 +719,7 @@ func refresh(dt: float):
 			suit.redirect_seq = p.redirect_seq
 			if not options.reduced and key not in vision.obscured: trail(p.position,p.velocity)
 	present_beacons(state.beacons,mine.team)
-	present_decoys(state.clouds,dt)
+	present_decoys(state,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
 
@@ -741,9 +772,31 @@ func sphere(radius: float, tint: Color) -> MeshInstance3D:
 	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return ball
 
-func present_decoys(smoke: Array, dt: float):
+func present_decoys(state: Dictionary, dt: float):
 	var visible_decoys := {}
-	for cloud in smoke:
+	for key in state.players:
+		var data: Dictionary = state.players[key].get("clone",{})
+		if not data: continue
+		if key not in decoys:
+			decoys[key] = Suit.new(data)
+			add_child(decoys[key])
+		var suit: Suit = decoys[key]
+		visible_decoys[key] = true
+		var own: bool = key == multiplayer.get_unique_id()
+		var hidden := false
+		for cloud in state.clouds:
+			if cloud.own or own: continue
+			var near := Geometry3D.get_closest_point_to_segment(cloud.position,game.camera.position,data.position)
+			if near.distance_to(cloud.position) < cloud.radius:
+				hidden = true
+				break
+		suit.visible = not hidden
+		var outline: bool = own and not game.pilot.ray(game.camera.position,data.position).is_empty()
+		if outline:
+			suit.outline.set_shader_parameter("enemy",false)
+			suit.outline.set_shader_parameter("opacity",1.)
+		suit.pose(data,dt,outline,options.dim)
+	for cloud in state.clouds:
 		if not cloud.has("decoy"): continue
 		var d: Dictionary = cloud.decoy
 		# Smoke cooldown outlasts the decoy. Two pilots can deploy at the same point.
@@ -759,6 +812,7 @@ func present_decoys(smoke: Array, dt: float):
 		decoys[key].pose(data,dt,false,options.reduced)
 	for key in decoys.keys():
 		if not key in visible_decoys:
+			if key is int: fx.seen.erase(-key)
 			decoys[key].queue_free()
 			decoys.erase(key)
 
@@ -777,6 +831,34 @@ func coin_position(coin: Dictionary) -> Vector3:
 			var wall: Dictionary = game.pilot.ray(coin.position,end)
 			return wall.position if wall else end
 	return coin.previous.lerp(coin.position,fraction)
+
+func show_barriers(barriers: PackedVector4Array):
+	# Most snapshots repeat the same positions and health. Keep those meshes idle.
+	if barriers == displayed_domes: return
+	displayed_domes = barriers
+	if not dome_mesh and not barriers.is_empty():
+		dome_mesh = SphereMesh.new()
+		dome_mesh.is_hemisphere = true
+		dome_mesh.radius = Combat.Autocannon.RADIUS
+		dome_mesh.height = Combat.Autocannon.RADIUS
+		dome_mesh.radial_segments = 64
+		dome_mesh.rings = 31
+	for i in barriers.size():
+		var item := barriers[i]
+		if i == domes.size():
+			var dome := MeshInstance3D.new()
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://barrier.gdshader")
+			dome.mesh = dome_mesh
+			dome.material_override = material
+			dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(dome)
+			domes.append(dome)
+		var model: MeshInstance3D = domes[i]
+		model.position = Vector3(item.x,item.y,item.z)
+		model.material_override.set_shader_parameter("tint",Suit.COLORS[int(item.w < 0.)])
+		model.material_override.set_shader_parameter("stability",absf(item.w)/Combat.Autocannon.HP)
+	while domes.size() > barriers.size(): domes.pop_back().queue_free()
 
 func volumes(models: Array, state: Array, team: int, cloud: bool):
 	if not fx.active: return
@@ -805,16 +887,30 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			if item.kind == "Wave":
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
+			var explosive: bool = item.kind in ["Grenade","Mine"]
 			var missile: bool = item.kind == "Missile"
 			var disc: bool = item.kind == "Disc"
-			if missile != model.has_meta("missile") or disc != model.has_meta("disc"):
+			if explosive != model.has_meta("pill") or missile != model.has_meta("missile") or disc != model.has_meta("disc"):
 				model.queue_free()
-				if disc: model = disc_model()
+				if explosive: model = pill_model()
+				elif disc: model = disc_model()
 				elif missile: model = missile_model()
 				else: model = sphere(1,Color.WHITE)
 				add_child(model)
 				models[i] = model
 			model.position = coin_position(item) if disc else item.position
+			if explosive:
+				var sticky: bool = item.kind == "Mine"
+				var tint: Color = Color("ffe344") if sticky else color
+				model.get_child(0).material_override.albedo_color = tint
+				if item.velocity.length_squared() > .01:
+					model.look_at(item.position+item.velocity,Vector3.RIGHT if absf(item.velocity.normalized().y) > .99 else Vector3.UP)
+				if item.has("hook"):
+					fx.tracer(item.position,item.hook,tint,1.,.045)
+					fx.glow(item.hook,.12,tint,1.)
+				if sticky and item.landed: fx.glow(item.position,.52,tint,.8)
+				else: fx.path_tracer(item.trail,item.position,tint,.85)
+				continue
 			if disc:
 				if item.has("rest_normal"):
 					model.basis = Basis(Quaternion(Vector3.UP,item.rest_normal))
@@ -841,6 +937,23 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			fx.path_tracer(item.trail,item.position,tint,1.)
 			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
 	while models.size()>model_count: models.pop_back().queue_free()
+
+func pill_model() -> Node3D:
+	var model := Node3D.new()
+	model.set_meta("pill",true)
+	var shell := sphere(.19,Color.WHITE)
+	var mesh := CapsuleMesh.new()
+	mesh.radius = .18
+	mesh.height = .58
+	shell.mesh = mesh
+	shell.rotation.x = PI/2
+	model.add_child(shell)
+	for offset in [-.12,.12]:
+		var band := sphere(.19,Color("1d1725"))
+		band.scale.z = .34
+		band.position.z = offset
+		model.add_child(band)
+	return model
 
 func disc_model() -> Node3D:
 	var coin := Node3D.new()
@@ -882,7 +995,7 @@ func missile_model(radius: float = PROJECTILE_RADIUS.Missile) -> Node3D:
 func present_emitter(dt: float, info: Dictionary):
 	var pilot = game.pilot
 	if game.equipped_slot == 3:
-		info = {"slot":3,"reload":0,"weapon":"Grapple","strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
+		info = {"slot":3,"reload":0,"weapon":"Grapple","skin":info.get("skin",""),"strike_time":MELEE_RECOVERY-melee_delay,"ammo":1,"capacity":1}
 	emitter.present(dt,info,options,game.camera.fov,boost_color(),pilot.hp,pilot.velocity,game.equipped_slot,pilot.boost_lethal,game.active_role,aiming_weapon)
 
 func front_boost() -> bool:

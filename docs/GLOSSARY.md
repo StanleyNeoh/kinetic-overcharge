@@ -94,29 +94,67 @@ Movement along a surface that carries speed through a glancing impact.
 
 ### Classes
 
+**Pilot**
+A playable character. In V2, Iris Vale is the Hacker, Bram Ward is the Operator and Ren Calder is the Rogue. A player’s callsign identifies who controls the pilot.
+
 **Hacker**:
-A sniper who reveals enemies with Beacon Rounds and carries a pump shotgun and smoke decoy.
+A pilot who reveals enemies with a sniper’s Beacon Round or a marksman rifle’s Mark for Death. Choose a pump shotgun with Smoke decoy or the Mirage SMG with Body switch.
+
+**Marksman rifle**
+Hacker’s semi-automatic primary. Its open sight gives 1.8× magnification. Body shots deal 45 damage and headshots deal 135.
+
+**Mark for Death**
+Press Ability with the marksman rifle and keep a visible enemy in sight for half a second. A successful lock reveals that pilot to teammates for 10 seconds and starts a 20-second cooldown.
+
+**Mirage**
+Hacker’s fully automatic secondary weapon. Body hits deal 10 damage and headshots deal 15. Ammo and health stay with each body when switching.
+
+**Body switch**
+Deploy one identical Hacker for 15 seconds with Mirage. Press Aim to switch bodies, with 0.5 seconds between switches. Only the body you control can fire. Losing the AI body or stowing Mirage leaves the controlled body alive. Losing the controlled body ends both lives.
 
 **Beacon Round**:
 A sniper shot that plants a 45 HP sensor on terrain or eliminates a pilot on direct hit and leaves the sensor at the impact position. It shares enemy positions within 60 m until recall, destruction or the Hacker’s respawn.
 
 **Operator**:
-A class with a rocket launcher and a minigun. Holding Aim takes control of the latest airborne rocket in third person and freezes the Operator in place until release, impact or expiry.
+A pilot who pairs a rocket launcher or Demolisher with a minigun or Autocannon. Holding Aim takes control of the latest airborne rocket in third person and freezes the Operator in place until release, impact or expiry.
+
+**Autocannon**
+Operator’s automatic secondary fires explosive shells. A direct hit deals 24 damage. Other enemies within 4.5 m take up to 14 splash damage.
+
+**Barrier dome**
+The Autocannon places a 4 m radius dome on open ground. It blocks incoming enemy shots from all sides and above. Allies can shoot through it and anyone can move through it. Each dome lasts until it takes 250 damage or the round ends. An Operator can add another every 20 seconds.
+
+**Demolisher**
+Operator’s grenade launcher. A fresh direct hit deals 55 damage, doubled against an airborne pilot. Once grounded, a grenade rolls and detonates for reduced splash after 1.5 seconds.
+
+**Grapple mine**
+Demolisher’s Ability primes a sticky projectile. An armed mine grapples one visible enemy within 6 m and holds them near the anchor for 2.5 seconds. Shooting the mine or breaking line of sight releases the tether.
 
 **Sentry**:
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
 
 **Rogue**:
-A class that fights with a katana in slot 1 and a revolver in slot 2. Guard with the katana to reflect incoming shots, or use **Dash slash** to close the gap. In V2, a fresh guard reflects frontal shots for one second, then halves frontal damage. A single revolver shot deals 45 body damage or 135 on a direct headshot (Super Crit).
+A class that fights with a katana or Twin Fangs in slot 1 and a revolver in slot 2. Choose **Frontier** for **Bullseye** or **Flashpoint** for **Fan fire** in Character select. Both support **Ricochet Coin**. A normal single shot deals 45 body damage or 135 on a direct headshot (Super Crit).
+
+**Reflect**:
+Twin Fangs reflects incoming frontal shots during Cross-cut, a directional dash with a 0.25 second active window and 0.5 second recovery. Cross-cut costs no Dash slash charge. Katana guard only halves frontal damage.
 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.
 
 **Fan fire**:
-Hold Aim with the revolver to queue up to six rounds. Release to fire them in sequence. In V2, each round deals 35 body damage or 105 on a direct headshot.
+Hold Aim with Flashpoint to queue up to six rounds. Release to fire them in sequence. In V2, each round deals 35 body damage or 105 on a direct headshot.
+
+**Bullseye**
+
+Hold Aim with Frontier for 0.2 seconds to acquire one target within 10° of the crosshair. Focus narrows the view and slows turning and movement. An airborne coin takes priority over an enemy. Release for a single shot. Cover, smoke and looking away break the lock.
 
 **Dash slash**:
 A **Rogue** ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
+
+**Coin flash**
+
+Shoot your own airborne coin with **Flashpoint** to flash opponents within 28 m who can see the coin and face within 60° of it. The image holds for about 0.17 seconds, then fades into the live view by 0.8 seconds. Pilots can move and fire throughout. A pilot can be flashed once every two seconds. Landing is harmless.
 
 **Ricochet Coin**:
 A coin tossed by a **Rogue**. Each hit from its owner's revolver returns one round, kicks the coin into another arc and redirects the shot to the nearest visible enemy in range. In V2, the coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. The coin becomes a target after 0.2 seconds. Ricochets within 28 m deal 45 damage per single shot or 35 per fan round. After 1.5 seconds of continuous airtime, a gold ring signals a crit for 90 or 70 damage respectively. Kicks and wall or ceiling bounces preserve airtime. Landing ends it. V1 uses a 25 m range.

@@ -225,6 +225,8 @@ static func explode(p, rocket: Array, ticks: int, at: Vector3, target = null, cr
 		"critical":critical,"direction":direction,"push":push}
 
 static func core_contact(start: Vector3, end: Vector3, core: Dictionary, projectile_radius := 0.) -> Vector3:
+	if core.get("kind") == "Barrier":
+		return preload("res://autocannon.gd").contact(start,end,core,projectile_radius)
 	var center: Vector3 = core.position
 	var radius := projectile_radius + (DISC_RADIUS if core.get("kind") == "Disc" else 1.5)
 	if start.distance_squared_to(center) <= radius*radius: return start
@@ -254,7 +256,7 @@ static func advance_pulses(p):
 		var beacon := {}
 		for b in p.rocket_beacons:
 			var contact := core_contact(start,end,b,ROCKET_RADIUS)
-			if contact.is_finite() and not p.ray(start,b.position):
+			if contact.is_finite() and (b.get("kind") == "Barrier" or not p.ray(start,b.position)):
 				end = contact
 				direct = null
 				beacon = b

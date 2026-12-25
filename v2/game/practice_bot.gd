@@ -217,7 +217,12 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 		sample_at = q.body.position
 	# A visible smoke double competes at the same range and reaction delay.
 	# It cannot carry the Hammer or supply a damage readout.
-	for cloud in teams.combat.clouds:
+	var doubles: Array = teams.combat.clouds
+	for pilot in teams.players.values():
+		if pilot.get("mirage"):
+			if is_same(doubles,teams.combat.clouds): doubles = doubles.duplicate()
+			doubles.append(pilot.mirage.image)
+	for cloud in doubles:
 		if not visible_image(teams,p,cloud,context): continue
 		var at: Vector3 = cloud.decoy.position
 		var delta := at-origin
@@ -386,10 +391,12 @@ func consider_equipment(teams, p: Dictionary, holder: int):
 		core_ticks = 0
 		core_pitch = asin(clampf(p.look.y,-1.,1.))
 	core = next
-	if core: core_point = core.position
+	if core: core_point = teams.combat.core_point(core,eye)
 
 func still_visible(teams, p: Dictionary) -> bool:
 	if p.blind or p.body.hammer or not core.hp: return false
+	if core.get("kind") == "Barrier":
+		return core in teams.combat.barriers and teams.combat.core_visible(p,p.body.position+p.body.eye_offset,core)
 	# A newly placed replacement must be spotted and aimed at from scratch.
 	var owner: Dictionary = teams.players.get(core.owner,{})
 	if not owner or not is_same(teams.combat._owned(owner,core.get("kind","Beacon")),core): return false

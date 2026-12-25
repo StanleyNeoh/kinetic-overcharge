@@ -1,5 +1,6 @@
 extends Control
 
+const Assets = preload("res://assets.gd")
 const Pilot = preload("res://pilot.gd")
 const Emitter = preload("res://flight_emitter.gd")
 const Combat = preload("res://team_combat.gd")
@@ -92,6 +93,7 @@ func draw_play(view):
 			var reach: float = 0.72+0.14*sin(17*i)+0.4*(1-view.thrust)
 			draw_line(center+ray*reach,center+ray*(reach+0.24),color,2,true)
 	if view.scoped: draw_scope(center,view.options.scope)
+	if view.focusing(): draw_bullseye(center,game.team_state.me)
 	if active:
 		match_info(game.team_state,view)
 	else:
@@ -136,6 +138,23 @@ func draw_play(view):
 	for axis in [Vector2.RIGHT,Vector2.DOWN]:
 		draw_line(center-axis*5,center+axis*5,A.INK,3,true)
 		draw_line(center-axis*5,center+axis*5,W,1,true)
+
+func draw_bullseye(center: Vector2, info: Dictionary):
+	var radius: float = center.y*tan(deg_to_rad(Combat.BULLSEYE_CONE))/tan(deg_to_rad(game.camera.fov*.5))
+	var target: Dictionary = info.bullseye
+	var tint := L if target else W
+	draw_arc(center,radius,0.,TAU,96,Color(tint,.3),1.5,true)
+	for i in 4:
+		var a := i*PI/2.
+		draw_arc(center,radius,a-.15,a+.15,10,tint,3.,true)
+	if target and not game.camera.is_position_behind(target.point):
+		var point: Vector2 = game.camera.unproject_position(target.point)
+		draw_arc(point,16,0.,TAU,32,BG,5.,true)
+		draw_arc(point,16,0.,TAU,32,L,2.5,true)
+		draw_circle(point,3,L)
+		caption(center+Vector2(0,radius+22),"RELEASE   /   "+("COIN" if target.coin else "BULLSEYE"),L,13)
+	elif info.charge < 1.:
+		bar(center+Vector2(-40,39),80,info.charge,W)
 
 func feed_name(callsign: String, limit: float) -> String:
 	if bold.get_string_size(callsign,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x <= limit: return callsign
@@ -336,6 +355,9 @@ func marker(at: Vector3, color: Color, title: String):
 static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
+static func guard_label(info: Dictionary) -> String:
+	return "REFLECT" if info.reflect else "GUARD   /   50% REDUCTION"
+
 static func rogue_recharge_label(info: Dictionary) -> String:
 	# cd1 is the brief delay between dashes. Recharge tracks the next charge.
 	var left: float = info.cd2 if info.slot else info.recharge
@@ -397,7 +419,7 @@ func recap_lines(state: Dictionary, view) -> Array[String]:
 	if mine.is_empty() or (mine.alive and state.phase not in ["result","break"]): return []
 	var title := "ELIMINATED"
 	var roster := key("roster")
-	var action := roster + "   /   Change class"
+	var action := roster + "   /   Character select"
 	if state.phase == "result":
 		var mode: String = state.final_mode
 		var score: Array = state.final_score
@@ -422,7 +444,7 @@ func recap_lines(state: Dictionary, view) -> Array[String]:
 			for peer in state.players:
 				var ally: Dictionary = state.players[peer]
 				if ally.slot_id == view.follow_slot and ally.online and ally.alive and ally.team == mine.team:
-					action = "Following %s   /   %s   /   %s to cycle" % [game.pilot_name(peer,ally.slot_id),ally.role,key("fire")]
+					action = "Following %s   /   %s   /   %s to cycle" % [game.pilot_name(peer,ally.slot_id),Assets.pilot_label(ally.role),key("fire")]
 					break
 	var detail := ""
 	if not mine.alive:
@@ -458,7 +480,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 	elif game.tutorial: game.tutorial.draw_guide(self)
 	else: caption(Vector2(x,39),title,L,19)
 	var roster_prompt := key("roster")+"   Roster"
-	if not game.tutorial and not game.training: caption(Vector2(x,83 if not recap.is_empty() else 75),"%s   /   %s    •    %s"%[game.TeamMatch.TEAM_NAMES[mine.team].to_upper(),mine.role.to_upper(),roster_prompt],W)
+	if not game.tutorial and not game.training: caption(Vector2(x,83 if not recap.is_empty() else 75),"%s   /   %s    •    %s"%[game.TeamMatch.TEAM_NAMES[mine.team].to_upper(),Assets.pilot_label(mine.role).to_upper(),roster_prompt],W)
 	for team in (0 if game.tutorial or game.training else 2):
 		var base := Vector2(26 if team==0 else size.x-363,23)
 		var tint: Color = SUIT.COLORS[team]
@@ -517,15 +539,22 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 			caption(Vector2(x,174),"Enter the home ring to score",L,17)
 	scan_markers(state,mine)
 	var labels: Array[Rect2] = []
+	if info.get("snared",0.) > 0: caption(size*.5+Vector2(0,86),"TETHERED   %.1fs   /   SHOOT THE MINE"%tenths(info.snared),HOT,16)
 	var pilots: Array[Rect2] = []
 	var incoming: bool = info.warning in ["Lock","Missile"]
 	var distant := []
-	for other in view.suits:
-		if not other in state.players or other in info.obscured: continue
-		var suit = view.suits[other]
+	# Apply the same targeting brackets, health feedback and callsign to both bodies.
+	var bodies: Dictionary = view.suits
+	for owner in view.decoys:
+		if owner == id or not state.players.get(owner,{}).has("clone"): continue
+		if is_same(bodies,view.suits): bodies = bodies.duplicate()
+		bodies[-owner] = view.decoys[owner]
+	for other in bodies:
+		if not absi(other) in state.players or other in info.obscured: continue
+		var suit = bodies[other]
 		if not suit.visible: continue
 		if not game.camera.is_position_in_frustum(suit.position+Vector3.UP): continue
-		var p = state.players[other]
+		var p: Dictionary = state.players[other] if other > 0 else state.players[-other].clone
 		if (p.team != mine.team or view.options.reduced) and game.pilot.ray(game.camera.position,suit.position): continue
 		var pos: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP)
 		if not tag_on_screen(pos): continue
@@ -566,13 +595,15 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		if game.training and not (ready or winding or show_health):
 			var center: Vector2 = game.camera.unproject_position(suit.position+Vector3.UP*1.5)
 			if p.get("lineup",false) and game.camera.position.distance_to(suit.position)<15:
-				var plate := Rect2(center-Vector2(44,32),Vector2(88,24))
+				var plate := Rect2(center-Vector2(45,50),Vector2(90,41))
 				if not labels.any(func(rect): return plate.intersects(rect)):
 					labels.append(plate)
-					caption(plate.get_center(),p.role.to_upper(),W,12)
+					draw_rect(plate,BG)
+					draw_string(bold,plate.position+Vector2(0,17),Assets.first_name(p.role).to_upper(),HORIZONTAL_ALIGNMENT_CENTER,plate.size.x,15,W)
+					draw_string(font,plate.position+Vector2(0,33),p.role,HORIZONTAL_ALIGNMENT_CENTER,plate.size.x,12,DIM)
 			draw_colored_polygon(PackedVector2Array([center+Vector2(-5,-6),center+Vector2(5,-6),center]),HOT)
 			continue
-		var tag := pilot_tag(other,p.slot_id,p.role)
+		var tag := pilot_tag(absi(other),p.slot_id,p.role)
 		if game.practice_mode == "solo": tag += "  TARGET"
 		if p.armor>0: tag += "  ARMOR"
 		elif p.freeze>0: tag += "  FROZEN"
@@ -583,6 +614,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		var far: bool = not (ready or winding or show_health) and p.team != mine.team and game.camera.position.distance_to(suit.position)>60
 		draw_pilot_tag(pos,tag,p.team,labels,distant,far,hp if show_health else Vector2.ZERO)
 	for owner in view.decoys:
+		if owner != id and state.players.get(owner,{}).has("clone"): continue
 		var suit: SUIT = view.decoys[owner]
 		var tag := decoy_tag(state,owner,suit)
 		if tag.is_empty(): continue
@@ -608,10 +640,13 @@ func tag_on_screen(pos: Vector2) -> bool:
 	return pos.y>=114 and pos.y<=size.y-120 and pos.x>=84 and pos.x<=size.x-84
 
 func pilot_tag(id: int, slot: int, role: String) -> String:
+	if game.tutorial: return "      "+Assets.pilot_label(role)
 	return "      %s   /   %s"%[game.pilot_name(id,slot),role]
 
 func decoy_tag(state: Dictionary, owner, suit: SUIT) -> String:
 	# The pilot can stay hidden in smoke while their double is in clear view.
+	if owner == multiplayer.get_unique_id() and state.me.get("clone") and game.camera.is_position_in_frustum(suit.position):
+		return "      AI   /   "+("A" if state.me.clone.b else "B")
 	if owner not in state.players or not suit.visible or not marker_visible(suit.position,state.clouds): return ""
 	return pilot_tag(owner,state.players[owner].slot_id,suit.role)
 
@@ -704,9 +739,19 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(size-Vector2(200,108),"%s  THROW   /   No recall"%key("ability"),L,15)
 		caption(size-Vector2(200,56),"%s  SWING     %s  %s"%[key("fire"),key("aim"),alt],W,14)
 		return
+	if info.get("clone"):
+		var clone: Dictionary = info.clone
+		var which := "B" if clone.b else "A"
+		var other := "A" if clone.b else "B"
+		var prompt := "SWITCH  %.1fs"%tenths(clone.wait) if clone.wait > 0 else key("aim")+"  SWITCH"
+		var box := Vector2(26,size.y-187)
+		draw_rect(Rect2(box,Vector2(267,79)),BG)
+		word(box+Vector2(12,21),"YOU   "+which+"      AI   "+other+"     %d HP"%clone.hp,15,A.ICE,true)
+		word(box+Vector2(12,44),"CLONE  %.1fs    /    "%tenths(clone.remaining)+prompt,15,L,true)
+		word(box+Vector2(12,66),"Changing weapons ends the clone",13,DIM)
 	if minimal and game.equipped_slot != 3:
-		var ammo := "" if info.weapon == "Katana" else "   %d / %d"%[info.ammo,info.capacity]
-		caption(size-Vector2(156,64),info.weapon+ammo,W,15)
+		var ammo := "" if info.weapon in ["Katana","Twin Fangs"] else "   %d / %d"%[info.ammo,info.capacity]
+		caption(size-Vector2(156,64),(info.skin if info.weapon=="Revolver" else info.weapon)+ammo,W,15)
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
 		var extra_width := 0.
@@ -714,8 +759,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 			extra_width = maxf(extra_width,bold.get_string_size(key(action),HORIZONTAL_ALIGNMENT_LEFT,-1,15).x-22)
 		var at := size-Vector2(293+extra_width,116)
 		draw_rect(Rect2(at,Vector2(267+extra_width,90)),BG)
-		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.weapon] ),16,W,true)
-		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
+		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.skin if info.weapon=="Revolver" else info.weapon] ),16,W,true)
+		word(at+Vector2(189+extra_width,25),"BLADE" if info.weapon in ["Katana","Twin Fangs"] else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
 		if game.pilot.controlling_rocket():
 			status = "REMOTE   /   RELEASE "+key("aim")
@@ -728,23 +773,35 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Minigun" and info.charge > 0: status = "SPIN   %d%%"%roundi(info.charge*100)
 		elif info.get("sentry",false): status = "SENTRY   /   %d ROUNDS"%info.sentry_ammo
 		elif info.weapon == "Rocket launcher" and info.salvo: status = "SALVO"
+		elif info.get("focusing",false): status = "RELEASE   /   BULLSEYE" if info.bullseye else "FOCUS   /   FIND TARGET"
 		elif info.weapon == "Revolver" and info.get("fan",0): status = "RELEASE   /   %d SHOT%s"%[info.fan,"S" if info.fan > 1 else ""]
 		elif info.weapon == "Sniper" and info.charge>0: status = key("fire")+"   FIRE" if info.charge == 1 else "CHARGING"
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
-		elif info.weapon == "Katana" and info.blade.guard: status = "REFLECT" if info.reflect else "GUARD  50%"
+		elif info.weapon == "Katana" and info.blade.guard: status = guard_label(info)
+		elif info.weapon == "Twin Fangs":
+			status = "REFLECT" if info.reflect else ("CROSS-CUT   %.1fs"%tenths(info.parry_cd) if info.parry_cd else key("aim")+"   CROSS-CUT")
+		elif info.weapon == "Demolisher" and info.mine_loaded: status = "GRAPPLE MINE LOADED"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
+		elif info.weapon == "Autocannon" and info.get("barrier_count",0) > 0:
+			status = "DOME   /   %d HP"%info.barrier_hp if info.barrier_count == 1 else "%d DOMES   /   NEAREST %d HP"%[info.barrier_count,info.barrier_hp]
 		if info.weapon == "Revolver" and status == "READY":
-			status = "HOLD "+key("aim")+"   /   BURST"
-		if info.weapon == "Katana" and status == "READY" and info.parry_cd:
-			status = "PARRY   %.1fs"%tenths(info.parry_cd)
+			status = "HOLD "+key("aim")+("   /   BULLSEYE" if info.skin == "Frontier" else "   /   FAN FIRE")
 
 		word(at+Vector2(14,47),status,14,DIM)
 		draw_line(at+Vector2(14,56),at+Vector2(253+extra_width,56),Color("40506a"))
 		var cd: float = info.cd2 if info.slot else info.cd1
 		var label := "READY" if cd<=0 else "%.1fs"%tenths(cd)
 		var ability: String = ABILITIES[p.role][info.slot]
+		if info.weapon == "Mirage": ability = "Clone"
+		if info.weapon == "Marksman rifle":
+			ability = "Mark for Death"
+			if info.lock_progress: label = "LOCK"
+		if info.weapon == "Autocannon": ability = "Barrier dome"
+		if info.weapon == "Demolisher":
+			ability = "Grapple mine"
+			if info.mine_loaded: label = "LOADED"
 		if not enabled: label = "OFF"
 		elif p.armor > 0:
 			ability = "End armor"
@@ -763,17 +820,22 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		word(at+Vector2(189+extra_width,78),label,13,L if label=="READY" else DIM,true)
 	if game.pilot.controlling_rocket():
 		caption(size*.5+Vector2(0,72),"ROCKET CAM    /    RELEASE "+key("aim")+" TO EXIT",A.ICE,14)
-	elif info.weapon == "Rocket launcher" and info.cd2 > 0:
+	elif info.get("lock_progress",0.) > 0.:
+		bar(size*.5+Vector2(-48,39),96,info.lock_progress,A.ICE)
+		caption(size*.5+Vector2(0,72),"TRACK TARGET",A.ICE,14)
+	elif info.get("tag_time",0.) > 0.:
+		caption(size*.5+Vector2(0,72),"MARKED    /    %.1fs"%tenths(info.tag_time),L,14)
+	elif info.weapon in ["Rocket launcher","Demolisher"] and not info.get("cannon",false) and info.cd2 > 0:
 		caption(size*.5+Vector2(0,72),"MINIGUN REBUILDING   /   %.1fs"%tenths(info.cd2),HOT,14)
 	elif info.get("pickup",false):
 		caption(size*.5+Vector2(0,72),key("slot_2")+"   PICK UP SENTRY   /   %d ROUNDS"%info.sentry_ammo,L,14)
 	elif info.get("sentry_ammo",-1) == 0:
 		caption(size*.5+Vector2(0,72),"SENTRY OUT OF AMMO",HOT,14)
-	if game.team_view.katana() and info.blade.guard:
-		caption(size*.5+Vector2(0,56),"REFLECT" if info.reflect else "GUARD  50%",A.ICE,14)
+	if info.weapon == "Katana" and info.blade.guard:
+		caption(size*.5+Vector2(0,56),guard_label(info),A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:
 		draw_salvo(info)
-	elif info.charge > 0 and info.weapon != "Sniper" and game.equipped_slot != 3:
+	elif info.charge > 0 and info.weapon != "Sniper" and not info.get("focusing",false) and game.equipped_slot != 3:
 		bar(size*.5+Vector2(-48,39),96,info.charge,L if info.charge == 1 else A.ICE)
 		if info.charge == 1: caption(size*.5+Vector2(0,-51),"FULL SPEED" if info.weapon == "Minigun" else "RELEASE",L,13)
 	var alerts := []
@@ -784,7 +846,7 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(warning,"ON FIRE   %.1fs    /    %s"%[tenths(p.burning),hint],fire,17)
 		bar(warning+Vector2(-110,18),220,p.burning/10.,fire)
 	if game.team_state.get("scanned",false):
-		caption(Vector2(size.x*.5,size.y*.21),"REVEALED   /   ENEMY BEACON",HOT,20)
+		caption(Vector2(size.x*.5,size.y*.21),"MARKED FOR DEATH" if game.team_state.get("marked") else "REVEALED   /   ENEMY BEACON",HOT,20)
 	if info.warning and info.warning not in ["Lock","Missile"]: alerts.append(info.warning.to_upper())
 	if p.casting == "Lock": alerts.append("%s    %.1fs"%[p.casting.to_upper(),ceilf(p.windup*10.)/10.])
 	for pair in [["recovery","NO REGEN"],["shield","PULSE / ROCKET / MELEE"],["blind","SMOKE"]]:

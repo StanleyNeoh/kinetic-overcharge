@@ -7,12 +7,15 @@ const PilotRig = preload("res://pilot_rig.gd")
 # The team study's camera is 58 degrees vertical. Keep its silhouette as
 # the player changes FOV, and shrink camera-local geometry for wall clearance.
 const CARRY := {
+	"mirage":Vector3(.16,-.145,-.35),
+	"marksman":Vector3(.17,-.167,-.38),"autocannon":Vector3(.21,-.19,-.44),
+	"demolisher":Vector3(.205,-.17,-.42), "fangs":Vector3(0,-.165,-.435),
 	"grapple":Vector3(.19,-.205,-.415), "launcher":Vector3(.235,-.15,-.37),
 	"sniper":Vector3(.18,-.175,-.39), "shotgun":Vector3(.16,-.14,-.32),
 	"minigun":Vector3(.185,-.275,-.58), "revolver":Vector3(.15,-.115,-.36),
 	"katana":Vector3(0,-.195,-.63), "hammer":Vector3(.44,-.025,-.88)
 }
-const SIGHTS := {"shotgun":.069,"minigun":.21}
+const SIGHTS := {"marksman":.104,"autocannon":.14,"demolisher":.14,"revolver":.094,"shotgun":.069,"minigun":.21}
 const GOLD := Color("ffb721")
 const BEACON_LIGHT = GOLD
 const DISC_LIGHT = Suit.DISC_LIGHT
@@ -28,6 +31,7 @@ var strike_age := 1.
 var refund_phase := 1.
 var previous := {}
 var weapon := ""
+var skin := ""
 var role := ""
 var model: Node3D
 var parts := {}
@@ -41,6 +45,7 @@ var full_gloves: Mesh
 var sword_gloves: ArrayMesh
 var wrist_poses := {}
 var cartridge: MeshInstance3D
+var frontier_steel: StandardMaterial3D
 var aim_weight := 0.
 
 func _init():
@@ -213,8 +218,9 @@ func pose_arm(side: int, hand: Node3D, sleeve: Node3D, centered: float):
 	PilotRig.fit_segment(arms,forearm,wrist,elbow,at)
 	arms.set_bone_global_pose(wrist,wrist_pose)
 
-func fit_weapon(key: String, pilot: String):
-	if weapon == key and role == pilot: return
+func fit_weapon(key: String, pilot: String, selected := ""):
+	if weapon == key and role == pilot and skin == selected: return
+	skin = selected
 	if model: model.free()
 	weapon = key
 	if role != pilot:
@@ -235,7 +241,7 @@ func fit_weapon(key: String, pilot: String):
 	fit_glove(1,".R")
 	parts.clear()
 	rest.clear()
-	model = Assets.equipment(key)
+	model = Assets.equipment(key,skin)
 	add_child(model)
 	if key=="katana":
 		# Trio reference, ink-hands-ready-2. Stack both hands under the guard.
@@ -243,7 +249,20 @@ func fit_weapon(key: String, pilot: String):
 		model.find_child("GripL",true,false).position.x = .141
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for key_name in ["Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR","Blade"]:
+		if key == "revolver" and skin == "Frontier":
+			# Keep the flutes readable in shadow without brightening other pilots' guns.
+			for i in node.mesh.get_surface_count():
+				var finish: StandardMaterial3D = node.mesh.surface_get_material(i)
+				if finish.resource_name != "Ink Machined": continue
+				if not frontier_steel:
+					frontier_steel = finish.duplicate()
+					frontier_steel.metallic = .1
+					frontier_steel.albedo_color = Color(1.85,1.85,1.72)
+					frontier_steel.emission_enabled = true
+					frontier_steel.emission = Color("dadeff")
+					frontier_steel.emission_energy_multiplier = .16
+				node.set_surface_override_material(i,frontier_steel)
+	for key_name in ["Drum","FangR","FangL","Magazine","Bolt","Cylinder","Hammer","Pump","Reel","Rotor","GripL","GripR","Blade"]:
 		var node := model.find_child(key_name,true,false) as Node3D
 		if node:
 			parts[key_name] = node
@@ -274,7 +293,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	kick = 0. if reduced else maxf(0.,kick-dt*4.5)
 	swap = 0. if reduced else move_toward(swap,0.,dt/.28)
 	var dip := smoothstep(0.,.34,1.-swap)*smoothstep(0.,.66,swap)
-	if swap <= .66 or not model or weapon=="katana" or next=="grapple": fit_weapon(next,pilot)
+	if swap <= .66 or not model or weapon=="katana" or next=="grapple": fit_weapon(next,pilot,info.get("skin",""))
 	var progress: float = 1.-info.reload/info.reload_duration if info.reload>0 else 0.
 	fold = 0. if reduced else move_toward(fold,smoothstep(0.,.22,progress)*(1.-smoothstep(.78,1.,progress)),dt*12.)
 	var bob := 0. if reduced else minf(1.,velocity.length()/9.)
@@ -295,8 +314,15 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	model.transform = Transform3D(Basis.looking_at(axis)*Basis(Vector3.UP,-PI/2),at)
 	var centered_grip := 0.
 	var slap := 0.
+	if weapon=="demolisher":
+		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/4.+progress)
+		parts.Drum.position.y = rest.Drum.origin.y-.13*fold
+	if weapon=="fangs": Suit.fang_pose(parts,rest,info.get("blade",{}),reduced)
 	if weapon=="minigun" and not reduced: parts.Rotor.rotation.x += dt*info.get("charge",0.)*18.
 	if weapon=="shotgun": parts.Pump.position.x = rest.Pump.origin.x+.1*sin(kick*PI)
+	if weapon in ["mirage","marksman","autocannon"]:
+		parts.Bolt.position.x = rest.Bolt.origin.x+.032*kick
+		parts.Magazine.position = rest.Magazine.origin+Vector3(-.05,-.21,0)*fold
 	if weapon=="grapple":
 		if aiming and not reduced: parts.Reel.rotation.z += dt*8.
 		if info.has("strike_time") and not reduced:
@@ -363,9 +389,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 		if side == -1:
 			if weapon=="shotgun": hand.position.z += .1*sin(kick*PI)
 			if weapon=="minigun": hand.rotation.z = PI/2
-			if weapon in ["sniper","shotgun","launcher","grapple"]: hand.rotation.x = 1.25
+			if weapon in ["marksman","autocannon","sniper","shotgun","launcher","demolisher","mirage","grapple"]: hand.rotation.x = 1.25
 			if weapon=="revolver":
 				hand.position = model.position+Vector3(-.33,-.34,0).lerp(Vector3(-.04,.058-.06*slap,.025),fan_weight)
 				hand.rotation.z = -PI/2
 		if weapon=="katana": hand.basis = model.basis*sword_grip(side)
+		if weapon=="fangs":
+			var fang: Node3D = parts["FangR" if side==1 else "FangL"]
+			hand.basis = model.basis*fang.basis*Basis(Vector3.FORWARD,.54)*sword_grip(side)
 		pose_arm(side,hand,sleeve,centered_grip)

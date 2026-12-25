@@ -107,6 +107,7 @@ func clear_edges(faces: PackedVector3Array, other: TriangleMesh) -> bool:
 func check_hangar() -> bool:
 	var home = game.hangar
 	var viewer = home.archive
+	check(home.pilot_name.text == Assets.PILOT_NAMES[home.kit.role].to_upper() and home.pilot_class.text == home.kit.role.to_upper(),"home pilot name and class")
 	home.gallery.pressed.emit()
 	check(viewer.art.visible and root.gui_get_focus_owner()==viewer.sections.Pilots,"gallery focus")
 	for key in ["Pilots","Arenas","Equipment"]:
@@ -124,15 +125,16 @@ func check_hangar() -> bool:
 	var saved: String = home.kit.role
 	for role in Assets.ROLES:
 		viewer.roles[role].pressed.emit()
+		check(viewer.nameplate.text == Assets.PILOT_NAMES[role].to_upper() and viewer.profile.text.begins_with(role.to_upper()),"showcase name and class "+role)
+		check(viewer.profile.position.y > viewer.nameplate.position.y,"showcase class beneath pilot name")
 		for team in 3:
 			viewer.uniform(team)
 			viewer.pose(2)
 			var actor = viewer.model.pilot
 			check(actor.step==12 and actor.rig.get_bone_count()>60 and actor.animator.has_animation("Portrait"),role+" rig")
 			viewer.pose(0)
-	viewer.choose.pressed.emit()
-	check(home.kit.role=="Rogue" and home.choices.visible,"select default pilot")
-	home.select_role(saved)
+	home.cancel()
+	check(home.kit.role==saved and home.choices.visible,"showcase only previews pilots")
 	check(root.gui_get_focus_owner()==home.showcase,"restore showcase focus")
 	game.settings.open()
 	for tab in game.settings.tabs:
@@ -173,8 +175,9 @@ func check_hangar() -> bool:
 	check(sound.get_length()<.2 and sound.data.count(0)<sound.data.size(),"short audible damage cue")
 	var previous_role: String = game.active_role
 	game.active_role = "Rogue"
-	for weapon in ["Power hammer","Katana","Sniper","Shotgun","Rocket launcher","Revolver","Minigun","Grapple"]:
-		var info := {"weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
+	for item in ["Power hammer","Katana","Sniper","Marksman rifle","Autocannon","Shotgun","Mirage","Twin Fangs","Demolisher","Rocket launcher","Frontier","Flashpoint","Minigun","Grapple"]:
+		var weapon: String = "Revolver" if item in Assets.REVOLVERS else item
+		var info := {"skin":item if weapon=="Revolver" else "","weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
 		if weapon=="Katana": info.blade = {"guard":false,"swing":.6,"follow":.8,"cut":0,"dash":0.}
 		for frame in 8: game.team_view.present_emitter(.05,info)
 		check(emitter.weapon==Assets.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")

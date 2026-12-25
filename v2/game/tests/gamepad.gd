@@ -45,7 +45,12 @@ func _initialize():
 	assert(root.gui_get_focus_owner().text == "Resume")
 	await process_frame
 	tap(JOY_BUTTON_DPAD_DOWN)
-	assert(root.gui_get_focus_owner().text == "Change class")
+	assert(root.gui_get_focus_owner().text == "Character select")
+	tap(JOY_BUTTON_A)
+	var picker = session.panel.selector
+	assert(picker.visible and session.menu)
+	tap(JOY_BUTTON_B)
+	assert(not picker.visible and session.menu and session.panel.change_class.has_focus())
 	activate("Quit to Home")
 	activate(session.hangar.modes.join.text)
 	await process_frame
@@ -87,7 +92,8 @@ func _initialize():
 	Input.parse_input_event(typed)
 	Input.flush_buffered_events()
 	field.unedit()
-	# Smoke is Hacker-specific. The previous test run can leave Operator equipped.
+	# Smoke requires the pump shotgun even if the last session saved Mirage.
+	session.inventory.loadout.shotgun = "Pump shotgun"
 	session.hangar.select_role("Hacker")
 	activate(session.hangar.modes.solo.text)
 	activate("OPEN PRACTICE   >")
@@ -237,9 +243,11 @@ func _initialize():
 	assert(session.team_state.players[1].respawn > 0)
 	assert("LB" in session.hud.recap_lines(session.team_state,view)[2])
 	tap(JOY_BUTTON_LEFT_SHOULDER)
-	activate("Switch characters")
-	view.sheet.pilot_buttons[2].grab_focus()
+	activate("Character select")
+	picker.tabs.Rogue.grab_focus()
 	tap(JOY_BUTTON_A)
+	activate(picker.confirm.text)
+	assert(view.sheet.switch_class.has_focus())
 	tap(JOY_BUTTON_B)
 	assert(not view.open)
 	for i in 180: session._physics_process(session.Pilot.DT)
@@ -255,16 +263,17 @@ func _initialize():
 	var break_state: Dictionary = session.team_state.duplicate(true)
 	break_state.phase = "break"
 	var hint: String = session.hud.recap_lines(break_state,view)[2]
-	assert("LB" in hint and "Change class" in hint)
+	assert("LB" in hint and "Character select" in hint)
 	assert(session.hud.bold.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x < 560)
 	Input.joy_connection_changed.emit(0,false)
 	view.sheet.refresh()
 	assert(view.sheet.start.has_focus() and not session.bindings.using_pad and view.sheet.back.text.ends_with("Tab"))
 	assert("Tab" in session.hud.recap_lines(session.team_state,view)[2])
 	Input.joy_connection_changed.emit(0,true)
-	activate("Switch characters")
-	view.sheet.pilot_buttons[1].grab_focus()
+	activate("Character select")
+	picker.tabs.Operator.grab_focus()
 	tap(JOY_BUTTON_A)
+	activate(picker.confirm.text)
 	assert(session.team_state.players[1].next == session.inventory.ROLES[1])
 	activate("Rematch")
 	assert(not view.open and session.team_state.phase == "live")

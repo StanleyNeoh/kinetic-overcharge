@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const Assets = preload("res://assets.gd")
+const Style = preload("res://ui_style.gd")
 const ICE = Color("65e5ff")
 const GOLD = Color("ffc536")
 const DIM = Color("cccadb")
@@ -8,7 +10,7 @@ const OPTIONS = {"abilities":"Class abilities","balance":"Auto balance","contact
 var boards := []
 var headings := []
 var switch_class := Button.new()
-var picking := false
+var body := VBoxContainer.new()
 var view
 var game
 var title := Label.new()
@@ -23,7 +25,6 @@ var return_lobby := Button.new()
 var expanded := false
 var start_pending_until := 0
 var voice_menu := MenuButton.new()
-var pilot_buttons := []
 var team_buttons := []
 var sandbox := Button.new()
 var pursuit := Button.new()
@@ -70,7 +71,7 @@ func column(parent, text: String, width: int) -> VBoxContainer:
 func setup(owner_view):
 	view = owner_view
 	game = view.game
-	theme = preload("res://ui_style.gd").theme()
+	theme = Style.theme()
 	theme.default_font_size = 15
 	for key in ["normal","hover","pressed","disabled","focus"]:
 		var color := Color("343347")
@@ -79,7 +80,9 @@ func setup(owner_view):
 		if key == "focus": color = Color.TRANSPARENT
 		theme.set_stylebox(key,"Button",style(color,2 if key == "focus" else 0))
 	add_theme_stylebox_override("panel",style(Color("141322fa")))
-	var body := VBoxContainer.new()
+	visibility_changed.connect(func():
+		var selector = game.panel.selector
+		if not visible and selector.visible and selector.backing == body: selector.close())
 	add_child(body)
 	body.add_theme_constant_override("separation",13)
 	label(game.panel.branded_header(body,26),"",22,GOLD,title)
@@ -100,27 +103,30 @@ func setup(owner_view):
 		headings.append(heading)
 		var grid := GridContainer.new()
 		grid.columns = 6
-		grid.add_theme_constant_override("v_separation",10)
+		grid.add_theme_constant_override("v_separation",6)
 		grid.custom_minimum_size.y = 180
 		group.add_child(grid)
 		var rows := []
 		for i in 5:
 			var cells := []
 			for width in [114,74,30,30,78,52]:
+				if i and cells.size() == 1:
+					var pilot := Style.PilotCell.new(width)
+					grid.add_child(pilot)
+					cells.append(pilot)
+					continue
 				var cell := Label.new()
 				label(grid,"",15,DIM,cell)
 				cell.custom_minimum_size.x = width
 				cell.clip_text = true
+				cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				cells.append(cell)
 			rows.append(cells)
 		boards.append(rows)
 	var teams := row(pilots)
 	for t in 2:
 		team_buttons.append(button(teams,game.TeamMatch.TEAM_NAMES[t],game.team_action.bind("team",{"team":t})))
-	button(pilots,"Switch characters",toggle_classes,switch_class)
-	var roles := row(pilots)
-	for role in game.inventory.ROLES:
-		pilot_buttons.append(button(roles,role,game.inventory.choose.bind(game,role)))
+	button(pilots,"Character select",func(): game.panel.selector.open(body,switch_class,game.panel.choose),switch_class)
 	rules = column(columns,"MATCH RULES",326)
 	host.append(button(rules,"",change.bind("mode",1)))
 	values.mode = host.back()
@@ -171,12 +177,6 @@ func change(key: String, direction: int):
 		_: value = not value
 	game.team_action("settings",{key:value})
 
-func toggle_classes():
-	picking = not picking
-	refresh()
-	if picking: pilot_buttons[0].grab_focus()
-	else: switch_class.grab_focus()
-
 func draw_teams(players: Dictionary, id: int, captures: bool):
 	for side in 2:
 		var ids := []
@@ -189,7 +189,7 @@ func draw_teams(players: Dictionary, id: int, captures: bool):
 		headings[side].text = "%s     %d / %d alive"%[game.TeamMatch.TEAM_NAMES[side].to_upper(),alive,ids.size()]
 		for i in 5:
 			var cells: Array = boards[side][i]
-			var words := ["PILOT","CLASS","K","D","CAP" if captures else "STATUS","K/D"]
+			var words := ["PLAYER","PILOT","K","D","CAP" if captures else "STATUS","K/D"]
 			var tint := DIM
 			if i > 0:
 				words = ["","","","","",""]
@@ -201,6 +201,9 @@ func draw_teams(players: Dictionary, id: int, captures: bool):
 					tint = GOLD if key == id else (Color.WHITE if p.online and p.alive else DIM)
 					words = [("• " if key == id else "")+game.pilot_name(key,p.slot_id),p.role,str(p.kills),str(p.deaths),str(p.captures) if captures else status,"%.2f"%(float(p.kills)/p.deaths) if p.deaths else "—"]
 			for j in cells.size():
+				if i and j == 1:
+					cells[j].display(words[j],tint)
+					continue
 				cells[j].text = words[j]
 				if cells[j].get_theme_color("font_color") != tint: cells[j].add_theme_color_override("font_color",tint)
 
@@ -210,7 +213,6 @@ func toggle_options():
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
 
 func show_sheet():
-	picking = false
 	expanded = false
 	refresh()
 	show()
@@ -244,9 +246,9 @@ func refresh():
 	hint.text = "K   Kills      D   Deaths      •   Your pilot"
 	if rules.visible: hint.text = "Set match rules in the sandbox before starting."
 	if game.practice_mode:
-		hint.text = "Bots paused. Change class for your next spawn." if game.practice_mode == "bots" else "Training paused. Choose a class to try it now."
+		hint.text = "Bots paused. Change your loadout for your next spawn." if game.practice_mode == "bots" else "Training paused. Change your loadout here."
 	if phase == "result":
-		hint.text = "Choose a class and start a rematch." if manage or game.practice_mode else "Choose a class while the host prepares a rematch."
+		hint.text = "Choose a loadout and start a rematch." if manage or game.practice_mode else "Choose a loadout while the host prepares a rematch."
 	if game.spectating:
 		hint.text = "Return to the lobby to launch another match." if manage else "Waiting for the host."
 	if game.notice>0: hint.text = game.message.left(110)
@@ -264,12 +266,10 @@ func refresh():
 			outcome = state.result if game.spectating or mine.is_empty() else ("Victory" if state.winning_team == mine.team else "Defeat")
 		title.text = "%s    /    Volt %d–%d Ember    /    %s" % [outcome,state.final_score[0],state.final_score[1],state.end_reason]
 	switch_class.visible = not mine.is_empty() and not game.spectating and state.get("armed",false)
-	switch_class.text = "Hide classes" if picking else "Switch characters"
-	for b in pilot_buttons: b.visible = switch_class.visible and picking
 	draw_teams(players,id,finished and state.final_mode == "ctf")
-	if mine and mine.next != mine.role: hint.text = "Next class    /    "+mine.next
+	if mine and (mine.next != mine.role or state.me.get("loadout_pending",false)):
+		hint.text = "Queued    /    "+Assets.pilot_label(mine.next)+"    /    "+game.inventory.equipment_name(1,mine.next)+" + "+game.inventory.equipment_name(2,mine.next)
 	for b in team_buttons: b.disabled = mine.is_empty() or phase != "sandbox" or game.practice_mode != ""
-	for b in pilot_buttons: b.disabled = mine.is_empty() or not state.get("armed",false)
 	for b in host: b.disabled = not editable
 	settings = state.get("settings",{})
 	for key in ["mode","size","respawns","duration"] + OPTIONS.keys():

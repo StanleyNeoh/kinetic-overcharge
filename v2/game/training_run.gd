@@ -86,6 +86,7 @@ func setup(main,index: int,settings: Dictionary):
 	var teams = game.teams
 	teams.join(1,game.pilot,"")
 	teams.players[1].next = game.inventory.role
+	teams.players[1].loadout = game.inventory.loadout.duplicate()
 	teams.players[1].range_stats = stats
 	teams.players[1].practice_spawn = start
 	teams.settings.contact = false
@@ -201,7 +202,7 @@ func prepare():
 	var me: Dictionary = game.teams.players[1]
 	if map==0:
 		if options.ammo:
-			me.ammo = game.teams.combat.full_ammo(me.role)
+			me.ammo = game.teams.combat.full_ammo(me.role,me.loadout)
 			me.reload = 0
 		if options.instant:
 			me.armor_cd = 0
@@ -213,6 +214,10 @@ func prepare():
 			me.redirect = 0
 			me.beacon_cd = 0
 			me.smoke_cd = 0
+			me.mirage_cd = 0
+			me.mine_cd = 0
+			me.mark_cd = 0
+			me.barrier_cd = 0
 			me.coins = game.teams.combat.DISC_CAPACITY
 			me.disc_cd = 0
 			me.recovery = 0

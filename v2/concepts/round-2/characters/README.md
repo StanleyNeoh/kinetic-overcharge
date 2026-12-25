@@ -44,6 +44,6 @@ One base design per pilot across all maps. Each pilot has a separate skeleton. H
 
 | Pilot | Design starting point | Recognize in flight | Recognize in first person |
 | --- | --- | --- | --- |
-| Operator · Order | Safety engineer who built the containment equipment. Controls space. | Broad paired housings, squared shoulder plates and a high neck guard | Armoured knuckles, striped wrist plate, launcher tube and rotary barrels |
-| Hacker · Justice | Experimental scientist who challenges protocol. Controls information. | Narrow wing fan, split white coat and a raised optic | Calibration gloves, light cuffs, scoped rifle and compact shotgun |
-| Rogue · Freedom | Professional test pilot who pushes past flight limits. Improvises. | Cropped flight jacket, diagonal harness and swept blades | Rolled sleeves, fingerless gloves, sword, revolver and coin |
+| Bram Ward · Operator · Order | Safety engineer who built the containment equipment. Controls space. | Broad paired housings, squared shoulder plates and a high neck guard | Armoured knuckles, striped wrist plate, launcher tube and rotary barrels |
+| Iris Vale · Hacker · Justice | Experimental scientist who challenges protocol. Controls information. | Narrow wing fan, split white coat and a raised optic | Calibration gloves, light cuffs, scoped rifle and compact shotgun |
+| Ren Calder · Rogue · Freedom | Professional test pilot who pushes past flight limits. Improvises. | Cropped flight jacket, diagonal harness and swept blades | Rolled sleeves, fingerless gloves, sword, revolver and coin |

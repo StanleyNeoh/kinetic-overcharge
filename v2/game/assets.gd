@@ -4,7 +4,15 @@ extends RefCounted
 # only the selected runtime files under res://assets/ in a standalone PCK.
 const Catalog = preload("res://arena_catalog.gd")
 const ROLES = ["Hacker","Operator","Rogue"]
-const ITEMS = ["sniper","shotgun","launcher","minigun","katana","revolver",
+# Role keys are shared with saves, peers and model paths. Names are for display.
+const PILOT_NAMES := {"Hacker":"Iris Vale","Operator":"Bram Ward","Rogue":"Ren Calder"}
+const WEAPONS := ["sniper","shotgun","launcher","minigun","katana","revolver","grapple"]
+const REVOLVERS := ["Flashpoint","Frontier"]
+const HACKER_SECONDARIES := ["Pump shotgun","Mirage"]
+const OPERATOR_SECONDARIES := ["Minigun","Autocannon"]
+const PRIMARIES := {"sniper":["Sniper","Marksman rifle"],"katana":["Katana","Twin Fangs"],"launcher":["Rocket launcher","Demolisher"]}
+const FINISHES := {"Standard":Color.WHITE,"Glacier":Color("55cfff"),"Ember":Color("ff6548")}
+const ITEMS = ["sniper","marksman","autocannon","shotgun","mirage","launcher","demolisher","fangs","minigun","katana","revolver","frontier",
 	"grapple","beacon","coin","hammer","sentry"]
 const ART = {
 	"Pilots": {
@@ -23,11 +31,23 @@ const ART = {
 		"On target  /  Close range":"characters/trio/ink-hands-aim-2.png",
 		"Grapple":"characters/trio/ink-hands-grapple-ready.png",
 		"Fan fire":"characters/trio/ink-hands-fan-shot.png",
+		"Rogue’s sidearms":"equipment/sidearms.png",
+		"Mirage SMG":"equipment/mirage.png",
+		"Marksman rifle":"equipment/marksman.png",
+		"Autocannon":"equipment/autocannon.png",
+		"Demolisher":"equipment/demolisher.png",
+		"Twin Fangs":"equipment/fangs.png",
 		"Field tools":"equipment/utilities.png",
 		"Power hammer":"equipment/power-hammer.png"
 	}
 }
 static var models := {}
+
+static func first_name(role: String) -> String:
+	return PILOT_NAMES[role].get_slice(" ",0)
+
+static func pilot_label(role: String) -> String:
+	return first_name(role)+" · "+role
 
 static func preview(id: int) -> Texture2D:
 	var key: String = Catalog.FOLDERS[id]
@@ -109,8 +129,39 @@ static func model(path: String) -> Node3D:
 		models[path] = load(scene) if FileAccess.file_exists(scene) else source_model(path)
 	return models[path].instantiate()
 
-static func equipment(key: String) -> Node3D:
-	return model("equipment/"+key+".glb")
+static func gear_options(key: String) -> Array:
+	if key in PRIMARIES: return PRIMARIES[key]
+	if key == "shotgun": return HACKER_SECONDARIES
+	if key == "minigun": return OPERATOR_SECONDARIES
+	return REVOLVERS if key == "revolver" else FINISHES.keys()
+
+# Only catalog choices can cross the save or match boundary.
+static func valid_loadout(choices: Dictionary, include_defaults := false) -> Dictionary:
+	var result := {}
+	for key in WEAPONS:
+		var options := gear_options(key)
+		if choices.get(key) in options: result[key] = choices[key]
+		elif include_defaults: result[key] = options[0]
+	return result
+
+# Material overrides belong to the instance. The shared meshes retain their original colours.
+static func equipment(key: String, skin := "") -> Node3D:
+	if key == "revolver" and skin == "Frontier": key = "frontier"
+	if key == "shotgun" and skin == "Mirage": key = "mirage"
+	if key == "sniper" and skin == "Marksman rifle": key = "marksman"
+	if key == "minigun" and skin == "Autocannon": key = "autocannon"
+	if key == "katana" and skin == "Twin Fangs": key = "fangs"
+	if key == "launcher" and skin == "Demolisher": key = "demolisher"
+	var item := model("equipment/"+key+".glb")
+	if skin in FINISHES and skin != "Standard":
+		for part in item.find_children("*","MeshInstance3D",true,false):
+			for i in part.mesh.get_surface_count():
+				var base := part.mesh.surface_get_material(i) as StandardMaterial3D
+				if not base or base.resource_name in ["Ink Saddle","Ink Checkering"]: continue
+				var painted := base.duplicate() as StandardMaterial3D
+				painted.albedo_color = FINISHES[skin]
+				part.set_surface_override_material(i,painted)
+	return item
 
 static func weapon_key(weapon: String) -> String:
-	return {"Rocket launcher":"launcher","Power hammer":"hammer"}.get(weapon,weapon.to_lower())
+	return {"Marksman rifle":"marksman","Twin Fangs":"fangs","Rocket launcher":"launcher","Power hammer":"hammer"}.get(weapon,weapon.to_lower())

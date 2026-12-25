@@ -72,6 +72,8 @@ func _initialize():
 	game.team_action("select_room",{"mode":"ctf","map":0})
 	game.add_bot(1,"Rogue")
 	game.publish_lobby()
+	var guest = game.panel.tables[1].get_child(5)
+	check(guest.given.text == "Ren" and guest.subtitle.text == "Rogue","lobby pilot and class")
 	game.panel.launch.pressed.emit()
 	var teams = game.teams
 	for i in 3:
@@ -85,6 +87,9 @@ func _initialize():
 	var sheet = game.team_view.sheet
 	check("Victory" in sheet.title.text and "3–0" in sheet.title.text and "Capture limit" in sheet.title.text,"host summary")
 	check(sheet.boards[0][0][4].text == "CAP" and not sheet.rules.visible,"compact objective roster")
+	var pilot = sheet.boards[1][1][1]
+	check(pilot.given.text == "Ren" and pilot.subtitle.text == "Rogue","scoreboard pilot and class")
+	check(sheet.boards[1][1][0].text != "Ren","pilot does not replace the player callsign")
 	check(sheet.start.visible and sheet.start.has_focus(),"rematch focus")
 	await process_frame
 	check(sheet.start.has_focus(),"focused rematch survives refresh")

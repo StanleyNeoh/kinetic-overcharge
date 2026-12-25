@@ -26,7 +26,10 @@ var spine := Node3D.new()
 var actor: PilotRig
 var gear: Node3D
 var equipped := ""
+var finish := ""
 var grips := {}
+var fangs := {}
+var fang_rest := {}
 var pose_time := 0.
 var resting := false
 var resting_low := false
@@ -66,14 +69,19 @@ func detail(far: bool):
 		if far: panels[i].mesh = distant_mesh if i==0 else null
 		else: panels[i].mesh = originals[i]
 
-func equip(key: String):
-	if equipped == key: return
+func equip(key: String, skin := ""):
+	if equipped == key and finish == skin: return
 	equipped = key
+	finish = skin
 	if gear: gear.free()
 	grips.clear()
 	if key.is_empty(): return
-	gear = Assets.equipment(key)
+	gear = Assets.equipment(key,skin)
 	spine.add_child(gear)
+	if key == "fangs":
+		for tag in ["FangR","FangL","GripR","GripL"]:
+			fangs[tag] = gear.find_child(tag,true,false)
+			fang_rest[tag] = fangs[tag].transform
 	for side in ["R","L"]:
 		var grip := gear.find_child("Grip"+side,true,false)
 		if grip: grips[side] = grip.position
@@ -97,6 +105,20 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 	return {"weight":weight,"orbit":orbit,"turn":turn*axis,
 		"flip":(1.-blend) if link > 0 else 0.,"drop":4.*weight*(1.-weight) if phase >= .7 or link > 0 else 0.,"across":axis*sin(angle),"forward":cos(angle),
 		"tangent":axis*cos(angle)-Vector3.FORWARD*sin(angle)}
+
+static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, reduced: bool):
+	var progress := clampf(blade.get("swing",0.)*16./11.,0.,1.)
+	var dual: bool = blade.get("dash",0.) > 0.
+	var arc := sin(PI*(float(blade.dash) if dual else progress)) if not reduced else 0.
+	for side in ["L","R"]:
+		var sign_x := 1. if side == "R" else -1.
+		var active: bool = dual or (int(blade.get("cut",0))%2 == int(side == "R"))
+		var weight := arc if active else 0.
+		var label: String = "Fang"+side
+		var blade_part: Node3D = parts[label]
+		blade_part.position = rest[label].origin + Vector3(-.14,.045,-.115*sign_x)*weight
+		blade_part.rotation = Vector3(sign_x*(.46+.12*weight),sign_x*1.3*weight,.23*weight)
+		parts["Grip"+side].position = blade_part.position
 
 func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified := false):
 	var paint: Material = highlight if amplified else (outline if show_outline else null)
@@ -135,7 +157,8 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	spine.basis = Utility.spine_basis(p.axis,transform.basis,spread,weight,wall_lean)
 	if not visible: return
 	pose_time -= dt
-	if pose_time > 0 and equipped == p.get("prop",""): return
+	var unchanged: bool = equipped == p.get("prop","") and finish == p.get("skin","")
+	if pose_time > 0 and unchanged: return
 	pose_time = pose_interval
 	# Stagger the next sample across the roster so a crowd does not
 	# request every skinned mesh update on the same simulation tick.
@@ -145,14 +168,18 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 		pose_time *= (1+int(p.get("slot_id",0))%phases)/float(phases)
 	# Travel and wing deployment still update above. When neither a limb
 	# nor a grip has moved, keep the existing skin buffers.
-	var still: bool = weight==0. and p.get("prop","")!="katana"
-	if still and resting and low==resting_low and equipped==p.get("prop",""): return
+	var still: bool = weight==0. and p.get("prop","") not in ["katana","fangs"]
+	if still and resting and low==resting_low and unchanged: return
 	resting = still
 	resting_low = low
-	equip(p.get("prop",""))
+	equip(p.get("prop",""),p.get("skin",""))
 	if gear:
 		gear.position = Vector3(.14,.34,-.31)
 		gear.rotation = Vector3(0,-PI/2,0)
+		if equipped == "fangs":
+			gear.position = Vector3(0,.2,-.36)
+			fang_pose(fangs,fang_rest,p.get("blade",{}),reduced)
+			for hand in ["L","R"]: grips[hand] = fangs["Grip"+hand].position
 		if equipped == "launcher": gear.position += Vector3(.15,.19,0)
 		if equipped == "minigun": gear.position += Vector3(0,-.32,-.09)
 		if equipped == "katana" and p.has("blade"):

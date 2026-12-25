@@ -66,6 +66,7 @@ var deployed := false
 # Horizontal suit orientation for authoritative weapon sweeps.
 var wing_right := Vector3.RIGHT
 var hp := 100.0
+var snare := Vector3.INF
 var heal := 0.0
 var ground := false
 var jump_buffer := 0.0
@@ -189,6 +190,7 @@ func restore(values: Array):
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
+	snare = Vector3.INF
 	hammer = false
 	crouched = false
 	wall_exhausted = false
@@ -507,6 +509,12 @@ func finish_motion():
 	if velocity.length()>SOFT_LIMIT:
 		velocity = velocity.limit_length(MAX_SPEED)
 		velocity = velocity.move_toward(Vector3.ZERO,(velocity.length()-SOFT_LIMIT)*motion_dt*1.7)
+	# Limit radial travel after the pilot's own grapple, then sweep for collisions.
+	if snare.is_finite() and motion_dt > 0:
+		var offset := position+velocity*motion_dt-snare
+		if offset.length() > 3.:
+			var limit := maxf(3.,position.distance_to(snare)-22.*motion_dt)
+			velocity = (snare+offset.limit_length(limit)-position)/motion_dt
 	resolve_motion(motion_flags)
 	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))

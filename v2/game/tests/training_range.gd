@@ -42,6 +42,15 @@ func act(action: String, frames := 1):
 	game.team_action(action)
 	tick(frames)
 
+func use_ability(frames: int):
+	var event := InputEventAction.new()
+	event.action = "ability"
+	event.pressed = true
+	game.team_view._input(event)
+	tick(frames)
+	event.pressed = false
+	game.team_view._input(event)
+
 func practice(key: String):
 	match key:
 		"crouch": move(6,Pilot.CROUCH,Vector2.UP)
@@ -120,8 +129,9 @@ func practice(key: String):
 		"reload":
 			act("fire",50)
 			act("reload",115)
-		"disc","bank":
-			act("ability",34)
+		"disc","bank","flash":
+			use_ability(2)
+			tick(34)
 			if key == "bank":
 				check(guide.drill.status() == "WAIT FOR BOUNCE","coin approaches cover")
 				tick(30)
@@ -132,11 +142,41 @@ func practice(key: String):
 				game.yaw = atan2(-aim.x,-aim.z)
 				game.pitch = asin(aim.normalized().y)
 			act("fire",10)
+			if key == "flash":
+				check(game.teams.players[2].flash > 0 and not game.team_state.me.flash,"coin shot flashes the practice target")
 		"beacon":
 			game.pitch = -.2
 			act("ability")
 			act("fire")
 		"smoke","dash","missile": act("ability",30)
+		"marksman":
+			act("fire",24)
+			check(not guide.drill.complete and game.teams.players[2].body.hp == 55,"one torso hit needs a follow-up")
+			act("fire")
+		"mark":
+			use_ability(29)
+			check(not guide.drill.complete and not game.team_state.me.cd1,"keep tracking until lock")
+			tick(1)
+		"cannon": move(30,Pilot.AUTO_FIRE)
+		"barrier":
+			use_ability(125)
+			check(game.team_state.me.barrier_hp == 165 and game.pilot.hp == 100,"dome took the sniper round")
+			game.team_view.refresh(1./60.)
+			var mesh: SphereMesh = game.team_view.dome_mesh
+			check(game.team_view.domes.size() == 1 and mesh.is_hemisphere and mesh.radius == 4. and mesh.height == mesh.radius,"dome matches the combat radius")
+		"mirage":
+			move(10,Pilot.AUTO_FIRE)
+			check(game.team_state.me.ammo == 28,"holding Fire sustains Mirage fire at 720 RPM")
+			use_ability(26)
+			check(game.team_state.me.weapon == "Mirage" and not game.team_state.me.clone.is_empty(),"deploy with the borrowed Mirage")
+			game.team_view.refresh(1./60.)
+			check(game.team_view.decoys.has(1),"owner sees the clone")
+			var event := InputEventAction.new()
+			event.action = "aim"
+			event.pressed = true
+			game.team_view._input(event)
+			tick(2)
+			check(game.team_state.me.clone.get("b",false),"aim switches control to body B")
 		"minigun":
 			move(22,Pilot.AUTO_FIRE)
 			check(not guide.drill.complete and guide.drill.minigun_hit,"one hit still requires spin-up")
@@ -171,9 +211,26 @@ func practice(key: String):
 		"slash":
 			act("fire",22)
 			act("fire")
-		"guard":
+		"pill": act("fire",20)
+		"mine":
+			use_ability(1)
+			check(game.team_state.me.mine_loaded,"mine is primed")
+			act("fire",65)
+			game.team_view.refresh(1./60.)
+			check(game.teams.players[2].body.snare.is_finite(),"range target is tethered")
+		"guard","crosscut":
 			tick(112)
-			act("guard",20)
+			var aim := InputEventAction.new()
+			aim.action = "aim"
+			aim.pressed = true
+			game.team_view._input(aim)
+			tick(20)
+			aim.pressed = false
+			game.team_view._input(aim)
+			if key == "crosscut":
+				check(game.team_state.me.charges == 3 and game.pilot.hp == 100,"free dash reflects without spending a charge")
+			else:
+				check(game.pilot.hp == 57.5 and game.teams.players[2].body.hp == 100,"katana guards without a reflected hit")
 		_: return
 	check(guide.drill.complete,"objective "+key)
 
@@ -187,7 +244,7 @@ func _initialize():
 	await capture("hangar")
 	game.hangar.deploy()
 	for role in ["Operator","Rogue","Hacker"]:
-		game.hangar.practice.classes[role].pressed.emit()
+		game.hangar.practice.select_role(role)
 		game.hangar.practice.school()
 		guide = game.tutorial
 		guide.save_path = "user://range_test.cfg"
@@ -228,19 +285,44 @@ func _initialize():
 	press(KEY_ESCAPE)
 	tick(10)
 	check(game.menu and guide.visible and guide.drill.ticks == 5,"pause stops simulation")
+	guide.character_select.pressed.emit()
+	var picker = game.panel.selector
+	check(picker.is_visible_in_tree() and "drill" in picker.hint.text,"open Character select from School")
+	picker.tabs.Rogue.pressed.emit()
+	press(KEY_ESCAPE)
+	check(guide.character_select.has_focus() and game.menu and not picker.visible,"cancel selection and keep drill paused")
+	guide.character_select.pressed.emit()
+	picker.tabs.Hacker.pressed.emit()
+	picker.confirm.pressed.emit()
+	check(game.active_role == "Hacker" and guide.drill.ticks == 5,"change equipment without restarting drill")
 	press(KEY_ESCAPE)
 	press(KEY_N)
 	check(guide.drill.receiving and guide.drill.key == "minigun","next defense")
 	press(KEY_BACKSPACE)
 	check(guide.drill.ticks == 0,"restart shortcut")
+	game.inventory.loadout.revolver = "Flashpoint"
+	game.inventory.loadout.shotgun = "Mirage"
+	game.inventory.loadout.launcher = "Demolisher"
+	game.inventory.loadout.sniper = "Marksman rifle"
+	game.inventory.loadout.minigun = "Autocannon"
+	game.inventory.loadout.katana = "Twin Fangs"
 	for c in Course.CHAPTERS.size():
 		guide.choose(c)
 		for n in Course.CHAPTERS[c][2].size():
-			guide.select(n)
 			var row: Array = Course.CHAPTERS[c][2][n]
+			if row[0] == "flash": game.inventory.loadout.revolver = "Frontier"
+			if row[0] == "mirage": game.inventory.loadout.shotgun = "Pump shotgun"
+			guide.select(n)
 			guide.launch(false)
 			tick(5)
 			check(game.equipped_slot == row[3] and game.active_role == Course.CHAPTERS[c][1],"role and slot "+row[0])
+			if row[0] in ["disc","bank","flash"]:
+				check(game.team_state.me.skin == "Flashpoint" and "Flashpoint" in guide.objective.text,"coin drill uses selected weapon")
+			check(game.inventory.revolver() == ("Frontier" if row[0]=="flash" else "Flashpoint"),"lesson preserves saved secondary")
+			if row[0] == "flash": game.inventory.loadout.revolver = "Flashpoint"
+			if row[0] == "mirage":
+				check(game.inventory.loadout.shotgun == "Pump shotgun","Mirage loan preserves shotgun preference")
+				game.inventory.loadout.shotgun = "Mirage"
 			if row[0] in ["glide","tap","wall","hook"]: await capture(row[0])
 			practice(row[0])
 			if row[0] == "heavy":
@@ -260,6 +342,15 @@ func _initialize():
 				check(not guide.drill.complete and game.team_state.me.fan == 6, "queue a full cylinder")
 				act("release_charge",32)
 				check(guide.drill.complete, "fan fire completes revolver practice")
+				game.inventory.loadout.revolver = "Frontier"
+				guide.select(n)
+				guide.restart()
+				tick(5)
+				act("charge",16)
+				check("Bullseye" in guide.objective.text and game.team_state.me.bullseye.has("point"),"Frontier lesson locks target")
+				act("release_charge",2)
+				check(guide.drill.complete,"Bullseye completes revolver practice")
+				game.inventory.loadout.revolver = "Flashpoint"
 			if row[0] == "tap":
 				game.team_action("charge")
 				game.team_action("release_charge")
@@ -279,6 +370,14 @@ func _initialize():
 					act("fire")
 					check(game.team_state.me.placed,"defender deploys beacon before the lock")
 				tick(135)
+				if row[0] == "flash":
+					tick(50)
+					check(game.team_state.me.flash > 0 and game.pilot.hp==55,"instructor flashes and hits the player")
+					game.team_view.refresh(1./60.)
+					check(game.team_view.flash.visible and not game.team_view.haze.visible,"flash shows a separate afterimage")
+					tick(48)
+					game.team_view.refresh(1./60.)
+					check(not game.team_view.flash.visible,"flash clears")
 				if row[0] == "disc":
 					tick(1)
 					check(game.teams.combat._owned(game.teams.players[2],"Disc").size() > 0,"instructor fires disc")
@@ -308,7 +407,7 @@ func _initialize():
 				check(guide.drill.volleys >= 2,"repeat "+row[0])
 			await process_frame
 	var saved := ConfigFile.new()
-	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 49 and saved.get_section_keys("receive").size() == 24,"all progress saved")
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 58 and saved.get_section_keys("receive").size() == 25,"all progress saved")
 	guide.pause(true)
 	guide.advance()
 	check(guide.visible,"final drill returns to browser")

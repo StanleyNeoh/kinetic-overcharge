@@ -180,6 +180,267 @@ def stock(rifle=False):
     detail.action(rifle)
 
 
+def marksman():
+    # An open aperture keeps the pilot's peripheral view clear while tracking.
+    root = held((1,0,-12),(-32,0,-5.6),(-72,0,0))
+    with part('Receiver',O,root):
+        grip(-.35,-5.85)
+        plate(-12,0,38,7.6,6.1,ink,cut=1.7)
+        plate(-12,2.2,37,3.1,6.46,ivory,cut=1.1)
+        plate(-15,-3.4,11,4.4,6.4,iron,cut=.9)
+        plate(14,1.4,21,3.6,4.6,iron)
+        plate(18,3.4,14,1.85,4.96,rubber)
+        plate(24,-2.1,4,13,5.8,ivory,cut=1.4)
+        plate(26,-2.1,1.6,12.6,5.4,rubber)
+        plate(-32,-3,17,5.1,5.7,rubber,cut=1.35)
+        tube(-46,36,1.41,iron)
+        tube(-38,23,3.42,ocean,n=12)
+        tube(-66,12,2.38,ink,n=16,hole=.95)
+        for x in (-71,-62,-56,-51):
+            tube(x,.84,2.48,teal if x==-62 else steel,hole=1.41)
+        for x in range(-69,-62,2):
+            tube(x,.72,2.53,iron,hole=1.81)
+        for x in range(-47,-30,2):
+            tube(x,.9,3.69,rubber,n=12)
+        for s in (-1,1):
+            profile([(3,-2),(6,-2),(24,-7),(24,-9),(21,-9)],1.1,ivory,1.7*s)
+            plate(14,1.4,15,.58,.3,teal,2.38*s)
+            profile([(-49,1.85),(-24,1.85),(-21,-.6),(-25,-2.8),
+                     (-35,-2.8),(-38,-1.6),(-49,-1.6)],.72,ivory,3.39*s)
+            for i in range(5):
+                with turn(Y,.36,(-46+2.3*i,3.8*s,0)):
+                    plate(0,0,1.35,2.1,.25,ink)
+                    plate(0,0,.65,1.4,.29,ocean)
+            plate(-6,-1.35,16,.55,.28,ocean,3.13*s)
+            for x in (-29,-20,3,23):
+                bolt((x,3.35*s,1.8),Y,.62)
+            ring((-4,3.21*s,-.75),Y,.39,1.93,rubber)
+            ring((-4,3.48*s,-.75),Y,.25,1.55,teal,hole=1.21)
+            ring((-4,3.6*s,-.75),Y,.3,.48,teal)
+        for i in range(12):
+            plate(-24+2*i,4.15,1.38,1.05,4.6,rubber)
+        plate(-8,5.3,10,2.2,6,iron)
+        tube(-8,5.4,4.34,ink,10,n=12,hole=3.52)
+        for x in (-10.6,-5.4):
+            tube(x,.56,4.42,teal,10,n=12,hole=3.66)
+        for s in (-1,1):
+            plate(-7.8,9.94,5.81,.58,1.2,shine,s*3.71)
+        plate(-48,5.2,1.4,4.2,1.42,ink)
+        plate(-48,7.6,1.37,1.15,1.22,teal)
+    with part('Magazine',(-15,0,-9),root):
+        plate(-15,-9,8.7,9,5.52,ocean,cut=1)
+        plate(-15,-13,9.4,1.83,6.04,rubber)
+        for x in (-17.4,-15,-12.6):
+            plate(x,-9.1,.92,5.5,5.72,teal if x==-15 else ink)
+    with part('Bolt',(-15,0,1.75),root):
+        plate(-14,1.75,11,2.6,6.84,iron)
+        plate(-14,1.75,9,.76,7,teal)
+        ring((-10,3.9,1.75),Y,2.8,.85,rubber)
+
+
+def autocannon():
+    # A split shield shroud surrounds a single reciprocating heavy barrel.
+    root = held((1,0,-12),(-37,0,-8.4),(-63,0,0))
+    with part('Frame',O,root):
+        grip(-.35,-5.85)
+        plate(11,0,24,7.4,8,iron,cut=1.52)
+        plate(21,-2,6,15,8.9,rubber,cut=1.6)
+        plate(-12,0,41,12,11,ink,cut=2.5)
+        plate(-11,4.6,40,5,12,ivory,cut=1.55)
+        plate(-13,7.4,26,2.2,7,iron)
+        plate(-36,-6.4,13,5,8.7,rubber,cut=1.28)
+        for x in range(-41,-31,2):
+            plate(x,-7.5,1.1,3.52,9.26,iron)
+        tube(-39,23,5.48,iron,n=16)
+        for x in range(-48,-31,3):
+            tube(x,1.5,5.89,ink,n=16)
+        for s in (-1,1):
+            profile([(-50,4),(-47,7.2),(-29,7.2),(-21,1.1),(-27,-4.7),
+                     (-41,-4.7),(-50,-1.7)],1.72,red,s*5.88)
+            profile([(-49,4),(-47,6.1),(-31,6.1),(-28,3.8)],.29,gold,s*6.81)
+            for i in range(5):
+                with turn(Y,.54,(-44+i*3,6.87*s,.3)):
+                    plate(0,0,1.8,4.76,.4,rubber)
+                    plate(0,0,.91,3.48,.52,brass)
+            plate(-8,-.63,21,7.2,1.3,iron,5.66*s,cut=1.3)
+            plate(-9,-.8,13,3.58,.52,rubber,6.34*s)
+            for i in range(4):
+                plate(-13+i*2.5,-.8,1.5,2,.41,yellow,6.65*s)
+            for x in (-28,-18,1):
+                bolt((x,s*6,4.7),Y,.86)
+            bolt((20,s*4.44,2.6),Y,.86)
+            plate(-5,10,4.6,5.3,1.7,rubber,s*4)
+            plate(-5,12.6,4.9,1.37,1.91,gold,s*4)
+            plate(-38,8.1,3.1,4.8,1.6,ink,s*3.35)
+            plate(-38,10.5,3.4,1.1,1.72,yellow,s*3.35)
+        for i in range(5):
+            plate(-23+2.8*i,8.6,1.68,1.33,6.4,rubber)
+    with part('Bolt',(-55,0,0),root):
+        tube(-54,12,4,steel,hole=2.8)
+        tube(-58,10,5.4,rubber,n=16,hole=3)
+        for x in (-62,-60,-55):
+            tube(x,1,5.7,gold if x==-55 else iron,n=16,hole=4)
+        tube(-62.65,.86,4.1,brass,hole=3)
+    with part('Magazine',(-16,0,-11),root):
+        plate(-16,-11,17,13.5,12.7,iron,cut=2.3)
+        plate(-16,-16.5,17.6,3.44,13.7,rubber,cut=1.5)
+        plate(-16,-14.7,17.3,1,13.28,yellow)
+        for s in (-1,1):
+            for x in range(-22,-8,3):
+                ring((x,6.42*s,-9.8),Z,7.2,1.23,brass,n=12)
+                ring((x,6.42*s,-12.5),Z,1.1,1.33,gold,n=12)
+
+
+def demolisher():
+    # Open muzzle, a suspended orange drum and ladder sight.
+    root = held((1,0,-12),(-39,0,-7),(-53,0,0))
+    with part('Breech',O,root):
+        grip(-.35,-5.85)
+        plate(4,-.5,18,10,8,iron,cut=1.5)
+        plate(6,2,19,6.5,8.6,ivory,cut=1.3)
+        plate(19,2,16,4,6,rubber)
+        plate(27,-2,5,14,7,rubber,cut=1.3)
+        for s in (-1,1):
+            profile([(8,-2),(12,-2),(27,-7),(27,-10)],2,ivory,s*2)
+            for x in (1,10,26):
+                bolt((x,4.3*s,2),Y,.72)
+        tube(-41,23,6.4,iron,hole=5.5,n=24)
+        tube(-51,4,7.2,rubber,hole=5.43,n=24)
+        tube(-52,1.25,7.32,yellow,hole=5.5,n=24)
+        tube(-42,11,6.94,ivory,hole=6,n=24)
+        for i in range(5):
+            tube(-45+1.7*i,.82,7.21,ink,hole=6.4,n=24)
+        plate(-17,6,32,3,6,ink)
+        plate(-17,7.4,27,2.6,7,ivory)
+        for x in range(-29,-5,2):
+            plate(x,9,1.4,1.2,4,rubber)
+        for s in (-1,1):
+            plate(-31,0,5,14,2,iron,8*s)
+            plate(-4,0,5,14,2,iron,8*s)
+            for x in (-31,-4):
+                bolt((x,s*9,-3),Y,1.1)
+            plate(-8,11,1.4,6,1.2,ink,s*3)
+            plate(-8,13.6,1.55,1.2,1.23,yellow,s*3)
+        plate(-50,8,2,3,1.35,yellow)
+        plate(-41,-7,12,3,6,ink)
+    with part('Drum',(-17,-4,0),root):
+        tube(-17,22,10,iron,-4,n=32)
+        for x in (-27,-7):
+            tube(x,3.5,11,ink,-4,n=32)
+            tube(x,1.6,11.2,yellow,-4,n=32)
+        for i in range(8):
+            with turn(X,i*tau/8,(-17,0,-4)):
+                tube(0,16.8,3.65,red,7,n=16)
+                tube(-3,1.4,3.77,gold,7,n=16)
+                plate(1,10.5,10,.5,1.8,rubber)
+                plate(3,10.8,4,.25,.75,yellow)
+                bolt((11.5,0,7),X,1.35)
+
+
+def fangs():
+    # Two articulated, single-hand blades with hooked points and matching cutouts.
+    root = held((0,21,0),(0,-21,0),(-56,0,0))
+    for s,side in ((-1,'L'),(1,'R')):
+        at = (0,s*21,0)
+        with part('Fang'+side,at,root), turn(Z,-s*.21,at), turn(Y,.54):
+            tube(0,17,1.62,rubber,n=12)
+            for x in range(-6,7,2):
+                tube(x,.68,1.75,red,n=10)
+            tube(9,3,2.04,brass,n=8)
+            tube(10,1.62,2.16,gold,n=8)
+            tube(-8,3.5,2.22,gold,n=8)
+            plate(-9,0,3,13,3.1,ink,cut=1)
+            for sign in (-1,1):
+                with turn(Y,.55*sign,(-10,0,5.3*sign)):
+                    plate(-2,0,7,2.6,3.3,gold,cut=.85)
+            rows = []
+            for i in range(25):
+                t = i/24
+                x = -10-46*t
+                z = .3-3.1*t+10*t**4
+                w = (1+.28*t)*max(.022,1-max(0,t-.68)/.32)
+                rows.append([(x,y*w,z+h*w) for y,h in
+                    [(0,3.0),(-.63,2.1),(-.65,-1.35),(0,-3.4),(.65,-1.35),(.63,2.1)]])
+            loft(rows,steel,facets=[iron,ink,shine,shine,ink,iron])
+            for d in (-1,1):
+                y = .78*d
+                profile([(-11,.2),(-11,1.36),(-32,.4),(-42,.85),(-34,-.44)],.24,red,y)
+                for i in range(3):
+                    plate(-14-i*2,-.6,.95,1.21,.33,gold,y)
+                bolt((-10,1.63*d,0),Y,1)
+
+
+def mirage():
+    # Twin cyan sight rails and offset chevrons echo Hacker's two bodies.
+    root = held((1,0,-11),(-25,0,-5),(-42,0,0))
+    with part('Receiver',O,root):
+        grip(-.6,-3.7)
+        # Open triangular folding stock and ribbed recoil pad.
+        plate(5,-.5,5,6,4.7,iron)
+        for s in (-1,1):
+            y = s*1.74
+            profile([(5,1.4),(22,1.4),(23,-.4),(6,-1)],1.2,iron,y)
+            profile([(5,-1.4),(22,-8),(22,-10.5),(5,-3.5)],1.1,rubber,y)
+            plate(12.4,.27,10.8,.5,.24,teal,2.42*s)
+            bolt((6,2.48*s,-1),Y,.76)
+        plate(22,-4.6,3.3,13,5.6,ivory,cut=1.3)
+        plate(23.9,-4.6,1.1,12,5,rubber)
+        for i in range(5):
+            plate(24.48,-1-i*1.7,.2,.6,4.2,iron)
+        # Short shroud with a recessed bore and exposed heat fins.
+        tube(-34,12,2.1,iron)
+        tube(-39,6,2.7,rubber,hole=1.22,n=12)
+        tube(-41,.5,2.77,teal,hole=1.22,n=12)
+        for i in range(4):
+            tube(-34+i, .47,2.69,steel,n=12)
+        plate(-13,0,36,7,6.1,ink,cut=1.4)
+        plate(-13,2.4,35,3,6.45,ivory,cut=.85)
+        plate(-23,-2,14,4.7,6.6,iron,cut=.9)
+        plate(-25,-4,8.6,3,5.5,rubber)
+        for i in range(6):
+            plate(-28+i*1.2,-4.6,.61,2.5,5.86,iron)
+        plate(-13,-4.1,8.6,3.4,5.9,shade)
+        for s in (-1,1):
+            y = 3.24*s
+            profile([(-31,.9),(-16,.9),(-12,-2),(-14,-4),(-19,-4),
+                     (-21,-2),(-29,-2)],.48,ivory,y)
+            for i in range(4):
+                with turn(Y,.38,(-28+i*2,3.55*s,.2)):
+                    plate(0,0,1.12,2.5,.3,ink)
+                    plate(0,.1,.48,1.54,.36,ocean)
+            plate(-5,-.96,15,3.4,.41,iron,y)
+            plate(-4,.99,14,.49,.51,teal,y)
+            for x in [-4,-1.8]:
+                profile([(x,-1),(x+1.35,.29),(x+.1,.29),(x-1.3,-1),
+                         (x+.1,-2.25),(x+1.35,-2.25)],.18,teal,s*3.54)
+            plate(-9,-1,4.7,2,.34,rubber,s*3.45)
+            for i in range(5):
+                plate(-10.6+i*.8,-1,.48,1.12,.21,yellow if i==4 else teal,s*3.7)
+            for x in (-29,-17,2.6):
+                bolt((x,3.52*s,2.7),Y,.5)
+        for i in range(11):
+            plate(-26+i*1.9,4.13,1.35,.61,3.1,iron)
+        sights(-1,4.4)
+        plate(-28,5,1.6,2,.86,teal)
+        # Rear status window is readable in the first-person pose.
+        plate(4.72,1,.5,3.7,5.3,rubber)
+        for s in (-1,1):
+            plate(5.04,1.85,.26,1.28,1.05,teal,1.56*s)
+    with part('Bolt',(-9,0,2.43),root):
+        plate(-9,2.43,7.1,1.9,6.88,rubber)
+        plate(-9.9,2.43,4.8,1.36,7.13,steel)
+        plate(-7,2.43,1.5,1.6,7.34,gold)
+    with part('Magazine',(-13,0,-5),root):
+        with turn(Y,.21,(-13,0,-5)):
+            plate(0,-7,5.65,15.2,4.75,rubber,cut=.9)
+            plate(0,-14,6.54,2.26,5.52,gold)
+            for s in (-1,1):
+                plate(0,-7,4.64,11.6,.34,iron,2.42*s)
+                for i in range(5):
+                    plate(-.85,-3.7-i*1.56,1.32,.82,.35,teal,2.65*s)
+                plate(.91,-7,1,9.15,.35,ink,2.65*s)
+
+
 def shotgun():
     root = held((1,0,-11),(-38,0,-4),(-64,0,0))
     with part('Receiver',O,root):
@@ -254,6 +515,88 @@ def revolver():
         plate(4.6,3.23,3.4,.6,2.6,brass)
         for i in range(5):
             plate(3.4+.6*i,3.63,.31,.35,2.4,gold)
+
+
+def frontier():
+    """Rogue's old six-shooter. Keep the hand and animation axes of the revolver."""
+    root = held((1,0,-10),None,(-33,0,0))
+    blue, edge = '414153', '767589'
+    with part('Frame',O,root):
+        # Long exposed tapered barrel, half-moon sight and offset ejector.
+        tube(-22,21.9,1.39,blue,end=1.78,hole=.96,n=32)
+        tube(-32.93,.21,1.41,edge,hole=.96,n=32)
+        tube(-32.81,.22,.97,ink)
+        for x in [-31.97,-31.62,-16.2,-15.85]:
+            tube(x,.14,1.46 if x < -30 else 1.75,gold,n=32)
+        profile([(-31.46,1.33),(-30.78,2.19),(-29.86,2.53),(-28.85,2.53),
+                 (-27.94,2.12),(-27.55,1.39)],.54,edge)
+        plate(-28.14,1.95,.32,.61,.58,gold)
+        tube(-20.55,13.5,.87,blue,-1.75,1.09,hole=.57)
+        tube(-27.52,.61,.9,edge,-1.75,1.09)
+        tube(-26,.34,1.13,blue,-2.37,1.5)
+        tube(-14,.87,1.81,edge)
+        # Arched recoil shield and narrow top strap.
+        plate(-7,2.33,13.3,1.6,3.18,blue,cut=.74)
+        plate(-7,3.11,11,.14,.65,ink)
+        for s in [-1,1]:
+            plate(-7,3.11,11,.09,.15,edge,1.38*s)
+        plate(-12.42,-1.25,2.46,7.48,4.25,blue,cut=1.12)
+        plate(-6.84,-5.1,13.86,1.78,3.74,blue,cut=.8)
+        for x,w,r,r2 in [(-1.76,1.35,4.25,4.12),(-.71,.78,4.12,3.76),
+                         (.26,1.18,3.76,2.56),(1.09,.5,2.56,1.33)]:
+            tube(x,w,r,blue,-1.22,end=r2,n=32)
+        profile([(-2,2.85),(.42,2.64),(2,.69),(2.6,-2.4),(3.5,-4.1),
+                 (2.72,-6.21),(-1.5,-7.15),(-2.93,-5.46)],4.08,blue)
+        # Flared single-action grip with dark walnut scales and an inlaid coin.
+        butt = [(-2.21,-5.27),(3.34,-3.74),(3.18,-5.51),(3.7,-8.69),
+                (4.94,-12.29),(6.25,-14.06),(8.28,-15.84),(8.11,-16.91),
+                (1.05,-17.74),(.17,-17.32),(-.11,-12.66),(-.85,-9.34),(-2.73,-7.45)]
+        profile(butt,3.69,blue)
+        for s in [-1,1]:
+            detail.panel(butt,1.85,s,.44,hide,.075)
+            with turn(Y,-.31,(2.58,2.39*s,-11.74)):
+                ring((0,0,0),Y,.16,1.26,ink,32)
+                ring((0,.1*s,0),Y,.15,1.13,brass,32)
+                ring((0,.19*s,0),Y,.1,.95,gold,32)
+                star = [(cos(i*pi/5+pi/2)*r,sin(i*pi/5+pi/2)*r)
+                        for i,r in enumerate([.83,.36]*5)]
+                profile(star,.12,ink,.26*s)
+                for z in [-2.7,2.7]:
+                    bolt((0,0,z),Y,.29)
+            for x,z in [(-12.51,-2.85),(-1.32,-4.42),(.95,-4.12)]:
+                bolt((x,2.15*s,z),Y,.36)
+            plate(-7,-5.4,7.41,.12,.13,brass,1.9*s)
+            plate(-7,2.71,8.3,.09,.12,gold,1.61*s)
+            for x in [-9.4,-7,-4.6]:
+                profile([(x-.91,2.05),(x,2.33),(x+.91,2.05),(x,1.77)],.1,edge,s*1.61)
+        # Rounded trigger bow, swept trigger, and the cylinder pin.
+        ring((-5.45,0,-7.27),Y,1.39,3.07,blue,32,hole=2.62)
+        plate(-2.57,-7.02,1.01,2.08,1.5,blue)
+        profile([(-4.54,-5.53),(-4.02,-6.77),(-4.29,-7.86),(-5.8,-8.91),
+                 (-5.01,-7.67),(-4.95,-6.8),(-5.64,-5.53)],.83,edge)
+        tube(-13.93,2.2,.51,edge,-3.13)
+        tube(-15.15,.58,.73,blue,-3.13)
+    with part('Cylinder',(-7,0,-1.22),root):
+        # Six scalloped flutes cut into the silhouette of the blued drum.
+        def section(x, depth):
+            return [(x,r*cos(a),-1.22+r*sin(a)) for i in range(72)
+                    for a in [i*tau/72] for r in [3.68-depth*max(0,cos(6*a))]]
+        loft([section(x,d) for x,d in [(-11.32,.58),(-6,.58),(-5.51,.41),
+                                        (-5.17,.18),(-5.02,0),(-2.39,0)]],blue,
+             facets=[ink if i%12 in (0,11) else edge if i%12==3 else blue for i in range(72)])
+        for x in [-3.83,-3.53]:
+            tube(x,.11,3.7,gold,-1.22,n=48)
+        for i in range(6):
+            with turn(X,(i+.5)*tau/6,(0,0,-1.22)):
+                tube(-11.34,.09,.96,ink,2.37,n=16)
+                tube(-2.33,.13,.87,brass,2.37,n=16)
+                plate(-4.22,3.67,.5,.1,.92,ink)
+    with part('Hammer',(1,0,0),root):
+        profile([(-.71,-1.74),(1.52,-1.05),(1.99,1.43),(3.33,2.65),(5.71,3.21),
+                 (5.83,4.06),(4.06,3.96),(2.28,3.36),(.82,2.36),(-.41,2.23)],1.31,edge)
+        plate(4.76,3.74,2.41,.7,2.15,blue)
+        for i in range(7):
+            plate(3.81+i*.31,4.12,.15,.15,2.08,edge)
 
 
 def katana():
@@ -379,7 +722,8 @@ def hammer():
     node('GripL',(0,0,-38),root)
 
 
-assets = {'grapple':grapple,'launcher':launcher,
+assets = {'grapple':grapple,'launcher':launcher,'demolisher':demolisher,'fangs':fangs,
+          'marksman':marksman,'autocannon':autocannon,
           'minigun':minigun,'sentry':sentry,
-          'shotgun':shotgun,'sniper':sniper,'revolver':revolver,
+          'shotgun':shotgun,'mirage':mirage,'sniper':sniper,'revolver':revolver,'frontier':frontier,
           'katana':katana,'coin':coin,'beacon':beacon,'hammer':hammer}

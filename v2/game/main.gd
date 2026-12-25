@@ -5,7 +5,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39126
-const VERSION = "ko-v2-2"
+const VERSION = "ko-v2-5"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -239,6 +239,17 @@ func _ready():
 	elif home:
 		go_home()
 
+func ensure_hangar():
+	if not hangar:
+		hangar = preload("res://hangar.gd").new()
+		hangar.hide()
+		hud.add_child(hangar)
+		hud.move_child(hangar,0)
+		hangar.setup(self)
+		# The hangar preview uses its own viewport. Avoid compiling arena
+		# shaders behind the opaque menu on the browser's first frame.
+		hangar.visibility_changed.connect(func(): get_viewport().disable_3d = hangar.visible)
+
 func go_home():
 	offline("",true)
 	yaw = 0
@@ -246,14 +257,7 @@ func go_home():
 	menu = true
 	panel.hide()
 	capture_mouse(false)
-	if not hangar:
-		hangar = preload("res://hangar.gd").new()
-		hud.add_child(hangar)
-		hud.move_child(hangar,0)
-		hangar.setup(self)
-		# The hangar preview uses its own viewport. Avoid compiling arena
-		# shaders behind the opaque menu on the browser's first frame.
-		hangar.visibility_changed.connect(func(): get_viewport().disable_3d = hangar.visible)
+	ensure_hangar()
 	hangar.home()
 	get_viewport().disable_3d = true
 	hud.radar.hide()
@@ -376,6 +380,7 @@ func _input(event: InputEvent):
 		settings.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
+	if panel.selector.visible: return
 	if tutorial and tutorial.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -402,7 +407,7 @@ func _input(event: InputEvent):
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent):
-	if chat.editing: return
+	if panel.selector.visible or chat.editing: return
 	if settings.visible:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu"): settings.close()
 		return
@@ -494,7 +499,7 @@ func input_frame() -> Array:
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
 	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
-	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper"]:
+	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
 		flags |= Pilot.AUTO_FIRE
 	if equipped_slot == 3:
 		flags |= Pilot.UTILITY
@@ -571,6 +576,7 @@ func solo_loadout():
 		teams.join(1,pilot,"")
 	teams.phase = "trial" if trial_index >= 0 else "explore"
 	teams.players[1].next = inventory.role
+	teams.players[1].loadout = inventory.loadout.duplicate()
 	teams.ready_kit(teams.players[1])
 	apply_team_state(view_for(1))
 
@@ -839,6 +845,7 @@ func start_practice(fight: bool):
 		teams.join(id,body,"")
 		var player: Dictionary = teams.players[id]
 		player.next = roles[i]
+		if id == 1: player.loadout = inventory.loadout.duplicate()
 		player.practice_spawn = starts[i]
 		if not fight and id != 1: player.team = 1
 		if id != 1: headings[id] = PI
@@ -865,9 +872,9 @@ func step_roster(cmd: Array, commands := {}):
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
 			if commands.has(id): continue
-			var weapon: String = teams.combat.KITS[p.role][p.slot].name
+			var weapon: String = teams.combat.weapon_kit(p).name
 			# Never turn a held button into a charge or release on a different weapon.
-			if not p.armor and weapon not in ["Sniper","Minigun"]: continue
+			if not p.armor and weapon not in ["Sniper","Minigun","Mirage","Autocannon"]: continue
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
 			if p.commands.has("fire"): continue
 			var spinning: bool = id != 1 and weapon == "Minigun" and p.charging > 0
@@ -883,6 +890,11 @@ func step_roster(cmd: Array, commands := {}):
 	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
 	# Sweeps skip their owner. Share one ordered view for this tick.
 	var targets := [] if teams.phase == "trial" else pilots
+	if teams.armed and teams.phase != "trial":
+		for player in teams.players.values():
+			if player.mirage:
+				if is_same(targets,pilots): targets = pilots.duplicate()
+				targets.append(player.mirage.actor.body)
 	for body in pilots:
 		body.defer_motion = true
 		body.tool_targets = targets
@@ -1289,6 +1301,7 @@ func begin_host():
 		teams.join(1,pilot,"host")
 		assign_name(1,settings.callsign.text)
 		teams.players[1].next = inventory.role
+		teams.players[1].loadout = inventory.loadout.duplicate()
 		teams.ready_kit(teams.players[1])
 	tag = dedicated
 	if "--teams" in OS.get_cmdline_user_args(): team_action("sandbox")
@@ -1334,12 +1347,12 @@ func register_with_host():
 		net_log.event("registration_skipped","channels_open=false")
 		return
 	net_log.stage = "registration"
-	var result := rpc_id(1,register.get_method(),VERSION,room,rejoin_key(),inventory.role,settings.callsign.text)
+	var result := rpc_id(1,register.get_method(),VERSION,room,rejoin_key(),inventory.role,settings.callsign.text,inventory.loadout)
 	if not net_log.error("register",result,1):
 		net_log.event("registration_sent","protocol=" + VERSION)
 
 @rpc("any_peer","call_remote","reliable")
-func register(version: String, supplied: String, token := "", role := "Hacker", callsign := ""):
+func register(version: String, supplied: String, token := "", role := "Hacker", callsign := "", loadout: Dictionary = {}):
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
 	if pending.get(id,0)<=0 or not can_send(id): return
@@ -1368,8 +1381,9 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 		body.spawn = Arena.START+Vector3(3,0,4)
 	add_child(body)
 	var previous_id := 0
+	loadout = inventory.valid_loadout(loadout)
 	if in_lobby:
-		spectators[id] = {"body":body,"token":token,"role":role if role in TeamMatch.ROLES else "Hacker"}
+		spectators[id] = {"body":body,"token":token,"role":role if role in TeamMatch.ROLES else "Hacker","loadout":loadout}
 	else:
 		# Only a successful return to a reserved slot can transfer a mute.
 		# The private token stays on the server.
@@ -1383,6 +1397,7 @@ func register(version: String, supplied: String, token := "", role := "Hacker", 
 			reject_join(id,error)
 			return
 		roster[id] = body
+		if not previous_id: teams.players[id].loadout = loadout
 		if teams.phase == "pursuit":
 			teams.players[id].next = role if role in TeamMatch.ROLES else "Hacker"
 			teams.ready_kit(teams.players[id])
@@ -1646,10 +1661,15 @@ func apply_team_state(state: Dictionary):
 		pitch = -0.05 if practice_mode == "solo" else (-0.019 if practice_mode else -0.16)
 	team_view.active = state.armed
 	if state.armed and not current.is_empty():
+		pilot.snare = state.me.snare if state.me.get("snare") != null else Vector3.INF
+		if current.alive and state.me.get("switch_seq",0) > team_state.get("me",{}).get("switch_seq",0) and state.me.get("clone"):
+			yaw = state.me.switch_view.x
+			pitch = state.me.switch_view.y
+			prediction.view_offset = Vector3.ZERO
 		pilot.combat_role = current.role
 		if state.me.get("sentry_ammo",-1) == 0 and team_state.get("me",{}).get("sentry_ammo",-1) != 0:
 			tell("Sentry out of ammo")
-		var rebuilding: bool = current.role == "Operator" and state.me.cd2 > 0
+		var rebuilding: bool = current.role == "Operator" and state.me.cd2 > 0 and not state.me.get("cannon",false)
 		if rebuilding and team_state.get("me",{}).get("sentry",false):
 			tell("Sentry destroyed. Minigun rebuilding.")
 		if (state.me.get("sentry",false) or rebuilding) and equipped_slot == 2:
@@ -1659,7 +1679,9 @@ func apply_team_state(state: Dictionary):
 			equipped_slot = 2
 		if not team_state.get("active",false) and state.phase == "sandbox" and current.role != inventory.role:
 			team_action("class",{"role":inventory.role})
-		elif current.alive and (current.role != old.get("role") or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")):
+		elif current.alive and (current.role != old.get("role")
+				or state.me.get("spawn_id") != team_state.get("me",{}).get("spawn_id")
+				or state.me.get("kit_revision") != team_state.get("me",{}).get("kit_revision")):
 			equip(current.role)
 	pilot.hammer = state.me.get("weapon","") == "Power hammer"
 	if pilot.hammer: equipped_slot = 1
@@ -1794,7 +1816,7 @@ func choose_side(id: int, side: int) -> String:
 	if side == -1:
 		if id in spectators: return ""
 		var p: Dictionary = teams.players[id]
-		spectators[id] = {"body":p.body,"token":p.token,"role":p.next}
+		spectators[id] = {"body":p.body,"token":p.token,"role":p.next,"loadout":p.loadout}
 		teams.leave(id)
 		roster.erase(id)
 		headings.erase(id)
@@ -1805,6 +1827,7 @@ func choose_side(id: int, side: int) -> String:
 		var reason := teams.join(id,seat.body,seat.token)
 		if reason: return reason
 		roster[id] = seat.body
+		teams.players[id].loadout = seat.loadout
 		teams.action(id,"class",{"role":seat.role})
 		spectators.erase(id)
 	return teams.action(id,"team",{"team":side})
@@ -2077,6 +2100,7 @@ func handle_action(id: int, action: String, data: Dictionary, view: Vector2):
 		elif action == "class" and data.get("role") in TeamMatch.ROLES:
 			if id in spectators:
 				spectators[id].role = data.role
+				spectators[id].loadout.merge(inventory.valid_loadout(data),true)
 				reason = ""
 			else: reason = teams.action(id,action,data)
 		else: return

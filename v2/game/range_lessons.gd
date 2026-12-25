@@ -35,13 +35,16 @@ const CHAPTERS = [
 	]],
 	["Hacker","Hacker",[
 		["sniper","Snap shot","Fire {fire} at the bot for 85 body damage. Aim at the head for a lethal hit.",1,45,"Watch for the sniper tracer. A body hit leaves 15 HP. Move behind cover."],
-		["scope","Charged scope","{scope} to zoom. Stay scoped for 3 s, then hit the bot for 100 body damage. Headshots always deal 3x.",1,54,"The bot scopes for three seconds. Face it and press {aim} just before the shot to reflect it."],
+		["scope","Charged scope","{scope} to zoom. Stay scoped for 3 s, then hit the bot for 100 body damage. Headshots always deal 3x.",1,54,"The bot scopes for three seconds. With Twin Fangs, face the shot and tap {aim} just before impact to reflect it."],
 		["reload","Magazine control","Fire a round, then press {reload}. Empty magazines reload automatically.",1,18],
 		["beacon","Beacon round","Press {ability} to load. Hit the bot to kill and plant a beacon, or shoot nearby to scan 60 m. Recall after 15 s.",1,22,"Press {ability} for smoke to hide from scans. Shoot the 45 HP core or cut it with a katana wave."],
 		["core","Disable a scan","Shoot the glowing core on the floor between you and the bot. Destroying it prevents reuse for 30 s.",1,22],
 		["tap","Pump shotgun","Tap {fire} to hit the bot. Each of ten pellets deals 9 damage or 13.5 on a headshot. Range 25 m. Lead moving targets.",2,12,"Strafe out of the spread."],
 		["charge","Tighten spread","Hold {fire} for 0.8 s and release to hit the bot. The tight spread reaches 60 m.",2,36,"Strafe before the pellets arrive."],
-		["smoke","Smoke and decoy","Press {ability} for a 6 s cloud and a 4 s decoy. Smoke hides you from scans and blinds teammates too.",2,28,"Watch for the bot's name tag on the decoy as it leaves the smoke."]
+		["smoke","Smoke and decoy","Press {ability} for a 6 s cloud and a 4 s decoy. Smoke hides you from scans and blinds teammates too.",2,28,"Watch for the bot's name tag on the decoy as it leaves the smoke."],
+		["mirage","Body switch","Press {ability} to create a clone. Only you can fire. Press {aim} to switch bodies every 0.5 s. Keep Mirage equipped. If your body dies, both die.",2,16],
+		["marksman","Follow-up shot","{scope} to use the open sight. Tap {fire} twice, 0.4 s apart, to land two hits. Body hits deal 45. A 135 damage headshot also clears this drill.",1,38],
+		["mark","Mark for Death","Aim at the bot, press {ability} and track it for 0.5 s. Your team sees it for 10 s. Losing sight before lock costs no cooldown.",1,30]
 	]],
 	["Operator","Operator",[
 		["rocket","Direct rocket","Tap {fire} for one rocket. Hit the bot directly for 45 body damage. Low hits launch it.",1,16,"Watch the rocket travel and feel the knockback. A grounded direct hit deals 45."],
@@ -51,17 +54,23 @@ const CHAPTERS = [
 		["missile","Homing missile","Aim at the bot, press {ability} and track for 0.2 s. Launch one missile for 45 direct damage, even in flight.",1,32,"Press {ability} for smoke during lock. After launch, smoke cuts guidance. Sidestep the incoming missile."],
 		["minigun","Minigun","Hold {fire} to full speed and hit the bot. Aim directly at moving targets. Hits deal 7 damage or 10.5 on a headshot.",2,9,"Break sightlines before the minigun reaches full speed."],
 		["sentry","Deploy and retrieve","Press {ability} on level ground. Pick it up with {slot_2} within 3 m. It keeps the rounds left, even at zero.",2,9,"Look at the sentry to mark it for your team. Shoot the core to disable the minigun for 30 seconds."],
-		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."]
+		["combo","Launch and lock","Tap {fire} at the feet. Follow the rise with {ability} during recovery. Land both hits using two rounds.",1,12,"Load a beacon with {ability} and fire into the floor. It breaks guidance and slows missiles by 75%. Strafe to dodge."],
+		["pill","Demolisher","Hit the bot directly with {fire} for 55 damage or 110 in the air. Aim above distant targets. A grounded grenade rolls for 1.5 s and deals less splash.",1,12],
+		["mine","Grapple mine","Press {ability}, then {fire} at the ground near the bot. After 0.5 s the mine hooks an enemy within 6 m for 2.5 s. Shoot a hostile mine to escape.",1,12],
+		["cannon","Explosive shells","Hold {fire} and land two shells. Lead moving targets. Direct hits deal 24 damage. Nearby pilots take up to 14 splash damage.",2,26],
+		["barrier","Hold the line","Press {ability} on open ground. Block a shot with the dome. Allies can fire through it. Each dome has 250 HP and stays until destroyed. Place another after 20 s.",2,20]
 	]],
 	["Rogue","Rogue",[
 		["revolver","Revolver","Tap {fire} to hit the bot for 45 damage. Hold {aim} and release to fan up to six rounds for 35 each. Direct headshots deal triple damage.",2,22,"Strafe between shots. A full cylinder takes 1.5 s to reload."],
-		["disc","Ricochet Coin","Toss with {ability}. Wait 0.2 s, then shoot with {fire} to recover the round and hit the nearest visible bot within 28 m. A gold ring marks double damage after 1.5 s in the air.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
-		["bank","Coin wall bounce","Toss with {ability} at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
+		["disc","Ricochet Coin","Tap {ability} and keep moving straight. After 0.2 s, shoot the coin to refund the round and hit a visible bot within 28 m. Gold means double damage after 1.5 s.",2,20,"Shoot down the coin or take cover. A wall bounce keeps it live until it lands."],
+		["bank","Coin wall bounce","Tap {ability} to toss at the white block on the right. Wait for the bounce, then shoot the marked coin with {fire} before it lands.",2,20],
+		["flash","Coin flash","Use Flashpoint here. Tap {ability}, then shoot the coin with {fire}. The shot ricochets and flashes foes facing it within 28 m.",2,20,"Watch the coin as the bot shoots it with Flashpoint. The afterimage fades while you keep moving. Turn away or take cover to avoid the flash."],
 		["slash","Katana combo","Tap {fire} twice within 4.2 m. Each cut deals 45 damage. Queue the next swing just before recovery ends.",1,3,"Back out of the 4.2 m blade arc. Watch the alternating slashes."],
 		["heavy","Heavy cut","Hold {fire} for 0.5 s and release within 6.5 m. A fully charged cut crits for 90 damage.",1,5,"The bot winds up a heavy slash. Boost away before release or take 90 damage."],
 		["wave","Energy wave","Hold {fire} for 0.5 s and release at range. Body hits deal 45 damage. Headshots deal 67.5 (mini-crit). Walls stop it.",1,24,"Watch the blade wave approach. Sidestep or move behind a barrier."],
-		["guard","Guard and deflect","Hold {aim} to reflect frontal shots for 1 s, then block half of frontal damage. Rear hits and splash bypass guard.",1,18,"Fire during the first second of the bot's guard to see a reflection."],
+		["guard","Katana guard","Hold {aim} facing the bot when it fires. Guard halves frontal damage. Rear shots and splash bypass it.",1,18,"Shoot the guarding bot from the front to deal half damage, then try flanking it."],
 		["disarm","Break a beacon","Aim at the beacon. Hold {fire} for 0.5 s and release a katana wave to destroy it.",1,26],
-		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."]
+		["dash","Dash slash","Aim through the bot and tap {ability}. Dash deals 70. One of three charges returns every 3 s.",1,9,"Dodge sideways to avoid the slash. The Rogue can chain up to three dashes."],
+		["crosscut","Twin Fangs","Steer with {move}. Face the bot and tap {aim} before it fires to dash and reflect. This costs no charge. Use {ability} for a stronger forward slash.",1,18]
 	]]
 ]

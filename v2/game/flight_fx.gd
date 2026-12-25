@@ -12,8 +12,9 @@ const CAP := 1024
 const AMBER := Color("ffc164")
 const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
-const TINT = {"Ricochet":AMBER,"Revolver":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
-	"Sniper":VIOLET,"Missile":AMBER,
+const TINT = {"Grenade":Color("ffad32"),"Ricochet":AMBER,"Revolver":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
+	"Sniper":VIOLET,"Missile":AMBER,"Flash":Color("fff3cf"),
+	"Shell":Color("ff8f36"),"Autocannon":AMBER,"Marksman rifle":ICE,
 	"Hammer":Color("ffba39"),"hammer-impact":Color.WHITE,"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
@@ -126,7 +127,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		var kind: String = p.shot[Shot.KIND]
 		gunshot.emit(kind,p.shot[Shot.ORIGIN],own and kind != "Sentry")
 		if not obscured and kind != "Shotgun":
-			if is_inside_tree() and kind in ["Sniper","Revolver"] and p.shot[Shot.HIT]:
+			if is_inside_tree() and kind in ["Sniper","Marksman rifle","Revolver"] and p.shot[Shot.HIT]:
 				_bullet_mark(p.shot[Shot.ORIGIN],p.shot[Shot.END])
 			add_event(p.shot[Shot.END],TINT.get(kind,ICE),2.1 if kind == "Sniper" else 1.3,p.shot,own and kind != "Sentry")
 	for burst in p.get("bursts",[]):
@@ -156,7 +157,7 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		if kind in preload("res://team_combat.gd").BLAST_RADIUS:
 			explosion.emit(burst[Burst.POSITION],kind)
 			if is_inside_tree(): _scorch(at,kind)
-		if not obscured or kind in ["Missile","Rocket"]:
+		if not obscured or kind in ["Shell","Grenade","Missile","Rocket"]:
 			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Pellet" else 3.)
 			if kind in ["Slash","Heavy slash"]: events.back().blade = true
 			if not obscured and burst.size() > Burst.TRAIL: events.back().trail = burst[Burst.TRAIL]
@@ -296,11 +297,11 @@ func discharge(e: Dictionary):
 		# Freeze each origin, including shots fired through the sniper scope.
 		e.muzzle = muzzle
 	var muzzle: Vector3 = e.muzzle
-	if kind in ["Minigun","Sentry"]:
+	if kind in ["Autocannon","Minigun","Sentry","Mirage"]:
 		if age < .045:
 			var fade := 1.-age/.045
 			glow(muzzle,.15,e.tint,fade)
-			if kind == "Minigun" and not reduced:
+			if kind != "Sentry" and not reduced:
 				tracer(muzzle,e.at,e.tint,fade,.038)
 		return
 	var lifetime := .48 if kind == "Sniper" else .36

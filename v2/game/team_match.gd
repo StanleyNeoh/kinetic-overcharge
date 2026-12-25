@@ -2,6 +2,7 @@ extends RefCounted
 
 const TEAM_NAMES := ["Volt","Ember"]
 const Pilot = preload("res://pilot.gd")
+const Assets = preload("res://assets.gd")
 const HOST_ACTIONS := ["sandbox","settings","start","rematch","pursuit"]
 const DEFAULTS := {
 	"mode":"lts", "size":4, "respawns":5, "duration":600, "friendly":false,
@@ -14,6 +15,7 @@ const HILL_RADIUS := 24.
 var hill_ticks := [0,0]
 var hill_owner := -1
 const ROLES := ["Hacker","Operator","Rogue"]
+const INSTANT_LOADOUT_PHASES := ["sandbox","pursuit","explore","trial"]
 
 var settings := DEFAULTS.duplicate()
 # Team rules and the loadout have separate lifetimes. Keep the race clock
@@ -59,6 +61,7 @@ func _init():
 func clear():
 	sightings.clear()
 	for p in players.values():
+		combat.Mirage.discard(p)
 		if is_instance_valid(p.body):
 			p.body.hammer = false
 			p.body.team_mode = false
@@ -150,6 +153,7 @@ func leave(id: int):
 	if not id in players:
 		return
 	var p: Dictionary = players[id]
+	combat.Mirage.discard(p)
 	if phase in ["pursuit","sandbox","result","trial"]:
 		players.erase(id)
 	elif p.body != null:
@@ -243,6 +247,9 @@ func _sheltered_return(p: Dictionary, fallback: Vector3) -> Vector3:
 func ready_kit(p: Dictionary):
 	p.spawn_id = p.get("spawn_id",0)+1
 	p.role = p.next
+	if p.has("next_loadout"):
+		p.loadout = p.next_loadout
+		p.erase("next_loadout")
 	combat.spawn(p)
 	p.body.combat_role = p.role
 
@@ -286,14 +293,21 @@ func action(id: int, command: String, data: Dictionary) -> String:
 			if data.get("role") not in ROLES:
 				return "Unknown class"
 			p.next = data.role
-			if phase in ["sandbox","pursuit","explore","trial"] and p.alive and p.role != p.next:
-				combat.switch_role(p)
+			var choices: Dictionary = p.get("next_loadout",p.loadout).duplicate()
+			choices.merge(Assets.valid_loadout(data),true)
+			if phase in INSTANT_LOADOUT_PHASES and p.alive:
+				p.erase("next_loadout")
+				combat.switch_role(p,choices)
+			elif Assets.valid_loadout(choices,true) != Assets.valid_loadout(p.loadout,true):
+				p.next_loadout = choices
+			else:
+				p.erase("next_loadout")
 		_:
 			if phase in ["break","result"] or not p.alive or not p.body:
 				return "Spectating"
 			if phase != "sandbox" and command == "practice":
 				return "Practice only"
-			return combat.queue(p,command)
+			return combat.queue(p,command,data)
 	return ""
 
 func _configure(data: Dictionary) -> String:
@@ -416,6 +430,7 @@ func _report_death(p: Dictionary):
 	pilot_died.emit(p)
 
 func _death(p: Dictionary):
+	combat.Mirage.discard(p)
 	combat.clear_coins(p)
 	p.body.hammer = false
 	p.alive = false
@@ -688,6 +703,8 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 		state.me = combat.private_state(p)
 		if not p.alive and p.has("death"): state.me.death = p.death.duplicate()
 		state.me.spawn_id = p.get("spawn_id",0)
+		if p.has("kit_revision"): state.me.kit_revision = p.kit_revision
+		if p.has("next_loadout"): state.me.loadout_pending = true
 	# Following a teammate uses their line of sight, never the dead
 	# pilot's last location. Only send visibility for eligible cameras.
 	var viewer: Dictionary = players.get(id,{})
@@ -695,7 +712,7 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 		state.me.vision = {}
 		for ally in players.values():
 			if ally.team == viewer.team and ally.alive and ally.body:
-				state.me.vision[ally.slot_id] = {"blind":ally.blind/60.,
+				state.me.vision[ally.slot_id] = {"blind":ally.smoke_blind/60.,"flash":ally.flash/60.,
 					"smoked":ally.smoked.duplicate(),"obscured":ally.obscured.duplicate()}
 	for cloud in combat.clouds:
 		state.clouds.append({"own":cloud.get("owner",0)==id,"position":cloud.position,"team":cloud.team,
@@ -712,6 +729,9 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
 		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
+		if orb.kind in ["Grenade","Mine"]:
+			state.orbs.back().landed = orb.landed
+			if orb.kind == "Mine" and orb.target: state.orbs.back().hook = orb.hook
 		if orb.kind == "Disc":
 			state.orbs.back().hp = orb.hp
 			state.orbs.back().own = orb.owner == id

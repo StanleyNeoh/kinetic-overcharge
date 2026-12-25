@@ -7,12 +7,18 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 | Prop | Files | Pose and pivot notes |
 | --- | --- | --- |
 | [Sniper rifle](../../../docs/studies/equipment/sniper.png) | [Turn](sniper.webp) · [Blender](sniper.blend) · [GLB](sniper.glb) | The long optic has an amber eyepiece and twin mounts. The scope view hides the weapon. |
+| [Marksman rifle](../../../docs/studies/equipment/marksman.png) | [Profile](marksman.png) · [Turn](marksman.webp) · [Blender](marksman.blend) · [GLB](marksman.glb) | The cyan aperture sits above the receiver. Bolt slides along X and Magazine drops away from the sightline. |
 | [Pump shotgun](../../../docs/studies/equipment/shotgun.png) | [Turn](shotgun.webp) · [Blender](shotgun.blend) · [GLB](shotgun.glb) | Move Pump under the fore-end. Support it with the left palm. |
+| [Mirage SMG](../../../docs/studies/equipment/mirage.png) | [Profile](mirage.png) · [Turn](mirage.webp) · [Blender](mirage.blend) · [GLB](mirage.glb) | Hacker can carry Mirage for Body switch. GripL supports the short fore-end. Bolt slides along X and Magazine drops clear for a reload. |
 | [Rocket launcher](../../../docs/studies/equipment/launcher.png) | [Turn](launcher.webp) · [Blender](launcher.blend) · [GLB](launcher.glb) | The broad collar ends the tube. Keep the rear nozzle behind the right shoulder. |
+| [Demolisher](../../../docs/studies/equipment/demolisher.png) | [Profile](demolisher.png) · [Turn](demolisher.webp) · [Blender](demolisher.blend) · [GLB](demolisher.glb) | Operator’s four-shot grenade launcher. Drum rotates about X beneath the sights. GripL sits under the front shroud. |
 | [Minigun](../../../docs/studies/equipment/minigun.png) | [Turn](minigun.webp) · [Blender](minigun.blend) · [GLB](minigun.glb) | GripL sits over the transverse handle. GripR sits behind the motor. Rotor turns about X. |
+| [Autocannon](../../../docs/studies/equipment/autocannon.png) | [Profile](autocannon.png) · [Turn](autocannon.webp) · [Blender](autocannon.blend) · [GLB](autocannon.glb) | The heavy barrel recoils inside the split shroud. Magazine drops with the exposed rounds. GripL sits under the front heat shield. |
 | [Sentry](../../../docs/studies/equipment/sentry.png) | [Turn](sentry.webp) · [Blender](sentry.blend) · [GLB](sentry.glb) | The same motor and rotor sit on Elevation and Swivel. The base stays on the floor. |
-| [Revolver](../../../docs/studies/equipment/revolver.png) | [Turn](revolver.webp) · [Blender](revolver.blend) · [GLB](revolver.glb) | Hammer and Cylinder move separately. Leave room over the spur for the left palm. |
+| [Flashpoint](../../../docs/studies/equipment/revolver.png) | [Turn](revolver.webp) · [Blender](revolver.blend) · [GLB](revolver.glb) | Rogue’s modern revolver supports fan fire and flashes opponents on coin hits. Hammer and Cylinder move separately. Leave room over the spur for the left palm. |
+| [Frontier](../../../docs/studies/equipment/frontier.png) | [Turn](frontier.webp) · [Blender](frontier.blend) · [GLB](frontier.glb) | Rogue’s black Western revolver uses Bullseye. Both revolvers share the GripR, Cylinder and Hammer pivots for firing and reloading. |
 | [Katana](../../../docs/studies/equipment/katana.png) | [Turn](katana.webp) · [Blender](katana.blend) · [GLB](katana.glb) | GripR is near the guard. GripL is near the pommel. Keep the cutting edge down. |
+| [Twin Fangs](../../../docs/studies/equipment/fangs.png) | [Profile](fangs.png) · [Turn](fangs.webp) · [Blender](fangs.blend) · [GLB](fangs.glb) | FangL and FangR pivot at each hand. Alternate them on normal cuts and cross both on Rogue’s reflecting dash. |
 | [Ricochet Coin](../../../docs/studies/equipment/coin.png) | [Turn](coin.webp) · [Blender](coin.blend) · [GLB](coin.glb) | The origin sits at the center of the reeded rim. Both faces carry the wing and orbit mark. |
 | [Grapple](../../../docs/studies/equipment/grapple.png) | [Turn](grapple.webp) · [Blender](grapple.blend) · [GLB](grapple.glb) | Reel and Anchor move independently. Keep the tip on the winch axis. |
 | [Beacon](../../../docs/studies/equipment/beacon.png) | [Turn](beacon.webp) · [Blender](beacon.blend) · [GLB](beacon.glb) | Sweep rotates above the housing. The origin sits on the mounting plane. |
@@ -20,11 +26,13 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 
 ## Firearm finishes
 
-[Compare profiles with first-person views](../../../docs/studies/equipment/firearms.png). Use Material Preview in Blender to inspect the finishes. The five guns and sentry embed their texture maps in both file formats. The Godot preview adds the pilots’ plum outlines in screen space.
+[Compare profiles with first-person views](../../../docs/studies/equipment/firearms.png). Use Material Preview in Blender to inspect the finishes. All ten guns, Twin Fangs and the sentry embed their texture maps in both file formats. The Godot preview adds the pilots’ plum outlines in screen space.
 
 The [surface generator](../tools/equipment/finishes.py) creates the original 512 × 512 tiles for worn enamel, brushed metal, checkered rubber and leather grain. Material slots combine the tiles with the vertex colors. The [detail meshes](../tools/equipment/detail.py) carry the raised seams, fasteners, vents and trim. No third-party assets are required.
 
 ## Image references
+
+[Rogue’s sidearms](sidearms.png) shows the shared Ricochet Coin beside both revolvers. The [Godot sheet generator](../tools/equipment/sidearms.gd) renders the original Blender models for the gallery. Character select previews the same models in the inventory. The earlier hand studies below show Flashpoint.
 
 | Pose | Hacker rifle, Operator launcher, Rogue revolver | Hacker shotgun, Operator minigun, Rogue katana | Grapple |
 | --- | --- | --- | --- |

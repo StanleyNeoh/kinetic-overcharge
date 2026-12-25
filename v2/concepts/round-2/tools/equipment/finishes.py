@@ -9,7 +9,7 @@ SURFACES = {
     'Checkering': (.02, .76, .083),
     'Saddle': (.0, .66, .135),
 }
-FIREARMS = {'sniper', 'launcher', 'minigun', 'sentry', 'shotgun', 'revolver'}
+FIREARMS = {'marksman', 'autocannon', 'sniper', 'launcher', 'minigun', 'sentry', 'shotgun', 'mirage', 'demolisher', 'fangs', 'revolver', 'frontier'}
 
 
 def tile(kind):

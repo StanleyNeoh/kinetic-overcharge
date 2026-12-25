@@ -3,7 +3,7 @@ extends Node
 const AssetCache = preload("res://asset_cache.gd")
 const Library = preload("res://sound_library.gd")
 const ABILITY_CUES := ["Ricochet","Slash","Heavy slash","Parry","Slice","Armor","Vent","Rocket","Redirect","Smoke","Launch","Lock",
-	"Beacon","Strike","Grapple","Sentry","Pickup","Empty"]
+	"Beacon","Strike","Grapple","Sentry","Pickup","Empty","Flash"]
 const CUES := ABILITY_CUES + ["accept","back","invalid","Minigun","pulse","gate","impact",
 	"wind","glide","landing","alert","HIT","CRITICAL","PROTECTED","ELIMINATION","fire","Shotgun","Sniper","Revolver","damage"]
 const BANK := "res://assets/audio/cues.bin"
@@ -260,7 +260,16 @@ func gunshot(kind: String, at: Vector3, own: bool):
 	var key := kind if kind in ["Shotgun","Sniper","Revolver"] else "fire"
 	var pitch := random.randf_range(.975,1.025)
 	# Sentries share the report but don't sustain the minigun's rate of fire.
-	var level := .68 if kind == "Minigun" else 1.
+	var level := .68 if kind in ["Minigun","Mirage"] else 1.
+	if kind == "Mirage": pitch *= 1.28
+	if kind == "Marksman rifle":
+		key = "Sniper"
+		pitch *= 1.19
+		level = .8
+	if kind == "Autocannon":
+		key = "Shotgun"
+		pitch *= .83
+		level = .79
 	if own:
 		clips[key].pitch_scale = pitch
 		play(key,level)
@@ -421,6 +430,9 @@ static func synth(key: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 			"landing": value = (sin(TAU*168*t)*.13+low*.68)*exp(-23*t)
 			"alert": value = sin(TAU*800*t)*0.23*pow(cos(t*20),4)*exp(-4*t)
 			"Ricochet": value = (sin(TAU*1360*t)+.4*sin(TAU*3170*t))*exp(-14*t)*.55
+			"Flash":
+				var pop := (noise*.85+low*.82+sin(TAU*176*t)*.24)*exp(-30*t)
+				value = pop+sin(TAU*1240*t)*.105*exp(-7*t)
 
 			"Redirect": value = (low*.89+sin(TAU*442*t)*.14+sin(TAU*663*t)*.08)*exp(-9*t)
 			"Smoke": value = (low*.72+noise*.08)*smoothstep(0.,.04,t)*exp(-4*t)

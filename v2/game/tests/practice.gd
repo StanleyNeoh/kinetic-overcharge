@@ -112,6 +112,11 @@ func _initialize():
 	game.set_physics_process(false)
 	await physics_frame
 	game.inventory.role = "Hacker"
+	game.inventory.loadout.shotgun = "Pump shotgun"
+	game.inventory.loadout.sniper = "Sniper"
+	game.inventory.loadout.minigun = "Minigun"
+	game.inventory.loadout.launcher = "Rocket launcher"
+	game.inventory.loadout.katana = "Katana"
 	game.offline("")
 	game.start_practice(false)
 	advance(10)
@@ -227,7 +232,7 @@ func _initialize():
 	var other_cloud: Dictionary = opponent.clouds[0].duplicate(true)
 	other_cloud.decoy.owner = 2
 	other_cloud.team = opponent.players[2].team
-	game.team_view.present_decoys([opponent.clouds[0],other_cloud],1./60.)
+	game.team_view.present_decoys({"players":{},"clouds":[opponent.clouds[0],other_cloud]},1./60.)
 	check(game.team_view.decoys.has(1) and game.team_view.decoys.has(2),"decoys deployed at the same point retain separate identities")
 	advance(155)
 	await process_frame

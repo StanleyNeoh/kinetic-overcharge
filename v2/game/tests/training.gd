@@ -53,6 +53,42 @@ func check_swing(run):
 	check(not pilot.tethered and pilot.velocity.length()>10,"release carries speed")
 	pilot.reset()
 
+func check_pause_loadout():
+	var current = game.training
+	var start: Vector3 = game.pilot.position
+	var previous: Dictionary = game.inventory.loadout.duplicate()
+	var role: String = game.inventory.role
+	game.show_menu(true)
+	var entry: Button = game.panel.change_class
+	var picker = game.panel.selector
+	check(entry.is_visible_in_tree(),"Free World pause has Character select")
+	entry.pressed.emit()
+	picker.tabs.Hacker.pressed.emit()
+	picker.weapons[0].button.pressed.emit()
+	picker.variants[1].button.pressed.emit()
+	picker.weapons[1].button.pressed.emit()
+	picker.variants[1].button.pressed.emit()
+	step(10)
+	picker.confirm.pressed.emit()
+	check(game.menu and entry.has_focus() and game.training == current and game.pilot.position == start,"Free World selection preserves the paused session")
+	check(game.team_state.me.weapon == "Marksman rifle" and game.equipped_slot == 1,"equip new primary immediately")
+	game.show_menu(false)
+	game.team_view.select_slot(2)
+	step()
+	check(game.team_state.me.weapon == "Mirage","Free World secondary change")
+	game.show_menu(true)
+	entry.pressed.emit()
+	picker.weapons[0].button.pressed.emit()
+	picker.variants[0].button.pressed.emit()
+	picker.confirm.pressed.emit()
+	check(game.active_role == "Hacker" and game.team_state.me.weapon == "Sniper" and game.equipped_slot == 1,"same pilot swaps weapons without desync")
+	var saved = preload("res://inventory.gd").new()
+	saved.restore()
+	check(saved.loadout.sniper == "Sniper" and saved.loadout.shotgun == "Mirage","weapon edits save without changing class")
+	game.inventory.loadout = previous
+	game.inventory.choose(game,role)
+	game.show_menu(false)
+
 func check_loadouts():
 	var original: String = game.active_role
 	for role in game.inventory.ROLES:
@@ -60,7 +96,7 @@ func check_loadouts():
 		for slot in [1,2,3]:
 			game.team_view.select_slot(slot)
 			step()
-			var expected: String = game.inventory.equipment(slot,role)
+			var expected: String = game.inventory.equipment_name(slot,role) if slot==1 or role!="Rogue" else game.inventory.equipment(slot,role)
 			check(game.active_role == role and game.equipped_slot == slot,"class and slot "+role+" "+expected)
 			if slot < 3: check(game.team_state.me.weapon == expected,"equipped "+expected)
 			else: check(game.pilot.tool_equipped,"grapple available for "+role)
@@ -129,6 +165,8 @@ func _initialize():
 	game.set_physics_process(false)
 	game.go_home()
 	game.inventory.role = "Hacker"
+	game.inventory.loadout.launcher = "Rocket launcher"
+	game.inventory.loadout.sniper = "Sniper"
 	var h = game.hangar
 	h.select_mode("solo")
 	h.deploy()
@@ -136,8 +174,9 @@ func _initialize():
 	await capture("menu")
 	ui.config.scored = false
 	for role in ["Operator","Rogue","Hacker"]:
-		ui.classes[role].pressed.emit()
-		check(game.inventory.role == role and ui.note.text.contains(game.inventory.equipment(2)),"practice loadout "+role)
+		ui.select_role(role)
+		var secondary: String = game.inventory.equipment_name(2)
+		check(game.inventory.role == role and ui.note.text.contains(secondary),"practice loadout "+role)
 	ui.start()
 	await physics_frame
 	step(4)
@@ -225,6 +264,7 @@ func _initialize():
 	check_lineup()
 	game.training_menu()
 	ui.config.count = 0
+	game.inventory.loadout.revolver = "Flashpoint"
 	ui.modifiers.toggle_rule(game.Pilot.Modifier.NO_IMPACT)
 	ui.modifiers.toggle_rule(game.Pilot.Modifier.UNLIMITED_BOOST)
 	ui.start()
@@ -233,20 +273,32 @@ func _initialize():
 	check(game.pilot.safe and game.pilot.boost_cost == 0.,"restart preserves Free World modifiers")
 	step()
 	check(game.bots.is_empty(),"clear field")
+	check_pause_loadout()
 	check_loadouts()
 	check_marker_accuracy()
 	game.training_menu()
+	game.inventory.loadout.revolver = "Frontier"
+	ui.start()
+	game.team_action("class",{"role":"Rogue"})
+	game.team_view.select_slot(2)
+	step(10)
+	game.team_action("ability")
+	step(18)
+	check(game.team_state.me.skin == "Frontier" and game.team_state.orbs.size() == 1 and not game.training.stats.shots,"Free World coin excluded from accuracy")
+	game.training_menu()
+	game.inventory.loadout.sniper = "Marksman rifle"
+	game.inventory.loadout.minigun = "Autocannon"
 	for index in range(1,9):
 		ui.choose(index)
 		var role: String = game.inventory.ROLES[index%3]
-		ui.classes[role].pressed.emit()
+		ui.select_role(role)
 		ui.config.scored = index==4
 		if index >= 4: await check_return_fire(ui,index)
 		ui.start()
 		await physics_frame
 		var run = game.training
 		step(4)
-		check(game.active_role == role and game.team_state.me.weapon == game.inventory.equipment(1),"course loadout "+str(index))
+		check(game.active_role == role and game.team_state.me.weapon == game.inventory.equipment_name(1),"course loadout "+str(index))
 		await capture(str(index))
 		check_loadouts()
 		if index<4:

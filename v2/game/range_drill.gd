@@ -1,11 +1,12 @@
 extends RefCounted
 
+const Assets = preload("res://assets.gd")
 const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const START := 120
 const PERIOD := {
 	"tap":24,"charge":72,"heavy":78,"wave":78,"salvo":108,"minigun":60,"sentry":60,
-	"beacon":300,"revolver":84,"disc":420,"smoke":360,"missile":255,"combo":270,"dash":90,
+	"beacon":300,"revolver":84,"disc":420,"flash":420,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pull":120,"pulse":105
 }
@@ -38,6 +39,7 @@ var opened := false
 var saw_missile := false
 var hits := 0
 var last_incoming := 0
+var player_incoming := 0
 var attack_seen := false
 var destroyed := {}
 
@@ -51,12 +53,28 @@ func _init(main, data: Array, side: bool):
 	if key == "disarm": game.teams.combat.wave_destroyed_core.connect(on_wave_hit)
 	receiving = side
 	last_incoming = game.teams.players[2].incoming_seq
+	player_incoming = game.teams.players[1].incoming_seq
 
 func status() -> String:
 	if receiving:
 		if ticks < next_attack: return "BOT IN   %.1f s"%((next_attack-ticks)/60.)
-		return ("SEEN" if complete else "INCOMING")+"   /   "+game.teams.players[2].role.to_upper()
+		return ("SEEN" if complete else "INCOMING")+"   /   "+Assets.pilot_label(game.teams.players[2].role).to_upper()
 	if complete: return "DRILL COMPLETE"
+	if key == "crosscut":
+		var until := next_attack-ticks if ticks < next_attack else posmod(next_attack-ticks,90)
+		return "REFLECT NOW" if until <= 14 else "SHOT IN   %.1f s"%(until/60.)
+	if key == "mine": return "FIRE AT THE FLOOR" if game.teams.players[1].mine_loaded else "LOAD A MINE"
+	if key == "mark": return "KEEP TRACKING" if game.team_state.me.lock_progress else "AIM AND MARK"
+	if key in ["marksman","cannon"]: return "HITS   %d / 2"%hits
+	if key == "barrier": return "BLOCK A SHOT" if game.team_state.me.barrier_hp else "DEPLOY DOME"
+	if key == "mirage":
+		if game.team_state.me.clone: return "SWITCH BODIES"
+		if game.team_state.me.cd2: return "READY IN   %.1f s"%game.team_state.me.cd2
+		return "DEPLOY A CLONE"
+	if key == "flash":
+		var me: Dictionary = game.team_state.me
+		if me.disc_active: return "SHOOT THE COIN"
+		return "TOSS A COIN" if me.coins else "READY IN   %.1f s"%me.cd2
 	if key == "reel":
 		if not game.pilot.tethered: return "HOOK THE BEAM"
 		return "LINE   %.1f m   /   %.1f m/s"%[game.pilot.rope_length,game.pilot.reel_speed]
@@ -79,7 +97,7 @@ func status() -> String:
 	if key == "disarm": return "BEACON   %d / 1"%destroyed.size()
 	if key == "hop": return "JUMPS   %d / 2"%mini(jumps,2)
 	if key == "swap": return "SLOTS   %d / 3"%switches
-	return "PRACTICE   /   "+game.active_role.to_upper()
+	return "PRACTICE   /   "+Assets.pilot_label(game.active_role).to_upper()
 
 func act(action: String):
 	game.teams.action(2,action,{})
@@ -103,7 +121,10 @@ func bot(id: int) -> Array:
 		# A second moving target stays outside the main firing lane.
 		return [PI,0.,Vector2.RIGHT*signf(sin(ticks*.029)),0]
 	var b = p.body
-	if not receiving and key not in ["guard","core"]:
+	if key == "flash" and not receiving:
+		game.teams.aim(id,PI,0.)
+		return idle
+	if not receiving and key not in ["guard","crosscut","core","barrier"]:
 		if key == "airshot" and ticks%105 == 45: idle[3] = Pilot.JUMP
 		return idle
 	var t := ticks-next_attack
@@ -126,7 +147,7 @@ func bot(id: int) -> Array:
 	game.teams.aim(id,yaw,pitch)
 	var flags := 0
 	if not receiving:
-		if key == "guard" and t >= 0 and t%90 == 0:
+		if key in ["guard","crosscut","barrier"] and t >= 0 and t%90 == 0:
 			act("fire")
 		if key == "core" and ticks%120 == 10 and not complete and not game.teams.combat._owned(p,"Beacon"):
 			p.beacon_cd = 0
@@ -170,7 +191,7 @@ func bot(id: int) -> Array:
 				game.teams.aim(id,yaw,-.15)
 				act("ability1")
 				act("fire")
-		"disc":
+		"disc","flash":
 			if t == 0:
 				p.coins = Combat.DISC_CAPACITY
 				p.disc_cd = 0
@@ -279,6 +300,15 @@ func observe(cmd: Array) -> bool:
 		"jumpjet": complete = b.velocity.y > 22 and b.hp < 100 and p.ammo[0] < 6
 		"tap","charge": complete = source == "Shotgun" and q.last_volley_charged == (key == "charge")
 		"scope","sniper": complete = source == "Sniper" and not shot.is_empty() and charged == (key == "scope") and p.slot == 0
+		"marksman","cannon":
+			if source == ("Marksman rifle" if key == "marksman" else "Autocannon"): hits += 1
+			complete = hits >= 2 or (hits == 1 and key == "marksman" and q.loss >= 135)
+		"mark": complete = q.marked > 0 and q.id in game.team_state.contacts
+		"barrier":
+			for dome in combat.barriers:
+				if dome.owner == p.id and dome.hp < Combat.Autocannon.HP:
+					complete = true
+					break
 		"reload":
 			if p.reload and p.slot == 0: loaded = true
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
@@ -287,6 +317,7 @@ func observe(cmd: Array) -> bool:
 		"disarm": complete = destroyed.has("Beacon")
 		"disc": complete = p.get("disc_used",false)
 		"bank": complete = p.disc_bank_hit
+		"flash": complete = q.flash > 0
 		"core":
 			if combat._owned(q,"Beacon"): had_beacon = true
 			complete = had_beacon and q.beacon_cd == Combat.BEACON_REBUILD
@@ -309,11 +340,16 @@ func observe(cmd: Array) -> bool:
 			if opened and p.missile > 15: saw_missile = true
 			complete = saw_missile and source == "Missile" and p.amount == Combat.MISSILE_DAMAGE and not q.body.ground
 		"smoke": complete = not combat.clouds.is_empty()
+		"mirage": complete = p.mirage != null and p.mirage.side_b
 		"slash": complete = p.slot == 0 and hits >= 2
 		"heavy": complete = source == "Katana" and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
 		"wave": complete = source == "Katana wave"
-		"guard": complete = p.parry > 0
+		"guard": complete = p.blocking and p.incoming_seq > player_incoming and p.loss > 0
+		"crosscut": complete = p.parry > 0
+		"pill": complete = source == "Direct grenade"
+		"mine": complete = q.snared > 0
 		"dash": complete = source == "Dash slash"
+	player_incoming = p.incoming_seq
 	was_ground = b.ground
 	was_wall = b.wall_running or b.wall_grace > 0
 	glided = b.deployed

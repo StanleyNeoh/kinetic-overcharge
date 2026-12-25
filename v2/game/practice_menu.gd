@@ -1,10 +1,11 @@
 extends Panel
 
+const Assets = preload("res://assets.gd")
 const Record = preload("res://practice_record.gd")
 const DIFFICULTIES := ["Easy","Normal","Expert"]
 const MAPS = ["Free World","Airshot Academy","Target Frenzy","Evasion","The Gauntlet","Swing City","Terminal Velocity","Kill House","Overdrive"]
 const NOTES = [
-	"With Dummy on, practise against Hacker, Operator and Rogue at spawn. Cross the ramp for moving targets.",
+	"With Dummy on, practise against Iris, Bram and Ren at spawn. Cross the ramp for moving targets.",
 	"Aim at the pilot or open wings. Lead rockets and pellets. Aim directly with the sniper, minigun or revolver.",
 	"Turn, track and switch targets in a 360-degree chamber. Eliminate as many as possible before the clock expires.",
 	"Survive incoming rockets and missile locks. Use cover to break sightlines. Hacker smoke breaks guidance and beacons slow missiles.",
@@ -24,7 +25,7 @@ var patterns := []
 var title: Label
 var note: Label
 var launch: Button
-var classes := {}
+var character_select: Button
 var result: Label
 var modifiers := preload("res://modifier_picker.gd").new()
 var config := {"return_fire":false,"difficulty":1,"scored":true,"duration":1,"speed":1,"count":2,"ammo":false,"god":false,"instant":false,"disabled":[],"drill":0,"modifiers":0}
@@ -56,9 +57,8 @@ func setup(hangar):
 	result = ui.label(self,"",449,426,750,17,ui.WHITE)
 	launch = ui.button(self,"Start training",449,608,350,56,start,21)
 	ui.highlight(launch,true)
-	for role in ui.game.inventory.ROLES:
-		var x := 821+classes.size()*128
-		classes[role] = ui.button(self,role,x,608,120,56,select_role.bind(role),16)
+	character_select = ui.button(self,"",821,608,366,56,func():
+		ui.game.panel.selector.open(self,character_select,select_role),18)
 	hide()
 
 func open(summary := ""):
@@ -120,9 +120,9 @@ func refresh():
 	var names := {"return_fire":"Enemy return fire","count":"Population","speed":"Bot speed","ammo":"Infinite ammo","god":"Invincible","instant":"No ability cooldowns","scored":"Run","difficulty":"Difficulty","duration":"Duration","drill":"Pattern"}
 	for i in rows.size(): ui.mark_selection(rows[i],i == selected)
 	title.text = MAPS[selected]
-	for role in classes: ui.mark_selection(classes[role],role == ui.game.inventory.role,ui.PROFILE[role][5])
 	var kit = ui.game.inventory
-	note.text = NOTES[selected]+"\n%s    /    %s    /    %s"%[kit.equipment(1),kit.equipment(2),kit.equipment(3)]
+	character_select.text = "Character select    /    "+Assets.pilot_label(kit.role)
+	note.text = NOTES[selected]+"\n%s    /    %s    /    %s"%[kit.equipment_name(1),kit.equipment_name(2),kit.equipment(3)]
 	launch.text = "Start training"
 	modifiers.visible = selected == 0
 	modifiers.display(config.modifiers)
@@ -140,11 +140,17 @@ func refresh():
 	if selected == 0:
 		result.position.y = 566
 		if kit.role == "Rogue":
-			result.text = "Slot 2   /   Toss with Ability. Hit a coin before it lands to get the round back."
+			result.text = "Frontier   /   Hold Aim to lock on. Shoot a coin for a ricochet."
+			if kit.revolver() == "Flashpoint":
+				result.text = "Flashpoint   /   Shoot your coin to ricochet and flash foes facing it."
 		elif kit.role == "Hacker":
-			result.text = "Use Ability with the sniper to load a Beacon Round or with the shotgun for smoke."
+			var primary := "Mark for Death" if kit.equipment_name(1) == "Marksman rifle" else "Beacon round"
+			var secondary := "Deploy clone, Aim to swap" if kit.equipment_name(2) == "Mirage" else "Smoke decoy"
+			result.text = "Ability     /     1    "+primary+"      2    "+secondary
 		elif kit.role == "Operator":
-			result.text = "Infinite ammo applies to handheld weapons. A sentry uses one magazine."
+			var primary := "Grapple mine" if kit.equipment_name(1) == "Demolisher" else "Lock-on"
+			var secondary := "Dome on open ground" if kit.equipment_name(2) == "Autocannon" else "Deploy sentry"
+			result.text = "Ability     /     1    "+primary+"      2    "+secondary
 		return
 	var record := Record.new(selected,config,ui.game.practice_tuning)
 	var metric := "most kills"

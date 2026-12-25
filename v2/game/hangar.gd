@@ -22,11 +22,28 @@ const MODES := {
 	"join":["Join lobby","Enter the 8-character room code."]
 }
 const Pilot = preload("res://pilot.gd")
+const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s. Only you fire. Press Aim to swap every 0.5 s. Dying or stowing Mirage ends the clone."
+const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome every 20 s. Allies can fire through it. Each dome stays until destroyed or the round ends."
+const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fangs":"CROSS-CUT","Rocket launcher":"LOCK-ON","Demolisher":"GRAPPLE MINE"}
+const PRIMARY_HINTS := {
+	"Sniper":"Aim to charge up to 100 damage. Ability loads a lethal Beacon Round. Shoot a surface or pilot to reveal nearby enemies to your team.",
+	"Marksman rifle":"Aim down sights. Tap Fire for 45 damage or 135 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
+	"Katana":"Hold Fire for an energy wave. Hold Aim to halve frontal damage. Ability dashes forward.",
+	"Twin Fangs":"Close-range cuts only. Aim dashes in your movement direction and reflects frontal fire for 0.25 s. Ability spends a charge for a stronger forward slash.",
+	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",
+	"Demolisher":"Direct hits deal 55, or 110 on an airshot. Rollers explode for less. Ability loads a sticky mine that grapples a nearby enemy for 2.5 s."
+}
+
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Hit a pilot to kill and plant a beacon, even midair. Or shoot a surface. Recall after 15 s.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
-	"Operator":["Direct rockets deal double body damage against airborne pilots.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
-	"Rogue":["Revolver shots deal 45 damage. Hold Aim and release to fan for 35 per round. Direct headshots deal triple damage.","Dash slash","Spend a charge to dash through enemies. Guard to reflect frontal fire for 1 s.","Ricochet Coin","After 0.2 s, shoot your coin to refund the round and hit the nearest visible enemy within 28 m. After 1.5 s in the air, it crits.",Color("c89bff")]
+	"Operator":["Launch enemies and punish airborne targets.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
+	"Rogue":["Revolver shots deal 45 damage. Direct headshots deal triple damage.","Dash slash","Dash forward through enemies. Hold Aim with the katana to halve frontal damage.","Ricochet Coin","Shoot your coin after 0.2 s to refund the round and hit the nearest visible enemy within 28 m.",Color("c89bff")]
 }
+
+static func revolver_hint(weapon: String) -> String:
+	if weapon == "Frontier": return "Hold Aim to focus on a coin or enemy. Release for one Bullseye shot. Coins ricochet without a flash."
+	return "Hold Aim and release to fan up to six rounds. Shooting your coin also flashes foes facing it within 28 m."
+
 const Catalog = preload("res://arena_catalog.gd")
 var game
 var archive := preload("res://archive.gd").new()
@@ -53,8 +70,8 @@ var destination := 0
 var art_view := TextureRect.new()
 var destination_title: Label
 var destination_note: Label
-var classes := {}
 var pilot_name: Label
+var pilot_class: Label
 var heading: Label
 var profile_note: Label
 var abilities := []
@@ -163,12 +180,13 @@ func setup(main):
 		button(choices,"Fullscreen",222,630,147,43,game.settings.toggle_fullscreen)
 	else:
 		button(choices,"Quit",222,630,147,43,get_tree().quit)
-	label(choices,"DEFAULT PILOT",436,579,204,15,LIME,true)
-	pilot_name = label(choices,"",433,600,274,36,WHITE)
+	label(choices,"CURRENT PILOT",436,573,204,14,LIME,true)
+	pilot_name = label(choices,"",433,592,342,33,WHITE)
 	pilot_name.add_theme_font_override("font",display_font)
-	description = label(choices,"",436,658,536,16,DIM)
-	for role in kit.ROLES:
-		classes[role] = button(choices,role,739+168*classes.size(),596,155,52,select_role.bind(role),18)
+	pilot_class = label(choices,"",436,635,334,16,WHITE,true)
+	description = label(choices,"",436,662,536,16,DIM)
+	label(choices,"CHARACTER SELECT",802,579,390,15,LIME,true)
+	label(choices,"",802,607,406,17,WHITE).text = "Choose your pilot, weapons and skins in the lobby or Practice."
 	host_note = label(choices,"",951,657,270,15,ORANGE)
 	build_brief()
 	practice.setup(self)
@@ -283,9 +301,10 @@ func select_role(role: String):
 	kit.role = role
 	accent = PROFILE[role][5]
 	stage.queue_redraw()
-	pilot_name.text = role.to_upper()
-	description.text = "%s     /     %s     /     Grapple"%[kit.equipment(1),kit.equipment(2)]
-	for entry in classes: mark_selection(classes[entry],role == entry,accent)
+	pilot_name.text = Assets.PILOT_NAMES[role].to_upper()
+	pilot_class.text = role.to_upper()
+	pilot_class.add_theme_color_override("font_color",accent)
+	description.text = "%s     /     %s     /     Grapple"%[kit.equipment_name(1),kit.equipment_name(2)]
 	update_inventory()
 
 func key(action: String) -> String:
@@ -326,11 +345,25 @@ func build_brief():
 	abilities.append(label(brief,"",907,630,325,16,DIM))
 
 func class_brief(profile: Array):
-	ability_heading.text = "CLASS ABILITIES"
+	var primary: String = kit.equipment_name(1)
+	if primary in PRIMARY_HINTS:
+		profile = profile.duplicate()
+		if primary == "Demolisher": profile[1] = "Grapple mine"
+		if primary == "Marksman rifle": profile[1] = "Mark for Death"
+		profile[2] = PRIMARY_HINTS[primary]
+	if kit.role == "Hacker" and kit.equipment_name(2) == "Mirage":
+		profile = profile.duplicate()
+		profile[3] = "Body switch"
+		profile[4] = MIRAGE_HINT
+	if kit.equipment_name(2) == "Autocannon":
+		profile = profile.duplicate()
+		profile[3] = "Barrier dome"
+		profile[4] = CANNON_HINT
+	ability_heading.text = Assets.pilot_label(kit.role).to_upper()+"    /    ABILITIES"
 	keys.text += "\n%s     Ability"%key("ability")
 	keys.text += "      %s     Teams"%key("roster")
 	for i in 2:
-		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment(i+1),profile[i*2+1]]
+		abilities[i*2].text = "%s    %s    /    %s"%[key("slot_%d"%(i+1)),kit.equipment_name(i+1),profile[i*2+1]]
 		abilities[i*2+1].text = keep_units(profile[i*2+2])
 	for i in range(4,7): abilities[i].text = ""
 	abilities[7].text = MODES[mode][1]
@@ -381,11 +414,13 @@ func deploy():
 	choices.hide()
 	brief.show()
 	var profile: Array = PROFILE[kit.role]
-	profile_note.text = profile[0]
+	profile_note.text = revolver_hint(kit.revolver()) if kit.role == "Rogue" else profile[0]
 	heading.text = "FLIGHT BRIEF    /    "+MODES[mode][0].to_upper()
 	var pad: bool = game.bindings.using_pad
 	var move := "Left stick" if pad else "%s %s %s %s"%[key("forward"),key("left"),key("back"),key("right")]
-	var secondary := "Rocket cam" if kit.role == "Operator" else "Zoom"
+	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
+	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
+	if kit.role == "Rogue": secondary = ("Cross-cut / " if kit.equipment_name(1)=="Twin Fangs" else "Guard / ")+("Bullseye" if kit.revolver()=="Frontier" else "fan")
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"
 	keys.text += key("sprint")+"     Sprint\n"
