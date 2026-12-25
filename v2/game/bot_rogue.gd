@@ -23,16 +23,118 @@ var _hit := -1
 var _follow := 0
 var _claims := []
 
+enum State { READY, FLASH, EVADE, GRAB, REEL, RELEASE, STRIKE, FAN }
+var state := State.READY
+var _victim := 0
+var _deadline := 0
+var _retry_grab := 0
+
+func _claimed(kind: String, target: int) -> bool:
+	for claim in _claims:
+		if claim.kind==kind and claim.target==target: return true
+	return false
+
+func _afterimage(teams, p: Dictionary, bot) -> Dictionary:
+	var body: Pilot = p.body
+	if p.evade_cd or not body.ground or bot.intent.get("assigned",false) or bot.intent.job in ["anchor","escort","cover","withdraw"]: return {}
+	var right: Vector3 = p.look.cross(UP).normalized()
+	var lane := 1 if bot.intent.get("lane",1.)>0 else -1
+	for side in [lane,-lane]:
+		var travel: Vector3 = right*side*Combat.AFTERIMAGE_DISTANCE
+		var end := body.position+travel
+		if body.test_move(body.global_transform,travel) or _ally_on_path(teams,p,body.position,end,1.5): continue
+		if bot.intent.mode=="hill" and _inside(body.position) and not _inside(end): continue
+		if body.out_of_bounds(end) or not body.ray(end,end-UP*2.): continue
+		return {"action":"sidearm_alt","label":"afterimage","data":{"x":side*100,"y":0}}
+	return {}
+
+func _intercept(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
+	var body: Pilot = p.body
+	var distance := body.position.distance_to(bot.contact)
+	var mobile: bool = not bot.intent.get("wait",false) and bot.intent.job not in ["anchor","cover","withdraw","escort"] and not (bot.intent.job=="steal" and bot.intent.get("press",false))
+	if body.grab_target:
+		if not visible or body.grab_target!=bot.target or not mobile or bot.tick>_deadline or distance<=6.:
+			state = State.RELEASE
+			return {"busy":true}
+		state = State.REEL
+		return {"busy":true,"reel":true,"claim":{"kind":"grab","target":bot.target,"at":body.position,"focus":bot.contact}}
+	if not visible or bot.target!=_victim or bot.tick>_deadline:
+		if state==State.GRAB: _retry_grab = bot.tick+36
+		state = State.READY
+	if not visible: return {}
+	if state==State.FLASH:
+		state = State.READY
+		if p.pulse_cd and p.slot:
+			var dodge := _afterimage(teams,p,bot)
+			if dodge:
+				state = State.EVADE
+				return dodge
+	if state==State.EVADE and body.evade_ticks: return {"slot":1}
+	if p.slot and p.loadout.get("revolver")!="Frontier" and not p.pulse_cd and bot.facing_us and distance<14.5 \
+			and not _claimed("flash",bot.target) and not teams.combat.covered(p,body.position+body.eye_offset,bot.contact):
+		state = State.FLASH
+		_victim = bot.target
+		_deadline = bot.tick+18
+		return {"slot":1,"action":"ability2","direct":true,"label":"flash",
+			"claim":{"kind":"flash","at":body.position,"focus":bot.contact,"target":bot.target}}
+	if p.loadout.get("katana")!="Twin Fang" or p.reload or p.salvo: return {}
+	if distance<=Combat.TWIN_FANG.reach:
+		state = State.STRIKE
+		return {"slot":0}
+	if state==State.STRIKE: state = State.READY
+	if not mobile or p.grab_cd or p.swing or bot.tick<_retry_grab or _claimed("grab",bot.target): return {}
+	var reach := 38. if bot.intent.job=="intercept" or bot.webbed else 24.
+	if distance>reach or (bot.intent.mode=="hill" and _inside(body.position) and not _inside(bot.contact)): return {}
+	if state!=State.GRAB:
+		state = State.GRAB
+		_victim = bot.target
+		_deadline = bot.tick+42
+	var plan := {"slot":0,"busy":true,"claim":{"kind":"grab","target":bot.target,"at":body.position,"focus":bot.contact}}
+	if not p.slot and p.ready_target==bot.target:
+		plan.action = "ability1"
+		plan.label = "grab"
+		plan.direct = true
+	return plan
+
+# A snared pilot is a short opportunity for a three-round fan. Once
+# released, combat owns the remaining rounds and the bot keeps tracking.
+func _fan(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
+	if not p.slot or p.loadout.get("revolver")!="Frontier" or p.salvo: return {}
+	var body: Pilot = p.body
+	var distance := body.position.distance_to(bot.contact)
+	var safe: bool = visible and bot.webbed and not p.reload and p.ammo[1]>=3 and distance>7. and distance<26. \
+		and bot.intent.job not in ["withdraw","cover"] and not bot.intent.get("wait",false) \
+		and not teams.combat.covered(p,body.position+body.eye_offset,bot.contact)
+	if safe and teams.settings.friendly: safe = not _ally_on_path(teams,p,body.position,bot.contact,1.)
+	if p.charging:
+		if not safe or _victim!=bot.target or bot.tick>_deadline or teams.combat.fan_size(p)>3:
+			state = State.READY
+			return {"action":"cancel_charge","label":"cancel_fan"}
+		if teams.combat.fan_size(p)>=3 and p.cooldown<=1:
+			return {"action":"release_charge","label":"fan","direct":true}
+		return {"busy":true}
+	if not safe or bot.wounded_target: return {}
+	# Loading continues through cooldown. Starting too early would queue
+	# extra rounds before the trigger becomes available.
+	if p.cooldown>2*Combat.FAN_LOAD_TICKS: return {"busy":true}
+	_victim = bot.target
+	_deadline = bot.tick+36
+	state = State.FAN
+	return {"action":"charge","label":"queue_fan"}
+
 func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	var body: Pilot = p.body
 	if p.role!="Rogue" or not teams.settings.abilities or body.hammer or body.tool_equipped or p.freeze or p.blind or body.frozen or bot.flight.recovering:
 		return {}
-	# Switching to a coin shot would cut the line and waste Grab's cooldown.
-	if body.grab_target: return {"busy":true}
 	var context: Dictionary = order.get("context",{})
 	_claims = context.get("claims",[])
-	var known := _observe(teams,p,bot,context)
 	var visible: bool = bot.target and bot.seen>=bot.react_at
+	var fan := _fan(teams,p,bot,visible)
+	if fan: return fan
+	if p.loadout.get("katana")=="Twin Fang" or p.loadout.get("revolver")!="Frontier":
+		var intercept := _intercept(teams,p,bot,visible)
+		if intercept: return intercept
+	var known := _observe(teams,p,bot,context)
 	if p.loadout.get("katana") != "Twin Fang" and p.charges and not p.salvo and not p.reload:
 		var dash := _dash(teams,p,bot,known,visible)
 		if dash:
@@ -42,12 +144,7 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	if not known or p.reload or p.salvo or not p.ammo[1] or p.dash or p.guard_held:
 		return {}
 	var distance := body.position.distance_to(_at)
-	if p.loadout.get("revolver") != "Frontier":
-		if visible and p.slot and distance < 14. and not p.pulse_cd:
-			return {"action":"ability2","aim":body.position.direction_to(_at),"aligned":.9,"label":"flash"}
-		if visible and p.slot and p.pulse_cd and not p.evade_cd and distance < 8.:
-			return {"action":"sidearm_alt","label":"afterimage"}
-		return {}
+	if p.loadout.get("revolver") != "Frontier": return {}
 	if distance>32. or distance<(11. if visible else 4.) or bot.intent.get("evade",false):
 		return {}
 	if bot.intent.get("assigned",false) or (teams.phase=="live" and teams.timer<35): return {}

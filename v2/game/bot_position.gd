@@ -139,8 +139,8 @@ func can_cover(p: Dictionary, crossing: Vector3) -> bool:
 	if body.hp<=0 or body.hammer or body.tool_equipped or body.disabled or body.frozen or body.controlling_rocket(): return false
 	if p.freeze or p.blind or p.reload or p.windup or p.casting or p.salvo or p.cooldown > 1: return false
 	if p.blocking or p.dash or p.swing or p.beacon_loaded: return false
-	var kit: Dictionary = Combat.KITS[p.role][p.slot]
-	if not p.ammo[p.slot] or kit.name == "Katana": return false
+	var kit := Combat.weapon_kit(p)
+	if not p.ammo[p.slot] or kit.name in ["Katana","Twin Fang"] or (p.mine_loaded and not p.slot): return false
 	var eye := body.position+body.eye_offset
 	var delta := crossing-eye
 	var distance := delta.length()
@@ -151,17 +151,20 @@ func can_cover(p: Dictionary, crossing: Vector3) -> bool:
 		if not p.charging: return false
 		reach = lerpf(reach,kit.charged_reach,clampf(float(p.charging)/Combat.CHARGE_TICKS,0.,1.))
 	if distance > reach: return false
-	if kit.name == "Rocket launcher":
-		if distance < Pilot.Utility.DAMAGE_RADIUS: return false
+	if kit.name in ["Rocket launcher","Demolisher","Autocannon"]:
+		var radius := Pilot.Utility.DAMAGE_RADIUS
+		if kit.name == "Demolisher": radius = Combat.Demolisher.SPLASH
+		if kit.name == "Autocannon": radius = Combat.Autocannon.SPLASH
+		if distance < radius: return false
 		for ally: Vector3 in _allies:
-			if ally.distance_to(crossing) < Pilot.Utility.DAMAGE_RADIUS: return false
+			if ally.distance_to(crossing) < radius: return false
 	return _clear(p,eye,crossing)
 
 func _feedback(p: Dictionary, tick: int):
 	# Only precision hitscan resolves immediately. Missing a projectile
 	# receipt while a rocket or pellet is in flight says nothing about aim.
 	var missed: bool = _shot >= 0 and _shot != p.shot_seq and _hit == p.hit_seq \
-		and p.has("shot") and p.shot[Combat.Shot.KIND] in ["Sniper","Revolver"]
+		and p.has("shot") and p.shot[Combat.Shot.KIND] in ["Sniper","Marksman rifle","Revolver"]
 	# Pellets or a stream of hits at the same spot need only one new search.
 	var struck: bool = _incoming >= 0 and _incoming != p.incoming_seq
 	if missed or (struck and (tick>=_exposed_until or p.body.position.distance_to(_exposed)>2.)):
@@ -203,6 +206,8 @@ func _select(p: Dictionary, tick: int, focus: Vector3, intent: Dictionary, enemy
 	var chosen := Vector3.INF
 	var desired := 12. if p.role == "Rogue" else (22. if p.role == "Operator" else 38.)
 	if p.role == "Hacker" and p.slot: desired = 14.
+	if p.role == "Operator" and Combat.weapon_kit(p).name == "Autocannon": desired = 28.
+	if p.role == "Rogue" and p.body.fang_drawn and not p.grab_cd: desired = 6.
 	desired *= [.75,.90,1.][difficulty]
 	desired = intent.get("spacing",desired)
 	var velocity: Vector3 = _tracks.get(enemy,{}).get("velocity",Vector3.ZERO)

@@ -30,7 +30,7 @@ const CHAPTERS = [
 		["swing","Swing and release","Hold {fire} on the beam. Boost sideways with {boost}. Release {fire} on the wide arc to carry speed.",3,24,"Hold {fire} to hook the beam. Pulse {boost} sideways and release the line to swing clear of the rocket."],
 		["pull","Pull a pilot","Hold {fire} on the bot, then hold {aim} to pull together. Wings resist the pull.",3,16,"The bot will hook and reel you in. Boost sideways or use your own grapple."],
 		["melee","Grapple strike","Aim at the bot within 2.5 m. Tap {ability} in slot 3 for a lethal strike.",3,2,"Stay beyond 2.5 m or pulse {boost} just before a strike. The 0.35 s shield blocks melee, rockets and pulses."],
-		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 45 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades or homing missiles."],
+		["pulse","Blast damage","Turn away from the bot and press {boost}. The rear pulse deals 20 damage inside 9 m.",1,6,"Take cover or pulse {boost} to block. The shield does not stop bullets, blades or homing missiles."],
 		["jumpjet","Rocket jump","Aim straight down, jump with {jump} and tap {fire} to launch yourself. Splash costs HP.",1,24,"The bot rocket jumps and fires from above. Track its rise and move sideways before the second rocket lands."]
 	]],
 	["Hacker","Hacker",[

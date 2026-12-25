@@ -1,12 +1,42 @@
 extends RefCounted
 # One planning pass before any pilot can queue an action or turn this tick.
 const Coordinator = preload("res://bot_coordinator.gd")
+const Assets = preload("res://assets.gd")
+
+# The first bot of each class uses the weapon in the second column except
+# in the listed mode. The next bot takes the other option in each slot.
+const LOADOUTS := {
+	"Hacker":[["sniper","Marksman rifle","hill"],["shotgun","Mirage","ctf"]],
+	"Operator":[["launcher","Demolisher","elimination"],["minigun","Autocannon","deathmatch"]],
+	"Rogue":[["katana","Twin Fang","hill"],["revolver","Flashpoint","elimination"]],
+}
 
 var sides := [Coordinator.new(),Coordinator.new()]
 var frame := 0
 var round_id := -1
 var previous_phase := ""
 var orders := {}
+
+# Select once at match setup. Duplicate classes on a side bring complementary
+# equipment. The normal class action validates choices and owns magazines.
+func equip(teams, bots: Dictionary, mode: String):
+	var counts := [{},{}]
+	var ids := bots.keys()
+	ids.sort_custom(func(a,b): return teams.players[a].slot_id < teams.players[b].slot_id)
+	for id in ids:
+		if not bots[id].active: continue
+		var p: Dictionary = teams.players[id]
+		var side: Dictionary = counts[p.team]
+		var repeat: int = side.get(p.next,0)
+		side[p.next] = repeat+1
+		var gear := {"role":p.next}
+		for choice in LOADOUTS[p.next]:
+			var options := Assets.gear_options(choice[0])
+			var index := options.find(choice[1])
+			if mode==choice[2]: index = 1-index
+			if repeat%2: index = 1-index
+			gear[choice[0]] = options[index]
+		teams.action(id,"class",gear)
 
 func reset():
 	for side in sides: side.reset()
@@ -62,8 +92,8 @@ func commands(teams, bots: Dictionary) -> Dictionary:
 				if new_round and not retain: bot.lives = 0
 				if new_round or bot.life != p.spawn_id:
 					bot.reset_life(p,retain or (not new_round and mode!="sandbox"))
-				elif bot._role!=p.role:
-					bot._reset_skills(p.role)
+				else:
+					bot.refresh_kit(p)
 				reports.append(bot.report(teams,p,frame,locations[side],orders.get(p.id,{})))
 			else:
 				# The minimap shows teammates. A human never promises readiness.
@@ -109,8 +139,8 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 	var escort: int = teams.carriers[1-side] if capture else 0
 	var contacts := {}
 	var scanned := {}
-	# Ordinary sightings are historical samples. Only a contact displayed
-	# by a friendly beacon grants a live minimap position through cover.
+	# A live beacon or Mark for Death grants a minimap position through cover.
+	var marked := {}
 	for ally in allies:
 		var seen: Dictionary = teams.sightings.get(ally.id,{})
 		for id in seen:
@@ -118,10 +148,12 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 			if teams.sight_tick-hit.tick >= teams.MEMORY_TICKS or not teams.players.has(id) or teams.players[id].team==side: continue
 			if not contacts.has(id) or hit.tick > contacts[id].tick:
 				contacts[id] = hit
-	if teams.combat.beacons and teams.settings.abilities:
+	if teams.settings.abilities:
 		for id in teams.combat.scan_state(allies[0]).contacts:
+			var q: Dictionary = teams.players[id]
+			if q.marked and q.mark_team==side: marked[id] = q.spawn_id
 			scanned[id] = true
-			contacts[id] = {"at":teams.players[id].body.position,"tick":teams.sight_tick}
+			contacts[id] = {"at":q.body.position,"tick":teams.sight_tick}
 	var best := 0
 	for id in contacts:
 		if id == holder:
@@ -135,4 +167,4 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 		"holder":holder,"escort":escort,"locked":capture and (holder!=0 or teams.combat.loose_hammers.has(side)),
 		"home":teams.BASES[side],"away":teams.BASES[1-side],
 		"threat":contacts[best].at if best else Vector3.ZERO,"contacts":contacts,
-		"scanned":scanned,"jobs":{},"claims":[]}
+		"scanned":scanned,"marked":marked,"jobs":{},"claims":[]}

@@ -2608,7 +2608,8 @@ func encounters() -> bool:
 	bodies[1].position = Vector3(0,30,0)
 	bodies[2].position = Vector3(0,30,2)
 	tick({1:Pilot.BOOST})
-	check(bodies[2].hp == 55 and bodies[2].velocity.z > 0 and bodies[2].velocity.z <= 15,"opponent pulse impulse")
+	check(bodies[1].hp == 90 and bodies[2].hp == 80,"boost costs 10 HP and deals 20 damage to the opponent")
+	check(bodies[2].velocity.z > 0 and bodies[2].velocity.z <= 15,"opponent pulse impulse")
 	for enabled in [true,false]:
 		teams.action(1,"sandbox",{})
 		teams.action(1,"settings",{"contact":enabled})
@@ -2696,7 +2697,7 @@ func cover() -> bool:
 		tick({1:Pilot.BOOST})
 		tick({},5)
 		var s: Dictionary = teams.state_for(1)
-		check(s.players[2].deaths == 0 and bodies[2].hp >= 47 and bodies[2].hp <= 55,"minor collision after pulse")
+		check(s.players[2].deaths == 0 and bodies[2].hp >= 72 and bodies[2].hp <= 80,"minor collision after pulse")
 		check(s.players[1].kills == 0,"no collision kills")
 	teams.action(1,"start",{})
 	bodies[1].position = Vector3(0,30,0)

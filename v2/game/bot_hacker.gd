@@ -14,6 +14,60 @@ var _last_screen := -100
 var _screen_since := 0
 var _retry_screen := 0
 
+enum State { READY, ACQUIRE, TRACK, SPLIT, SWITCH }
+var state := State.READY
+var _mark_target := 0
+var _deadline := 0
+var _retry_mark := 0
+
+func _mark(p: Dictionary, bot, c: Dictionary, visible: bool) -> Dictionary:
+	var at: Vector3 = p.body.position
+	if not visible or p.slot or p.mark_cd or bot.image or bot.tick<_retry_mark or c.get("scanned",{}).has(bot.target):
+		state = State.READY
+		return {}
+	for claim in c.get("claims",[]):
+		if claim.kind=="mark" and claim.target==bot.target and claim.owner!=p.id:
+			state = State.READY
+			return {}
+	if state not in [State.ACQUIRE,State.TRACK] or _mark_target!=bot.target:
+		if p.ready_target!=bot.target or at.distance_to(bot.contact)<(20. if Combat.has_mirage(p) else 30.): return {}
+		state = State.ACQUIRE
+		_mark_target = bot.target
+		_deadline = bot.tick+Combat.Marksman.LOCK+12
+	if bot.tick>_deadline or (state==State.TRACK and not p.lock_ticks):
+		state = State.READY
+		_retry_mark = bot.tick+18
+		return {}
+	var plan := {"slot":0,"claim":_claim("mark",at,bot.contact,bot.target)}
+	if p.lock_ticks:
+		state = State.TRACK
+		# The trigger is free while the sight holds the lock.
+		return plan
+	if p.ready_target==bot.target:
+		plan.action = "ability1"
+		plan.label = "mark"
+		plan.direct = true
+	return plan
+
+func _mirage(p: Dictionary, bot, visible: bool, job: String) -> Dictionary:
+	if not p.slot or not visible or p.body.position.distance_to(bot.contact)>Combat.Mirage.GUN.reach:
+		state = State.READY
+		return {}
+	if not p.mirage:
+		if p.mirage_cd or p.reload or p.ammo[1]<5: return {}
+		state = State.SPLIT
+		return {"slot":1,"action":"ability2","label":"mirage"}
+	state = State.SPLIT
+	if p.mirage.wait or job in ["anchor","escort","defend"] or bot.intent.get("assigned",false): return {}
+	var spare: Dictionary = p.mirage.actor
+	var healthier: bool = p.body.hp<45 and spare.body.hp>=p.body.hp+25
+	var loaded: bool = (p.reload>30 or not p.ammo[1]) and spare.ammo[1]>=8 and spare.body.hp>=p.body.hp
+	if not (healthier or loaded) or spare.blind or spare.freeze or spare.reload: return {}
+	if not spare.body.ground or spare.body.position.distance_to(bot.contact)>Combat.Mirage.GUN.reach: return {}
+	if bot.intent.mode=="hill" and _in_hill(p.body.position) and not _in_hill(spare.body.position): return {}
+	state = State.SWITCH
+	return {"slot":1,"action":"body_switch","label":"switch","busy":true}
+
 func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	if not teams.settings.abilities or p.role!="Hacker" or not p.alive or not p.body: return {}
 	var body = p.body
@@ -24,6 +78,15 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	var c: Dictionary = order.get("context",{})
 	var mode: String = c.get("mode","sandbox" if teams.phase=="sandbox" else teams.settings.mode)
 	var visible: bool = bot.target!=0 and bot.seen>=bot.react_at and bot.tick-bot.sampled_at<=12
+	var mirage := Combat.has_mirage(p)
+	var marksman: bool = p.loadout.get("sniper")=="Marksman rifle"
+	if mirage and p.slot:
+		var split := _mirage(p,bot,visible,job)
+		if split: return split
+	elif marksman:
+		var mark := _mark(p,bot,c,visible)
+		if mark: return mark
+	if marksman and mirage: return {}
 	var threat: Vector3 = bot.contact if visible else c.get("threat",Vector3.ZERO)
 	# Historical radar is useful for sensor placement longer than it is
 	# useful for predicting which line an immediate crossing will expose.
@@ -41,10 +104,10 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 		_leave_until = bot.tick+20
 	if _leave_until>bot.tick and p.smoke_cd and job!="anchor":
 		return {"move":_exit,"label":"escape"}
-	if bot.tick>=_retry_screen and not p.smoke_cd and not p.beacon_loaded and (not p.charging or p.warning):
+	if not mirage and bot.tick>=_retry_screen and not p.smoke_cd and not p.beacon_loaded and (not p.charging or p.warning):
 		var screen := _smoke(teams,p,bot,c,mode,job,allies,threat if current else Vector3.ZERO)
 		if screen: return screen
-	if p.beacon_cd or p.reload or (p.slot and p.charging) or not p.ammo[0] or p.cooldown: return {}
+	if marksman or p.beacon_cd or p.reload or (p.slot and p.charging) or not p.ammo[0] or p.cooldown: return {}
 	var own: Dictionary = teams.combat._owned(p,"Beacon")
 	if bot.target:
 		_site.clear()
@@ -75,7 +138,7 @@ func _cuts(body, center: Vector3, start: Vector3, end: Vector3) -> bool:
 func _safe(teams, p: Dictionary, c: Dictionary, allies: Array, center: Vector3, threat: Vector3) -> bool:
 	if _reserved(c,p.id,"smoke",center,CLOUD*1.5): return false
 	for claim in c.get("claims",[]):
-		if claim.owner==p.id or claim.kind not in ["missile","sentry","beacon","coin","dash"]: continue
+		if claim.owner==p.id or claim.kind not in ["missile","sentry","beacon","coin","dash","mark","web","grab","flash"]: continue
 		if _cuts(p.body,center,claim.at,claim.focus): return false
 	for cloud in teams.combat.clouds:
 		if cloud.position.distance_to(center)<CLOUD: return false

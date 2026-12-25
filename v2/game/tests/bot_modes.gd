@@ -102,6 +102,8 @@ func scrimmage(mode: String, map: int):
 		controllers[id] = controller
 		action(id,"class",{"role":Teams.ROLES[(map+int(slot/2)+slot%2)%3]})
 		slot += 1
+	var loadouts := "--loadouts" in OS.get_cmdline_user_args()
+	if loadouts: game.bot_roster.equip(teams,controllers,mode)
 	var duration: int = Teams.DEFAULTS.duration if mode=="ctf" and "--full-hammer" in OS.get_cmdline_user_args() else 60
 	if mode != "sandbox":
 		action(1,"settings",{"mode":mode,"duration":duration,"respawns":1})
@@ -123,12 +125,29 @@ func scrimmage(mode: String, map: int):
 	var stages := {}
 	var flying := 0
 	var active_ticks := 0
+	var gear := {"marks":0,"mirages":0,"switches":0,"webs":0,"snares":0,"domes":0,"grabs":0,"strikes":0,"flashes":0,"dodges":0,"focus":0}
+	for p in teams.players.values(): gear.switches -= p.switch_seq
 	while elapsed < (duration*60 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
 		var cmd: Dictionary = game.bot_roster.commands(teams,controllers)
 		var host: Array = cmd[1]
 		cmd.erase(1)
 		game.step_roster(host,cmd)
 		if skills: record_skills(tally)
+		if loadouts:
+			for p in teams.players.values():
+				if p.mirage and p.mirage.ticks==1: gear.mirages += 1
+				if p.mine_cd==teams.combat.Demolisher.MINE_COOLDOWN: gear.webs += 1
+				if p.snared==teams.combat.Demolisher.WEB_TIME-1: gear.snares += 1
+				if p.evade_cd==60: gear.dodges += 1
+				if game.bot_roster.orders.get(p.id,{}).has("focus_id"): gear.focus += 1
+				for burst in p.bursts:
+					if burst.expires!=teams.combat.combat_tick+teams.combat.BURST_TICKS: continue
+					match burst.event[2]:
+						"radar-double": gear.marks += 1
+						"Barrier": gear.domes += 1
+						"Fang grab": gear.grabs += 1
+						"Fang strike": gear.strikes += 1
+						"Flash": gear.flashes += 1
 		if trace:
 			for id in controllers:
 				var p: Dictionary = teams.players[id]
@@ -152,6 +171,9 @@ func scrimmage(mode: String, map: int):
 		deaths += p.deaths
 		attempts += p.shot_seq
 		tally.refunds += p.refund_seq
+		gear.switches += p.switch_seq
+	if loadouts:
+		print("WEAPONS,",map,",",mode,",",",".join(gear.values().map(func(n): return str(n))))
 	if skills:
 		print("SKILLS,",map,",",mode,",",tally.smoke,",",tally.beacon,",",tally.sentry,",",tally.rounds,",",tally.missile,",",tally.dash,",",tally.coins,",",tally.refunds)
 	print("MODE,",map,",",mode,",",elapsed,",",teams.phase,",",kills,",",deaths,",",attempts,",",teams.wins[0],",",teams.wins[1],",",holds,",",contest,",",pickups,",",first)

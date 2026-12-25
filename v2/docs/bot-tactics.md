@@ -1,6 +1,6 @@
 # How a bot chooses a fight
 
-**V2 controller and design goals · 25 December 2026**
+**V2 controller and design goals · 26 December 2026**
 [Team coordination](team-coordination.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Try a hill decision](studies/bot-tactics/hill.html) · [Research and tests](studies/bot-tactics/README.md) · [Current controller](../game/practice_bot.gd)
 
 ## In the game
@@ -11,7 +11,7 @@ V2 combines a team state machine with a utility selector. Both offline practice 
 2. [Each pilot](../game/practice_bot.gd) keeps a sampled contact separate from its destination. A report can direct movement toward an entrance. Direct fire at a pilot requires personal contact and reaction time. A visible smoke double can draw the same response. A health-based finish requires the shooter's own hit readout.
 3. [Tactic selection](../game/bot_tactics.gd) compares eligible choices from the mode's 20 states every 12 ticks and on interruptions. The current choice gets a small bonus while valid. A scheduled departure, handoff or forced ground route takes priority over a local preference. Inspect `tactics.state`, `bids`, `runner_up` and the final `intent` separately.
 4. [Position selection](../game/bot_position.gd) compares nearby firing angles, cover, weapon distance and the target's apparent motion. A missed precision shot or return fire can prompt a move. Up to 12 observations of entrances inform a prediction that fades with time. A fresh match clears that history.
-5. [Class abilities](bot-skills.md) can change the next stance, facing, weapon or movement. Teammates share live beacon contacts and reserve planned placements and attack lanes. A Rogue can use a scan to line up a ricochet while staying hidden.
+5. [Weapon choices and class state machines](bot-skills.md#weapon-choices-and-finite-state-machines) can change the next stance, facing, weapon or movement. Teammates share live scans, reserve placements and attack lanes, and [focus fire](team-coordination.md#focus-fire) on a marked or snared pilot. A Rogue can use a scan to line up a ricochet while staying hidden.
 6. [Flight control](../game/bot_flight.gd) checks clearance, momentum, the next surface and the cost of climbing. A dangerous fall can interrupt combat or equipment tracking. It can steer clear of a ceiling, use a Launch channel, Boost, Grapple, Glide, brake and land. A hammer carrier stays subject to the normal movement restrictions.
 
 When a pilot stops making progress towards a waypoint, it can check both sides of the obstacle for a way around. It keeps steering towards the chosen corner as it turns. Under a wide roof, a pilot searching for an opening can continue past the point directly below its destination.

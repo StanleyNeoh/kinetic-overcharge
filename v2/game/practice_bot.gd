@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Pilot = preload("res://pilot.gd")
+const Combat = preload("res://team_combat.gd")
 const Tactics = preload("res://bot_tactics.gd")
 const Operator = preload("res://bot_operator.gd")
 const Hacker = preload("res://bot_hacker.gd")
@@ -10,6 +11,10 @@ var hacker: Hacker
 var rogue: Rogue
 var skill := {}
 var _role := ""
+var _kit := -1
+var _switch_seq := 0
+var webbed := false
+var facing_us := false
 var flight := preload("res://bot_flight.gd").new()
 var positions := preload("res://bot_position.gd").new()
 var tactics := Tactics.new()
@@ -79,15 +84,22 @@ var grapple_until := 0
 func _init(fight: bool):
 	active = fight
 
-func _reset_skills(role: String):
-	_role = role
+func refresh_kit(p: Dictionary):
+	if _role == p.role and _kit == p.get("kit_revision",0): return
+	_role = p.role
+	_kit = p.get("kit_revision",0)
+	next_swap = 0
 	skill = {}
-	operator = Operator.new() if role=="Operator" else null
-	hacker = Hacker.new() if role=="Hacker" else null
-	rogue = Rogue.new() if role=="Rogue" else null
+	operator = Operator.new() if p.role=="Operator" else null
+	hacker = Hacker.new() if p.role=="Hacker" else null
+	rogue = Rogue.new() if p.role=="Rogue" else null
 
 func reset_life(p: Dictionary, retain_habits := false):
-	_reset_skills(p.role)
+	_kit = -1
+	refresh_kit(p)
+	_switch_seq = p.switch_seq
+	webbed = false
+	facing_us = false
 	positions.reset(retain_habits)
 	tactics = Tactics.new()
 	intent = {}
@@ -145,11 +157,19 @@ func report(teams, p: Dictionary, frame: int, allies: Array, order: Dictionary) 
 	var ready: bool = not (flight.recovering or p.freeze or p.blind or p.reload or body.disabled or body.frozen or body.controlling_rocket())
 	var distance := maxf(0.,Vector2(at.x,at.z).length()-teams.HILL_RADIUS)
 	var speed := clampf(body.velocity.dot(at.direction_to(Vector3.ZERO)),20.,40.)
+	var abilities: bool = teams.settings.abilities and not body.hammer
+	var web: bool = p.role=="Operator" and p.loadout.get("launcher")=="Demolisher" and not p.mine_cd
+	var grab: bool = p.role=="Rogue" and p.loadout.get("katana")=="Twin Fang" and not p.grab_cd
 	var result := {"id":p.id,"slot":p.slot_id,"spawn":p.spawn_id,"role":p.role,"human":false,
+		"kit":_kit,"control":abilities and (web or grab),
+		"dome":abilities and p.role=="Operator" and p.loadout.get("minigun")=="Autocannon" and not p.barrier_cd,
+		"marksman":p.role=="Hacker" and p.loadout.get("sniper")=="Marksman rifle",
+		"contact_spawn":target_spawn,"webbed":webbed and target!=0 and teams.settings.abilities and tick-sampled_at<=SAMPLE[difficulty],
 		"position":at,"velocity":body.velocity,"ground":body.ground,"carrying":body.hammer,
 		"ready":ready,"recovering":flight.recovering,"blocked":p.freeze>0 or sidestep>0,
 		"hurt":body.hp<35 and not p.armor,"contact":target,"tick":frame,
-		"cover":ready and not skill.get("busy",false) and order.has("focus") and positions.can_cover(p,order.focus),
+		"cover":ready and not skill.get("busy",false) and order.has("focus") and positions.can_cover(p,order.focus) \
+			and not teams.combat._panel_hit(p,at+body.eye_offset,order.focus),
 		"arrived":absf(gap.y)<3. and Vector2(gap.x,gap.z).length()<3.,
 		"duration":ceili(distance*60./speed),"revision":order.get("revision",-1)}
 	if body.ground and not flight.recovering and tick%15==0:
@@ -188,6 +208,8 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 	var players: Dictionary = teams.players
 	var sample_at := Vector3.ZERO
 	var next_image := {}
+	webbed = false
+	facing_us = false
 	visible_count = 0
 	wounded_target = false
 	var nearest := INF
@@ -195,6 +217,7 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 	var origin: Vector3 = p.body.position
 	var eye: Vector3 = origin+p.body.eye_offset
 	var facing := -Basis.from_euler(Vector3(pitch,yaw,0)).z
+	var thief: bool = priority!=0 and priority==teams.carriers[p.team]
 	for q in players.values():
 		if not visible_enemy(p,q):
 			continue
@@ -209,12 +232,16 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 		var wounded: bool = q.id in p.focus and q.id not in p.obscured and p.focus[q.id].spawn == q.spawn_id and q.body.hp <= 35
 		if finish and wounded:
 			score *= .65
-		if q.id != priority and ((next and next == priority) or score > nearest or (score == nearest and next and q.slot_id >= players[next].slot_id)):
-			continue
+		# A point-blank threat outranks a focus call. Only the Hammer
+		# thief has unconditional priority.
+		if q.id==priority: score = 0. if thief else score*.32
+		if score>nearest or (score==nearest and next and q.slot_id>=players[next].slot_id): continue
 		next = q.id
 		nearest = score
 		wounded_target = wounded
 		sample_at = q.body.position
+		webbed = not q.body.web_lines.is_empty()
+		facing_us = q.look.dot(sample_at.direction_to(origin))>=.5
 	# A visible smoke double competes at the same range and reaction delay.
 	# It cannot carry the Hammer or supply a damage readout.
 	var doubles: Array = teams.combat.clouds
@@ -230,12 +257,14 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 		if distance>=90. or facing.dot(delta)<distance*.35 or p.body.ray(eye,at): continue
 		visible_count += 1
 		var score := distance*(.85 if target and is_same(image,cloud) else 1.)
-		if (next and next==priority and not next_image) or score>=nearest: continue
+		if score>=nearest: continue
 		next = cloud.owner
 		nearest = score
 		next_image = cloud
 		sample_at = at
 		wounded_target = false
+		webbed = false
+		facing_us = false
 	var changed: bool = (image or next_image) and not is_same(image,next_image)
 	image = next_image
 	if next != target or changed or (next and players[next].spawn_id != target_spawn):
@@ -274,10 +303,15 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 
 func lead(p: Dictionary, distance: float) -> Vector3:
 	var delay := (tick-sampled_at)/60.
-	if p.role == "Operator" and not p.slot:
+	var kit := Combat.weapon_kit(p)
+	if kit.name=="Rocket launcher":
 		delay += distance/Pilot.Utility.PULSE_SPEED
-	elif p.role == "Hacker" and p.slot:
+	elif kit.name=="Shotgun":
 		delay += distance/lerpf(82.,140.,clampf(p.charging/48.,0.,1.))
+	elif kit.name=="Autocannon":
+		delay += distance/Combat.Autocannon.SPEED
+	elif kit.name=="Demolisher":
+		return Operator.grenade_offset(contact+aim_error-p.body.position-p.body.eye_offset,observed_velocity*[.45,.75,.92][difficulty],delay)
 	return observed_velocity*minf(delay,.28)*[.45,.75,.92][difficulty]
 
 # Count requested actions separately from outcomes. Only the host combat
@@ -285,9 +319,9 @@ func lead(p: Dictionary, distance: float) -> Vector3:
 func count(key: String):
 	stats[key] = stats.get(key,0)+1
 
-func request(teams, p: Dictionary, command: String, label: String) -> bool:
+func request(teams, p: Dictionary, command: String, label: String, data := {}) -> bool:
 	count(label+"_eligible")
-	if teams.action(p.id,command,{}) == "":
+	if teams.action(p.id,command,data) == "":
 		count(label+"_issued")
 		return true
 	count("blocked_"+label)
@@ -325,32 +359,42 @@ func use_skill(teams, p: Dictionary, can_fire: bool) -> bool:
 		if not p.beacon_loaded and not request(teams,p,"ability1",label): return true
 		request(teams,p,"fire","fire")
 	else:
-		request(teams,p,action,label)
+		request(teams,p,action,label,skill.get("data",{}))
 	return true
 
 func engage(teams, p: Dictionary, distance: float):
+	var kit := Combat.weapon_kit(p)
 	var secondary := false
 	match p.role:
 		"Hacker":
-			secondary = distance < (35. if p.slot else 30.)
+			if Combat.has_mirage(p):
+				secondary = distance < (Combat.Mirage.GUN.reach if p.slot else 20.)
+			else:
+				secondary = distance < (35. if p.slot else 30.)
 		"Operator":
 			if p.casting: return
-			secondary = distance < 27. and not p.sentry_cd and not teams.combat._owned(p,"Sentry")
+			var cannon: bool = p.loadout.get("minigun")=="Autocannon"
+			if p.loadout.get("launcher")=="Demolisher":
+				secondary = distance < (24. if p.slot else 19.) or distance > (47. if p.slot else 55.)
+				var web_ready: bool = teams.settings.abilities and not p.mine_cd and not p.mine_loaded
+				if cannon and not web_ready and not webbed and absf(observed_velocity.y)<5.: secondary = true
+			else:
+				secondary = distance < (36. if cannon else 27.)
+			if not cannon and (p.sentry_cd or teams.combat._owned(p,"Sentry")): secondary = false
 		"Rogue":
 			if p.loadout.get("katana") == "Twin Fang":
-				secondary = distance > (24. if teams.settings.abilities else teams.combat.TWIN_FANG.reach)
+				secondary = distance > Combat.TWIN_FANG.reach
 			else:
 				secondary = not (distance<=4.2 or p.dash>0 or (not p.slot and distance<7.))
 			if p.slot and distance>teams.combat.DISC_RANGE and p.ammo[1] and not lined_up(p): return
-	if secondary != bool(p.slot) and tick >= next_swap:
+	if skill.has("slot"): secondary = bool(skill.slot)
+	if secondary != bool(p.slot) and tick >= next_swap and not p.reload:
 		request(teams,p,"slot_2" if secondary else "slot_1","swap")
 		next_swap = tick+24
 		return
 	if p.body.fang_drawn:
-		if not p.body.tethered and not p.body.hook_flying:
-			if distance <= teams.combat.TWIN_FANG.reach:
-				if p.cooldown <= 1: request(teams,p,"fire","strike")
-			elif p.ready_target == target: request(teams,p,"ability1","grab")
+		if not p.body.tethered and not p.body.hook_flying and distance<=Combat.TWIN_FANG.reach and p.cooldown<=1:
+			request(teams,p,"fire","strike")
 		return
 	if not p.slot and p.role == "Rogue":
 		if p.cooldown > 1 or distance > 4.2:
@@ -359,7 +403,7 @@ func engage(teams, p: Dictionary, distance: float):
 			return
 		if p.guard_held: teams.action(p.id,"unguard",{})
 	# Take the uncharged follow-up while the hit indicator is still fresh.
-	if p.role == "Hacker" and not p.slot and not p.reload and p.ammo[0]:
+	if kit.name=="Sniper" and not p.reload and p.ammo[0]:
 		if distance >= 14 or (p.scoped and distance >= 11):
 			if not p.scoped: request(teams,p,"scope","scope")
 			# Don't spend three seconds charging in a midrange duel.
@@ -370,11 +414,17 @@ func engage(teams, p: Dictionary, distance: float):
 		count("blocked_windup" if p.windup else "blocked_reload")
 	elif not p.ammo[p.slot]:
 		request(teams,p,"reload","reload")
-	elif p.role == "Hacker" and p.slot:
+	elif kit.name=="Shotgun":
 		if not p.charging: request(teams,p,"charge","charge")
 		elif p.charging >= (12 if distance < 10 else 48) and p.cooldown <= 1:
 			request(teams,p,"release_charge","release")
-	elif p.cooldown <= 1 or (p.role == "Operator" and p.slot):
+	elif kit.name=="Mirage" and (distance>kit.reach or (distance>12. and p.spray>=5)):
+		return
+	elif kit.name=="Marksman rifle" and distance>30. and not lined_up(p):
+		return
+	elif kit.name in ["Demolisher","Autocannon"] and not operator.safe_shot(teams,p,contact,distance):
+		return
+	elif p.cooldown <= 1 or kit.name=="Minigun":
 		request(teams,p,"fire","fire")
 	else:
 		count("blocked_cooldown")
@@ -415,8 +465,10 @@ func shoot_equipment(teams, p: Dictionary, distance: float):
 	if p.reload or p.casting or p.freeze or p.salvo: return
 	var slot := 0
 	if p.role == "Rogue": slot = 1
-	if p.role == "Operator" and distance < 10. and not p.sentry_cd and not teams.combat._owned(p,"Sentry"):
-		slot = 1
+	if p.role=="Operator":
+		var cannon: bool = p.loadout.get("minigun")=="Autocannon"
+		var prefer_gun: bool = distance<10. or p.loadout.get("launcher")=="Demolisher"
+		if cannon or (prefer_gun and not p.sentry_cd and not teams.combat._owned(p,"Sentry")): slot = 1
 	if p.slot != slot:
 		if tick >= next_swap:
 			request(teams,p,"slot_2" if slot else "slot_1","swap")
@@ -424,9 +476,10 @@ func shoot_equipment(teams, p: Dictionary, distance: float):
 		return
 	if p.guard_held: teams.action(p.id,"unguard",{})
 	if p.scoped: teams.action(p.id,"unscope",{})
-	if p.beacon_loaded:
+	if p.beacon_loaded or (p.mine_loaded and not slot):
 		teams.action(p.id,"ability1",{})
 		return
+	if p.role=="Operator" and Combat.weapon_kit(p).name in ["Demolisher","Autocannon"] and not operator.safe_shot(teams,p,core_point,distance): return
 	if not p.ammo[slot]:
 		request(teams,p,"reload","reload")
 	elif p.cooldown <= 1 or slot:
@@ -439,6 +492,8 @@ func track_equipment(teams, p: Dictionary, destination: Vector3) -> Array:
 	var disc: bool = core.get("kind") == "Disc"
 	var aim: Vector3 = (core.position if disc else core_point) - p.body.position - p.body.eye_offset
 	var distance := aim.length()
+	if Combat.weapon_kit(p).name=="Demolisher":
+		aim += Operator.grenade_offset(aim,Vector3.ZERO,0.)
 	# Continuous aim error, larger at range and while moving. Different pilots
 	# settle at different rates and fire without waiting for a perfect sight.
 	var phase: float = tick*.071 + seed_value*2.37 + p.slot_id
@@ -650,7 +705,16 @@ func throw_direction(teams, p: Dictionary, order: Dictionary) -> Vector3:
 func think(teams, id: int, order := {}) -> Array:
 	var p: Dictionary = teams.players[id]
 	if p.body and life != p.get("spawn_id",0): reset_life(p)
-	elif p.role!=_role: _reset_skills(p.role)
+	else: refresh_kit(p)
+	if p.switch_seq!=_switch_seq:
+		_switch_seq = p.switch_seq
+		yaw = p.switch_view.x
+		pitch = p.switch_view.y
+		seen = 0
+		target = 0
+		image = {}
+		core = {}
+		positions.reset(true)
 	skill = {}
 	if not active or not p.alive or not p.body or teams.phase in ["break","result"]:
 		seen = 0
@@ -681,7 +745,11 @@ func think(teams, id: int, order := {}) -> Array:
 	# enters view. The other pilots can stop to win the duel.
 	var raiding: bool = capture and not holder and not escort and order.get("supported",false) and not teams.combat.loose_hammers
 	if (tick+seed_value)%SAMPLE[difficulty] == 0:
-		perceive(p,teams,context,holder,deathmatch)
+		var priority := holder
+		var focus: Dictionary = teams.players.get(order.get("focus_id",0),{})
+		if not priority and focus and focus.spawn_id==order.focus_spawn:
+			priority = focus.id
+		perceive(p,teams,context,priority,deathmatch)
 		regrouping = false
 		if not target and survival and p.body.hp < 45 and tick >= investigate_until:
 			regroup(teams,p)
@@ -883,8 +951,9 @@ func think(teams, id: int, order := {}) -> Array:
 	else:
 		if p.guard_held: teams.action(id,"unguard",{})
 		if p.scoped: teams.action(id,"unscope",{})
-		if not skill and intent.job in ["cover","withdraw"] and tick>=next_swap and ((p.role=="Rogue" and not p.slot) or (p.role=="Hacker" and p.slot)):
-			request(teams,p,"slot_2" if p.role=="Rogue" else "slot_1","swap")
+		var cover_slot := int(p.role=="Rogue" or (p.role=="Operator" and p.loadout.get("minigun")=="Autocannon"))
+		if not skill and intent.job in ["cover","withdraw"] and tick>=next_swap and p.slot!=cover_slot and not p.reload:
+			request(teams,p,"slot_2" if cover_slot else "slot_1","swap")
 			next_swap = tick+24
 		if not skill and last_contact and tick-last_contact == 30 and not carrying and not p.reload:
 			var kit: Dictionary = teams.combat.weapon_kit(p)
@@ -977,7 +1046,7 @@ func think(teams, id: int, order := {}) -> Array:
 				next_boost = tick+180
 				count("boost_issued")
 	if p.body.fang_drawn and (p.body.tethered or p.body.hook_flying):
-		flags |= Pilot.REEL if target and distance > 6. else Pilot.RELEASE_TOOL
+		flags |= Pilot.REEL if skill.get("reel",false) else Pilot.RELEASE_TOOL
 	elif grapple_until:
 		if target or tick >= grapple_until:
 			flags |= Pilot.UTILITY | Pilot.RELEASE_TOOL

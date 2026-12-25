@@ -1,6 +1,6 @@
 # How bots use class abilities
 
-**V2 controller and tactical examples · 24 December 2026**
+**V2 controller and tactical examples · 26 December 2026**
 
 [Current controller](bot-tactics.md) · [Team plans](team-coordination.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Combat rules](../game/team_combat.gd)
 
@@ -16,11 +16,34 @@ The [pilot controller](../game/practice_bot.gd) now chooses a class action along
 | [Operator](../game/bot_operator.gd) | Compares nearby stands using the real deployment footprint, bullet clearance, time to first shot and exposure from low and high approaches. Can watch another entrance, retrieve an empty gun and reload. Projects a missile target through the lock delay | Drops an unsafe site, keeps the minigun for a close rush and can break a lock if an ally moves into danger. A visible or revealed hostile beacon can make guidance unreliable |
 | [Rogue](../game/bot_rogue.gd) | Checks stopping space and a second exit before a swerve. Can dash for a contest, an attack or an aligned recovery. Simulates coin arcs, including a possible wall bounce, then tracks the actual coin and checks both shot paths | Preserves a last charge in ordinary duels. Rejects blocked or unsafe exits, avoids dashing out of a scoring hold, and drops speculative shots as reports age. A refund can occur without damage |
 
-The [roster](../game/bot_roster.gd) shares team radar and current friendly beacon contacts, including human placements. An expired scan stops updating immediately. A separate radar sample may still exist. The bot can aim at a remembered corner or its own visible coin. A direct shot at a pilot requires the bot's own sighting and reaction time.
+The [roster](../game/bot_roster.gd) shares team radar, Beacon Round contacts and Mark for Death contacts, including those supplied by humans. An expired scan stops updating immediately. A separate radar sample may still exist. The bot can aim at a remembered corner or its own visible coin. A direct shot at a pilot requires the bot's own sighting and reaction time.
 
 Bots reserve a location, target or lane while preparing an action. The roster resolves simultaneous choices in stable slot order after assigning jobs. A partner can see a reservation and avoid a duplicate action or a conflicting cloud. Humans receive no orders. A planned sentry or a pilot busy setting up a shot cannot satisfy a request for covering fire. Recovery and hammer restrictions take precedence.
 
 The planners search local geometry. They do not compute routes across the entire map, guarantee that a target will follow a predicted path or coordinate every step of a multi-class sequence. See [the checks and short matches](studies/bot-tactics/README.md#class-ability-checks).
+
+## Weapon choices and finite state machines
+
+At launch, the first bot of each class on each side uses the following equipment. The second bot takes the other option in each slot, alternating by stable roster slot. Offline bot practice uses the sandbox combination. Human choices and scripted targets stay separate.
+
+| Class | Usual pair | Mode adjustment |
+| --- | --- | --- |
+| Hacker | Marksman rifle and Mirage | Sniper for hill surveillance. Pump shotgun for smoke on Hammer routes |
+| Operator | Demolisher and Autocannon | Rocket launcher for Elimination. Minigun for Deathmatch |
+| Rogue | Twin Fang and Flashpoint | Katana for hill contests. Frontier for Elimination |
+
+Each class planner exposes its current `state`. A new life or equipment revision replaces the planner. The pilot controller arbitrates firing, weapon changes, movement and recovery. The host resolves all effects.
+
+| Sequence | Entry and follow-through | When it changes |
+| --- | --- | --- |
+| Mark for Death | Recognize a bracketed target, reserve it, start the lock and keep the rifle out. Ordinary rounds can fire during tracking | The lock can start on an empty magazine. A broken lock costs no cooldown. A scan already covering the target saves the mark |
+| Mirage | Switch to the SMG inside 20 m, deploy the second body and control spread at the longer end of its range | Switch to a healthier or loaded grounded body when the job allows. Reacquire from its viewpoint. Return to the rifle outside 25 m |
+| Web Grenade | Check for terrain near the target, reserve the shot, load, launch and track the actual projectile. Burst within 6.5 m when the path is open | Losing contact before launch cancels the loaded round. An observed snare invites a direct grenade or a teammate's three-round Frontier fan |
+| Barrier dome | Check the floor, allies' existing domes and planned placements. Deploy for a close fight or an exposed position and shoot outward | Keep the dome while an ally uses it. Recall when the Operator has moved on and the recall delay has elapsed |
+| Flashpoint | Flash an opponent seen facing the Rogue. Choose a lateral Afterimage with room to land | A blocked route, an assigned crossing or a landing outside a held hill can veto the move |
+| Twin Fang | Reserve a bracketed target, Grab, reel, release within 6 m and strike while detached | Drop the line on lost contact, timeout or a conflicting duty. Fight with the sidearm outside melee range when Grab is unavailable |
+
+See the [weapon checks](studies/bot-tactics/README.md#weapon-and-focus-fire-checks) for the difference between a planned action, a launch and a hit.
 
 ## One hill, three different decisions
 

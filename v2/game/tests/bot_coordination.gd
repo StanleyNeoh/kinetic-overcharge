@@ -276,6 +276,16 @@ func duties() -> bool:
 	pilots[0].spawn += 1
 	orders = step(brain,5,c,pilots)
 	check(orders[100].revision>rev,"respawn invalidates orders")
+	var pair := reports(2)
+	var push := Coordinator.new()
+	c = context("ctf",2)
+	c.timer = 1200
+	check("air" in jobs(step(push,1,c,pair)),"tied pair sends support on the last attack")
+	c.wins[0] = 1
+	check("defend" in jobs(step(push,32,c,pair)),"winning pair protects the lead")
+	c.holder = 87
+	c.locked = true
+	check("intercept" in jobs(step(push,33,c,pair)),"a thief interrupts the attack")
 	c = context("deathmatch",2)
 	pilots = reports(2)
 	pilots[1].hurt = true

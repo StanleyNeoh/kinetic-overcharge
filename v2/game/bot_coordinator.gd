@@ -9,6 +9,10 @@ const MAX_WAIT := 120
 const OVERLAP := 24
 const HILL := Vector3(0,1,0)
 
+enum FirePlan { WATCH, FOCUS, RESET }
+const FOCUS_TICKS := 150
+const RESET_TICKS := 60
+
 class Squad:
 	var index: int
 	var ids := []
@@ -17,6 +21,10 @@ class Squad:
 	var retry := 0
 	var next_push := 0
 	var flank := false
+	var fire_plan := FirePlan.WATCH
+	var focus_id := 0
+	var focus_spawn := -1
+	var until := 0
 
 var _squads: Array[Squad] = []
 var _orders := {}
@@ -97,7 +105,7 @@ func plan(frame: int, context: Dictionary, reports: Array) -> Dictionary:
 	sorted.sort_custom(func(a,b): return a.slot < b.slot)
 	for p in sorted:
 		pilots[p.id] = p
-		roster.append([p.id,p.slot,p.spawn,p.role,p.human,p.recovering,p.carrying])
+		roster.append([p.id,p.slot,p.spawn,p.role,p.get("kit",0),p.human,p.recovering,p.carrying])
 		if p.recovering: continue
 		if p.human:
 			if context.mode=="ctf" and p.ground and p.position.distance_to(context.home) < 16: human_home = true
@@ -133,7 +141,44 @@ func plan(frame: int, context: Dictionary, reports: Array) -> Dictionary:
 		if not urgent and s.ids.size() >= 2:
 			if frame >= s.retry and _withdraw(s,pilots,context): continue
 			if frame >= s.next_push: _stage(s,pilots,context,anchor)
-	return _orders.duplicate()
+	# Fire priorities are independent of movement revisions. A new mark
+	# must not restart a departure countdown or invalidate a handoff.
+	var orders := _orders.duplicate()
+	for s in _squads:
+		_focus_fire(s,pilots,context,orders)
+	return orders
+
+func _focus_fire(s: Squad, pilots: Dictionary, c: Dictionary, orders: Dictionary):
+	if s.ids.size()<2 or c.holder or s.play.get("kind","")=="retreat":
+		s.fire_plan = FirePlan.WATCH
+		return
+	# Only confirmed effects count. A Web in flight or a lock attempt can miss.
+	var exposed := {}
+	for id in s.ids:
+		var p: Dictionary = pilots[id]
+		if p.get("webbed",false): exposed[p.contact] = p.contact_spawn
+	for id in c.get("marked",{}): exposed[id] = c.marked[id]
+	match s.fire_plan:
+		FirePlan.RESET:
+			if _frame<s.until: return
+			s.fire_plan = FirePlan.WATCH
+		FirePlan.FOCUS:
+			if _frame>=s.until or exposed.get(s.focus_id,-1)!=s.focus_spawn:
+				s.fire_plan = FirePlan.RESET
+				s.until = _frame+RESET_TICKS
+				return
+	if s.fire_plan==FirePlan.WATCH:
+		if not exposed: return
+		# Reports arrive in stable slot order. Prefer a visible snare.
+		s.focus_id = exposed.keys()[0]
+		s.focus_spawn = exposed[s.focus_id]
+		s.fire_plan = FirePlan.FOCUS
+		s.until = _frame+FOCUS_TICKS
+	for id in s.ids:
+		if orders[id].job in ["cover","withdraw","carrier","intercept","escort"] or orders[id].wait: continue
+		orders[id] = orders[id].duplicate()
+		orders[id].focus_id = s.focus_id
+		orders[id].focus_spawn = s.focus_spawn
 
 # A nearby sighting justifies trading the usual second job for a split.
 # Never wait in melee, during sudden death or while a reserved life returns.
@@ -162,7 +207,10 @@ func _roles(s: Squad, pilots: Dictionary, c: Dictionary, anchor: int, home_guard
 			jobs.append("escort")
 		else:
 			jobs.append("steal")
-		if not c.locked and not home_guard and s.index==0: jobs.append("defend")
+		# In a tied or losing pair, commit the second pilot to the last
+		# attack. A stolen hammer immediately reinstates interception.
+		var last_push: bool = n==2 and c.living[c.team]==2 and not c.escort and c.timer<=30*60 and c.wins[c.team]<=c.wins[1-c.team]
+		if not c.locked and not home_guard and s.index==0 and not last_push: jobs.append("defend")
 		jobs.append_array(["air","support","watch"])
 	elif c.mode == "hill":
 		if anchor in s.ids:
@@ -199,6 +247,9 @@ func _fit(p: Dictionary, job: String, aim: Vector3, previous: String) -> float:
 	var near := 1.-clampf(p.position.distance_to(aim)/100.,0.,1.)
 	var fit := near*(.40 if job in ["entry","intercept","relief"] else .12)
 	fit += (.25 if preferred else 0.) + (.08 if previous==job else 0.)
+	if job in ["support","escort","relief"] and p.get("dome",false): fit += .16
+	if job in ["intercept","defend"] and p.get("control",false): fit += .14
+	if job=="watch" and p.get("marksman",false): fit += .10
 	if job in ["entry","steal","relief","intercept","air"]:
 		if not p.hurt: fit += .20
 		if not p.blocked and p.ready: fit += .14

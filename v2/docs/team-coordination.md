@@ -1,6 +1,6 @@
 # How bots coordinate a push and get out together
 
-**Team controller and design goals · V2 2.0.2 · 24 December 2026**
+**Team controller and design goals · V2 2.2.2 · 26 December 2026**
 [Walk through an Orbit retake](studies/bot-tactics/teamwork.html) · [Pilot decisions](bot-tactics.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Research and checks](studies/bot-tactics/README.md#team-coordination)
 
 A Rogue starts a long Glide around the hill. An Operator waits behind the ramp until the Rogue can reach the far side, then steps out. Both threaten the defenders at once. If the Rogue gets knocked below the ramp, the Operator sees the attack has lost its second angle and backs off. A teammate watches the exit until the Operator is clear.
@@ -18,7 +18,19 @@ The lobby still supports **up to four pilots per side**. The [coordinator](../ga
 | Three or four | Keep essential duties covered and add a second attack angle, screening, relief or overwatch. A Hammer runner with a supporting attacker can keep moving while facing a defender |
 | Five or more in the simulator | Divide bots into balanced groups of at most four. Five bots form groups of three and two. Nine form three groups of three. Groups share the objective and sightings. Each schedules its own movements |
 
-Each group compares up to 24 complete assignments. A wounded holder keeps the hill until someone is physically inside. A withdrawal needs a usable covering angle before the mover crosses. A guard can leave after the replacement faces the crossing with a usable weapon. A blocked path, loss of cover, casualty or timeout can cancel the handoff. Recovery removes a pilot from the available group until landing.
+Each group compares up to 24 complete assignments. A ready dome favours support, escort and relief. Web Grenade and Grab favour interception and defense. A marksman can watch a lane. A wounded holder keeps the hill until someone is physically inside. A withdrawal needs a usable covering angle before the mover crosses. The guard checks the equipped weapon, range, splash near allies and opposing domes. A blocked path, loss of cover, casualty or timeout can cancel the handoff. Recovery removes a pilot from the available group until landing.
+
+When a Hammer team has two living bots and is tied or behind in the last 30 seconds, the second pilot can leave home to support the runner. Losing the home hammer immediately brings back interception. A pair ahead on points keeps a defender.
+
+### Focus fire
+
+The [squad state machine](../game/bot_coordinator.gd) runs alongside the movement schedule. Its orders never restart a departure timer.
+
+1. **Watch** for a teammate's confirmed Mark for Death or a web observed on a visible pilot. A planned shot alone gives no priority.
+2. **Focus** on that life for at most 150 ticks (2.5 seconds). Each free observer favours the target when personally visible. A nearer threat can still win. The Hammer thief takes precedence. Cover, withdrawal, escort, interception and waiting orders remain binding.
+3. **Reset** for 60 ticks after expiry or loss of the confirmed effect. A solo pilot, recovery, roster change or retreat can end the shared plan sooner.
+
+The [loadout tests](../game/tests/bot_loadouts.gd) exercise target changes, the renewed reaction delay, live marks without a beacon, cover readiness and cancelled shots.
 
 The following sections are the wider design. The current scheduler coordinates departures using approximate travel times. It does not guarantee overlapping fire or plan an entire match in advance. The [walkthrough](studies/bot-tactics/teamwork.html) illustrates the design. [Automated checks](studies/bot-tactics/README.md) exercise the controller itself.
 

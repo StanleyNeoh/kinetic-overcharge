@@ -5,6 +5,15 @@ extends RefCounted
 const Pilot = preload("res://pilot.gd")
 const Combat = preload("res://team_combat.gd")
 const Teams = preload("res://team_match.gd")
+const Grenade = Combat.Demolisher
+const Cannon = Combat.Autocannon
+enum State { READY, LOAD, LAUNCH, TRACK, DEPLOY, RECALL }
+var state := State.READY
+var _web_target := 0
+var _web_spawn := -1
+var _deadline := 0
+var _retry := 0
+var _dome_retry := 0
 var _site := {}
 var _next_search := 0
 var _issued := false
@@ -24,10 +33,113 @@ func _claimed(p: Dictionary, kind: String, at: Vector3, focus: Vector3, target :
 			var near := Geometry3D.get_closest_point_to_segment(claim.at,at,focus)
 			if near.distance_to(claim.at)<15. and not p.body.ray(near,claim.at): return true
 		if claim.kind != kind: continue
-		if kind == "missile":
+		if kind in ["missile","web"]:
 			if target == claim.target: return true
 		elif claim.at.distance_to(at)<9. or claim.focus.distance_to(focus)<9.: return true
 	return false
+
+# Solve the low arc against the sampled velocity. The host adds two
+# degrees on launch and applies gravity before each displacement.
+static func grenade_offset(delta: Vector3, velocity: Vector3, age: float) -> Vector3:
+	var aim := delta
+	for i in 5:
+		var t := minf(1.8,aim.length()/Grenade.SPEED)
+		aim = delta+velocity*(age+t)+Vector3.UP*(.5*Grenade.GRAVITY*t*(t+Pilot.DT))
+	var right := aim.cross(Vector3.UP).normalized()
+	if not right.is_zero_approx(): aim = aim.rotated(right,deg_to_rad(-2.))
+	return aim-delta
+
+func safe_shot(teams, p: Dictionary, at: Vector3, distance: float) -> bool:
+	var radius := Cannon.SPLASH if p.slot else Grenade.SPLASH
+	if not p.slot and distance<radius and not p.mine_loaded: return false
+	if not teams.settings.friendly: return true
+	var eye: Vector3 = p.body.position+p.body.eye_offset
+	for ally in teams.players.values():
+		if ally.team!=p.team or ally.id==p.id or not ally.alive or not ally.body: continue
+		var next: Vector3 = ally.body.position+ally.body.velocity*minf(.5,distance/(Cannon.SPEED if p.slot else Grenade.SPEED))
+		if next.distance_to(at)<radius or Geometry3D.get_closest_point_to_segment(next,eye,at).distance_to(next)<1.: return false
+	return true
+
+func _web(teams, p: Dictionary, bot, order: Dictionary, visible: bool) -> Dictionary:
+	var body: Pilot = p.body
+	var at: Vector3 = bot.contact
+	var distance := body.position.distance_to(at)
+	var flying: Dictionary = teams.combat._owned(p,"Web")
+	var same: bool = _web_target==bot.target and _web_spawn==bot.target_spawn
+	if flying:
+		if state==State.LAUNCH: _deadline = bot.tick+75
+		if not same or not visible or p.slot or bot.tick>_deadline:
+			state = State.READY
+			return {}
+		state = State.TRACK
+		var follow := {"slot":0,"claim":{"kind":"web","target":bot.target,"at":body.position,"focus":at}}
+		var gap: float = flying.position.distance_to(at)
+		if gap<Grenade.CAPTURE*.65 and not body.ray(flying.position,at):
+			follow.action = "ability1"
+			follow.label = "burst_web"
+		return follow
+	if state==State.TRACK:
+		# Wait for one observation of the impact before switching weapons.
+		if visible and same and bot.sampled_at<bot.tick and bot.tick<_deadline: return {"slot":0}
+		state = State.READY
+	var abort: bool = not visible or bot.webbed or p.mine_cd or p.reload or not p.ammo[0] or distance<11. or distance>55. \
+		or (order.get("job","")=="steal" and order.get("supported",false)) \
+		or order.get("wait",false) or order.get("job","") in ["cover","withdraw"] or _claimed(p,"web",body.position,at,bot.target)
+	if state in [State.LOAD,State.LAUNCH] and (not same or bot.tick>_deadline or abort):
+		state = State.READY
+		_retry = bot.tick+24
+	if abort or bot.tick<_retry:
+		if p.mine_loaded and not p.slot: return {"action":"ability1","label":"unload_web"}
+		return {}
+	if state not in [State.LOAD,State.LAUNCH]:
+		if p.cooldown>12 or (p.slot and bot.tick<bot.next_swap) or not safe_shot(teams,p,at,distance): return {}
+		if not body.ray(at,at+Vector3.DOWN*Grenade.WEB_REACH) and not body.ray(at,at+body.position.direction_to(at)*Grenade.WEB_REACH): return {}
+		_web_target = bot.target
+		_web_spawn = bot.target_spawn
+		_deadline = bot.tick+48
+		state = State.LOAD
+	var plan := {"slot":0,"busy":true,"claim":{"kind":"web","target":bot.target,"at":body.position,"focus":at}}
+	if p.slot: return plan
+	if not p.mine_loaded:
+		plan.action = "ability1"
+		plan.label = "load_web"
+	else:
+		state = State.LAUNCH
+		if p.cooldown<=1 and safe_shot(teams,p,at,distance):
+			plan.action = "fire"
+			plan.direct = true
+			plan.label = "web"
+	return plan
+
+func _dome(teams, p: Dictionary, bot, order: Dictionary, visible: bool) -> Dictionary:
+	var body: Pilot = p.body
+	if state in [State.DEPLOY,State.RECALL]: state = State.READY
+	if p.barrier_cd or p.casting or p.salvo or bot.tick<_dome_retry or order.get("wait",false): return {}
+	var job: String = order.get("job","")
+	if job in ["cover","withdraw"] or (p.reload and not p.slot): return {}
+	var dome: Dictionary = teams.combat._owned(p,"Barrier")
+	if dome:
+		if body.position.distance_to(dome.position)<Cannon.RADIUS*2. or (visible and not p.slot): return {}
+		for ally in teams.players.values():
+			if ally.team==p.team and ally.alive and ally.body and ally.body.position.distance_to(dome.position)<Cannon.RADIUS+2.: return {}
+		state = State.RECALL
+		return {"slot":1,"action":"ability2","label":"recall_dome"}
+	if not body.ground or not visible or body.position.distance_to(bot.contact)<6.: return {}
+	var protect: bool = job in ["anchor","escort","defend","support"] or body.hp<60 or bot.visible_count>1
+	if not protect and body.position.distance_to(bot.contact)>30.: return {}
+	if body.velocity.length()>15. or body.position.direction_to(bot.contact).dot(p.look)<.85: return {}
+	var ahead: Vector3 = body.position+p.look.slide(Vector3.UP).normalized()*2.5
+	if body.ray(body.position,ahead): return {}
+	var floor_hit := body.ray(ahead,ahead+Vector3.DOWN*4.)
+	if not floor_hit or floor_hit.normal.y<.7: return {}
+	var center: Vector3 = floor_hit.position
+	for other in teams.combat.barriers:
+		if other.team==p.team and other.position.distance_to(center)<Cannon.RADIUS*2.: return {}
+	for claim in _claims:
+		if claim.kind=="dome" and claim.owner!=p.id and claim.at.distance_to(center)<Cannon.RADIUS*2.: return {}
+	state = State.DEPLOY
+	if p.slot: _dome_retry = bot.tick+24
+	return {"slot":1,"action":"ability2","label":"dome","claim":{"kind":"dome","at":center,"focus":bot.contact,"target":0}}
 
 func _pressure(teams, p: Dictionary, bot, order: Dictionary, at: Vector3) -> bool:
 	if order.get("stage","") in ["commit","engage"]: return true
@@ -322,12 +434,18 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 	elif bot.sampled_at==bot.tick:
 		var seen: Dictionary = teams.players.get(bot.target,{})
 		_guarding = bot.target if seen and seen.blocking and seen.look.dot(bot.contact.direction_to(body.position))>=.5 else 0
-	if p.casting=="Lock" or (bot.target and not p.salvo):
+	var cannon: bool = p.loadout.get("minigun")=="Autocannon"
+	var visible: bool = bot.target and bot.seen>=bot.react_at
+	if p.loadout.get("launcher")=="Demolisher":
+		var web := _web(teams,p,bot,order,visible)
+		if web: return web
+	elif p.casting=="Lock" or (bot.target and not p.salvo):
 		var lock := _lock(teams,p,bot,order)
 		if lock: return lock
 		if p.casting=="Lock":
 			_release = true
 			return {"busy":true,"action":"charge","label":"break_lock"}
+	if cannon: return _dome(teams,p,bot,order,visible)
 	var mode: String = bot.intent.get("mode",teams.settings.mode)
 	if bot.target:
 		_site = {}

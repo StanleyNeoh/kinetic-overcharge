@@ -1968,7 +1968,7 @@ func _pulse(p: Dictionary):
 		var distance: float = origin.distance_to(q.start)
 		if distance > 9 or not p.body.ray(origin,q.start).is_empty() or not p.body.ray(p.start,origin).is_empty():
 			continue
-		_damage(p,q,45,false,q.shield>0,false,"Boost pulse")
+		_damage(p,q,20,false,q.shield>0,false,"Boost pulse")
 		if not q.shield and settings.knockback:
 			var direction := origin.direction_to(q.start) if distance > 0.001 else Vector3(p.start).direction_to(origin)
 			_push(p,q,direction*(15-distance))

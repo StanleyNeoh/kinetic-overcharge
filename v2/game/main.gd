@@ -853,7 +853,9 @@ func start_practice(fight: bool):
 		if id != 1: headings[id] = PI
 	teams.action(1,"sandbox",{})
 	teams.action(1,"settings",{"size":2,"duration":120,"respawns":1})
-	if fight: teams.action(1,"start",{})
+	if fight:
+		bot_roster.equip(teams,bots,"sandbox")
+		teams.action(1,"start",{})
 	apply_team_state(view_for(1))
 
 func restart_practice():
@@ -1938,6 +1940,7 @@ func room_action(action: String, data: Dictionary) -> String:
 	if hunter not in roster: hunter = roster.keys()[0]
 	# Preserve explicit lobby assignments, including uneven teams.
 	teams.action(1,"settings",{"balance":false})
+	if lobby_mode in BOT_MODES: bot_roster.equip(teams,bots,lobby_mode)
 	var reason := ""
 	if lobby_mode == "trial":
 		load_arena(lobby_map)

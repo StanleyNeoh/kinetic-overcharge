@@ -1,12 +1,37 @@
 # How to evaluate tactical bots
 
-**Controller checks and research · 25 December 2026** · [Design](../../bot-tactics.md) · [Team coordination](../../team-coordination.md) · [Playbooks](playbooks.md) · [Hill example](hill.html) · [Study index](../README.md)
+**Controller checks and research · 26 December 2026** · [Design](../../bot-tactics.md) · [Team coordination](../../team-coordination.md) · [Playbooks](playbooks.md) · [Hill example](hill.html) · [Study index](../README.md)
 
 ## Question
 
-Can V2 bots win more useful fights through positioning, coordinated flight and recognition of opposing strategies while retaining the same imperfect aim? The reference is V2 2.0.1, workspace revision `0f6b3d1a21f7`. The candidate is [V2 2.0.2](../../../game/project.godot#L18) with the [shared roster](../../../game/bot_roster.gd), [team coordinator](../../../game/bot_coordinator.gd) and [pilot tactics](../../../game/bot_tactics.gd). The evidence below comes from automated play. Human evaluation is still open.
+Can V2 bots win more useful fights through positioning, coordinated flight and recognition of opposing strategies while retaining the same imperfect aim? The [current controller](../../bot-tactics.md) combines a [shared roster](../../../game/bot_roster.gd), [team coordinator](../../../game/bot_coordinator.gd), [pilot tactics](../../../game/bot_tactics.gd) and [weapon planners](../../bot-skills.md). Earlier tactical checks compared V2 2.0.1 at `0f6b3d1a21f7` with V2 2.0.2. The evidence below comes from automated play. Human evaluation is still open.
 
 ## Evidence
+
+### Weapon and focus fire checks
+
+Can a team exploit a confirmed opening across different loadouts while each pilot still has to see and recognize the opponent? V2 2.2.2, Windows x64, Godot 4.8 Standard, 60 simulation ticks per second. These checks include the concurrent flight changes in the working tree.
+
+**Research and plan.** [Guerrilla's multiplayer FPS research](https://www.guerrilla-games.com/read/a-hierarchically-layered-multiplayer-bot-system-for-a-first-person-shooter) separates team, group and individual decisions. [Browning and colleagues](https://www.cs.cmu.edu/~mmv/papers/05STP-IEEE.pdf) describe how coordinated plays can coexist with short-lived local opportunities. V2 already had scheduled departures, handoffs and mode tactics. The missing information was the equipped weapon and the difference between a requested effect and a confirmed one.
+
+1. Read weapon properties from [host combat](../../../game/team_combat.gd). The original class checks could wait for a sniper charge on a marksman rifle or send shotgun controls to Mirage.
+2. Keep local sequences in the [class planners](../../bot-skills.md#weapon-choices-and-finite-state-machines). Reserve contested targets or placements during preparation. Verify each follow-up against the actual lock, projectile, clone, hook or magazine.
+3. Run [focus fire](../../team-coordination.md#focus-fire) independently of the movement schedule. Use a confirmed mark or visible web as evidence. Preserve each pilot's perception, reaction, steering and aim settings.
+
+**Controlled checks.** The [fixed firing lane](../../../game/tests/bot_loadouts.gd) passed 55 checks. Two observers switched from a nearer opponent to a marked pilot and resumed independent targeting after the focus window. A hidden marked pilot updated radar without authorizing a direct shot. Other checks covered an interrupted lock, a body switch, cancellation before web launch, a grenade hit after a snare, friendly splash, firing through friendly domes, a cancelled Frontier fan and ordinary fire with abilities off. The [coordination fixture](../../../game/tests/bot_coordination.gd) passed 3,114 checks including the tied and leading Hammer pair cases.
+
+**Match method.** Use `--loadouts` with [the scrimmage fixture](../../../game/tests/bot_modes.gd) to apply the launch equipment policy. These are Normal bots with a rotating class lineup, one short match per map and mode. The short fixture allows 30 seconds for most modes and 60 seconds for Hammer. Elimination covers one round. The [record definitions](schema.md) distinguish events, victims and pilot ticks. A focus order alone says nothing about simultaneous hits.
+
+All 60 short 2v2 matches across ten arenas and all 12 short 4v4 matches on Overcharge and Velocity passed their mode checks. The following counts combine both teams.
+
+| Sample | Completed marks | Mirage deployments | Body switches | Web launches | Snared pilots | Domes | Grabs | Blade swings | Flashes | Afterimages | Matches with focus orders |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2v2 | 103 | 54 | 3 | 125 | 90 | 80 | 118 | 198 | 71 | 16 | 52 of 60 |
+| 4v4 | 33 | 25 | 3 | 41 | 30 | 32 | 41 | 59 | 28 | 6 | 12 of 12 |
+
+**Hammer remains a challenge.** The first 2v2 run on Velocity ended without a pickup. After the late support change, the pair fixture verified the score-dependent assignment and the Velocity replay produced two pickups. Other tuning and flight changes also differed between runs, so this comparison cannot isolate the cause. The ten short 2v2 games produced 31 pickups and three captures. The two short 4v4 games produced six pickups and no captures.
+
+Two separate ten-minute 2v2 matches produced 24 pickups each. Overcharge ended 0–1 with the first capture at 31.45 seconds. Velocity ended 0–2 with the first capture at 73.03 seconds. These results demonstrate completed returns under pressure. They do not establish a win-rate improvement or how the bots feel to human opponents.
 
 ### Navigation checks on 25 December 2026
 
@@ -77,17 +102,17 @@ The eight-pilot audit with class planners measured 1.022 / 1.586 / 1.916 ms for 
 
 ### Reproduction
 
-Use the [Windows setup](../../../../docs/agents/godot-windows.md) and [isolated profile](../../../game/README.md#verify) from the repository root. Check exit status, the completion line and script errors for every command. The [output schema](schema.md) defines the three scrimmage record types. Keep the two roster sizes in separate logs under `build/`.
+Use the [Windows setup](../../../../docs/agents/godot-windows.md) and [isolated profile](../../../game/README.md#verify) from the repository root. Check exit status, the completion line and script errors for every command. The [output schema](schema.md) defines all four scrimmage record types. Keep each run in a separate log under `build/`. Omit `--loadouts` to run the earlier class-only fixture.
 
 ```powershell
-foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_navigation','bot_tactics','bot_identity','bot_objective','bot_hacker','bot_operator','bot_rogue','bot_skills','arena_audit') {
+foreach ($test in 'bot_coordination','bot_position','bot_flight','bot_navigation','bot_tactics','bot_identity','bot_objective','bot_hacker','bot_operator','bot_rogue','bot_skills','bot_loadouts','arena_audit') {
     & $godot --path v2/game --headless --fixed-fps 60 --script "res://tests/$test.gd"
     if ($LASTEXITCODE) { throw "$test failed" }
 }
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --all --tactics --skills
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-teams --tactics --skills
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-hammer --tactics --skills
-& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --full-teams --full-hammer --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --loadouts --all --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --loadouts --full-teams --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --loadouts --full-hammer --tactics --skills
+& $godot --path v2/game --headless --fixed-fps 60 --script res://tests/bot_modes.gd -- --loadouts --full-teams --full-hammer --tactics --skills
 ```
 
 ### External research and design implications

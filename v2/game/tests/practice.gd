@@ -302,6 +302,7 @@ func _initialize():
 	game.start_practice(true)
 	var enemy = game.teams.players[2]
 	var start: Vector3 = enemy.body.position
+	var opening_shots: int = enemy.shot_seq
 	game.show_menu(true)
 	advance(12)
 	check(game.teams.timer == 7200 and start == enemy.body.position,"paused")
@@ -309,7 +310,7 @@ func _initialize():
 	advance(30)
 	check(start.distance_to(enemy.body.position) > 1 and game.pilot.hp == 100,"advance before firing")
 	advance(100)
-	check(enemy.ammo[0] < 8,"bot fires")
+	check(enemy.shot_seq>opening_shots,"bot fires its primary or secondary")
 	for i in 9000:
 		if game.teams.phase == "result": break
 		advance(1)
