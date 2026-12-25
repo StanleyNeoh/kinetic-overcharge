@@ -188,18 +188,18 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L1027) start directly below the crosshair. Each coin inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. [Landing](../game/team_combat.gd#L1532) ends its shot window and clears its hit history.
+**Rules.** All three [tosses](../game/team_combat.gd#L1034) start directly below the crosshair. Each coin inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. [Landing](../game/team_combat.gd#L1505) ends its shot window and clears its hit history.
 
-The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L896) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
+The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L903) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
 
-The [ricochet](../game/team_combat.gd#L1075) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. Every ricochet scores a regular crit as soon as the coin becomes a target. Only direct headshots earn the 3× multiplier.
+The [ricochet](../game/team_combat.gd#L1082) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. Every ricochet scores a regular crit as soon as the coin becomes a target. Only direct headshots earn the 3× multiplier.
 
 | Revolver fire | Body | Ricochet (2×) | Direct headshot (3×) |
 | --- | ---: | ---: | ---: |
 | Single shot | 45 | 90 | 135 |
 | Fan round | 35 | 70 | 105 |
 
-Hold Aim to queue rounds and release to [fan along the crosshair](../game/team_combat.gd#L867). The rounds stay queued if the coin lands or hits an enemy while Aim is held.
+Hold Aim to queue rounds and release to [fan along the crosshair](../game/team_combat.gd#L874). The rounds stay queued if the coin lands or hits an enemy while Aim is held.
 
 **The safe corner shot has two separate sightlines.** Measure the shot from the Rogue's eye to the coin, then from the coin to a likely enemy head position. The direct line from the Rogue to the enemy can remain blocked. A wall bounce can put the coin into position, but the revolver round still needs to reach it.
 
