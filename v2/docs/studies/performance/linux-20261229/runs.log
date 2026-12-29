@@ -1,0 +1,347 @@
+BASELINE 567f91915e5b5fa51c277c5ce485e9e9ae9e5c4c
+BLOCKS 8
+GAME before 5ef7981f136df9cd635757c35398f841dd281c747ea345eb0e9d505c798c0ae5
+GAME after d3954da10a96a4603d6c2d7c1c4609e43319495f7f53fa8c8ae04bbf695b2400
+RUN trace before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[78,102,113,31682],"fingerprint":44484800,"inputs":[271,445,878,329889],"lane":"duel","local":[121,156,169,146288],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[78,123,144,32739],"score":[0,2],"simulation":[241,462,550,321273],"smoke_peak":0,"ticks":1200,"total":[691,1109,1390,867194]}
+WEAPON {"bytes":7885576,"encode":[851,1089,1151,341295],"fingerprint":3263284973,"inputs":[1030,1633,2107,1298158],"lane":"squad","local":[281,397,483,346941],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[665,940,1064,274225],"score":[4,6],"simulation":[1274,2511,3438,1668148],"smoke_peak":0,"ticks":1200,"total":[3071,5468,6376,3973012]}
+WEAPON {"bytes":9055738,"encode":[1154,1590,1702,468721],"fingerprint":1089748366,"inputs":[14,31,68,19005],"lane":"minefield","local":[347,528,621,434740],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1052,1507,1659,430893],"score":[0,0],"simulation":[2124,3033,3214,2157563],"smoke_peak":0,"ticks":1200,"total":[2875,6127,6729,3588113]}
+SWEEPS [3934,1701,537,386,856]
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[357,536,769,456265],"lane":"range","local":[814,1194,2106,1041365],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2106,3073,4438,2654632],"smoke_peak":0,"ticks":1200,"total":[3294,4794,6730,4153332]}
+WEAPON {"bytes":5232609,"encode":[757,999,1035,313195],"fingerprint":3693347493,"inputs":[11,16,22,13315],"lane":"sensors","local":[301,419,455,371564],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1069,1622,1757,446221],"score":[0,0],"simulation":[662,937,1006,820805],"smoke_peak":4,"ticks":1200,"total":[1150,3647,3989,2000661]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[68,1126,1552,280063]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN trace after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[81,106,117,33006],"fingerprint":44484800,"inputs":[254,433,819,318971],"lane":"duel","local":[124,165,187,151999],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[46,83,96,20004],"score":[0,2],"simulation":[229,413,504,299492],"smoke_peak":0,"ticks":1200,"total":[662,1040,1290,828787]}
+WEAPON {"bytes":7885576,"encode":[903,1098,1644,360718],"fingerprint":3263284973,"inputs":[1017,1773,2314,1298913],"lane":"squad","local":[273,440,723,349490],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[348,482,709,143792],"score":[4,6],"simulation":[1145,2646,4016,1624295],"smoke_peak":0,"ticks":1200,"total":[2919,5509,7631,3814362]}
+WEAPON {"bytes":9055738,"encode":[1142,1505,1557,458724],"fingerprint":1089748366,"inputs":[13,30,67,18146],"lane":"minefield","local":[355,502,567,433335],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[329,422,459,130436],"score":[0,0],"simulation":[918,1286,1375,1071067],"smoke_peak":0,"ticks":1200,"total":[1504,3489,3785,2151785]}
+SWEEPS [3934,1701,537,386,856]
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[193,254,290,234695],"lane":"range","local":[645,824,902,784365],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[994,1557,1743,1236889],"smoke_peak":0,"ticks":1200,"total":[1840,2562,2791,2256779]}
+WEAPON {"bytes":5232609,"encode":[833,1020,1064,333431],"fingerprint":3693347493,"inputs":[12,17,27,14371],"lane":"sensors","local":[294,371,409,349221],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[380,487,526,152363],"score":[0,0],"simulation":[670,897,953,801465],"smoke_peak":4,"ticks":1200,"total":[1147,2681,2785,1691787]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[56,79,91,68609]}
+WEAPON PERFORMANCE COMPLETE 6
+MATCH 273497224 f95da4fc69558c010dc9a98bcc76a052f85531c3e830a6275629302465dd2c9f
+RUN 1 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[98,123,139,39256],"fingerprint":44484800,"inputs":[268,453,884,330943],"lane":"duel","local":[125,161,177,149545],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[82,127,147,34121],"score":[0,2],"simulation":[248,476,574,337479],"smoke_peak":0,"ticks":1200,"total":[710,1152,1477,896750]}
+WEAPON {"bytes":7885576,"encode":[861,1098,1194,347900],"fingerprint":3263284973,"inputs":[951,1485,1876,1196909],"lane":"squad","local":[254,351,406,312458],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[678,891,968,274394],"score":[4,6],"simulation":[1243,2450,3200,1642819],"smoke_peak":0,"ticks":1200,"total":[2946,5208,5943,3814704]}
+WEAPON {"bytes":9055738,"encode":[1225,1609,1686,489918],"fingerprint":1089748366,"inputs":[12,54,71,19834],"lane":"minefield","local":[354,593,830,445977],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1164,1610,1771,455031],"score":[0,0],"simulation":[2200,3021,3205,2172717],"smoke_peak":0,"ticks":1200,"total":[2992,6251,6820,3681435]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[328,447,485,397433],"lane":"range","local":[796,1080,1191,964748],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1972,2685,2956,2389257],"smoke_peak":0,"ticks":1200,"total":[3089,4101,4515,3752561]}
+WEAPON {"bytes":5232609,"encode":[821,1037,1133,335130],"fingerprint":3693347493,"inputs":[10,50,69,18073],"lane":"sensors","local":[297,417,455,365085],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1123,1738,1899,475028],"score":[0,0],"simulation":[673,967,1019,832295],"smoke_peak":4,"ticks":1200,"total":[1236,3733,4162,2070963]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1226,1717,293127]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 2 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[90,117,126,36009],"fingerprint":44484800,"inputs":[255,413,827,309144],"lane":"duel","local":[123,163,186,148611],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[46,79,93,19907],"score":[0,2],"simulation":[224,414,535,298875],"smoke_peak":0,"ticks":1200,"total":[653,1026,1298,817468]}
+WEAPON {"bytes":7885576,"encode":[882,1198,1628,364128],"fingerprint":3263284973,"inputs":[1001,1660,2850,1296088],"lane":"squad","local":[273,447,573,351855],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[357,510,633,145931],"score":[4,6],"simulation":[1206,2439,3229,1602690],"smoke_peak":0,"ticks":1200,"total":[2948,5061,6333,3801529]}
+WEAPON {"bytes":9055738,"encode":[1316,1990,6046,590733],"fingerprint":1089748366,"inputs":[12,42,70,21629],"lane":"minefield","local":[399,745,3338,604524],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[355,599,1294,156863],"score":[0,0],"simulation":[1007,1613,5229,1317313],"smoke_peak":0,"ticks":1200,"total":[1670,4206,12528,2749180]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[199,246,274,233895],"lane":"range","local":[707,841,914,830929],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1050,1623,1760,1331601],"smoke_peak":0,"ticks":1200,"total":[1969,2630,2835,2397230]}
+WEAPON {"bytes":5232609,"encode":[796,982,1016,320306],"fingerprint":3693347493,"inputs":[9,28,43,14061],"lane":"sensors","local":[258,332,372,311821],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[357,462,521,144305],"score":[0,0],"simulation":[615,833,904,738172],"smoke_peak":4,"ticks":1200,"total":[1021,2366,2553,1563432]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[56,78,90,68957]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 3 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[92,122,140,37679],"fingerprint":44484800,"inputs":[267,462,913,328193],"lane":"duel","local":[129,174,197,156278],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[47,87,111,21064],"score":[0,2],"simulation":[236,463,574,320478],"smoke_peak":0,"ticks":1200,"total":[685,1155,1418,869189]}
+WEAPON {"bytes":7885576,"encode":[996,1160,1234,394135],"fingerprint":3263284973,"inputs":[1118,1747,2246,1405543],"lane":"squad","local":[315,455,546,393677],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[401,535,605,162138],"score":[4,6],"simulation":[1299,2650,3408,1721251],"smoke_peak":0,"ticks":1200,"total":[3239,5542,6744,4125508]}
+WEAPON {"bytes":9055738,"encode":[1109,1550,1640,457413],"fingerprint":1089748366,"inputs":[11,38,61,16526],"lane":"minefield","local":[346,518,591,428213],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[319,426,462,126747],"score":[0,0],"simulation":[853,1224,1351,1015294],"smoke_peak":0,"ticks":1200,"total":[1446,3452,3835,2087386]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[201,261,293,238065],"lane":"range","local":[702,868,966,839183],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1058,1624,1839,1344848],"smoke_peak":0,"ticks":1200,"total":[1984,2660,2949,2423025]}
+WEAPON {"bytes":5232609,"encode":[820,1007,1032,328000],"fingerprint":3693347493,"inputs":[10,28,46,14176],"lane":"sensors","local":[270,340,375,321879],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[372,492,531,149906],"score":[0,0],"simulation":[630,877,953,759347],"smoke_peak":4,"ticks":1200,"total":[1068,2496,2725,1610030]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[58,80,93,70730]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 4 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[92,112,126,36799],"fingerprint":44484800,"inputs":[269,447,821,322777],"lane":"duel","local":[123,163,183,145927],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[78,119,142,32505],"score":[0,2],"simulation":[242,472,590,325756],"smoke_peak":0,"ticks":1200,"total":[705,1139,1371,869111]}
+WEAPON {"bytes":7885576,"encode":[886,1127,1231,359007],"fingerprint":3263284973,"inputs":[1040,1623,2083,1291277],"lane":"squad","local":[288,429,502,355570],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[728,963,1104,294537],"score":[4,6],"simulation":[1311,2520,3305,1717836],"smoke_peak":0,"ticks":1200,"total":[3182,5527,6536,4072825]}
+WEAPON {"bytes":9055738,"encode":[1210,1639,1759,483828],"fingerprint":1089748366,"inputs":[12,56,77,20277],"lane":"minefield","local":[354,600,773,452693],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1157,1618,1831,458600],"score":[0,0],"simulation":[2164,3060,3296,2174915],"smoke_peak":0,"ticks":1200,"total":[2967,6217,7004,3691909]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[287,377,424,343432],"lane":"range","local":[717,905,1015,859809],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1848,2523,2826,2242129],"smoke_peak":0,"ticks":1200,"total":[2830,3672,4123,3446373]}
+WEAPON {"bytes":5232609,"encode":[824,1079,1180,338346],"fingerprint":3693347493,"inputs":[10,50,77,17555],"lane":"sensors","local":[303,444,500,377233],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1129,1841,2061,481746],"score":[0,0],"simulation":[696,1001,1100,850679],"smoke_peak":4,"ticks":1200,"total":[1242,3851,4489,2114510]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1183,1658,292954]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 5 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[101,135,161,41265],"fingerprint":44484800,"inputs":[281,465,894,343579],"lane":"duel","local":[127,166,187,153937],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[85,129,145,35191],"score":[0,2],"simulation":[251,500,608,343922],"smoke_peak":0,"ticks":1200,"total":[735,1195,1464,923424]}
+WEAPON {"bytes":7885576,"encode":[841,1072,1141,341778],"fingerprint":3263284973,"inputs":[953,1471,1954,1197706],"lane":"squad","local":[254,361,426,315069],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[664,868,941,266763],"score":[4,6],"simulation":[1231,2409,3178,1628723],"smoke_peak":0,"ticks":1200,"total":[2962,5167,5928,3794520]}
+WEAPON {"bytes":9055738,"encode":[1424,3600,9201,770511],"fingerprint":1089748366,"inputs":[14,59,80,23390],"lane":"minefield","local":[423,953,3941,672165],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1348,2320,7898,642592],"score":[0,0],"simulation":[2433,5279,12182,3010361],"smoke_peak":0,"ticks":1200,"total":[3495,8870,21509,5287081]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[317,422,481,379650],"lane":"range","local":[777,1029,1209,936106],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1988,2749,3093,2425571],"smoke_peak":0,"ticks":1200,"total":[3090,4096,4609,3742289]}
+WEAPON {"bytes":5232609,"encode":[892,1114,1275,355785],"fingerprint":3693347493,"inputs":[10,44,62,16955],"lane":"sensors","local":[315,447,542,385758],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1183,1818,2007,495385],"score":[0,0],"simulation":[710,999,1100,869467],"smoke_peak":4,"ticks":1200,"total":[1243,3804,4406,2172321]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[62,1100,1477,261787]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 6 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[93,120,163,37750],"fingerprint":44484800,"inputs":[270,479,872,338019],"lane":"duel","local":[132,178,210,162605],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,84,105,21525],"score":[0,2],"simulation":[233,446,546,320482],"smoke_peak":0,"ticks":1200,"total":[697,1123,1485,885806]}
+WEAPON {"bytes":7885576,"encode":[927,1151,1259,367481],"fingerprint":3263284973,"inputs":[1030,1635,2090,1289771],"lane":"squad","local":[284,417,553,354027],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[363,499,552,148045],"score":[4,6],"simulation":[1195,2497,3376,1615259],"smoke_peak":0,"ticks":1200,"total":[2961,5130,6070,3814932]}
+WEAPON {"bytes":9055738,"encode":[1220,1614,1711,499240],"fingerprint":1089748366,"inputs":[11,42,63,17790],"lane":"minefield","local":[364,519,578,447675],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[330,422,535,132302],"score":[0,0],"simulation":[936,1271,1383,1086212],"smoke_peak":0,"ticks":1200,"total":[1535,3680,3868,2228334]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[191,249,280,227594],"lane":"range","local":[678,840,961,811561],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1027,1567,1707,1285854],"smoke_peak":0,"ticks":1200,"total":[1923,2581,2829,2325901]}
+WEAPON {"bytes":5232609,"encode":[877,1028,1071,345155],"fingerprint":3693347493,"inputs":[10,29,50,14948],"lane":"sensors","local":[285,359,385,340765],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[399,505,582,157834],"score":[0,0],"simulation":[665,881,947,796307],"smoke_peak":4,"ticks":1200,"total":[1144,2609,2754,1693256]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[54,79,101,66608]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 7 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[90,121,160,37084],"fingerprint":44484800,"inputs":[264,458,870,329084],"lane":"duel","local":[127,174,198,155486],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[47,82,98,20316],"score":[0,2],"simulation":[232,471,572,316410],"smoke_peak":0,"ticks":1200,"total":[689,1120,1516,863853]}
+WEAPON {"bytes":7885576,"encode":[909,1127,1217,364809],"fingerprint":3263284973,"inputs":[1033,1578,2013,1284969],"lane":"squad","local":[292,412,513,360663],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[363,502,573,148978],"score":[4,6],"simulation":[1211,2496,3105,1617240],"smoke_peak":0,"ticks":1200,"total":[2985,5018,5808,3819197]}
+WEAPON {"bytes":9055738,"encode":[1260,1539,1606,488189],"fingerprint":1089748366,"inputs":[11,32,63,16138],"lane":"minefield","local":[352,497,555,432621],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[317,412,468,126420],"score":[0,0],"simulation":[933,1227,1346,1058275],"smoke_peak":0,"ticks":1200,"total":[1489,3517,3756,2163248]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[206,272,367,246773],"lane":"range","local":[729,917,1146,877770],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1099,1738,2023,1391097],"smoke_peak":0,"ticks":1200,"total":[2047,2828,3249,2516552]}
+WEAPON {"bytes":5232609,"encode":[927,1085,1241,368706],"fingerprint":3693347493,"inputs":[11,41,64,18312],"lane":"sensors","local":[306,396,497,370616],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[422,572,639,172671],"score":[0,0],"simulation":[716,950,1089,849402],"smoke_peak":4,"ticks":1200,"total":[1187,2784,3086,1827314]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[61,80,99,74229]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 8 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[95,122,133,38506],"fingerprint":44484800,"inputs":[269,447,859,326568],"lane":"duel","local":[118,158,178,145666],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[77,127,144,33303],"score":[0,2],"simulation":[245,464,591,330786],"smoke_peak":0,"ticks":1200,"total":[700,1119,1395,880080]}
+WEAPON {"bytes":7885576,"encode":[883,1115,1188,355065],"fingerprint":3263284973,"inputs":[1009,1545,1975,1261372],"lane":"squad","local":[268,397,488,331493],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[708,935,1021,285051],"score":[4,6],"simulation":[1292,2586,3533,1698633],"smoke_peak":0,"ticks":1200,"total":[3037,5373,6924,3980026]}
+WEAPON {"bytes":9055738,"encode":[1276,2040,8132,606266],"fingerprint":1089748366,"inputs":[13,59,82,34979],"lane":"minefield","local":[369,964,4251,650442],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1246,2076,12085,649167],"score":[0,0],"simulation":[2260,3864,10318,2629849],"smoke_peak":0,"ticks":1200,"total":[3168,7443,20758,4724896]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[379,801,1277,530338],"lane":"range","local":[912,1959,4029,1317080],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2307,4842,7761,3280369],"smoke_peak":0,"ticks":1200,"total":[3608,7579,12839,5129130]}
+WEAPON {"bytes":5232609,"encode":[909,1092,1211,359781],"fingerprint":3693347493,"inputs":[10,45,60,16644],"lane":"sensors","local":[320,438,510,392470],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1177,1784,2006,500141],"score":[0,0],"simulation":[720,991,1073,878967],"smoke_peak":4,"ticks":1200,"total":[1293,3930,4360,2200806]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[67,1203,1692,291685]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 9 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[92,126,158,38034],"fingerprint":44484800,"inputs":[259,453,836,323500],"lane":"duel","local":[121,165,194,149633],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[78,131,166,33065],"score":[0,2],"simulation":[240,470,580,325492],"smoke_peak":0,"ticks":1200,"total":[691,1144,1335,875658]}
+WEAPON {"bytes":7885576,"encode":[908,1104,1172,359586],"fingerprint":3263284973,"inputs":[1022,1561,1992,1282808],"lane":"squad","local":[281,395,481,346899],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[722,948,1044,289657],"score":[4,6],"simulation":[1272,2517,3213,1703399],"smoke_peak":0,"ticks":1200,"total":[3111,5487,6157,4035255]}
+WEAPON {"bytes":9055738,"encode":[1192,1632,1708,485497],"fingerprint":1089748366,"inputs":[12,58,82,20081],"lane":"minefield","local":[336,591,714,437521],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1127,1595,1735,455483],"score":[0,0],"simulation":[2167,3048,3232,2174515],"smoke_peak":0,"ticks":1200,"total":[2938,6285,6939,3668675]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[334,439,477,395230],"lane":"range","local":[807,1026,1129,957798],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2060,2782,3006,2474819],"smoke_peak":0,"ticks":1200,"total":[3215,4120,4459,3828892]}
+WEAPON {"bytes":5232609,"encode":[869,1058,1121,348870],"fingerprint":3693347493,"inputs":[10,42,60,16319],"lane":"sensors","local":[314,427,471,382752],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1124,1779,1899,488461],"score":[0,0],"simulation":[703,959,1016,861511],"smoke_peak":4,"ticks":1200,"total":[1253,3921,4231,2144246]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[65,1174,1683,294966]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 10 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[88,114,133,35756],"fingerprint":44484800,"inputs":[258,443,837,318952],"lane":"duel","local":[125,174,196,153082],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,83,98,20569],"score":[0,2],"simulation":[228,424,539,305185],"smoke_peak":0,"ticks":1200,"total":[677,1081,1332,838793]}
+WEAPON {"bytes":7885576,"encode":[895,1143,1240,358701],"fingerprint":3263284973,"inputs":[1019,1602,2126,1274230],"lane":"squad","local":[278,444,570,351979],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[360,509,571,146672],"score":[4,6],"simulation":[1190,2562,3593,1611859],"smoke_peak":0,"ticks":1200,"total":[2945,5185,6534,3785541]}
+WEAPON {"bytes":9055738,"encode":[1141,1552,1633,467542],"fingerprint":1089748366,"inputs":[11,42,65,16899],"lane":"minefield","local":[350,505,581,428800],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[323,426,486,129026],"score":[0,0],"simulation":[882,1248,1372,1047720],"smoke_peak":0,"ticks":1200,"total":[1466,3480,3833,2133163]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[206,275,331,245050],"lane":"range","local":[713,914,1041,857918],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1083,1691,1861,1362572],"smoke_peak":0,"ticks":1200,"total":[2012,2784,3138,2466401]}
+WEAPON {"bytes":5232609,"encode":[850,1038,1106,340094],"fingerprint":3693347493,"inputs":[11,35,55,15753],"lane":"sensors","local":[281,359,390,337649],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[390,514,615,157409],"score":[0,0],"simulation":[642,891,1003,783635],"smoke_peak":4,"ticks":1200,"total":[1096,2553,2816,1675877]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[59,84,109,71918]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 11 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[92,123,143,37388],"fingerprint":44484800,"inputs":[263,450,856,321889],"lane":"duel","local":[125,172,190,152899],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[45,90,111,20513],"score":[0,2],"simulation":[224,429,512,308486],"smoke_peak":0,"ticks":1200,"total":[659,1120,1359,846347]}
+WEAPON {"bytes":7885576,"encode":[945,1271,2190,391222],"fingerprint":3263284973,"inputs":[1040,1902,2998,1367274],"lane":"squad","local":[278,503,868,382087],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[367,559,702,153583],"score":[4,6],"simulation":[1248,2763,4089,1713255],"smoke_peak":0,"ticks":1200,"total":[3077,5714,8766,4053853]}
+WEAPON {"bytes":9055738,"encode":[1347,2224,3268,574977],"fingerprint":1089748366,"inputs":[13,42,77,21577],"lane":"minefield","local":[414,805,1362,552371],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[360,572,1425,163633],"score":[0,0],"simulation":[1045,1726,2807,1292257],"smoke_peak":0,"ticks":1200,"total":[1775,4389,6190,2660870]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[224,321,495,283888],"lane":"range","local":[771,1090,1608,970467],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1162,1878,2353,1521114],"smoke_peak":0,"ticks":1200,"total":[2188,3175,4377,2776474]}
+WEAPON {"bytes":5232609,"encode":[931,1274,1550,381182],"fingerprint":3693347493,"inputs":[11,34,59,17512],"lane":"sensors","local":[302,484,925,388040],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[437,790,1244,189028],"score":[0,0],"simulation":[708,1105,1490,888520],"smoke_peak":4,"ticks":1200,"total":[1255,3027,3707,1913846]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[65,91,123,79564]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 12 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[102,146,252,43054],"fingerprint":44484800,"inputs":[293,544,989,367018],"lane":"duel","local":[130,204,351,168758],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[85,151,217,37524],"score":[0,2],"simulation":[270,504,782,370713],"smoke_peak":0,"ticks":1200,"total":[780,1376,1812,992868]}
+WEAPON {"bytes":7885576,"encode":[958,1154,1451,380801],"fingerprint":3263284973,"inputs":[1093,1763,2294,1375412],"lane":"squad","local":[309,459,655,384613],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[787,1047,1458,315195],"score":[4,6],"simulation":[1375,2754,3471,1799023],"smoke_peak":0,"ticks":1200,"total":[3389,5888,6937,4315963]}
+WEAPON {"bytes":9055738,"encode":[1268,1793,2160,530193],"fingerprint":1089748366,"inputs":[14,65,78,23423],"lane":"minefield","local":[397,693,955,508525],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1275,1769,2026,503106],"score":[0,0],"simulation":[2335,3260,3724,2365689],"smoke_peak":0,"ticks":1200,"total":[3271,6868,7733,4053620]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[307,418,512,377362],"lane":"range","local":[766,1021,1344,928550],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1954,2709,3043,2380467],"smoke_peak":0,"ticks":1200,"total":[3030,3988,4655,3687418]}
+WEAPON {"bytes":5232609,"encode":[891,1074,1141,353102],"fingerprint":3693347493,"inputs":[10,45,63,17526],"lane":"sensors","local":[317,437,511,388215],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1187,1781,2083,507419],"score":[0,0],"simulation":[718,991,1103,880384],"smoke_peak":4,"ticks":1200,"total":[1273,3901,4313,2194686]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1185,1596,285511]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 13 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[92,119,129,37240],"fingerprint":44484800,"inputs":[263,443,840,326474],"lane":"duel","local":[122,158,180,148020],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[79,125,147,32892],"score":[0,2],"simulation":[249,443,559,330762],"smoke_peak":0,"ticks":1200,"total":[707,1089,1420,880823]}
+WEAPON {"bytes":7885576,"encode":[892,1123,1226,357798],"fingerprint":3263284973,"inputs":[1016,1627,2234,1297352],"lane":"squad","local":[275,429,546,347358],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[714,1001,1177,292839],"score":[4,6],"simulation":[1303,2526,3433,1714704],"smoke_peak":0,"ticks":1200,"total":[3158,5587,6785,4064233]}
+WEAPON {"bytes":9055738,"encode":[1207,1691,2080,499554],"fingerprint":1089748366,"inputs":[12,53,73,19908],"lane":"minefield","local":[343,576,728,436832],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1112,1593,2077,454320],"score":[0,0],"simulation":[2158,3024,3363,2184275],"smoke_peak":0,"ticks":1200,"total":[3000,6322,7083,3686387]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[290,407,490,352571],"lane":"range","local":[717,964,1181,878074],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1849,2561,2908,2257635],"smoke_peak":0,"ticks":1200,"total":[2870,3812,4331,3489296]}
+WEAPON {"bytes":5232609,"encode":[854,1119,1167,349130],"fingerprint":3693347493,"inputs":[10,42,58,16153],"lane":"sensors","local":[307,448,520,382918],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1139,1890,2009,493616],"score":[0,0],"simulation":[698,1015,1086,860693],"smoke_peak":4,"ticks":1200,"total":[1272,4111,4498,2149624]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[67,1145,1574,274503]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 14 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[104,148,260,43355],"fingerprint":44484800,"inputs":[309,670,1122,399708],"lane":"duel","local":[146,226,424,189914],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[54,104,228,25619],"score":[0,2],"simulation":[258,569,957,372893],"smoke_peak":0,"ticks":1200,"total":[799,1480,2463,1039465]}
+WEAPON {"bytes":7885576,"encode":[948,1178,1889,388019],"fingerprint":3263284973,"inputs":[1116,1756,2263,1393061],"lane":"squad","local":[313,513,684,402507],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[405,566,676,164242],"score":[4,6],"simulation":[1252,2696,3714,1698457],"smoke_peak":0,"ticks":1200,"total":[3160,5593,7190,4099524]}
+WEAPON {"bytes":9055738,"encode":[1143,1568,1673,472362],"fingerprint":1089748366,"inputs":[11,36,63,16428],"lane":"minefield","local":[358,534,635,440976],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[325,417,477,128939],"score":[0,0],"simulation":[896,1254,1383,1054805],"smoke_peak":0,"ticks":1200,"total":[1501,3590,3896,2157680]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[196,261,313,233822],"lane":"range","local":[702,905,1159,841123],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1057,1671,2029,1345459],"smoke_peak":0,"ticks":1200,"total":[1968,2778,3345,2421274]}
+WEAPON {"bytes":5232609,"encode":[907,1093,1462,363864],"fingerprint":3693347493,"inputs":[11,27,46,15644],"lane":"sensors","local":[299,393,487,363883],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[406,570,685,168574],"score":[0,0],"simulation":[766,1079,1250,928199],"smoke_peak":4,"ticks":1200,"total":[1276,2837,3185,1886143]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[61,85,100,74606]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 15 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[94,126,154,38565],"fingerprint":44484800,"inputs":[279,451,887,332189],"lane":"duel","local":[130,173,200,157150],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,83,102,20719],"score":[0,2],"simulation":[231,478,585,319360],"smoke_peak":0,"ticks":1200,"total":[685,1153,1407,873525]}
+WEAPON {"bytes":7885576,"encode":[913,1154,1240,369377],"fingerprint":3263284973,"inputs":[1061,1671,2203,1341557],"lane":"squad","local":[299,422,507,369592],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[391,530,591,157527],"score":[4,6],"simulation":[1226,2538,3313,1649038],"smoke_peak":0,"ticks":1200,"total":[3091,5178,6144,3931646]}
+WEAPON {"bytes":9055738,"encode":[1146,1565,1829,476828],"fingerprint":1089748366,"inputs":[11,41,61,16454],"lane":"minefield","local":[355,534,629,438838],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[323,424,476,129205],"score":[0,0],"simulation":[907,1283,1405,1073604],"smoke_peak":0,"ticks":1200,"total":[1515,3548,3913,2179492]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[200,265,325,238905],"lane":"range","local":[712,886,969,845401],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1100,1677,1871,1394614],"smoke_peak":0,"ticks":1200,"total":[2028,2709,3010,2479802]}
+WEAPON {"bytes":5232609,"encode":[834,1038,1103,333901],"fingerprint":3693347493,"inputs":[10,25,47,14080],"lane":"sensors","local":[277,360,437,337451],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[388,532,617,159296],"score":[0,0],"simulation":[660,928,1023,799044],"smoke_peak":4,"ticks":1200,"total":[1120,2595,2897,1684006]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[60,83,99,72251]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 16 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[96,127,145,38958],"fingerprint":44484800,"inputs":[275,463,909,335981],"lane":"duel","local":[126,162,181,150020],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[81,129,153,33899],"score":[0,2],"simulation":[257,486,594,337009],"smoke_peak":0,"ticks":1200,"total":[728,1146,1492,901456]}
+WEAPON {"bytes":7885576,"encode":[944,1108,1218,377182],"fingerprint":3263284973,"inputs":[1041,1590,2120,1302807],"lane":"squad","local":[285,399,468,351628],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[742,954,1023,295331],"score":[4,6],"simulation":[1317,2576,3347,1731588],"smoke_peak":0,"ticks":1200,"total":[3203,5478,6296,4111446]}
+WEAPON {"bytes":9055738,"encode":[1210,1678,1800,491054],"fingerprint":1089748366,"inputs":[12,53,68,19318],"lane":"minefield","local":[334,570,753,431445],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1079,1587,1752,444252],"score":[0,0],"simulation":[2088,3051,3231,2137380],"smoke_peak":0,"ticks":1200,"total":[2918,6179,6974,3619088]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[290,403,445,350429],"lane":"range","local":[725,953,1083,878319],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1859,2569,2823,2269288],"smoke_peak":0,"ticks":1200,"total":[2881,3816,4148,3498919]}
+WEAPON {"bytes":5232609,"encode":[929,1070,1154,363443],"fingerprint":3693347493,"inputs":[10,44,59,17800],"lane":"sensors","local":[319,422,478,389060],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1201,1736,1853,507158],"score":[0,0],"simulation":[736,979,1040,888998],"smoke_peak":4,"ticks":1200,"total":[1283,3906,4180,2214511]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[67,1171,1600,283555]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 17 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[91,116,129,36917],"fingerprint":44484800,"inputs":[266,434,827,325143],"lane":"duel","local":[122,158,179,147328],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[81,125,147,33332],"score":[0,2],"simulation":[242,483,593,328042],"smoke_peak":0,"ticks":1200,"total":[699,1138,1384,876183]}
+WEAPON {"bytes":7885576,"encode":[1010,1396,2759,418279],"fingerprint":3263284973,"inputs":[1199,2148,3338,1570073],"lane":"squad","local":[333,628,1021,455929],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[835,1211,1625,352059],"score":[4,6],"simulation":[1409,3465,5467,2005149],"smoke_peak":0,"ticks":1200,"total":[3614,6980,11330,4882938]}
+WEAPON {"bytes":9055738,"encode":[1225,1658,1808,497329],"fingerprint":1089748366,"inputs":[13,58,79,21839],"lane":"minefield","local":[359,620,806,459287],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1152,1613,1882,463055],"score":[0,0],"simulation":[2202,3090,3299,2207343],"smoke_peak":0,"ticks":1200,"total":[3018,6403,7012,3756317]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[340,493,678,424459],"lane":"range","local":[834,1212,1521,1029243],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2107,2995,3622,2601764],"smoke_peak":0,"ticks":1200,"total":[3284,4638,5854,4056528]}
+WEAPON {"bytes":5232609,"encode":[843,1058,1174,340133],"fingerprint":3693347493,"inputs":[11,50,65,18977],"lane":"sensors","local":[310,430,500,380094],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1161,1798,1960,489983],"score":[0,0],"simulation":[705,989,1120,866244],"smoke_peak":4,"ticks":1200,"total":[1230,3765,4340,2144414]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[68,1182,1621,286819]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 18 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[94,120,144,37824],"fingerprint":44484800,"inputs":[255,454,887,326724],"lane":"duel","local":[130,176,201,157625],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[48,87,106,20633],"score":[0,2],"simulation":[234,441,566,310400],"smoke_peak":0,"ticks":1200,"total":[684,1120,1387,858710]}
+WEAPON {"bytes":7885576,"encode":[935,1133,1320,375746],"fingerprint":3263284973,"inputs":[1055,1671,2162,1328077],"lane":"squad","local":[303,425,515,371287],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[375,515,577,152603],"score":[4,6],"simulation":[1221,2569,3303,1651242],"smoke_peak":0,"ticks":1200,"total":[3070,5289,6401,3922099]}
+WEAPON {"bytes":9055738,"encode":[1153,1532,1628,463559],"fingerprint":1089748366,"inputs":[10,34,65,15595],"lane":"minefield","local":[341,489,527,415701],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[310,421,490,124966],"score":[0,0],"simulation":[871,1228,1348,1033008],"smoke_peak":0,"ticks":1200,"total":[1465,3482,3717,2090444]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[194,252,284,230107],"lane":"range","local":[686,850,926,817715],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1043,1624,1812,1305324],"smoke_peak":0,"ticks":1200,"total":[1956,2658,2901,2354005]}
+WEAPON {"bytes":5232609,"encode":[790,1007,1095,323722],"fingerprint":3693347493,"inputs":[10,27,48,14556],"lane":"sensors","local":[267,344,374,322671],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[358,472,514,145274],"score":[0,0],"simulation":[619,873,1008,753596],"smoke_peak":4,"ticks":1200,"total":[1028,2430,2724,1599027]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[53,73,89,65392]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 19 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[93,121,142,37986],"fingerprint":44484800,"inputs":[273,453,880,335317],"lane":"duel","local":[132,171,195,160205],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,86,105,21202],"score":[0,2],"simulation":[232,448,698,317877],"smoke_peak":0,"ticks":1200,"total":[693,1145,1415,878246]}
+WEAPON {"bytes":7885576,"encode":[968,1154,1354,381777],"fingerprint":3263284973,"inputs":[1059,1592,2136,1323743],"lane":"squad","local":[296,432,606,374157],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[378,510,555,153845],"score":[4,6],"simulation":[1221,2558,3272,1638256],"smoke_peak":0,"ticks":1200,"total":[3070,5252,6373,3917320]}
+WEAPON {"bytes":9055738,"encode":[1152,1590,1769,477880],"fingerprint":1089748366,"inputs":[11,43,64,17611],"lane":"minefield","local":[355,531,616,444482],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[333,457,536,133714],"score":[0,0],"simulation":[888,1270,1440,1058793],"smoke_peak":0,"ticks":1200,"total":[1477,3544,4012,2176767]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[185,243,284,224490],"lane":"range","local":[653,838,924,795341],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[998,1566,1747,1264135],"smoke_peak":0,"ticks":1200,"total":[1872,2547,2872,2284850]}
+WEAPON {"bytes":5232609,"encode":[951,1118,1642,374096],"fingerprint":3693347493,"inputs":[11,31,57,16302],"lane":"sensors","local":[299,373,482,364896],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[402,557,729,168440],"score":[0,0],"simulation":[702,948,1351,853662],"smoke_peak":4,"ticks":1200,"total":[1154,2746,3204,1820182]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[64,91,142,78593]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 20 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[98,123,143,39150],"fingerprint":44484800,"inputs":[277,475,920,338879],"lane":"duel","local":[128,165,188,151807],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[83,124,153,33750],"score":[0,2],"simulation":[254,502,660,342221],"smoke_peak":0,"ticks":1200,"total":[728,1199,1548,911392]}
+WEAPON {"bytes":7885576,"encode":[1022,1440,4042,444123],"fingerprint":3263284973,"inputs":[1174,2302,4555,1633334],"lane":"squad","local":[328,651,1388,475123],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[841,1514,3720,386956],"score":[4,6],"simulation":[1447,3476,6451,2130915],"smoke_peak":0,"ticks":1200,"total":[3785,7705,15608,5149028]}
+WEAPON {"bytes":9055738,"encode":[1362,1770,2115,534107],"fingerprint":1089748366,"inputs":[14,64,92,24303],"lane":"minefield","local":[399,715,1002,510225],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1250,1813,1957,504197],"score":[0,0],"simulation":[2407,3342,3872,2369503],"smoke_peak":0,"ticks":1200,"total":[3286,6771,7880,4072413]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[312,451,536,385445],"lane":"range","local":[768,1081,1257,945678],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1951,2682,3001,2390850],"smoke_peak":0,"ticks":1200,"total":[3031,4085,4551,3723013]}
+WEAPON {"bytes":5232609,"encode":[902,1051,1127,353922],"fingerprint":3693347493,"inputs":[10,43,55,15906],"lane":"sensors","local":[314,428,493,382772],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1184,1751,1992,495395],"score":[0,0],"simulation":[728,967,1104,874356],"smoke_peak":4,"ticks":1200,"total":[1263,3790,4129,2167722]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1198,1630,290891]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 21 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[102,129,162,41293],"fingerprint":44484800,"inputs":[276,469,984,350604],"lane":"duel","local":[134,164,195,160538],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[85,131,174,35486],"score":[0,2],"simulation":[267,494,606,353171],"smoke_peak":0,"ticks":1200,"total":[759,1198,1538,947203]}
+WEAPON {"bytes":7885576,"encode":[958,1161,1322,380749],"fingerprint":3263284973,"inputs":[1081,1670,2130,1355883],"lane":"squad","local":[306,445,579,382528],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[756,1010,1182,307591],"score":[4,6],"simulation":[1329,2745,3696,1789013],"smoke_peak":0,"ticks":1200,"total":[3340,5703,6808,4274577]}
+WEAPON {"bytes":9055738,"encode":[1385,1829,2271,542895],"fingerprint":1089748366,"inputs":[14,64,97,24899],"lane":"minefield","local":[414,754,1074,525619],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1316,1825,2312,513766],"score":[0,0],"simulation":[2430,3405,4260,2431227],"smoke_peak":0,"ticks":1200,"total":[3362,6893,8453,4164954]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[345,533,929,437174],"lane":"range","local":[837,1349,2211,1077606],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2137,3175,4448,2698778],"smoke_peak":0,"ticks":1200,"total":[3317,4960,7394,4214693]}
+WEAPON {"bytes":5232609,"encode":[937,1113,1261,375014],"fingerprint":3693347493,"inputs":[11,46,63,17964],"lane":"sensors","local":[340,457,589,417779],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1288,1906,2256,539678],"score":[0,0],"simulation":[773,1044,1169,933437],"smoke_peak":4,"ticks":1200,"total":[1335,4060,4694,2334741]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[68,1196,1634,292906]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 22 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[95,122,141,38933],"fingerprint":44484800,"inputs":[272,473,869,335406],"lane":"duel","local":[133,175,200,160867],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[50,85,114,21688],"score":[0,2],"simulation":[241,443,535,319413],"smoke_peak":0,"ticks":1200,"total":[710,1106,1383,882092]}
+WEAPON {"bytes":7885576,"encode":[919,1131,1279,369369],"fingerprint":3263284973,"inputs":[1044,1642,2070,1306082],"lane":"squad","local":[291,467,614,366835],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[365,514,602,149480],"score":[4,6],"simulation":[1213,2574,3376,1635930],"smoke_peak":0,"ticks":1200,"total":[2984,5097,6513,3871432]}
+WEAPON {"bytes":9055738,"encode":[1125,1530,1634,463430],"fingerprint":1089748366,"inputs":[10,42,63,16690],"lane":"minefield","local":[344,499,587,422516],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[313,416,473,125831],"score":[0,0],"simulation":[870,1222,1328,1034649],"smoke_peak":0,"ticks":1200,"total":[1470,3434,3750,2106024]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[198,252,288,233080],"lane":"range","local":[700,871,1003,841456],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1049,1663,1991,1362049],"smoke_peak":0,"ticks":1200,"total":[1966,2697,3154,2437452]}
+WEAPON {"bytes":5232609,"encode":[929,1162,1688,366893],"fingerprint":3693347493,"inputs":[11,29,50,15901],"lane":"sensors","local":[304,391,568,364502],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[420,566,743,168557],"score":[0,0],"simulation":[702,941,1158,849345],"smoke_peak":4,"ticks":1200,"total":[1178,2715,3209,1809779]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[65,113,358,97728]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 23 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[96,124,307,41757],"fingerprint":44484800,"inputs":[285,559,1080,367228],"lane":"duel","local":[132,180,319,167092],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[50,92,221,24136],"score":[0,2],"simulation":[242,531,839,346066],"smoke_peak":0,"ticks":1200,"total":[726,1322,1994,951500]}
+WEAPON {"bytes":7885576,"encode":[987,1314,1929,404965],"fingerprint":3263284973,"inputs":[1113,2077,3069,1489378],"lane":"squad","local":[306,604,990,413370],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[408,613,826,169533],"score":[4,6],"simulation":[1275,3015,4840,1814283],"smoke_peak":0,"ticks":1200,"total":[3242,6292,9751,4345344]}
+WEAPON {"bytes":9055738,"encode":[1273,1665,2169,508282],"fingerprint":1089748366,"inputs":[12,40,68,17443],"lane":"minefield","local":[369,547,789,462064],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[339,470,764,138926],"score":[0,0],"simulation":[958,1342,1611,1127923],"smoke_peak":0,"ticks":1200,"total":[1541,3728,4244,2298979]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[207,275,358,249747],"lane":"range","local":[731,930,1241,887314],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1094,1740,2131,1421357],"smoke_peak":0,"ticks":1200,"total":[2079,2834,3393,2559318]}
+WEAPON {"bytes":5232609,"encode":[886,1029,1176,357419],"fingerprint":3693347493,"inputs":[10,33,52,15123],"lane":"sensors","local":[281,354,405,346366],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[386,530,580,158150],"score":[0,0],"simulation":[667,902,1027,801325],"smoke_peak":4,"ticks":1200,"total":[1134,2581,2926,1720725]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[58,80,93,70059]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 24 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[90,118,127,36582],"fingerprint":44484800,"inputs":[259,456,842,323441],"lane":"duel","local":[121,158,176,146274],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[80,129,156,33318],"score":[0,2],"simulation":[241,465,567,325875],"smoke_peak":0,"ticks":1200,"total":[688,1121,1371,870877]}
+WEAPON {"bytes":7885576,"encode":[967,1232,1546,392323],"fingerprint":3263284973,"inputs":[1137,1788,2323,1422490],"lane":"squad","local":[315,480,635,396887],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[799,1119,1331,329781],"score":[4,6],"simulation":[1386,2773,3595,1840647],"smoke_peak":0,"ticks":1200,"total":[3448,6102,7459,4446435]}
+WEAPON {"bytes":9055738,"encode":[1259,1638,1817,507528],"fingerprint":1089748366,"inputs":[12,55,73,20552],"lane":"minefield","local":[367,628,810,470330],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1179,1598,1786,471355],"score":[0,0],"simulation":[2280,3118,3382,2267453],"smoke_peak":0,"ticks":1200,"total":[3134,6493,7046,3844043]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[335,473,581,406707],"lane":"range","local":[823,1125,1645,1007305],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2063,2872,3310,2523040],"smoke_peak":0,"ticks":1200,"total":[3224,4383,5207,3938246]}
+WEAPON {"bytes":5232609,"encode":[938,1149,1323,376954],"fingerprint":3693347493,"inputs":[11,43,64,17435],"lane":"sensors","local":[327,460,673,412613],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1232,1920,2071,531518],"score":[0,0],"simulation":[779,1047,1212,933304],"smoke_peak":4,"ticks":1200,"total":[1332,4045,4514,2323952]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[66,1164,1608,282035]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 25 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[98,137,171,40423],"fingerprint":44484800,"inputs":[276,510,931,357588],"lane":"duel","local":[131,185,243,162133],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[90,148,212,37707],"score":[0,2],"simulation":[264,482,628,350238],"smoke_peak":0,"ticks":1200,"total":[754,1235,1528,953876]}
+WEAPON {"bytes":7885576,"encode":[964,1159,1288,388124],"fingerprint":3263284973,"inputs":[1118,1760,2370,1413151],"lane":"squad","local":[313,489,624,393535],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[819,1068,1275,323577],"score":[4,6],"simulation":[1400,2773,3626,1838998],"smoke_peak":0,"ticks":1200,"total":[3460,5974,6980,4421154]}
+WEAPON {"bytes":9055738,"encode":[1286,1676,1888,518471],"fingerprint":1089748366,"inputs":[12,57,75,20621],"lane":"minefield","local":[380,626,815,472946],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1235,1695,1938,485582],"score":[0,0],"simulation":[2333,3128,3456,2306981],"smoke_peak":0,"ticks":1200,"total":[3172,6538,7127,3910838]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[396,696,3025,677543],"lane":"range","local":[933,1986,12821,1593946],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2332,3997,18162,3626270],"smoke_peak":0,"ticks":1200,"total":[3689,6969,32653,5899153]}
+WEAPON {"bytes":5232609,"encode":[970,1241,1529,391490],"fingerprint":3693347493,"inputs":[11,58,80,22359],"lane":"sensors","local":[334,502,778,428416],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1293,1987,2429,548346],"score":[0,0],"simulation":[771,1104,1573,957953],"smoke_peak":4,"ticks":1200,"total":[1400,4261,5073,2411160]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1204,1660,292240]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 26 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[99,125,156,40165],"fingerprint":44484800,"inputs":[284,477,868,349339],"lane":"duel","local":[140,181,205,167801],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,88,106,21909],"score":[0,2],"simulation":[248,455,552,329609],"smoke_peak":0,"ticks":1200,"total":[731,1141,1490,914591]}
+WEAPON {"bytes":7885576,"encode":[915,1197,1309,369385],"fingerprint":3263284973,"inputs":[1037,1658,2310,1320452],"lane":"squad","local":[284,455,631,361025],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[376,580,712,156380],"score":[4,6],"simulation":[1225,2634,3309,1653803],"smoke_peak":0,"ticks":1200,"total":[3045,5473,6350,3900129]}
+WEAPON {"bytes":9055738,"encode":[1164,1645,1800,482302],"fingerprint":1089748366,"inputs":[11,41,63,17358],"lane":"minefield","local":[358,536,651,443144],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[335,468,562,135989],"score":[0,0],"simulation":[919,1315,1437,1082759],"smoke_peak":0,"ticks":1200,"total":[1505,3663,4099,2202018]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[200,264,315,239909],"lane":"range","local":[707,913,1106,857616],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1078,1711,1991,1366022],"smoke_peak":0,"ticks":1200,"total":[1996,2821,3152,2464444]}
+WEAPON {"bytes":5232609,"encode":[877,1109,1202,356345],"fingerprint":3693347493,"inputs":[10,31,54,15414],"lane":"sensors","local":[287,379,426,352110],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[399,567,644,162730],"score":[0,0],"simulation":[666,931,1028,811869],"smoke_peak":4,"ticks":1200,"total":[1148,2761,3041,1741630]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[45,69,83,57589]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 27 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[94,121,135,37453],"fingerprint":44484800,"inputs":[263,453,888,332124],"lane":"duel","local":[132,176,200,159662],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[49,84,109,21106],"score":[0,2],"simulation":[233,451,542,316849],"smoke_peak":0,"ticks":1200,"total":[697,1134,1363,872813]}
+WEAPON {"bytes":7885576,"encode":[947,1178,1328,378817],"fingerprint":3263284973,"inputs":[1076,1684,2153,1346734],"lane":"squad","local":[303,448,553,376194],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[395,525,614,156875],"score":[4,6],"simulation":[1219,2555,3307,1656183],"smoke_peak":0,"ticks":1200,"total":[3155,5270,6176,3961232]}
+WEAPON {"bytes":9055738,"encode":[1220,1674,1895,495913],"fingerprint":1089748366,"inputs":[11,35,66,16653],"lane":"minefield","local":[360,528,582,446730],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[333,460,504,134910],"score":[0,0],"simulation":[917,1297,1427,1082349],"smoke_peak":0,"ticks":1200,"total":[1515,3681,4002,2217536]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[210,281,399,254684],"lane":"range","local":[736,953,1121,888530],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1116,1753,2030,1424243],"smoke_peak":0,"ticks":1200,"total":[2085,2870,3369,2568374]}
+WEAPON {"bytes":5232609,"encode":[828,1110,1230,339348],"fingerprint":3693347493,"inputs":[10,24,54,14830],"lane":"sensors","local":[277,392,454,340505],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[393,565,662,159451],"score":[0,0],"simulation":[637,952,1049,784614],"smoke_peak":4,"ticks":1200,"total":[1120,2627,3093,1679638]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[59,85,106,72946]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 28 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[100,131,165,40782],"fingerprint":44484800,"inputs":[289,506,946,360100],"lane":"duel","local":[133,177,205,162539],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[90,140,175,37796],"score":[0,2],"simulation":[265,492,626,355403],"smoke_peak":0,"ticks":1200,"total":[768,1256,1519,962516]}
+WEAPON {"bytes":7885576,"encode":[929,1208,1472,380819],"fingerprint":3263284973,"inputs":[1069,1683,2144,1348903],"lane":"squad","local":[291,457,665,372955],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[765,1103,1215,313628],"score":[4,6],"simulation":[1313,2776,3519,1776019],"smoke_peak":0,"ticks":1200,"total":[3248,5973,7317,4248970]}
+WEAPON {"bytes":9055738,"encode":[1349,1801,2158,542819],"fingerprint":1089748366,"inputs":[14,63,92,23666],"lane":"minefield","local":[416,760,1020,533422],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1317,1883,2112,522667],"score":[0,0],"simulation":[2382,3409,3888,2443103],"smoke_peak":0,"ticks":1200,"total":[3369,7083,8011,4186083]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[410,860,2432,586106],"lane":"range","local":[986,2138,7603,1498760],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2438,5063,12878,3526304],"smoke_peak":0,"ticks":1200,"total":[3879,8141,19963,5612574]}
+WEAPON {"bytes":5232609,"encode":[990,1449,2198,410659],"fingerprint":3693347493,"inputs":[11,52,73,21955],"lane":"sensors","local":[353,573,946,459323],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1373,2225,3914,600901],"score":[0,0],"simulation":[809,1247,2132,1025082],"smoke_peak":4,"ticks":1200,"total":[1486,4598,6503,2581634]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[70,1195,1690,296272]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 29 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[104,142,527,46106],"fingerprint":44484800,"inputs":[283,558,1027,362674],"lane":"duel","local":[132,176,320,164021],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[82,139,260,36684],"score":[0,2],"simulation":[261,524,647,359129],"smoke_peak":0,"ticks":1200,"total":[753,1329,1865,974809]}
+WEAPON {"bytes":7885576,"encode":[989,1250,1625,406085],"fingerprint":3263284973,"inputs":[1184,1980,2597,1493114],"lane":"squad","local":[324,527,716,415225],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[815,1188,1535,337576],"score":[4,6],"simulation":[1476,2911,3716,1933701],"smoke_peak":0,"ticks":1200,"total":[3641,6430,7592,4656774]}
+WEAPON {"bytes":9055738,"encode":[1307,1799,2495,534011],"fingerprint":1089748366,"inputs":[13,57,88,21835],"lane":"minefield","local":[387,794,1257,533339],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1232,1837,2250,503840],"score":[0,0],"simulation":[2330,3355,3855,2385342],"smoke_peak":0,"ticks":1200,"total":[3263,6969,7970,4093191]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[322,414,489,385032],"lane":"range","local":[793,1014,1199,948368],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2018,2731,2989,2443669],"smoke_peak":0,"ticks":1200,"total":[3161,4023,4389,3778134]}
+WEAPON {"bytes":5232609,"encode":[869,1056,1252,355816],"fingerprint":3693347493,"inputs":[9,28,51,14495],"lane":"sensors","local":[312,412,506,383538],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1212,1592,1835,490786],"score":[0,0],"simulation":[750,916,1036,869984],"smoke_peak":4,"ticks":1200,"total":[1226,3555,4080,2160815]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[68,1203,1728,293294]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 30 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[91,120,139,36400],"fingerprint":44484800,"inputs":[263,449,788,320801],"lane":"duel","local":[128,182,220,156513],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[47,81,110,20236],"score":[0,2],"simulation":[229,445,569,309972],"smoke_peak":0,"ticks":1200,"total":[676,1132,1353,849220]}
+WEAPON {"bytes":7885576,"encode":[920,1095,1187,360751],"fingerprint":3263284973,"inputs":[1015,1579,1998,1278404],"lane":"squad","local":[280,433,580,358726],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[367,500,566,148025],"score":[4,6],"simulation":[1179,2513,3384,1616317],"smoke_peak":0,"ticks":1200,"total":[2950,5197,6433,3802712]}
+WEAPON {"bytes":9055738,"encode":[1125,1526,1628,461117],"fingerprint":1089748366,"inputs":[10,41,63,16071],"lane":"minefield","local":[341,492,548,418134],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[311,412,486,126194],"score":[0,0],"simulation":[977,1339,1436,1108850],"smoke_peak":0,"ticks":1200,"total":[1540,3541,3831,2169369]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[189,239,262,221866],"lane":"range","local":[662,833,910,792620],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1006,1557,1786,1262624],"smoke_peak":0,"ticks":1200,"total":[1853,2561,2803,2277877]}
+WEAPON {"bytes":5232609,"encode":[859,1030,1093,340109],"fingerprint":3693347493,"inputs":[10,27,50,14527],"lane":"sensors","local":[287,352,391,340292],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[385,492,554,154541],"score":[0,0],"simulation":[648,896,942,783756],"smoke_peak":4,"ticks":1200,"total":[1116,2589,2807,1672625]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[58,83,105,72797]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 31 after
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[90,116,128,36339],"fingerprint":44484800,"inputs":[259,440,795,319932],"lane":"duel","local":[125,169,194,152695],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[46,85,101,20237],"score":[0,2],"simulation":[224,435,540,307284],"smoke_peak":0,"ticks":1200,"total":[663,1096,1314,841743]}
+WEAPON {"bytes":7885576,"encode":[880,1078,1143,350756],"fingerprint":3263284973,"inputs":[987,1493,1881,1234972],"lane":"squad","local":[270,372,462,331176],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[352,485,519,144240],"score":[4,6],"simulation":[1153,2412,3259,1574891],"smoke_peak":0,"ticks":1200,"total":[2845,4867,5685,3674123]}
+WEAPON {"bytes":9055738,"encode":[1154,1548,1599,469987],"fingerprint":1089748366,"inputs":[11,40,66,17135],"lane":"minefield","local":[350,505,562,431157],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[331,414,450,131197],"score":[0,0],"simulation":[887,1224,1321,1042844],"smoke_peak":0,"ticks":1200,"total":[1470,3415,3773,2134685]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[227,325,454,281501],"lane":"range","local":[784,1127,1633,980373],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[1191,2019,2722,1563988],"smoke_peak":0,"ticks":1200,"total":[2240,3365,4638,2827052]}
+WEAPON {"bytes":5232609,"encode":[876,1042,1129,350558],"fingerprint":3693347493,"inputs":[11,30,51,15841],"lane":"sensors","local":[290,378,437,349154],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[409,556,601,164369],"score":[0,0],"simulation":[664,934,1076,807997],"smoke_peak":4,"ticks":1200,"total":[1142,2636,2951,1728891]}
+WEAPON {"after_warmup":0,"created":11,"lane":"models","peak":11,"ticks":1200,"total":[60,83,95,72965]}
+WEAPON PERFORMANCE COMPLETE 6
+RUN 32 before
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAPON {"bytes":700706,"encode":[89,115,125,36234],"fingerprint":44484800,"inputs":[261,426,795,316219],"lane":"duel","local":[119,157,177,144189],"moves":{"coins":5,"marks":0,"mines":0,"vaults":0},"peak":2,"remote":[78,116,136,31970],"score":[0,2],"simulation":[239,447,588,320358],"smoke_peak":0,"ticks":1200,"total":[691,1084,1273,854233]}
+WEAPON {"bytes":7885576,"encode":[921,1132,1271,363363],"fingerprint":3263284973,"inputs":[1039,1632,2130,1298623],"lane":"squad","local":[279,425,530,345641],"moves":{"coins":12,"marks":3,"mines":1,"vaults":1},"peak":8,"remote":[747,1027,1679,301456],"score":[4,6],"simulation":[1296,2657,3555,1741103],"smoke_peak":0,"ticks":1200,"total":[3152,5885,7052,4099665]}
+WEAPON {"bytes":9055738,"encode":[1373,1808,2370,551389],"fingerprint":1089748366,"inputs":[14,62,84,23502],"lane":"minefield","local":[398,714,976,514597],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":60,"remote":[1289,1870,2226,518312],"score":[0,0],"simulation":[2371,3571,4113,2460199],"smoke_peak":0,"ticks":1200,"total":[3377,7039,8189,4187424]}
+WEAPON {"bytes":0,"fingerprint":2291901835,"inputs":[325,454,566,401718],"lane":"range","local":[800,1103,1431,996446],"moves":{"coins":0,"marks":0,"mines":55,"vaults":0},"peak":8,"score":[0,0],"simulation":[2057,2841,3497,2537056],"smoke_peak":0,"ticks":1200,"total":[3202,4266,5290,3936203]}
+WEAPON {"bytes":5232609,"encode":[990,1311,1595,399246],"fingerprint":3693347493,"inputs":[11,50,73,20995],"lane":"sensors","local":[346,510,697,435300],"moves":{"coins":0,"marks":0,"mines":0,"vaults":0},"peak":0,"remote":[1347,2029,2749,570082],"score":[0,0],"simulation":[811,1127,1459,980289],"smoke_peak":4,"ticks":1200,"total":[1427,4365,5103,2468177]}
+WEAPON {"after_warmup":1641,"created":1812,"lane":"models","peak":11,"ticks":1200,"total":[69,1188,1628,295305]}
+WEAPON PERFORMANCE COMPLETE 6

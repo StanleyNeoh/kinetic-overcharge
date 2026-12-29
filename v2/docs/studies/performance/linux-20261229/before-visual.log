@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 22.3.6 - Compatibility - Using Device: Mesa/X.org - llvmpipe (LLVM 15.0.6, 256 bits)
+
+FRAME 0 models 12 draws 20.0 primitives 64376.0 png 6742bfec9d66834fd82a8c28da030059a7ec32ed24ff4afbdaabd2feeebe75f3
+FRAME 1 models 8 draws 16.0 primitives 51040.0 png fbeb59d6117bed06c079e2af68e309ec32982ddf45b371c410d89690aeb51581
+FRAME 2 models 12 draws 21.0 primitives 68596.0 png db6780aa6fe3078bd6219c180c87558ebb0d4a4b875d46d57a3a4af8eac7f556
+FRAME 3 models 0 draws 0.0 primitives 2.0 png 5a7deaf20e4888d52c2bb287093f1f269068b437117d8f17b68d49aa9516644c
+FRAME 4 models 12 draws 20.0 primitives 64384.0 png df7e74a8c8f500da8b3f30905377e717784fb32a9237f4e82af7bc05c3bedc32
+FRAME 5 models 12 draws 21.0 primitives 68596.0 png b775def59dd12e409bdb9e6d53e1113e917549bad033970404df41e485340a7e
+FRAME 6 models 8 draws 16.0 primitives 51032.0 png b98d42b9fcfe0bd068d14cea578f32726e3fdebced10bd44dd4e6885e24c2b40
+FRAME 7 models 8 draws 16.0 primitives 51040.0 png 30e1595f5c892ac8e094bf11695ad392d2a473b65153190fc244fa4e06777041
+FRAME 8 models 12 draws 20.0 primitives 64376.0 png b6c4e610080fa771d04d29292f193b987f5961e81c775ccac4616b27698f7590
+FRAME 9 models 0 draws 0.0 primitives 2.0 png 5a7deaf20e4888d52c2bb287093f1f269068b437117d8f17b68d49aa9516644c
+DISPLAY CHECK COMPLETE

@@ -5,6 +5,7 @@ const DISC_RADIUS := .12
 const MINE_RADIUS := .32
 const WING_SCALE := 1.5
 const WING_RISE := .21
+const PILOT_REACH := 3.
 const MAX_PULSES := 9
 const PULSE_SPEED := 120.0
 const PULSE_TICKS := 180
@@ -206,6 +207,11 @@ static func air_margin(target) -> float:
 	return .16 if target.deployed else .08
 
 static func pilot_contact(start: Vector3, end: Vector3, center: Vector3, target, radius := 0.) -> Vector3:
+	# Reject a swept miss before reconstructing the suit pose. Even fully
+	# extended, the outer wing cap ends within 2.72 m of the pilot centre.
+	var limit := PILOT_REACH + radius
+	if center.distance_squared_to(Geometry3D.get_closest_point_to_segment(center,start,end)) > limit*limit:
+		return Vector3.INF
 	var hit := body_contact(start,end,center,target,radius+air_margin(target))
 	if hit.is_finite() or target.ground or not target.deployed: return hit
 	# Test each wing along its span so side-on gliders stay narrow.

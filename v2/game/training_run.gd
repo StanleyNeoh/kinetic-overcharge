@@ -196,8 +196,8 @@ func update_gate():
 	gate.rotate_object_local(Vector3.RIGHT,PI/2)
 	gate.material_override.albedo_color = Arena.ICE if point<leg.path.size()-1 else (Arena.ORANGE if remaining() else Arena.LIME)
 
-func prepare():
-	if finished: return
+func prepare() -> Dictionary:
+	if finished: return targets.inputs
 	ticks += 1
 	var me: Dictionary = game.teams.players[1]
 	if map==0:
@@ -231,6 +231,7 @@ func prepare():
 		level = options.difficulty+1
 		wave = int(ticks/600)
 	targets.prepare(level,wave)
+	return targets.inputs
 
 func observe(start: Vector3):
 	if finished: return

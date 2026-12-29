@@ -158,6 +158,13 @@ Serve the complete `build/v2/web/` directory over HTTPS or localhost. The [expor
 
 ## Measure performance
 
+Use the [Linux weapon benchmark](../tooling/benchmark-weapons.sh) for combat, bot input, network snapshots and projectile presentation. It builds two isolated Linux release copies, checks the replay bytes, then alternates launch order. Run from the repository root with the Linux editor, release template and Node.js (tested with 24.24.0). The [weapon study](../docs/studies/performance/weapons.md) explains the workloads, CPU affinity and limits of the measurements.
+
+```bash
+bash v2/tooling/benchmark-weapons.sh 567f919 8
+node v2/tooling/compare-weapons.mjs v2/docs/studies/performance/linux-20261229/runs.log
+```
+
 Run the [Windows benchmark](../tooling/benchmark-windows.ps1) on a quiet machine with the same editor and release template. Each invocation builds a separate instrumented copy in `build/v2-perf/`. The normal game keeps its original entry point. The suite measures wall time between process callbacks. See the [comparison and evidence](../docs/studies/performance/README.md) and [log fields](../docs/studies/performance/schema.md).
 
 ```powershell

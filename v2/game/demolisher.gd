@@ -69,10 +69,10 @@ static func watch(combat, p: Dictionary, orb: Dictionary):
 		orb.arm -= 1
 		if orb.arm: return
 		combat._burst(p,orb.position,"Mine armed")
-	for q in combat.live:
-		if q.team == p.team or q.body.hp <= 0: continue
-		if orb.position.distance_squared_to(q.start) > MINE_TRIGGER*MINE_TRIGGER: continue
-		if combat.covered(p,orb.position,q.start): continue
+	var at: Vector3 = orb.position
+	for q: Dictionary in combat.live:
+		if at.distance_squared_to(q.start) > MINE_TRIGGER*MINE_TRIGGER: continue
+		if q.team == p.team or q.body.hp <= 0 or combat.covered(p,at,q.start): continue
 		detonate(combat,p,orb)
 		return
 
@@ -102,13 +102,14 @@ static func detonate(combat, p: Dictionary, orb: Dictionary):
 static func mine_damage(distance: float) -> float:
 	return roundf(MINE_POWER*clampf((MINE_SPLASH-distance)/(MINE_SPLASH-MINE_TRIGGER),0.,1.))
 
-static func step(combat, p: Dictionary, orb: Dictionary):
+static func step(combat, p: Dictionary, orb: Dictionary, targets := []):
 	var mine: bool = orb.kind == "Mine"
 	if mine and orb.landed:
 		watch(combat,p,orb)
 		return
 	if orb.time <= 0:
-		if not mine: explode(combat,p,orb,{})
+		if mine: orb.hp = 0
+		else: explode(combat,p,orb,{})
 		combat.orbs.erase(orb)
 		return
 	if orb.time%3 == 0 and orb.trail[-1] != orb.position:
@@ -119,12 +120,13 @@ static func step(combat, p: Dictionary, orb: Dictionary):
 	var end: Vector3 = orb.position+orb.velocity*Pilot.DT
 	var wall: Dictionary = p.body.ray(orb.position,end)
 	if wall: end = wall.position
-	var hit: Dictionary = combat._panel_hit(p,orb.position,end) if orb.get("dropping",false) else combat._trace(p,orb.position,end,.16)
+	var hit: Dictionary = combat._panel_hit(p,orb.position,end) if orb.get("dropping",false) else combat._trace(p,orb.position,end,.16,true,targets)
 	if hit:
 		orb.position = hit.point
 		if mine:
 			# A dome stops the round. A body hit drops it at the pilot's feet.
 			if hit.get("beacon",{}).get("kind") == "Barrier":
+				orb.hp = 0
 				combat.orbs.erase(orb)
 				return
 			orb.position -= orb.velocity.normalized()*.04

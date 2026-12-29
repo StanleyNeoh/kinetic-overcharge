@@ -640,17 +640,27 @@ func update_sightings():
 			elif seen.has(target.id) and sight_tick-seen[target.id].tick >= MEMORY_TICKS:
 				seen.erase(target.id)
 
-func share_sightings(state: Dictionary, id: int):
+func share_sightings(state: Dictionary, id: int, shared := {}):
 	state.sightings = {}
 	state.outlines = {}
 	if not players.has(id): return
+	var side: int = players[id].team
+	if shared:
+		if side in shared.sightings:
+			state.sightings = shared.sightings[side]
+			state.outlines = shared.outlines.get(id,{})
+			return
+		shared.sightings[side] = state.sightings
 	for observer in sightings:
-		if not players.has(observer) or players[observer].team != players[id].team: continue
+		if not players.has(observer) or players[observer].team != side: continue
+		var outline := {}
+		if shared: shared.outlines[observer] = outline
+		if observer == id: state.outlines = outline
 		for target in sightings[observer]:
-			if not players.has(target) or players[target].team == players[id].team: continue
+			if not players.has(target) or players[target].team == side: continue
 			var contact: Dictionary = sightings[observer][target]
 			var alpha := clampf(1.0-(sight_tick-contact.tick)/float(MEMORY_TICKS),0,1)
-			if observer == id: state.outlines[target] = alpha
+			if shared or observer == id: outline[target] = alpha
 			if alpha > state.sightings.get(target,{}).get("alpha",0):
 				state.sightings[target] = {"position":contact.at,"alpha":alpha}
 
@@ -684,7 +694,7 @@ func after_tick():
 
 func public_roster() -> Dictionary:
 	var rows := {}
-	for p in players.values():
+	for p: Dictionary in players.values():
 		rows[p.id] = {
 			"team":p.team,"slot_id":p.slot_id,"role":p.role,"next":p.next,
 			"online":p.body != null,"alive":p.alive,"grace":p.grace/60.0,
@@ -695,7 +705,7 @@ func public_roster() -> Dictionary:
 		combat.describe_combat(p,rows[p.id])
 	return rows
 
-func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
+func _header() -> Dictionary:
 	var state := _counts()
 	if combat.loose_hammers:
 		state.hammers = {}
@@ -706,15 +716,35 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 	if phase == "result":
 		state.final_mode = final_mode
 		state.final_score = final_score.duplicate()
-	share_sightings(state,id)
-	state.merge(combat.scan_state(players.get(id,{})))
+	return state
+
+func _round_state() -> Dictionary:
+	return {"active":active,"armed":armed,"phase":phase,"settings":settings.duplicate(),
+		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),
+		"result":result,"end_reason":end_reason,"winning_team":winning_team}
+
+func broadcast_views() -> Dictionary:
+	var shared := {"header":_header(),"round":_round_state(),"orbs":[],"owned":{},"mines":{},
+		"scans":combat.scan_contacts(),"barriers":combat.Autocannon.snapshot(combat.barriers),
+		"sightings":{},"outlines":{}}
+	for orb: Dictionary in combat.orbs:
+		if orb.kind == "Mine": shared.mines[orb.owner] = shared.mines.get(orb.owner,0)+1
+		if orb.kind == "Disc" or (orb.kind == "Mine" and orb.landed):
+			shared.owned.get_or_add(orb.owner,[]).append(shared.orbs.size())
+		shared.orbs.append(_orb_state(orb,false,-1))
+	return shared
+
+func state_for(id: int, rows: Dictionary = {}, motion_tick := -1, shared := {}) -> Dictionary:
+	var state: Dictionary = shared.header.duplicate() if shared else _header()
+	share_sightings(state,id,shared)
+	state.merge(combat.scan_state(players.get(id,{}),shared))
 	for target in state.contacts: state.outlines[target] = 1.0
-	state.merge({"active":active,"armed":armed,"phase":phase,"settings":settings.duplicate(),
-		"carriers":carriers.duplicate(),"timer":timer/60.0,"pool":pool.duplicate(),"wins":wins.duplicate(),"result":result,"end_reason":end_reason,"winning_team":winning_team,
-		"players":rows if rows else public_roster(),"me":{},"clouds":[],"orbs":[]})
+	state.merge(shared.round if shared else _round_state())
+	# Literal keys preserve the String tags and field order on the wire.
+	state.merge({"players":rows if rows else public_roster(),"me":{},"clouds":[],"orbs":[]})
 	if players.has(id):
 		var p: Dictionary = players[id]
-		state.me = combat.private_state(p)
+		state.me = combat.private_state(p,shared.mines.get(id,0) if shared else -1)
 		if not p.alive and p.has("death"): state.me.death = p.death.duplicate()
 		state.me.spawn_id = p.get("spawn_id",0)
 		if p.has("kit_revision"): state.me.kit_revision = p.kit_revision
@@ -739,25 +769,33 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 			decoy.owner = cloud.owner
 			state.clouds.back().decoy = decoy
 
-	for orb in combat.orbs:
-		if orb.kind == "Mine" and orb.landed:
-			state.orbs.append({"kind":"Mine","position":orb.position,"team":orb.team,"own":orb.owner==id,
-				"landed":true,"normal":orb.normal,"armed":not orb.arm,"hp":orb.hp})
-			continue
-		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
-		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
-		if orb.kind in ["Grenade","Mine"]:
-			state.orbs.back().landed = orb.landed
-			state.orbs.back().spin = orb.spin
-		if orb.kind == "Disc":
-			state.orbs.back().hp = orb.hp
-			state.orbs.back().own = orb.owner == id
-			state.orbs.back().yaw = orb.yaw
-			state.orbs.back().age = orb.get("age",0)/60.
-			if orb.has("rest_normal"): state.orbs.back().rest_normal = orb.rest_normal
-			elif orb.owner == id:
-				state.orbs.back().line = orb.line
-				state.orbs.back().previous = orb.get("previous",orb.position)
-				if motion_tick >= 0: state.orbs.back().motion_tick = motion_tick
-
+	if shared:
+		state.orbs = shared.orbs
+		if id in shared.owned:
+			state.orbs = state.orbs.duplicate()
+			for index in shared.owned[id]:
+				state.orbs[index] = _orb_state(combat.orbs[index],true,motion_tick)
+	else:
+		for orb: Dictionary in combat.orbs: state.orbs.append(_orb_state(orb,orb.get("owner",0) == id,motion_tick))
 	return state
+
+func _orb_state(orb: Dictionary, own: bool, motion_tick: int) -> Dictionary:
+	if orb.kind=="Mine" and orb.landed:
+		return {"kind":"Mine","position":orb.position,"team":orb.team,"own":own,
+			"landed":true,"normal":orb.normal,"armed":not orb.arm,"hp":orb.hp}
+	var row := {"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()}
+	if orb.kind=="Wave": row.axis = orb.axis
+	if orb.kind in ["Grenade","Mine"]:
+		row.landed = orb.landed
+		row.spin = orb.spin
+	if orb.kind=="Disc":
+		row.hp = orb.hp
+		row.own = own
+		row.yaw = orb.yaw
+		row.age = orb.get("age",0)/60.
+		if orb.has("rest_normal"): row.rest_normal = orb.rest_normal
+		elif own:
+			row.line = orb.line
+			row.previous = orb.get("previous",orb.position)
+			if motion_tick>=0: row.motion_tick = motion_tick
+	return row

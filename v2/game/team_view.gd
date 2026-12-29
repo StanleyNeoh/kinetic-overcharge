@@ -20,6 +20,11 @@ var flag_returns := [0.,0.]
 var clouds := []
 var beacons := []
 var orbs := []
+# Active models follow snapshot order. Storage follows model type, so a
+# disappearing coin never invalidates the grenades or mines behind it.
+var round_pools := {"Mine":[],"Grenade":[],"Disc":[],"Missile":[],"Ball":[]}
+var round_counts := {}
+var floor_mine_basis := Basis(Vector3.BACK,PI*.5)*Basis.from_scale(Vector3(.65,1.75,1.75))
 var domes := []
 var dome_mesh: SphereMesh
 var displayed_domes := PackedVector4Array()
@@ -194,7 +199,11 @@ func clear():
 	if open: toggle()
 	for model in suits.values(): model.queue_free()
 	if imprint_suit: imprint_suit.hide()
-	for node in domes + clouds + orbs + timed.get_children(): node.queue_free()
+	for node in domes + clouds + timed.get_children(): node.queue_free()
+	for pool in round_pools.values():
+		for model in pool: model.queue_free()
+		pool.clear()
+	round_counts.clear()
 	for beacon in beacons: beacon.hide()
 	suits.clear()
 	orbs.clear()
@@ -901,87 +910,102 @@ func show_barriers(barriers: PackedVector4Array):
 	while domes.size() > barriers.size(): domes.pop_back().queue_free()
 
 func volumes(models: Array, state: Array, team: int, cloud: bool):
-	if not fx.active: return
-	var model_count := 0
-	for item in state:
-		var color: Color = Suit.COLORS[item.team]
-		if not cloud and item.kind == "Pellet":
-			fx.pellet(item.position,color,item.trail)
-			continue
-		var i := model_count
-		model_count += 1
-		if i>=models.size():
-			var ball := Billow.new() if cloud else sphere(1,Color.WHITE)
-			add_child(ball)
-			models.append(ball)
-		var model = models[i]
-		model.position = item.position
-		if cloud:
+	if not fx.active or (not state and not models): return
+	if cloud:
+		for i in state.size():
+			if i==models.size():
+				var billow := Billow.new()
+				add_child(billow)
+				models.append(billow)
+			var item: Dictionary = state[i]
+			var model: Billow = models[i]
+			model.position = item.position
 			# The outer fringe extends around the opaque gameplay radius.
 			model.scale = Vector3.ONE*item.radius*1.17
 			var own: bool = item.get("owner_slot",0) == follow_slot if follow_slot else item.own
 			if own: model.configure(Color("9b76df"),1.8,.08,false,true)
 			else: model.configure(Color("65739c") if item.team == team else Color("484b70"),26.,.08,true)
-		else:
-			model.visible = item.kind != "Wave"
-			if item.kind == "Wave":
-				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
-				continue
-			var explosive: bool = item.kind in ["Grenade","Mine"]
-			var missile: bool = item.kind == "Missile"
-			var disc: bool = item.kind == "Disc"
-			if (explosive and model.get_meta("round_type","") != item.kind) or explosive != model.has_meta("pill") or missile != model.has_meta("missile") or disc != model.has_meta("disc"):
-				model.queue_free()
-				if explosive: model = pill_model(item.kind)
-				elif disc: model = disc_model()
-				elif missile: model = missile_model()
-				else: model = sphere(1,Color.WHITE)
-				add_child(model)
-				models[i] = model
-			model.position = coin_position(item) if disc else item.position
-			if explosive:
-				var tint: Color = Color("43e8f6") if item.kind == "Mine" else color
-				if item.kind == "Mine":
-					var lamp: MeshInstance3D = model.get_meta("sensor")
-					lamp.visible = item.landed
-					if item.landed:
-						# Turn the cartridge upright and spread out its six feet.
-						model.basis = Basis(Quaternion(Vector3.UP,item.normal))*Basis(Vector3.BACK,PI*.5)*Basis.from_scale(Vector3(.65,1.75,1.75))
-						tint = Color("ff4b27") if item.team != team else Color("36f5ff")
-						lamp.material_override.albedo_color = tint if item.armed else Color("ffc138")
-						if item.armed: fx.glow(item.position+item.normal*.18,.11,tint,1.)
-						continue
-				var direction: Vector3 = item.velocity.normalized()
-				if direction.length_squared() > .9:
-					model.basis = Basis.looking_at(direction,Vector3.RIGHT if absf(direction.y) > .99 else Vector3.UP)*Basis(Vector3.RIGHT,item.spin)*Basis(Vector3.UP,-PI/2)
-				fx.path_tracer(item.trail,item.position,tint,.85)
-				continue
-			if disc:
-				if item.has("rest_normal"):
-					model.basis = Basis(Quaternion(Vector3.UP,item.rest_normal))
-				else:
-					model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
-				model.visible = game.camera.global_position.distance_squared_to(model.position) > .25
-				continue
-			if missile:
-				var axis: Vector3 = item.velocity.normalized()
-				if axis.length_squared() > 0.9:
-					model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
+		while models.size()>state.size(): models.pop_back().queue_free()
+		return
+
+	var used := {}
+	models.clear()
+	for item: Dictionary in state:
+		var color: Color = Suit.COLORS[item.team]
+		if item.kind=="Pellet":
+			fx.pellet(item.position,color,item.trail)
+			continue
+		if item.kind=="Wave":
+			fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
+			continue
+		var kind: String = item.kind if round_pools.has(item.kind) else "Ball"
+		var pool: Array = round_pools[kind]
+		var slot: int = used.get(kind,0)
+		used[kind] = slot+1
+		if slot==pool.size():
+			var fresh: Node3D
+			match kind:
+				"Mine","Grenade": fresh = pill_model(kind)
+				"Disc": fresh = disc_model()
+				"Missile": fresh = missile_model()
+				_: fresh = sphere(1,Color.WHITE)
+			add_child(fresh)
+			pool.append(fresh)
+		var model = pool[slot]
+		models.append(model)
+		if kind=="Disc":
+			model.position = coin_position(item)
+			if item.has("rest_normal"):
+				model.basis = Basis(Quaternion(Vector3.UP,item.rest_normal))
 			else:
-				model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
-				model.material_override.albedo_color = color
-			var tint: Color = fx.TINT.get(item.kind,fx.ICE)
-			if item.kind == "Sentry":
-				model.visible = game.camera.position.distance_squared_to(item.position) > .36
-				if not model.visible: continue
-				var tail: Vector3 = item.trail[0]
-				if game.camera.position.distance_squared_to(tail) < .36:
-					tail += item.velocity.normalized()*.75
-				fx.tracer(tail,item.position,tint,1.,.038)
-				continue
-			fx.path_tracer(item.trail,item.position,tint,1.)
-			if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
-	while models.size()>model_count: models.pop_back().queue_free()
+				model.basis = Basis(Vector3.UP,item.yaw)*Basis(Vector3.RIGHT,PI*.5+item.age*TAU*2.5)
+			model.visible = game.camera.global_position.distance_squared_to(model.position) > .25
+			continue
+		model.position = item.position
+		if kind=="Grenade" or kind=="Mine":
+			# A stopped round entering a reused slot has no previous flight pose.
+			if not model.visible: model.basis = Basis.IDENTITY
+			model.visible = true
+			var tint: Color = Color("43e8f6") if item.kind == "Mine" else color
+			if item.kind == "Mine":
+				var lamp: MeshInstance3D = model.get_meta("sensor")
+				lamp.visible = item.landed
+				if item.landed:
+					# Turn the cartridge upright and spread out its six feet.
+					if item.normal == Vector3.UP: model.basis = floor_mine_basis
+					else: model.basis = Basis(Quaternion(Vector3.UP,item.normal))*Basis(Vector3.BACK,PI*.5)*Basis.from_scale(Vector3(.65,1.75,1.75))
+					tint = Color("ff4b27") if item.team != team else Color("36f5ff")
+					lamp.material_override.albedo_color = tint if item.armed else Color("ffc138")
+					if item.armed: fx.glow(item.position+item.normal*.18,.11,tint,1.)
+					continue
+			var direction: Vector3 = item.velocity.normalized()
+			if direction.length_squared() > .9:
+				model.basis = Basis.looking_at(direction,Vector3.RIGHT if absf(direction.y) > .99 else Vector3.UP)*Basis(Vector3.RIGHT,item.spin)*Basis(Vector3.UP,-PI/2)
+			fx.path_tracer(item.trail,item.position,tint,.85)
+			continue
+		var missile := kind=="Missile"
+		model.visible = item.kind!="Sentry" or game.camera.position.distance_squared_to(item.position) > .36
+		if not model.visible: continue
+		if missile:
+			var axis: Vector3 = item.velocity.normalized()
+			if axis.length_squared() > 0.9:
+				model.look_at(item.position+axis,Vector3.RIGHT if absf(axis.y) > .99 else Vector3.UP)
+		else:
+			model.scale = Vector3.ONE*float(PROJECTILE_RADIUS.get(item.kind,.32))
+			model.material_override.albedo_color = color
+		var tint: Color = fx.TINT.get(item.kind,fx.ICE)
+		if item.kind == "Sentry":
+			var tail: Vector3 = item.trail[0]
+			if game.camera.position.distance_squared_to(tail) < .36:
+				tail += item.velocity.normalized()*.75
+			fx.tracer(tail,item.position,tint,1.,.038)
+			continue
+		fx.path_tracer(item.trail,item.position,tint,1.)
+		if missile or item.kind == "Rocket": fx.exhaust(item.position,item.velocity,tint)
+	for kind in round_counts:
+		for slot in range(used.get(kind,0),round_counts[kind]):
+			round_pools[kind][slot].hide()
+	round_counts = used
 
 func pill_model(kind: String) -> Node3D:
 	var model := Assets.equipment("web" if kind == "Mine" else "grenade")
@@ -990,13 +1014,10 @@ func pill_model(kind: String) -> Node3D:
 		lamp.position.x = .23
 		model.add_child(lamp)
 		model.set_meta("sensor",lamp)
-	model.set_meta("pill",true)
-	model.set_meta("round_type",kind)
 	return model
 
 func disc_model() -> Node3D:
 	var coin := Node3D.new()
-	coin.set_meta("disc",true)
 	var radius := Combat.DISC_RADIUS
 	var stamp := Assets.equipment("coin")
 	stamp.scale = Vector3.ONE*radius/.026
@@ -1006,7 +1027,6 @@ func disc_model() -> Node3D:
 
 func missile_model(radius: float = PROJECTILE_RADIUS.Missile) -> Node3D:
 	var rocket := Node3D.new()
-	rocket.set_meta("missile",true)
 	var stripe := GradientTexture2D.new()
 	stripe.gradient = Gradient.new()
 	stripe.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT

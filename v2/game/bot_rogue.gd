@@ -346,10 +346,11 @@ func recover(teams, p: Dictionary, bot, cmd: Array):
 		cmd[3] &= ~(Pilot.BOOST | Pilot.REAR | Pilot.PRESS | Pilot.JUMP)
 
 
-func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3) -> bool:
+func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3, tracking := false) -> bool:
 	if coin.distance_to(head)>Combat.DISC_RANGE-.25: return false
-	if p.body.ray(eye,coin) or p.body.ray(coin,head): return false
-	if teams.combat._smoke(p,eye,coin) or teams.combat._smoke(p,coin,head): return false
+	# Tracking a live coin already checked the first leg this tick.
+	if not tracking and (p.body.ray(eye,coin) or teams.combat._smoke(p,eye,coin)): return false
+	if p.body.ray(coin,head) or teams.combat._smoke(p,coin,head): return false
 	for claim in _claims:
 		if claim.owner==p.id or claim.kind!="smoke": continue
 		for point in [eye,head]:
@@ -359,8 +360,7 @@ func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3) ->
 
 # Advance a private throw in six-tick segments with discrete gravity and
 # the game's restitution. Never consult the server's historical shot buffer.
-func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) -> int:
-	var origin := eye+Combat._disc_offset(p.body,eye)
+func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3, origin: Vector3) -> int:
 	var motion: Vector3 = p.body.velocity
 	var v := motion+Combat._disc_velocity(aim,aim.cross(UP).normalized())
 	var last := 0
@@ -411,7 +411,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		var wave: float = bot.aim_phase+bot.tick*.09+bot.seed_value
 		var error := (eye.direction_to(point).cross(UP)*sin(wave)+UP*cos(wave*.73)*.7)*radius
 		tracking = eye.direction_to(point+error)
-		if orb.age>=14 and p.cooldown<=1 and Combat.disc_ready(orb,eye) and Combat.disc_angle(tracking,orb.line) and _clear(teams,p,eye,point,head):
+		if orb.age>=14 and p.cooldown<=1 and Combat.disc_ready(orb,eye) and Combat.disc_angle(tracking,orb.line) and _clear(teams,p,eye,point,head,true):
 			return {"aim":tracking,"aligned":.9998,"slot":1,"action":"fire","label":"coin","hold":not visible,"busy":true}
 	if tracking!=Vector3.ZERO and bot.tick<_throw_until:
 		return {"aim":tracking,"slot":1,"hold":not visible,"busy":true}
@@ -420,12 +420,13 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 	if _throw==Vector3.ZERO or bot.tick>_throw_until:
 		_throw = Vector3.ZERO
 		var forward := eye.direction_to(head).slide(UP).normalized()
+		var origin := eye+Combat._disc_offset(body,eye)
 		var best := INF
 		for degrees: float in ([0.,25.,-25.] if visible else [60.,-60.,90.,-90.,0.,30.,-30.]):
 			var aim := (forward.rotated(UP,deg_to_rad(degrees))+UP*(.45 if degrees==0. and not visible else .09)).normalized()
 			var turn: float = p.look.angle_to(aim)/bot.TURN[bot.difficulty]
 			if turn+18.>=best: continue
-			var ticks := _window(teams,p,eye,head,aim)
+			var ticks := _window(teams,p,eye,head,aim,origin)
 			if not ticks or ticks+turn>=best: continue
 			if teams.phase=="live" and teams.timer<ticks+turn+4.: continue
 			best = ticks+turn
@@ -434,7 +435,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 			_retry = bot.tick+24
 			return {}
 		_throw_until = bot.tick+ceili(best)+24
-	if p.look.dot(_throw)>.98 and not _window(teams,p,eye,head,_throw):
+	elif p.look.dot(_throw)>.98 and not _window(teams,p,eye,head,_throw,eye+Combat._disc_offset(body,eye)):
 		_throw = Vector3.ZERO
 		_retry = bot.tick+12
 		return {}

@@ -7,6 +7,7 @@ const Menu = preload("res://practice_menu.gd")
 const LINEUP = [["Operator",0.],["Hacker",-3.0],["Rogue",3.0]]
 var game
 var paths := {}
+var inputs := {}
 var speed := 1.
 var age := 0
 
@@ -20,6 +21,9 @@ func add(id: int,role: String):
 	game.teams.join(id,body,"",true)
 	var p: Dictionary = game.teams.players[id]
 	p.team = 1
+	# Paths provide motion and prepare() queues any return fire. Only a
+	# displaced target steps its pilot, always with the neutral team input.
+	inputs[id] = [PI,0.,Vector2.ZERO,0]
 	p.next = role
 	if role == "Rogue": p.loadout.revolver = "Frontier"
 	p.practice_spawn = Vector3(0,1,30)

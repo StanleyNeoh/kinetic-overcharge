@@ -1,4 +1,8 @@
-# V2 arena loading and frame times
+# V2 performance
+
+The [Linux weapon study](weapons.md) compares combat, bot decisions, snapshot preparation and projectile display. It includes byte-for-byte replay checks and bounds on redundant work. The Windows study below measures arena loading and process callbacks.
+
+## Arena loading and frame times
 
 | Field | Record |
 | --- | --- |

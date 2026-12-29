@@ -79,13 +79,14 @@ func commands(teams, bots: Dictionary) -> Dictionary:
 		members[p.team].append(p)
 		locations[p.team].append(p.body.position)
 		if bots.has(p.id) and bots[p.id].active: controlled[p.team] = true
+	var scans: Array = teams.combat.scan_contacts() if teams.settings.abilities else []
 	var next_orders := {}
 	for side in 2:
 		if not controlled[side]:
 			sides[side].reset()
 			continue
 		var reports := []
-		var context := _context(teams,side,mode,counts,members[side])
+		var context := _context(teams,side,mode,counts,members[side],scans)
 		for p in members[side]:
 			if bots.has(p.id) and bots[p.id].active:
 				var bot = bots[p.id]
@@ -133,7 +134,7 @@ func commands(teams, bots: Dictionary) -> Dictionary:
 			order.context.claims.append(bot.skill.claim)
 	return result
 
-func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array) -> Dictionary:
+func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array, scans := []) -> Dictionary:
 	var capture := mode == "ctf"
 	var holder: int = teams.carriers[side] if capture else 0
 	var escort: int = teams.carriers[1-side] if capture else 0
@@ -149,7 +150,8 @@ func _context(teams, side: int, mode: String, counts: Dictionary, allies: Array)
 			if not contacts.has(id) or hit.tick > contacts[id].tick:
 				contacts[id] = hit
 	if teams.settings.abilities:
-		for id in teams.combat.scan_state(allies[0]).contacts:
+		if not scans: scans = teams.combat.scan_contacts()
+		for id in scans[side]:
 			var q: Dictionary = teams.players[id]
 			if q.marked and q.mark_team==side: marked[id] = q.spawn_id
 			scanned[id] = true

@@ -739,8 +739,9 @@ func _physics_process(_dt):
 			hud.queue_redraw()
 			return
 		var commands := {}
-		if training: training.prepare()
-		if tutorial:
+		if training:
+			commands = training.prepare()
+		elif tutorial:
 			for id in bots: commands[id] = tutorial.bot(id)
 		else:
 			commands = bot_roster.commands(teams,bots)
@@ -870,10 +871,9 @@ func step_roster(cmd: Array, commands := {}):
 	if teams.armed:
 		# The initial press is reliable. Sustain the cadence on the host's physics clock.
 		for id in roster:
-			if id not in teams.players: continue
+			if commands.has(id) or id not in teams.players: continue
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
-			if commands.has(id): continue
 			var weapon: String = teams.combat.weapon_kit(p).name
 			# Never turn a held button into a charge or release on a different weapon.
 			if not p.armor and weapon not in ["Sniper","Minigun","Mirage","Autocannon","Twin Fang"]: continue
@@ -889,7 +889,13 @@ func step_roster(cmd: Array, commands := {}):
 				p.commands.spin = true
 		teams.before_tick()
 	var pilots := roster.values()
-	pilots.sort_custom(func(a, b): return a.tool_id < b.tool_id)
+	# Joins normally arrive in tool order. A reconnect can change that.
+	var previous := -1
+	for body: Pilot in pilots:
+		if body.tool_id < previous:
+			pilots.sort_custom(func(a,b): return a.tool_id < b.tool_id)
+			break
+		previous = body.tool_id
 	# Sweeps skip their owner. Share one ordered view for this tick.
 	var targets := [] if teams.phase == "trial" else pilots
 	if teams.armed and teams.phase != "trial":
@@ -897,7 +903,7 @@ func step_roster(cmd: Array, commands := {}):
 			if player.mirage:
 				if is_same(targets,pilots): targets = pilots.duplicate()
 				targets.append(player.mirage.actor.body)
-	for body in pilots:
+	for body: Pilot in pilots:
 		body.defer_motion = true
 		body.tool_targets = targets
 	if 1 in roster: pilot.step(cmd)
@@ -918,11 +924,11 @@ func step_roster(cmd: Array, commands := {}):
 		var stream: Stream = inbox[id]
 		stream.advance(roster[id])
 	# Resolve shared constraints in stable order, before either endpoint moves.
-	for body in pilots: body.solve_tether()
-	for body in pilots: body.finish_motion()
+	for body: Pilot in pilots: body.solve_tether()
+	for body: Pilot in pilots: body.finish_motion()
 	if teams.armed: teams.after_tick()
 	# Include the final capsule contact response in the guest's prediction.
-	for body in pilots:
+	for body: Pilot in pilots:
 		if body.tethered and roster.has(body.anchor_id):
 			var endpoint: Pilot = roster[body.anchor_id]
 			body.anchor = endpoint.position
@@ -952,20 +958,22 @@ func host_tick(cmd: Array):
 	var commands := bot_roster.commands(teams,bots)
 	step_roster(cmd,commands)
 	if teams.phase == "trial": race_tick(starts)
-	if not dedicated: apply_team_state(view_for(1))
-	var rows := {}
-	var confirm_roster := roster_pending and chase_ticks % 3 == 0 and teams.active and multiplayer.multiplayer_peer is ENetMultiplayerPeer
-	if chase_ticks % 3 == 0:
+	var shared := {}
+	var sending := chase_ticks % 3 == 0
+	if not dedicated:
+		# Entering or leaving team play can change the host's kit or course
+		# in apply_team_state. Build the guest view afterwards on those ticks.
+		if sending and (inbox or spectators) and teams.active == team_state.get("active",false):
+			shared = broadcast_views()
+		apply_team_state(view_for(1,shared))
+	if sending:
+		var confirm_roster := roster_pending and teams.active and multiplayer.multiplayer_peer is ENetMultiplayerPeer
 		roster_pending = false
-		for id in spectators:
-			if id == 1 or not can_send(id): continue
-			if rows.is_empty(): rows = public_roster()
-			send_team_state(id,view_for(id,rows),confirm_roster)
-	if chase_ticks % 3 == 0:
-		for id in roster:
-			if id==1 or not can_send(id): continue
-			if rows.is_empty(): rows = public_roster()
-			send_team_state(id,view_for(id,rows),confirm_roster)
+		for group in [spectators,roster]:
+			for id in group:
+				if id==1 or not can_send(id): continue
+				if not shared: shared = broadcast_views()
+				send_team_state(id,view_for(id,shared),confirm_roster)
 	if teams.active:
 		have_other = false
 		if chase_ticks % 2 == 0:
@@ -1582,7 +1590,7 @@ func manages(id: int) -> bool:
 func can_manage() -> bool:
 	return connected and (multiplayer.is_server() or team_state.get("manager",false))
 
-func public_roster() -> Dictionary:
+func public_roster(viewer := -1, originals := {}) -> Dictionary:
 	var rows := teams.public_roster()
 	for key in roster:
 		if not rows.has(key): continue
@@ -1598,28 +1606,39 @@ func public_roster() -> Dictionary:
 		row.deployed = body.deployed
 		row.yaw = headings.get(key,0.0)
 		row.pitch = asin(clampf(teams.players[key].look.y,-1,1))
+		if viewer < 0 or key == viewer or body.disabled or not (body.tethered or body.hook_flying or body.rockets): continue
+		# The owner predicts these tools locally. Keep their unadorned row.
+		if viewer == 0:
+			originals[key] = row
+			row = row.duplicate()
+			rows[key] = row
+		ToolView.describe(body,row)
 	return rows
 
-# Only public rows are reused within a single broadcast. Recipient-specific
-# tools and private combat information must never mutate another pilot's view.
+# One read-only set of public rows for this broadcast. No data survives
+# into the next broadcast, even when a pilot switches kits on the same tick.
+func broadcast_views() -> Dictionary:
+	var shared := teams.broadcast_views()
+	shared.originals = {}
+	shared.players = public_roster(0,shared.originals)
+	return shared
+
 func view_for(id: int, shared: Dictionary = {}) -> Dictionary:
 	var motion_tick := -1
 	if id in inbox:
 		var stream: Stream = inbox[id]
 		motion_tick = stream.tick + stream.missing
-	var state := teams.state_for(id,shared.duplicate() if shared else public_roster(),motion_tick)
+	var rows: Dictionary = shared.players if shared else public_roster(id)
+	if shared and id in shared.originals:
+		rows = rows.duplicate()
+		rows[id] = shared.originals[id]
+	var state := teams.state_for(id,rows,motion_tick,shared)
 	state.manager = manages(id)
 	state.spectating = id in spectators
 	if teams.phase == "trial":
 		state.active = false
 		if not local_room and not solo: state.race = race.duplicate(true)
 		state.course = lobby_course
-	for key in roster:
-		if key == id or not state.players.has(key): continue
-		var body: Pilot = roster[key]
-		if body.disabled or not (body.tethered or body.hook_flying or body.rockets): continue
-		if shared: state.players[key] = state.players[key].duplicate()
-		ToolView.describe(body,state.players[key])
 	return state
 
 func apply_team_state(state: Dictionary):
