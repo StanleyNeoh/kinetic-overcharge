@@ -140,11 +140,11 @@ func refresh():
 	if selected == 0:
 		result.position.y = 566
 		if kit.role == "Rogue":
-			result.text = "Frontier   /   Track the gold ring. Single shots crit for 90. Fan rounds deal 35."
+			result.text = "Frontier   /   Track the blue ring. Single shots crit for 90. Fan rounds deal 35."
 			if kit.revolver() == "Flashpoint":
 				result.text = "Flashpoint   /   %s   Afterimage      %s   Flash Pulse"%[ui.key("aim"),ui.key("ability")]
 			if kit.equipment_name(1) == "Twin Fang":
-				result.text = "%s   Slash      %s   Catch a shot      %s   Vaulting Cut"%[ui.key("fire"),ui.key("aim"),ui.key("ability")]
+				result.text = "%s   Slash      Hold %s   Catch      %s   Vaulting Cut"%[ui.key("fire"),ui.key("aim"),ui.key("ability")]
 		elif kit.role == "Hacker":
 			var primary := "Mark for Death" if kit.equipment_name(1) == "Marksman rifle" else "Beacon round"
 			var secondary := "Deploy clone, Aim to swap" if kit.equipment_name(2) == "Mirage" else "Smoke decoy"

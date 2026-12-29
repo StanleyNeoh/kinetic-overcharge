@@ -138,7 +138,7 @@ func ordnance() -> bool:
 	for i in 130:
 		tick()
 		if q.body.hp<100: break
-	check(p.mine_cd>0 and p.ammo[0]==4 and not p.missile,"a mine launches without using the main magazine")
+	check(p.mine_cd>0 and p.ammo[0]==5 and not p.missile,"a mine launches without using the main magazine")
 	check(q.body.hp==30 and q.last_damage_kind=="Proximity Mine" and bot.stats.get("mine_issued",0)==1,"place an armed mine near a visible grounded target")
 	var squad := {1:bot,3:Bot.new(true)}
 	for i in 5:
@@ -155,7 +155,7 @@ func ordnance() -> bool:
 		tick()
 		if q.body.hp<100: break
 	check(teams.combat.barriers.size()==1 and not teams.combat.sentries,"protect the close fight with one dome")
-	check(q.body.hp<100 and p.ammo[1]<16 and p.ammo[0]==4,"fire shells outward without close grenade splash")
+	check(q.body.hp<100 and p.ammo[1]<16 and p.ammo[0]==5,"fire shells outward without close grenade splash")
 	if not teams.combat.barriers: return false
 	p.barrier_cd = 0
 	ally.body.position = p.body.position
@@ -225,7 +225,7 @@ func boundaries() -> bool:
 			tick()
 			if p.shot_seq>shots: break
 		check(p.shot_seq>shots and p.slot==1,"secondary fires with abilities off for "+kit.role)
-		check(not bot.skill and not p.mirage and not p.mine_cd and not p.vault_cd,"no class action for "+kit.role)
+		check(not bot.skill and not p.mirage and not p.mine_cd and p.charges==3 and not p.catching,"no class action for "+kit.role)
 	lane(OPERATOR,40.)
 	q.body.position.y += 15.
 	for i in 75: tick()

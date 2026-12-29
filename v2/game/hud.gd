@@ -343,7 +343,9 @@ static func tenths(seconds: float) -> float:
 	return ceilf(seconds*10.)/10.
 
 static func guard_label(info: Dictionary) -> String:
-	return "REFLECT" if info.reflect else "GUARD   /   50% REDUCTION"
+	if info.reflect: return "REFLECT"
+	if info.blade.get("catch",false): return "CATCH"
+	return "GUARD   /   50% REDUCTION"
 
 static func rogue_recharge_label(info: Dictionary) -> String:
 	# cd1 is the brief delay between dashes. Recharge tracks the next charge.
@@ -386,21 +388,23 @@ func scan_markers(state: Dictionary, mine: Dictionary, labels: Array[Rect2] = []
 				mine_label = "YOUR MINE" if orb.own else "MINE   %d HP"%orb.hp
 				if not orb.armed: mine_label = "ARMING"
 			continue
-		if orb.kind != "Disc" or orb.has("rest_normal") or orb.age < Combat.DISC_ARM_TICKS*Pilot.DT: continue
+		if orb.kind != "Disc" or not orb.ready: continue
 		var point: Vector3 = game.team_view.coin_position(orb)
 		if not marker_visible(point,state.clouds,orb.own): continue
 		var at: Vector2 = game.camera.unproject_position(point)
-		var tint := A.ICE if mine.team == orb.team else HOT
+		# Only the thrower's own coin can redirect their shots.
+		if not orb.own and mine.team == orb.team:
+			caption(at-Vector2(0,27),"ALLY COIN   %d HP"%orb.hp,DIM,13)
+			continue
+		var tint := A.ICE if orb.own else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
-		if game.team_view.gold_ring(orb,point):
+		if orb.own:
 			# Keep the ring readable against the flash and reserve it before
 			# positioning pilot names and health bars.
 			var area := Rect2(at-Vector2.ONE*25.,Vector2.ONE*50.)
 			labels.append(area)
 			on_coin = on_coin or area.has_point(size*.5)
-			draw_arc(at,10.,0.,TAU,28,A.INK,4,true)
-			draw_arc(at,10.,0.,TAU,28,Emitter.DISC_LIGHT,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
 		if not orb.own: caption(at-Vector2(0,27),"COIN   %d HP"%orb.hp,tint,13)
@@ -730,13 +734,15 @@ func draw_salvo(info: Dictionary):
 			draw_rect(Rect2(at+Vector2(-7,12),Vector2(14*progress,3)),gold if ready else A.ICE)
 
 func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
+	var blade: bool = info.weapon in ["Katana","Twin Fang"]
+	var guard: bool = info.weapon == "Katana" or (info.weapon == "Twin Fang" and enabled)
 	# The scope, minimal HUD and hidden weapon setting remove the physical indicators.
 	if enabled and game.equipped_slot != 3 and not game.team_view.emitter.visible:
 		var at := size*.5-Vector2(0,clampf(size.y*.12,60.,112.))
 		if info.weapon == "Sniper" and info.beacon_loaded:
 			caption(at,"BEACON LOADED",Emitter.BEACON_LIGHT,14)
 		elif info.weapon == "Revolver" and info.disc_active:
-			caption(at,"COIN ACTIVE",Emitter.DISC_LIGHT,14)
+			caption(at,"COIN ACTIVE",A.ICE,14)
 	if p.armor > 0:
 		var remaining: float = p.armor
 		var gold := Color("ffba32") if remaining > 3 else Color("ff6937")
@@ -767,7 +773,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		word(box+Vector2(12,44),"CLONE  %.1fs    /    "%tenths(clone.remaining)+prompt,15,L,true)
 		word(box+Vector2(12,66),"Changing weapons ends the clone",13,DIM)
 	if minimal and game.equipped_slot != 3:
-		var ammo := "" if info.weapon in ["Katana","Twin Fang"] else "   %d / %d"%[info.ammo,info.capacity]
+		var ammo := "   %d / %d"%[info.charges,Combat.BLADE_CHARGES] if blade and enabled else ""
+		if not blade: ammo = "   %d / %d"%[info.ammo,info.capacity]
 		caption(size-Vector2(156,64),(info.skin if info.weapon=="Revolver" else info.weapon)+ammo,W,15)
 	if not minimal and game.equipped_slot != 3:
 		# Give long bindings room while keeping the ammo and status column anchored.
@@ -777,7 +784,11 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		var at := size-Vector2(293+extra_width,116)
 		draw_rect(Rect2(at,Vector2(267+extra_width,90)),BG)
 		word(at+Vector2(14,25),"%d   /   %s"%( [info.slot+1,info.skin if info.weapon=="Revolver" else info.weapon] ),16,W,true)
-		word(at+Vector2(189+extra_width,25),"BLADES" if info.weapon == "Twin Fang" else "BLADE" if info.weapon == "Katana" else "%d / %d"%[info.ammo,info.capacity],15,L,true)
+		if guard:
+			word(at+Vector2(189+extra_width,19),"CATCH" if info.weapon == "Twin Fang" else "REFLECT",12,A.ICE,true)
+			bar(at+Vector2(189+extra_width,24),64,info.guard_meter,A.ICE)
+		else:
+			word(at+Vector2(189+extra_width,25),"BLADES" if blade else "%d / %d"%[info.ammo,info.capacity],15,L,true)
 		var status := "READY"
 		if game.pilot.controlling_rocket():
 			status = "REMOTE   /   RELEASE "+key("aim")
@@ -797,20 +808,18 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Shotgun" and info.charge == 1: status = "RELEASE   /   10 PELLETS"
 		elif info.weapon == "Katana" and info.charge == 1: status = "RELEASE   /   ENERGY WAVE"
 		elif info.charge>0: status = "CHARGED   /   RELEASE" if info.charge >= 1 else "CHARGING   %d%%"%roundi(info.charge*100)
-		elif info.weapon == "Katana" and info.blade.guard:
-			status = "REFLECT" if info.reflect else "GUARD   /   50%"
+		elif blade and info.blade.guard:
+			status = "RELEASE "+key("aim")+" TO REFILL"
 		elif info.weapon == "Twin Fang":
 			status = key("fire")+"   SLASH"
 			if enabled:
 				if info.blade.get("vault",0): status = "DOUBLE CUT" if info.blade.get("double",false) else "VAULTING CUT"
 				elif info.blade.get("primed",false): status = "DOUBLE CUT READY"
-				elif info.blade.get("catch",0): status = "CATCHING"
-				else:
-					status += "   /   "+key("aim")+"   CATCH"
-					if info.parry_cd: status += "   %.1fs"%tenths(info.parry_cd)
+				else: status += "   /   HOLD "+key("aim")+"   CATCH"
 		elif info.weapon == "Demolisher" and enabled:
 			status = "HOLD "+key("ability")+"   DETONATE ALL" if info.mine_count else "TAP "+key("ability")+"   LAUNCH MINE"
 		elif info.cooldown>0: status = "RECOVER   %.1fs"%tenths(info.cooldown)
+		elif info.weapon == "Katana": status = "HOLD "+key("aim")+"   GUARD"
 		elif info.weapon == "Autocannon":
 			if info.barrier_count: status = "DEPLOYED   /   %d HP"%info.barrier_hp
 			else: status = "DOME BROKEN" if info.cd2 else "STORED   /   %d HP"%info.barrier_hp
@@ -843,8 +852,8 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		elif info.weapon == "Revolver" and info.skin == "Frontier":
 			ability = "Coin  %d/3"%info.coins
 			if info.coins: label = "READY"
-		elif info.weapon == "Katana":
-			ability += "  %d/3"%info.charges
+		elif blade:
+			ability += "  %d/%d"%[info.charges,Combat.BLADE_CHARGES]
 			label = rogue_recharge_label(info)
 		elif info.weapon == "Sniper":
 			if info.beacon_loaded: label = "LOADED"
@@ -853,10 +862,14 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		word(at+Vector2(189+extra_width,78),label,13,L if label=="READY" else DIM,true)
 	if game.pilot.controlling_rocket():
 		caption(size*.5+Vector2(0,72),"ROCKET CAM    /    RELEASE "+key("aim")+" TO EXIT",A.ICE,14)
-	elif info.weapon == "Twin Fang" and info.blade.get("catch",0):
-		bar(size*.5+Vector2(-36,29),72,float(info.blade["catch"])/Combat.TwinFang.CATCH_WINDOW,A.ICE)
-	elif info.weapon == "Twin Fang" and info.blade.get("primed",false):
-		caption(size*.5+Vector2(0,57),"DOUBLE CUT",Emitter.DISC_LIGHT,14)
+	elif guard and game.equipped_slot != 3:
+		if info.blade.guard or info.guard_meter < 1.:
+			bar(size*.5+Vector2(-36,26),72,info.guard_meter,A.ICE)
+		var primed: bool = info.blade.get("primed",false)
+		if info.blade.guard or primed:
+			var label := guard_label(info) if info.blade.guard else ""
+			if primed: label += ("   /   " if label else "")+"DOUBLE CUT"
+			caption(size*.5+Vector2(0,56),label,Emitter.DISC_LIGHT if primed else A.ICE,14)
 	elif info.get("mine_hold",0.) > 0. and info.mine_count:
 		bar(size*.5+Vector2(-48,39),96,info.mine_hold,HOT)
 		caption(size*.5+Vector2(0,72),"DETONATE ALL",HOT,14)
@@ -872,8 +885,6 @@ func loadout(p: Dictionary, info: Dictionary, enabled: bool, minimal: bool):
 		caption(size*.5+Vector2(0,72),key("slot_2")+"   PICK UP SENTRY   /   %d ROUNDS"%info.sentry_ammo,L,14)
 	elif info.get("sentry_ammo",-1) == 0:
 		caption(size*.5+Vector2(0,72),"SENTRY OUT OF AMMO",HOT,14)
-	if info.weapon == "Katana" and info.blade.guard:
-		caption(size*.5+Vector2(0,56),guard_label(info),A.ICE,14)
 	if info.weapon == "Rocket launcher" and info.salvo and game.equipped_slot == 1:
 		draw_salvo(info)
 	elif info.get("fan",0) and game.equipped_slot != 3:

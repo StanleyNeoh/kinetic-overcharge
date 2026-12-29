@@ -52,7 +52,7 @@ func _intercept(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 	var body: Pilot = p.body
 	var distance := body.position.distance_to(bot.contact)
 	var mobile: bool = not bot.intent.get("wait",false) and bot.intent.job not in ["anchor","cover","withdraw","escort"] and not (bot.intent.job=="steal" and bot.intent.get("press",false))
-	if body.vault_ticks or p.catch_window: return {"slot":0,"busy":true}
+	if body.vault_ticks: return {"slot":0,"busy":true}
 	if not visible or bot.target!=_victim or bot.tick>_deadline:
 		state = State.READY
 	if not visible: return {}
@@ -72,7 +72,7 @@ func _intercept(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		return {"slot":1,"action":"ability2","direct":true,"label":"flash",
 			"claim":{"kind":"flash","at":body.position,"focus":bot.contact,"target":bot.target}}
 	if p.loadout.get("katana")!="Twin Fang" or p.reload or p.salvo: return {}
-	if mobile and not p.vault_cd and not _claimed("vault",bot.target) and distance>=4.:
+	if mobile and p.charges and not _claimed("vault",bot.target) and distance>=4.:
 		var vault := _vault(teams,p,bot,distance)
 		if vault: return vault
 	if distance<=Combat.TWIN_FANG.reach:
@@ -112,8 +112,9 @@ func _vault(teams, p: Dictionary, bot, distance: float) -> Dictionary:
 			start.origin = point
 		if not clear: continue
 		var plan := {"slot":0,"busy":true,"aim":aim,"aligned":.999,"claim":{"kind":"vault","target":bot.target,"at":body.position,"focus":end}}
-		if bot.facing_us and not p.primed and not p.parry_cd and not p.swing:
-			plan.merge({"action":"catch","label":"catch"})
+		# Save half the meter for the exit if no shot comes.
+		if bot.facing_us and not p.primed and p.guard_meter > Combat.GUARD_TICKS/2 and not p.swing:
+			plan.merge({"action":"guard","label":"catch"})
 		else:
 			plan.merge({"action":"ability1","label":"vault_cut","data":{"x":side*100}})
 		return plan
@@ -379,7 +380,7 @@ func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3, or
 		origin = end
 		if tick<maxi(18,p.cooldown): continue
 		var predicted_eye := eye+motion*tick*Pilot.DT
-		if Combat.disc_angle(predicted_eye.direction_to(origin),aim) and _clear(teams,p,predicted_eye,origin,head):
+		if _clear(teams,p,predicted_eye,origin,head):
 			if last==tick-6: return tick
 			last = tick
 	return 0
@@ -412,7 +413,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		var wave: float = bot.aim_phase+bot.tick*.09+bot.seed_value
 		var error := (eye.direction_to(point).cross(UP)*sin(wave)+UP*cos(wave*.73)*.7)*radius
 		tracking = eye.direction_to(point+error)
-		if orb.age>=14 and p.cooldown<=1 and Combat.disc_ready(orb,eye) and Combat.disc_angle(tracking,orb.line) and _clear(teams,p,eye,point,head,true):
+		if orb.age>=14 and p.cooldown<=1 and Combat.disc_ready(orb) and _clear(teams,p,eye,point,head,true):
 			return {"aim":tracking,"aligned":.9998,"slot":1,"action":"fire","label":"coin","hold":not visible,"busy":true}
 	if tracking!=Vector3.ZERO and bot.tick<_throw_until:
 		return {"aim":tracking,"slot":1,"hold":not visible,"busy":true}

@@ -321,7 +321,10 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	rotation = Vector3.ZERO if weapon=="katana" else Vector3(kick*.12,.21*fold,.65*fold)
 	rotation.x -= dip*.36
 	core.albedo_color = Color("ff604c") if boost_lethal or info.ammo <= 0 else tint
-	if info.get("beacon_loaded",false) or info.get("disc_active",false): core.albedo_color = GOLD
+	if info.get("beacon_loaded",false): core.albedo_color = GOLD
+	elif info.get("disc_active",false): core.albedo_color = Color("67ddff")
+	elif info.get("blade",{}).get("guard",false) and not boost_lethal:
+		core.albedo_color = Color("393546").lerp(Color("67ddff"),info.guard_meter)
 	if options.dim: core.albedo_color = core.albedo_color.darkened(.35)
 	var at: Vector3 = CARRY[weapon]
 	aim_weight = move_toward(aim_weight,float(aiming and SIGHTS.has(weapon)),dt*12.)
@@ -337,7 +340,7 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 			var light := Color("29efff") if i < count else Color("393546")
 			if hold*mine_lights.size() > i: light = Color("ff8d36")
 			mine_lights[i].albedo_color = light.darkened(.35) if options.dim else light
-		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/4.+progress)
+		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/info.capacity+progress)
 		parts.Drum.position.y = rest.Drum.origin.y-.13*fold
 	if weapon=="fangs": Suit.fang_pose(parts,rest,info.get("blade",{}),reduced)
 	if weapon=="minigun" and not reduced: parts.Rotor.rotation.x += dt*info.get("charge",0.)*18.

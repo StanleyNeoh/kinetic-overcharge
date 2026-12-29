@@ -22,7 +22,7 @@ func refresh(body: Pilot) -> bool:
 		"anchor_velocity":body.anchor_velocity,"anchor_mobility":body.anchor_mobility,
 		"anchor_id":body.anchor_id,
 		"motion_dt":body.motion_dt,"rope_length":body.rope_length,
-		"reel_speed":body.reel_speed}
+		"reel_speed":0.}
 	var transform := body.global_transform
 	var attached := body.tethered
 	var dt := body.motion_dt
@@ -30,7 +30,8 @@ func refresh(body: Pilot) -> bool:
 		state.velocity = Pilot.air_step(state.velocity,body.air_wish,body.air_accel,body.air_limit,dt,body.gravity)
 		if attached:
 			var radial: Vector3 = state.anchor.direction_to(state.position)
-			Pilot.Utility.solve_line(state,bool(body.motion_flags & Pilot.REEL),Pilot.Utility.mobility(body,radial),radial)
+			# Predict releasing Aim now, keeping the current rope length and momentum.
+			Pilot.Utility.solve_line(state,false,Pilot.Utility.mobility(body,radial),radial)
 			state.anchor += state.anchor_velocity*dt
 		state.velocity = Pilot.limit_speed(state.velocity,dt)
 		var travel: Vector3 = state.velocity*dt

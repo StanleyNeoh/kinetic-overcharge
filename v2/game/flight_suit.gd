@@ -133,7 +133,7 @@ static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, re
 	var active := "R" if blade.get("cut",1) else "L"
 	var strike := smoothstep(-.1,.2,phase) * (1. - smoothstep(.35,.95,phase))
 	var caught: bool = blade.get("primed",false) or blade.get("double",false)
-	var guard := clampf(blade.get("catch",0)/3.,0.,1.)
+	var guard := float(blade.get("guard",false))
 	var vault: int = blade.get("vault",0)
 	var t := 1.-float(vault)/preload("res://pilot.gd").VAULT_TICKS
 	for side in ["L","R"]:
@@ -219,7 +219,7 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if still and p.has("blade"):
 		var blade: Dictionary = p.blade
 		still = not (blade.get("draw",0.) or blade.get("guard",false) or blade.get("follow",0.)
-			or blade.get("swing",0.) or blade.get("vault",0) or blade.get("catch",0) or blade.get("primed",false))
+			or blade.get("swing",0.) or blade.get("vault",0) or blade.get("primed",false))
 	if still and resting and low==resting_low and unchanged: return
 	resting = still
 	resting_low = low

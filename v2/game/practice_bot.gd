@@ -159,7 +159,7 @@ func report(teams, p: Dictionary, frame: int, allies: Array, order: Dictionary) 
 	var speed := clampf(body.velocity.dot(at.direction_to(Vector3.ZERO)),20.,40.)
 	var abilities: bool = teams.settings.abilities and not body.hammer
 	var mine: bool = p.role=="Operator" and p.loadout.get("launcher")=="Demolisher" and not p.mine_cd
-	var vault: bool = p.role=="Rogue" and p.loadout.get("katana")=="Twin Fang" and not p.vault_cd
+	var vault: bool = p.role=="Rogue" and p.loadout.get("katana")=="Twin Fang" and p.charges > 0 and not p.body.vault_ticks
 	var result := {"id":p.id,"slot":p.slot_id,"spawn":p.spawn_id,"role":p.role,"human":false,
 		"kit":_kit,"control":abilities and (mine or vault),
 		"dome":abilities and p.role=="Operator" and p.loadout.get("minigun")=="Autocannon" and not p.barrier_cd,
@@ -351,6 +351,7 @@ func use_skill(teams, p: Dictionary, can_fire: bool) -> bool:
 		return true
 	var action: String = skill.get("action","")
 	if not action: return skill.get("busy",false)
+	if action=="guard" and p.guard_held: return true
 	if skill.has("aim") and p.look.dot(skill.aim)<skill.get("aligned",.999): return true
 	if skill.get("direct",false) and not can_fire: return true
 	var label: String = skill.get("label",action)
@@ -393,7 +394,7 @@ func engage(teams, p: Dictionary, distance: float):
 		next_swap = tick+24
 		return
 	if p.body.fang_drawn:
-		if not p.body.vault_ticks and not p.catch_window and distance<=Combat.TWIN_FANG.reach and p.cooldown<=1:
+		if not p.body.vault_ticks and not p.blocking and distance<=Combat.TWIN_FANG.reach and p.cooldown<=1:
 			request(teams,p,"fire","strike")
 		return
 	if not p.slot and p.role == "Rogue":
@@ -816,6 +817,8 @@ func think(teams, id: int, order := {}) -> Array:
 	if core and not raiding and not p.casting and not intent.get("assigned",false) and (intent.get("equipment",false) or (not target and not hill and not intent.get("press",false))):
 		return track_equipment(teams,p,destination)
 	skill = choose_skill(teams,p,order)
+	if p.body.fang_drawn and p.guard_held and skill.get("action") != "guard":
+		teams.action(id,"unguard",{})
 	if intent.has("point"):
 		destination = intent.point
 	elif not target and not hill and not capture and not regrouping and tick>=investigate_until:

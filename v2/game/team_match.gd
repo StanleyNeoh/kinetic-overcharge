@@ -275,9 +275,12 @@ func _spawn(p: Dictionary):
 	body.forward_blast = false
 	body.step_event = ""
 
+static func aim_direction(yaw: float, pitch: float) -> Vector3:
+	return -(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)).z
+
 func aim(id: int, yaw: float, pitch: float):
 	if id in players:
-		players[id].look = -(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)).z
+		players[id].look = aim_direction(yaw,pitch)
 
 func action(id: int, command: String, data: Dictionary) -> String:
 	if command in HOST_ACTIONS:
@@ -793,10 +796,9 @@ func _orb_state(orb: Dictionary, own: bool, motion_tick: int) -> Dictionary:
 		row.own = own
 		row.yaw = orb.yaw
 		row.age = orb.get("age",0)/60.
+		row.ready = combat.disc_ready(orb)
 		if orb.has("rest_normal"): row.rest_normal = orb.rest_normal
 		elif own:
-			row.line = orb.line
-			if orb.get("fan_hit",false): row.fan_hit = true
 			row.previous = orb.get("previous",orb.position)
 			if motion_tick>=0: row.motion_tick = motion_tick
 	return row

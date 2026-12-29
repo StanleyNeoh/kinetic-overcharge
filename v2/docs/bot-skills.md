@@ -172,7 +172,7 @@ Estimate useful fire by taking the time the lane is visible, subtracting time un
 | 7. Finish a fight | Spend a rocket when earned damage feedback makes a finish plausible | The enemy has broken sight or the last round is needed for a more urgent objective |
 | 8. Use weapon recovery | Start a legal lock during launcher recovery, preserving aim until it resolves | A reload, slot change, manual shot or charge will cancel the lock |
 | 9. Lead an ambush | Face a scanned exit and start acquisition only after a real target emerges | The sensor has no usable direct line |
-| 10. Counter a guard | Wait for a visible guard to turn toward another angle, or time a second threat after the one-second reflect window | The target is guarding with a katana and facing the launcher |
+| 10. Counter a guard | Wait for the defender to turn or keep guard raised long enough to drain the meter | Lowering guard restores charge, so a brief pause can earn another reflect or catch |
 | 11. Cover a vertical retreat | Track a rising or descending enemy in open space where ground splash is unavailable | A known hostile beacon lies on the path or the missile cannot turn in time |
 | 12. Deliberately abandon a lock | Break off for emergency flight, lost line of sight or immediate lethal pressure | Preserve a viable cast through ordinary aim wobble instead of repeatedly switching weapons |
 
@@ -182,9 +182,11 @@ Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire fo
 
 ### Twin Fang
 
-[Rogue](../game/bot_rogue.gd) projects a visible opponent’s motion, then checks the capsule path, allies and stopping distance on both sides. At the minimum speed of 40 m/s the vault travels 20 m in 30 ticks. At its midpoint the Rogue is 3 m to one side and 3.5 m above the forward path. The vault can hit each opponent within 5 m once on crossing and recharges in 120 ticks (2 seconds). A wall can shield an opponent even when the Rogue clears it.
+[Rogue](../game/bot_rogue.gd) projects a visible opponent’s motion, then checks the capsule path, allies and stopping distance on both sides. At the minimum speed of 40 m/s the vault travels 20 m in 30 ticks. At its midpoint the Rogue is 3 m to one side and 3.5 m above the forward path. The vault can hit each opponent within 5 m once on crossing. A wall can shield an opponent even when the Rogue clears it. Up to three vaults can follow one another. One charge returns every 120 ticks (2 seconds).
 
-Against a pilot facing the blades, the bot can try a 30-tick catch (0.5 seconds). A caught shot adds a 45-damage second strike to the next 60-damage vault. Each attempt starts a 75-tick cooldown (1.25 seconds). Normal attacks alternate every ten ticks within 7 m. Both primaries allow flight and slot 3 Grapple. Guard and Dash slash require the katana.
+Against a pilot facing the blades, the bot can hold guard until it catches a frontal shot or the meter reaches half. A catch adds one 45-damage strike to the next 60-damage vault. Normal attacks alternate every ten ticks within 7 m and deal 45 damage. The slower katana deals 55 per strike or 110 on a heavy cut. Both primaries allow flight and slot 3 Grapple.
+
+The guard meter holds 60 ticks. Each raised tick spends one unit and each lowered tick restores one. Twin Fang catches frontal shots and the katana reflects them while powered. An empty guard still halves frontal damage. A brief release restores some protection immediately.
 
 ### Dash slash
 
@@ -216,9 +218,9 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 **Rules.** The Rogue carries up to three [coins](../game/team_combat.gd). Each inherits the pilot's velocity at release. Steep throws peel to the right. Walls and ceilings can deflect a coin. Landing closes the shot window and clears its history. Coins recharge one at a time every two seconds.
 
-The owner can hit a moving coin after 12 ticks (0.2 seconds) once it has cleared a 15° cone around straight up and a 10° cone around the throw or most recent single hit. Each hit within the 12 cm radius refunds one round. A single shot renews the three-second lifetime and kicks the coin right, left or up in sequence, relative to its original throw. Each kick includes the pilot's velocity at release.
+The blue ring appears after 12 flight ticks (0.2 seconds). A moving coin can then be hit from any direction, including straight up. Each hit within the 12 cm radius refunds one round. A single shot renews the three-second lifetime and kicks the coin right, left or up in sequence, relative to its original throw. Each kick includes the pilot's velocity at release.
 
-Fan fire checks the crosshair against the coin before applying spread to direct shots. The first hit must clear the 10° limit on both the aim ray and the sampled position. It can use the last visible gold position as the coin returns. Later rounds in that burst may follow the same coin across the throw line. Each round must intersect it again. The coin keeps its arc and lifetime. The 15° overhead limit applies to the aim ray, the sampled position and the live coin throughout.
+Fan fire checks the crosshair against the coin before applying spread to direct shots. Every round must intersect the coin again. Aim follows its displayed position as both pilot and coin move. The coin keeps its arc, lifetime and blue ring throughout the fan.
 
 The ricochet selects the nearest visible enemy head within 28 m of the coin. Cover and smoke block the shot. A single redirect crits. A fan redirect deals base damage even though it aims at the head.
 
@@ -248,7 +250,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 1. Establish a plausible enemy area from an active friendly scan, a recent team sighting, the last visible trajectory or a repeated entrance. A habit alone can justify setting up a toss. Require fresh evidence for a speculative shot. Never query the hidden pilot to check the prediction.
 2. Try direct tosses, a moving toss, an elevated arc and a single wall bank. Add the pilot's velocity to the toss once at release. Project the pilot and coin separately. Apply gravity to the coin, check for collisions and stop at the floor. Discard any arc that needs the pilot to turn faster than allowed or leaves no time to shoot after a weapon change.
 3. For each remaining shot window, check the exposed body, the eye-to-coin path, possible second paths, competing targets, smoke, enemy access to the coin and the value of keeping cover. Use the estimated area to score possibilities. Only the combat system resolves the actual recipient.
-4. Watch the real coin after release. Fire only while the gold ring is available and both paths remain useful. If it bounces differently, the enemy doubles back, a teammate crosses or a better direct shot appears, change the plan. Never use the engine's historical hit tolerance as perfect timing.
+4. Watch the real coin after release. Fire only while the blue ring is visible and both paths remain useful. If it bounces differently, the enemy doubles back, a teammate crosses or a better direct shot appears, change the plan. Never use the engine's historical hit tolerance as perfect timing.
 5. A refund confirms contact with the coin. It says nothing about enemy damage. Check hit feedback before deciding to shoot the rising coin again, change angle, draw the katana or leave.
 
 | Opportunity | Proposed shot | Why it might fail |

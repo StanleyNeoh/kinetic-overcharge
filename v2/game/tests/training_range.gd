@@ -177,16 +177,20 @@ func practice(key: String):
 			use_ability(15)
 			Input.action_release("right")
 			check(game.pilot.position.x > game.teams.players[2].body.position.x+2.9 and not game.pilot.hook_flying,"held strafe selects the side of the vault")
-			check(game.teams.players[2].body.hp == 40 and game.team_state.me.cd1 > 0,"vault cuts at the apex and starts cooldown")
+			check(game.teams.players[2].body.hp == 40 and game.team_state.me.charges == 2 and game.team_state.me.recharge > 0,"vault cuts at the apex and starts recharging one use")
 		"fang_catch","vault_combo":
 			tick(40)
 			check(guide.drill.status() != "CATCH NOW","the shorter retry timer cannot prompt a catch before the first shot")
 			tick(50)
 			check(guide.drill.status() == "CATCH NOW","catch prompt just before the shot")
 			mouse(MOUSE_BUTTON_RIGHT,true)
-			mouse(MOUSE_BUTTON_RIGHT,false)
 			tick(28)
-			check(game.team_state.me.blade.primed and game.pilot.hp == 100,"a tap catches the instructor's round")
+			check(game.team_state.me.blade.primed and game.pilot.hp == 100 and game.team_state.me.blade.guard,"holding Aim catches the instructor's round")
+			var charge: float = game.team_state.me.guard_meter
+			game.team_view.refresh(1./60.)
+			mouse(MOUSE_BUTTON_RIGHT,false)
+			tick(1)
+			check(not game.team_state.me.blade.guard and game.team_state.me.guard_meter > charge,"Aim release lowers both blades and refills the meter")
 			if key == "vault_combo":
 				use_ability(16)
 				check(not game.teams.players[2].alive and not game.team_state.me.blade.primed,"full-health bot falls to the charged double cut")
@@ -224,9 +228,9 @@ func practice(key: String):
 			if key == "bank":
 				check(guide.drill.status() == "WAIT FOR BOUNCE","coin approaches cover")
 				tick(30)
-				check(guide.drill.status() == "TRACK THE COIN","rebound starts inside the throw sightline")
+				check(guide.drill.status() == "SHOOT NOW","the rebound is shootable even on the throw line")
 				tick(18)
-				check(guide.drill.status() == "SHOOT NOW","wall bounce opens shot")
+				check(guide.drill.status() == "SHOOT NOW","the coin stays ready after the bounce")
 			var disc: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
 			if disc:
 				var aim: Vector3 = disc.position-game.pilot.position-game.pilot.eye_offset
@@ -313,7 +317,7 @@ func practice(key: String):
 		"mine":
 			use_ability(1)
 			tick(1)
-			check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 4,"tap launches the mine without a grenade")
+			check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 5,"tap launches the mine without a grenade")
 			tick(65)
 			game.team_view.refresh(1./60.)
 			check(game.teams.players[2].last_damage_kind == "Proximity Mine","range target triggers the mine")
@@ -426,9 +430,9 @@ func check_instructor(key: String):
 			tick(2)
 			check(game.pilot.hp == 40 and bot.body.vault_ticks,"instructor vault cuts on crossing")
 		"fang_catch","vault_combo":
-			check(bot.catch_window and not bot.primed,"instructor shows the full catch window")
+			check(bot.catching and bot.guard_held and not bot.primed,"instructor holds a powered guard")
 			tick(40)
-			check(game.pilot.hp == (55 if key == "fang_catch" else 40),"unpowered instructor attack "+key)
+			check(not bot.guard_held and game.pilot.hp == (55 if key == "fang_catch" else 40),"instructor lowers guard to attack "+key)
 		"afterimage": check(p.flash > 0 and p.imprint.get("active",false),"flash and sidestep")
 		"pistol": check(game.pilot.hp == 50 and p.last_damage_kind == "Flashpoint","two Flashpoint shots")
 
@@ -542,7 +546,7 @@ func _initialize():
 			if row[0] in ["vault_combo","afterimage","barrier"]: await capture(row[0])
 			if row[0] == "heavy":
 				var target: Dictionary = game.teams.players[2]
-				check(guide.drill.complete and target.alive and target.body.hp == 10,"heavy cut completes without killing the target")
+				check(guide.drill.complete and not target.alive and target.loss == 110,"one heavy cut defeats the target")
 			if row[0] == "scope":
 				var toggle: bool = game.bindings.toggle_aim
 				for mode in [true,false]:

@@ -101,10 +101,11 @@ func check_loadouts():
 				var instant: bool = game.training.options.instant
 				game.training.options.instant = true
 				var p: Dictionary = game.teams.players[1]
-				p.vault_cd = 120
-				p.parry_cd = 75
+				p.charges = 0
+				p.recharge = 120
+				p.guard_meter = 0
 				step()
-				check(not p.vault_cd and not p.parry_cd,"Free World instant recharge clears both Twin Fang cooldowns")
+				check(p.charges == 3 and not p.recharge and game.team_state.me.guard_meter == 1.,"Free World instant recharge fills vaults and guard")
 				game.training.options.instant = instant
 		game.team_action("class",{"role":role,"katana":"Katana"})
 		step()

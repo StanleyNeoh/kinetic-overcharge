@@ -113,7 +113,7 @@ func check_fang_pose():
 	check(suit.grips.has("R") and suit.grips.has("L"),"Twin Fang has two grips")
 	check(suit.resting,"stationary Twin Fang can reuse its pose")
 	var ready: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
-	pose.blade = {"catch":12}
+	pose.blade = {"guard":true,"catch":true}
 	suit.pose(pose,.1,false,false)
 	var extended: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
 	check(not suit.resting and extended.x < 0 and ready.x > 0,"remote blades cross to catch an incoming shot")
@@ -217,7 +217,10 @@ func check_hangar() -> bool:
 	game.active_role = "Rogue"
 	for item in ["Power hammer","Katana","Sniper","Marksman rifle","Autocannon","Shotgun","Mirage","Twin Fang","Demolisher","Rocket launcher","Frontier","Flashpoint","Minigun","Grapple"]:
 		var weapon: String = "Revolver" if item in Assets.REVOLVERS else item
-		var info := {"skin":item if weapon=="Revolver" else "","weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.}
+		var info := {"skin":item if weapon=="Revolver" else "","weapon":weapon,"slot":0,"reload":0,"ammo":4,"capacity":4,"charge":.5,"cooldown":0.,"guard_meter":1.}
+		if item=="Demolisher":
+			info.capacity = preload("res://demolisher.gd").GUN.capacity
+			info.ammo = info.capacity
 		if item=="Flashpoint": emitter.fan_weight = 1.
 		if weapon=="Katana": info.blade = {"guard":false,"swing":.6,"follow":.8,"cut":0,"dash":0.}
 		for frame in 8: game.team_view.present_emitter(.05,info)
@@ -240,7 +243,7 @@ func check_hangar() -> bool:
 			game.team_view.present_emitter(.05,info)
 			check(lights[1].albedo_color.r > cyan.r and lights[2].albedo_color == cyan,"two lights turn orange at 40 percent hold")
 		if item=="Twin Fang":
-			for pose in [{"catch":12},{"vault":11,"double":true},{"primed":true},{"swing":.8,"cut":1},{"swing":.8,"cut":0},{}]:
+			for pose in [{"guard":true,"catch":true},{"guard":true,"primed":true},{"vault":11,"double":true},{"primed":true},{"swing":.8,"cut":1},{"swing":.8,"cut":0},{}]:
 				info.blade = pose
 				game.team_view.present_emitter(.05,info)
 				for side in [-1,1]:

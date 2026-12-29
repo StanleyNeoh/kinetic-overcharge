@@ -26,8 +26,8 @@ func _initialize():
 	check(guest_grapple(),"guest grapple checks completed")
 	for scenario in ["local","fixed","jitter","burst","guest_pause","host_pause"]:
 		check(run_route(scenario),scenario+" completed")
-	floor_body.free()
 	check(guest_auto_fire(),"guest automatic attack checks completed")
+	floor_body.free()
 	print("MOVEMENT LATENCY failures=",failures)
 	quit(int(failures > 0))
 
@@ -73,7 +73,7 @@ func guest_auto_fire() -> bool:
 	check(p.charging >= Combat.SPIN_START and p.shot_seq == shots,"motor alone cannot fire in silence")
 	for i in Combat.SPIN_MAX: game.step_roster(idle)
 	check(not p.charging and p.shot_seq == shots,"silence expires the held trigger")
-	game.teams.action(2,"class",{"role":"Rogue","katana":"Twin Fang"})
+	game.teams.action(2,"class",{"role":"Rogue","katana":"Twin Fang","revolver":"Frontier"})
 	var before: int = p.burst_seq
 	game.handle_action(2,"fire",{"press_tick":host.tick+1},Vector2.ZERO)
 	for i in 60:
@@ -83,8 +83,54 @@ func guest_auto_fire() -> bool:
 	host.receive(host.tick+1,[idle])
 	game.step_roster(idle)
 	check(not p.swing and p.burst_seq == before+6,"release on the next ready tick stops guest melee")
+	check(guest_fan(game,host,p),"guest fan timing checks completed")
 	guest.free()
 	game.free()
+	return true
+
+func guest_fan(game, host: Stream, p: Dictionary) -> bool:
+	var idle := [0.,0.,Vector2.ZERO,0]
+	p.body.position = Vector3(100,.901,200)
+	p.body.velocity = Vector3.ZERO
+	game.teams.action(2,"slot_2",{})
+	for i in 15:
+		host.receive(host.tick+1,[idle])
+		game.step_roster(idle)
+	game.handle_action(2,"charge",{},Vector2.ZERO)
+	game.handle_action(2,"ability",{},Vector2.ZERO)
+	for i in 50:
+		host.receive(host.tick+1,[idle])
+		game.step_roster(idle)
+	var coin: Dictionary = game.teams.combat._owned(p,"Disc")
+	if not coin: return false
+	var eye: Vector3 = p.body.position+p.body.eye_offset
+	game.handle_action(2,"release_charge",{},Vector2(0.,asin(eye.direction_to(coin.position).y)))
+	for i in Combat.FAN_INTERVAL:
+		host.receive(host.tick+1,[idle])
+		game.step_roster(idle)
+	check(p.refund_seq == 1 and p.salvo == 5,"guest opens a six-round fan on the coin")
+	# A host stall delivers four inputs before the next shot. The last view
+	# follows a coin three ticks further down the arc than the one being shot.
+	var future: Vector3 = coin.position+Combat.disc_travel(coin.velocity,3)
+	var on_time := [0.,asin(eye.direction_to(coin.position).y),Vector2.ZERO,0]
+	var later := [0.,asin(eye.direction_to(future).y),Vector2.ZERO,0]
+	host.receive(host.tick+4,[on_time,later,later,later])
+	game.teams.aim(2,0.,later[1])
+	var look: Vector3 = p.look
+	game.step_roster(idle)
+	check(p.refund_seq == 2 and p.ammo[1] == 6,"fan uses the view from the scheduled shot tick")
+	check(p.look == look,"the guest keeps their latest facing")
+	for i in Combat.FAN_INTERVAL-1:
+		host.receive(host.tick+1,[idle])
+		game.step_roster(idle)
+	# Reacquiring the coin after the shot must not turn a miss into a refund.
+	var refunds: int = p.refund_seq
+	var ammo: int = p.ammo[1]
+	on_time[1] = asin(eye.direction_to(coin.position).y)
+	host.receive(host.tick+4,[idle,on_time,on_time,on_time])
+	game.teams.aim(2,0.,on_time[1])
+	game.step_roster(idle)
+	check(p.refund_seq == refunds and p.ammo[1] == ammo-1,"a late correction cannot rescue a missed round")
 	return true
 
 func runner() -> Pilot:

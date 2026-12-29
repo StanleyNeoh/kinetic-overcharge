@@ -6,6 +6,7 @@ const Combat = preload("res://team_combat.gd")
 const START := 120
 # Repeat every two seconds unless the lesson calls for a different cadence.
 const DEFAULT_PERIOD := 120
+const CATCH_LEAD := 30
 const EVASION_DRILLS := [
 	"crouch","run","hop","vault","strafe","wall","kick","recover",
 	"boost","stack","launch","glide","look","brake","dive","fold"
@@ -16,7 +17,7 @@ const PERIOD := {
 	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pulse":105,"reload":180,"disarm":78,"mark":240,"mirage":240,
 	"mine":Combat.Demolisher.MINE_COOLDOWN,"bank":240,"coin_hit":180,"coin_fan":180,"afterimage":180,
-	"vault_cut":Combat.TwinFang.RECHARGE,"fang_catch":Combat.TwinFang.CATCH_DELAY,"vault_combo":Combat.TwinFang.RECHARGE,"jumpjet":210
+	"vault_cut":Combat.TwinFang.RECHARGE,"fang_catch":75,"vault_combo":Combat.TwinFang.RECHARGE,"jumpjet":210
 }
 var game
 var next_attack := START
@@ -74,10 +75,11 @@ func status() -> String:
 	if key in ["fang_catch","vault_combo"]:
 		var player: Dictionary = game.teams.players[1]
 		if player.primed or player.vault: return "VAULT THROUGH THE BOT"
-		if player.catch_window: return "CATCH"
+		if player.catching: return "CATCHING"
+		if player.blocking: return "RELEASE AIM TO REFILL"
 		var left := next_attack-ticks
-		if left < 0: left = posmod(left,Combat.TwinFang.CATCH_DELAY)
-		return "CATCH NOW" if left < Combat.TwinFang.CATCH_WINDOW else "SHOT IN   %.1f s"%(left/60.)
+		if left < 0: left = posmod(left,PERIOD.fang_catch)
+		return "CATCH NOW" if left < CATCH_LEAD else "SHOT IN   %.1f s"%(left/60.)
 	if key == "vault_cut": return "CROSS THE BOT"
 	if key == "mine":
 		if game.team_state.me.mine_count: return "ARM OR HOLD TO DETONATE"
@@ -108,7 +110,7 @@ func status() -> String:
 		var coin: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
 		if not coin: return "TOSS AT THE BLOCK"
 		if not coin.get("banked",false): return "WAIT FOR BOUNCE"
-		return "SHOOT NOW" if Combat.disc_ready(coin,game.pilot.position+game.pilot.eye_offset) else "TRACK THE COIN"
+		return "SHOOT NOW" if Combat.disc_ready(coin) else "TRACK THE COIN"
 
 	if key == "guide":
 		if steered: return "RELEASE AIM"
@@ -200,7 +202,7 @@ func bot(id: int) -> Array:
 	game.teams.aim(id,yaw,pitch)
 	var flags := 0
 	if not receiving:
-		if key in ["fang_catch","vault_combo"] and t >= 0 and t%Combat.TwinFang.CATCH_DELAY == 0 and not complete and not game.teams.players[1].primed:
+		if key in ["fang_catch","vault_combo"] and t >= 0 and t%PERIOD.fang_catch == 0 and not complete and not game.teams.players[1].primed:
 			act("fire")
 		if key in ["guard","barrier"] and t >= 0 and t%90 == 0:
 			act("fire")
@@ -244,8 +246,10 @@ func bot(id: int) -> Array:
 		"vault_cut":
 			if t == 0: act("ability1")
 		"fang_catch","vault_combo":
-			if t == 0: act("catch")
-			if t == Combat.TwinFang.CATCH_WINDOW+8: act("fire" if key == "fang_catch" else "ability1")
+			if t == 0: act("guard")
+			if t == CATCH_LEAD+8:
+				act("unguard")
+				act("fire" if key == "fang_catch" else "ability1")
 		"tap":
 			if t == 0:
 				act("charge")

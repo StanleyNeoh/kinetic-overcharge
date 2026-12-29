@@ -214,7 +214,13 @@ func vault_paths() -> bool:
 	bot.facing_us = true
 	check(not bot.rogue.plan(teams,p,bot,{}),"no pre-emptive catch before reaction")
 	bot.seen += 1
-	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "catch","attempt one catch against an opponent facing the blades")
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "guard","hold guard against an opponent facing the blades")
+	p.guard_meter = 30
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "ability1","vault after spending half a meter without catching a shot")
+	p.guard_meter = 60
+	p.charges = 0
+	check(not bot.rogue.plan(teams,p,bot,{}),"skip catch and vault without charges")
+	p.charges = 3
 	bot.facing_us = false
 	var plan := bot.rogue.plan(teams,p,bot,{})
 	check(plan.get("data",{}).get("x") == 100,"open preferred flank when the opponent looks away")
@@ -254,7 +260,7 @@ func twin_fang() -> bool:
 			break
 	check(curved and bot.stats.get("vault_cut_issued",0) == 1,"Twin Fang bot commits to one visible crossing")
 	check(not player.tethered and loss == 60.,"bot curves through a 60 damage cut")
-	check(not p.guard_held and p.charges == 3,"Twin Fang bot never requests a katana dash or guard")
+	check(not p.guard_held and p.charges == 2 and not p.dash,"Twin Fang bot lowers guard and spends one vault charge")
 	return true
 
 func _initialize():

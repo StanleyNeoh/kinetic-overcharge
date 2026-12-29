@@ -16,3 +16,4 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0010](0010-v2-development.md) | Repository | Develop and verify changes in V2. Keep both games standalone. |
 | [DR 0011](0011-glide-stalls.md) | V2 movement | Turning against the flight path stalls the wings. Dive to recover. |
 | [DR 0012](0012-rogue-weapons.md) | V2 gameplay | Give Twin Fang a Vaulting Cut. Redirected Frontier fan rounds deal 35 without kicking the coin. Keep direct fan headshots. |
+| [DR 0013](0013-guards-and-weapon-charges.md) | V2 gameplay | Use a guard meter, stronger katana strikes, three vaults and five rapid grenades. The blue ring marks a shootable coin. Forecast swings with reeling released. |

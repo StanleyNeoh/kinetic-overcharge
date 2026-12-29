@@ -83,6 +83,10 @@ func combat_flags(allow_buffered_fire := false) -> int:
 func holding_fire() -> bool:
 	return not next_command and missing < HOLD_TICKS and tick > last_release and held[3] & Pilot.AUTO_FIRE
 
+# Guest time represented by the host's current pose, including held steps.
+func motion_tick() -> int:
+	return tick + missing
+
 func advance(body: Pilot):
 	prepare()
 	if next_command:

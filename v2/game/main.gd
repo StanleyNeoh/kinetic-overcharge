@@ -5,7 +5,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39126
-const VERSION = "ko-v2-9"
+const VERSION = "ko-v2-10"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -875,6 +875,15 @@ func step_roster(cmd: Array, commands := {}):
 			var p: Dictionary = teams.players[id]
 			if p.body and p.body.hammer: continue
 			var weapon: String = teams.combat.weapon_kit(p).name
+			if weapon == "Revolver" and p.salvo and p.cooldown <= 1 and id in inbox:
+				# A batch can contain aim samples from after this fan round.
+				# Match the shot to the coin's clock without changing live facing.
+				var stream: Stream = inbox[id]
+				var due := stream.motion_tick()+1
+				if due < stream.newest and stream.queued.has(due):
+					var sample: Array = stream.queued[due]
+					if not sample[3] & Pilot.GUIDE:
+						p.commands.fan_aim = TeamMatch.aim_direction(sample[0],sample[1])
 			# Never turn a held button into a charge or release on a different weapon.
 			if not p.armor and weapon not in ["Sniper","Minigun","Mirage","Autocannon","Twin Fang"]: continue
 			if p.reload > 1 or (p.cooldown > 1 and p.role != "Operator"): continue
@@ -1627,7 +1636,7 @@ func view_for(id: int, shared: Dictionary = {}) -> Dictionary:
 	var motion_tick := -1
 	if id in inbox:
 		var stream: Stream = inbox[id]
-		motion_tick = stream.tick + stream.missing
+		motion_tick = stream.motion_tick()
 	var rows: Dictionary = shared.players if shared else public_roster(id)
 	if shared and id in shared.originals:
 		rows = rows.duplicate()

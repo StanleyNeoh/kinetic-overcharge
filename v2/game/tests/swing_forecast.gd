@@ -87,8 +87,16 @@ func run():
 	var original := body.rope_length
 	for i in 6: body.step([0.,0.,Vector2.ZERO,Pilot.UTILITY | Pilot.REEL])
 	check(body.rope_length < original,"neutral reel shortens the rope")
+	var reeled := body.rope_length
+	var winch := body.reel_speed
+	path = Forecast.new()
+	path.refresh(body)
+	check(winch > 0. and body.reel_speed == winch and body.rope_length == reeled,"forecast leaves the running winch alone")
+	for i in 12:
+		body.step([0.,0.,Vector2.ZERO,Pilot.UTILITY])
+		check(body.rope_length == reeled and path.points[i].distance_to(body.position)<.01,"forecast while reeling matches releasing Aim at tick "+str(i))
 	for i in 18: body.step([0.,-.2,Vector2.ZERO,Pilot.UTILITY | Pilot.REEL])
-	check(body.rope_length < original,"looking down still reels in")
+	check(body.rope_length < reeled,"looking down still reels in")
 	# Swing past one anchor and attach to a different point on the wall.
 	var old := body.anchor
 	var aim := (body.position+body.eye_offset).direction_to(Vector3(5,16,-24))

@@ -207,7 +207,7 @@ func _select(p: Dictionary, tick: int, focus: Vector3, intent: Dictionary, enemy
 	var desired := 12. if p.role == "Rogue" else (22. if p.role == "Operator" else 38.)
 	if p.role == "Hacker" and p.slot: desired = 14.
 	if p.role == "Operator" and Combat.weapon_kit(p).name == "Autocannon": desired = 28.
-	if p.role == "Rogue" and p.body.fang_drawn and not p.vault_cd: desired = 6.
+	if p.role == "Rogue" and p.body.fang_drawn and p.charges: desired = 6.
 	desired *= [.75,.90,1.][difficulty]
 	desired = intent.get("spacing",desired)
 	var velocity: Vector3 = _tracks.get(enemy,{}).get("velocity",Vector3.ZERO)

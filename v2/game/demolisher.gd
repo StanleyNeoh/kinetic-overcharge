@@ -2,7 +2,7 @@ extends RefCounted
 
 # The host sweeps grenades on the same clock as missiles and pellets.
 const Pilot = preload("res://pilot.gd")
-const GUN := {"name":"Demolisher","reach":160,"power":55,"delay":42,"capacity":4,"reload":114}
+const GUN := {"name":"Demolisher","reach":160,"power":55,"delay":0,"capacity":5,"reload":114}
 const SPEED := 55.
 const GRAVITY := 26.
 const SPLASH := 18.

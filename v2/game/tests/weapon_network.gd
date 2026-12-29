@@ -49,6 +49,7 @@ func host_checks():
 	var fired := false
 	var caught := false
 	var planted := false
+	var emptied := false
 	var vault := false
 	var fan := false
 	var refunds := 0
@@ -57,8 +58,10 @@ func host_checks():
 		if not game.inbox.has(id): break
 		for orb in game.team_state.orbs:
 			if orb.kind == "Mine" and orb.landed and orb.armed and not orb.own: planted = true
-			if orb.kind == "Disc": check(not orb.has("line") and not orb.has("fan_hit"),"coin tracking leaked to a rival")
-		if p.catch_window > 0 and p.catch_window <= 10 and not fired:
+			if orb.kind == "Disc": check(not orb.has("motion_tick") and not orb.has("previous"),"coin prediction leaked to a rival")
+		if p.role == "Operator" and p.reload and not p.ammo[0]: emptied = true
+		if p.catching and p.guard_meter <= 20 and not fired:
+			check(game.team_state.me.weapon == "Revolver","host has the revolver drawn for the catch")
 			var direction: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(p.body.position)
 			game.yaw = atan2(-direction.x,-direction.z)
 			game.pitch = asin(direction.y)
@@ -71,7 +74,9 @@ func host_checks():
 			var disc: Dictionary = game.teams.combat._owned(p,"Disc")
 			check(disc and not disc.kick,"fan kicked or consumed the coin")
 			if p.amount == 35 and p.hit_multiplier == 1.: fan = true
-	check(fired and caught,"guest caught the incoming round")
+	check(fired,"host saw the guest hold Catch for 40 ticks")
+	check(caught,"guest caught the incoming round")
+	check(emptied,"host received all five rapid grenade presses")
 	check(refunds >= 2,"server should accept several rounds on one coin")
 	check(planted and vault and fan,"host saw planted mine, left vault and 35 damage fan redirect %s"%str([planted,vault,fan]))
 
@@ -88,7 +93,7 @@ func guest_checks():
 	await step(3)
 	press("ability",false)
 	await step(80)
-	check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 4,"guest tap plants a mine")
+	check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 5,"guest tap plants a mine")
 	press("ability",true)
 	await step(12)
 	check(game.team_state.me.mine_hold>0.,"hold progress returned to guest")
@@ -96,15 +101,29 @@ func guest_checks():
 	press("ability",false)
 	await step(12)
 	check(not game.team_state.me.mine_count,"hold detonates without an extra mine")
+	game.pitch = .6
+	for i in 5:
+		press("fire",true)
+		press("fire",false)
+		await step(1)
+	await step(12)
+	check(game.team_state.me.ammo == 0 and game.team_state.me.reload > 0.,"guest empties the drum without shot cooldowns")
 	game.team_action("class",{"role":"Rogue","katana":"Twin Fang","revolver":"Frontier"})
-	await step(25)
-	game.pitch = 0.
-	press("aim",true)
-	press("aim",false)
 	for i in 60:
 		await physics_frame
+		if game.team_view.twin_fang(): break
+	check(game.team_view.twin_fang(),"guest has Twin Fang equipped before raising guard")
+	game.yaw = 0.
+	game.pitch = 0.
+	press("aim",true)
+	for i in 90:
+		await physics_frame
 		if game.team_state.me.blade.get("primed",false): break
-	check(game.team_state.me.blade.get("primed",false) and game.pilot.hp == 100.,"guest stored a frontal shot")
+	var charge: float = game.team_state.me.guard_meter
+	check(game.team_state.me.blade.get("primed",false) and game.pilot.hp == 100. and charge < .5,"held guard stored a late frontal shot")
+	press("aim",false)
+	await step(12)
+	check(not game.team_state.me.blade.guard and game.team_state.me.guard_meter > charge,"guest sees guard drop and refill")
 	Input.action_press("left")
 	press("ability",true)
 	press("ability",false)
@@ -115,7 +134,7 @@ func guest_checks():
 		await physics_frame
 		if game.pilot.vault_ticks and game.pilot.position.x < -2. and game.pilot.position.y > ORIGIN.y+3.: curved = true
 		if game.team_state.me.blade.get("double",false): spent = true
-	check(curved and spent and game.team_state.me.cd1>0.,"guest replays the incoming left vault")
+	check(curved and spent and game.team_state.me.charges == 2 and game.team_state.me.recharge > 0.,"guest replays the left vault with two charges left")
 	game.team_view.select_slot(2)
 	await step(30)
 	await track_fan(1.55,18)
@@ -139,14 +158,14 @@ func track_fan(pitch: float, release_tick: int):
 		var orbs: Array = game.team_state.orbs
 		for orb in orbs:
 			if orb.kind != "Disc" or not orb.own or orb.has("rest_normal"): continue
-			check(orb.has("line") and orb.has("motion_tick"),"owner receives angle and flight samples")
+			check(orb.has("previous") and orb.has("motion_tick"),"owner receives flight samples")
+			check(orb.ready and game.team_state.me.disc_active,"guest keeps the blue ring through the fan")
 			var at: Vector3 = game.team_view.coin_position(orb)
 			var aim: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(at)
 			game.yaw = atan2(-aim.x,-aim.z)
 			game.pitch = asin(aim.y)
-			if orb.get("fan_hit",false) and aim.dot(orb.line) > cos(deg_to_rad(10.)):
+			if game.team_state.me.fanning and aim.dot(Vector3.FORWARD) > cos(deg_to_rad(10.)):
 				returned = true
-				check(game.team_state.me.disc_active,"guest keeps the gold ring as the coin returns")
 			if not released:
 				press("aim",false)
 				released = true

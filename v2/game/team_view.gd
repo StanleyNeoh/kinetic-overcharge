@@ -229,6 +229,7 @@ var fire_held := false
 func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		fire_held = false
+		if guarding: cancel_charge()
 
 func mirage() -> bool:
 	return active and game.equipped_slot == 2 and game.team_state.get("me",{}).get("weapon") == "Mirage"
@@ -287,15 +288,15 @@ func overcharged() -> bool:
 func _input(event: InputEvent):
 	if game == null: return
 	if event.is_action_released("fire"): fire_held = false
+	if guarding and event.is_action_released("aim"):
+		guarding = false
+		game.team_action("unguard")
+		return
 	if game.panel.selector.visible or game.chat.editing: return
 	if game.chat.choosing_call(event): return
 	if game.mouse_free and event is InputEventMouse: return
 	if game.spectating and not game.menu and not open:
 		if event.is_action_pressed("fire"): cycle = true
-		return
-	if guarding and event.is_action_released("aim"):
-		guarding = false
-		game.team_action("unguard")
 		return
 	if charge_action != &"" and event.is_action_released(charge_action):
 		charge_action = &""
@@ -352,23 +353,17 @@ func _input(event: InputEvent):
 	if launcher() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
 		return
-	if twin_fang():
+	if katana() or twin_fang():
 		if event.is_action_pressed("reload"): return
 		if event.is_action_pressed("aim"):
 			get_viewport().set_input_as_handled()
-			game.team_action("catch")
-			return
-		if event.is_action_pressed("ability"):
-			get_viewport().set_input_as_handled()
-			game.team_action("ability",{"x":roundi(Input.get_axis("left","right")*100.)})
-			return
-	if katana():
-		if event.is_action_pressed("aim"):
 			cancel_charge()
 			guarding = true
 			game.team_action("guard")
 			return
-		if event.is_action_pressed("reload"):
+		if twin_fang() and event.is_action_pressed("ability"):
+			get_viewport().set_input_as_handled()
+			game.team_action("ability",{"x":roundi(Input.get_axis("left","right")*100.)})
 			return
 	if mirage() and event.is_action_pressed("aim"):
 		get_viewport().set_input_as_handled()
@@ -683,7 +678,7 @@ func refresh(dt: float):
 	if info.is_empty(): return
 	observe(state.players,mine)
 	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher","Demolisher"]: charge_action = &""
-	if not mine.alive or not katana(): guarding = false
+	if not mine.alive or not (katana() or twin_fang()): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
 	if emitter.visible: present_emitter(dt,info)
@@ -861,16 +856,6 @@ func coin_position(coin: Dictionary, fraction := -1.) -> Vector3:
 			var wall: Dictionary = game.pilot.ray(coin.position,end)
 			return wall.position if wall else end
 	return coin.previous.lerp(coin.position,fraction)
-
-func gold_ring(coin: Dictionary, point: Vector3) -> bool:
-	if not coin.own: return false
-	var aim: Vector3 = game.camera.global_position.direction_to(point)
-	if not Combat.disc_angle(aim,coin.line,coin.get("fan_hit",false)): return false
-	# A turn can carry the live coin overhead before the rendered frame
-	# catches up. The server always checks the overhead limit at both times.
-	if game.view_fraction >= 1.: return true
-	var eye: Vector3 = game.pilot.position+game.pilot.eye_offset
-	return Combat.disc_angle(eye.direction_to(coin_position(coin,1.)),coin.line,true)
 
 var imprint_suit: Suit
 var imprint_paint := StandardMaterial3D.new()

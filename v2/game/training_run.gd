@@ -208,10 +208,9 @@ func prepare() -> Dictionary:
 			me.armor_cd = 0
 			me.sentry_cd = 0
 			me.missile = 0
-			me.charges = 3
+			me.charges = game.teams.combat.BLADE_CHARGES
 			me.recharge = 0
-			me.parry_cd = 0
-			me.vault_cd = 0
+			me.guard_meter = game.teams.combat.GUARD_TICKS
 			me.redirect = 0
 			me.beacon_cd = 0
 			me.smoke_cd = 0

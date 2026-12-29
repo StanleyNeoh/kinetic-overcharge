@@ -158,7 +158,7 @@ func views(p: Dictionary, q: Dictionary):
 		for id in order:
 			var view: Dictionary = snapshots[id]
 			check(var_to_bytes(view)==var_to_bytes(game.view_for(id)),"individual and shared view "+str(id))
-			check(view.orbs[0].has("line")==(id==1) and view.orbs[0].has("motion_tick")==(id==1),"private coin")
+			check(view.orbs[0].has("previous")==(id==1) and view.orbs[0].has("motion_tick")==(id==1),"private coin prediction")
 			check(view.orbs[1].own==(id==2),"mine owner")
 			check(view.players[1].has("anchor")==(id!=1) and view.players[2].has("pulses")==(id!=2),"tool prediction")
 			check(is_same(view.orbs[2],shared.orbs[2]),"one public shell record")

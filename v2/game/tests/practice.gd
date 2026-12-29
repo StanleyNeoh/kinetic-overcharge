@@ -87,17 +87,9 @@ func coin_visuals() -> bool:
 	game.view_fraction = .5
 	var coin: Dictionary = coins[0]
 	check(view.coin_position(coin).is_equal_approx(coin.previous.lerp(coin.position,.5)),"coin interpolates between world positions at the camera's render time")
-	# Only the owner can keep the ring when a tracked coin crosses the
-	# throw line. An overhead live position still closes it between frames.
-	var tracked: Dictionary = coin.duplicate()
-	tracked.previous = eye+Vector3.FORWARD*3.
-	tracked.position = tracked.previous
-	tracked.line = Vector3.FORWARD
-	check(not view.gold_ring(tracked,view.coin_position(tracked)),"the throw line is closed before the first hit")
-	tracked.fan_hit = true
-	check(view.gold_ring(tracked,view.coin_position(tracked)) and not view.gold_ring(others[0],tracked.position),"only the owner sees the ring on a returning fan")
-	tracked.position = eye+Vector3.UP*3.
-	check(not view.gold_ring(tracked,view.coin_position(tracked)),"a turn overhead closes the ring even halfway between frames")
+	for i in coins.size():
+		check(coins[i].ready == (i < 2) and others[i].ready == coins[i].ready,"only armed coins get a ring on both views")
+		check(coins[i].own and not others[i].own,"the thrower owns the blue targeting cue")
 	# Simulate a guest three ticks ahead of the last host update, including
 	# a tick the host already simulated while waiting for input.
 	game.inbox[1] = game.Stream.new(100)
