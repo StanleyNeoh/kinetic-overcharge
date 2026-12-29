@@ -14,7 +14,7 @@ const ICE := Color("72faff")
 const VIOLET := Color("b38aff")
 const TINT = {"Grenade":Color("ffad32"),"Ricochet":AMBER,"Revolver":AMBER,"Pellet":ICE,"Slash":VIOLET,"Heavy slash":Color("fc88ff"),"Parry":ICE,"Slice":VIOLET,"Rocket":Color("ff9652"),"Minigun":AMBER,"Sentry":AMBER,
 	"Sniper":VIOLET,"Missile":AMBER,"Flash":Color("fff3cf"),
-	"Shell":Color("ff8f36"),"Autocannon":AMBER,"Marksman rifle":ICE,
+	"Shell":Color("ff8f36"),"Mine":Color("ff6d23"),"Autocannon":AMBER,"Marksman rifle":ICE,
 	"Hammer":Color("ffba39"),"hammer-impact":Color.WHITE,"Strike":Color.WHITE}
 const MARK_LIMIT := 128
 var marks := []
@@ -135,10 +135,17 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		prev.burst = burst[Burst.SEQ]
 		var kind: String = burst[Burst.KIND]
 		var at: Vector3 = burst[Burst.POSITION]
-		if kind in ["coin-flick","radar-double","Fang grab","Fang strike"]:
+		if kind == "Mine armed":
+			ability_cue.emit("Lock",at,false)
+			continue
+		if kind in preload("res://effects.gd").FANG_CUES:
+			ability_cue.emit(kind,at,own)
+			if kind == "Fang catch" and not own and not obscured: add_event(at,AMBER,.55)
+			continue
+		if kind in ["coin-flick","radar-double"]:
 			ability_cue.emit(kind,at,own)
 			continue
-		if kind in ["Grapple","Fang hook"]:
+		if kind == "Grapple":
 			# Local tools are predicted along with movement.
 			if not own: ability_cue.emit(kind,at,false)
 			continue
@@ -157,8 +164,10 @@ func combat(id: int, p: Dictionary, own: bool, obscured: bool):
 		if kind in preload("res://team_combat.gd").BLAST_RADIUS:
 			explosion.emit(burst[Burst.POSITION],kind)
 			if is_inside_tree(): _scorch(at,kind)
-		if not obscured or kind in ["Shell","Grenade","Missile","Rocket"]:
-			add_event(burst[Burst.POSITION],TINT.get(kind,ICE),1. if kind == "Pellet" else 3.)
+		if not obscured or kind in ["Shell","Grenade","Mine","Missile","Rocket"]:
+			var radius := 1. if kind == "Pellet" else 3.
+			if kind == "Ricochet": radius = .22
+			add_event(at,TINT.get(kind,ICE),radius)
 			if kind in ["Slash","Heavy slash"]: events.back().blade = true
 			if not obscured and burst.size() > Burst.TRAIL: events.back().trail = burst[Burst.TRAIL]
 	seen[id] = prev

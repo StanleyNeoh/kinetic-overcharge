@@ -2,6 +2,7 @@ extends RefCounted
 
 const ROCKET_RADIUS := .4
 const DISC_RADIUS := .12
+const MINE_RADIUS := .32
 const WING_SCALE := 1.5
 const WING_RISE := .21
 const MAX_PULSES := 9
@@ -23,11 +24,9 @@ static func release_hook(p):
 	p.tethered = false
 	p.hook_flying = false
 	p.anchor_id = 0
-	p.grab_target = 0
 	p.reel_speed = 0.
 
-static func transfer(p, look: Vector3, target := 0):
-	p.grab_target = target
+static func transfer(p, look: Vector3):
 	p.hook_position = p.position + p.eye_offset
 	p.hook_velocity = look * HOOK_SPEED
 	p.hook_ticks = HOOK_TICKS
@@ -35,20 +34,18 @@ static func transfer(p, look: Vector3, target := 0):
 
 static func step(p, flags: int, look: Vector3):
 	var tool := bool(flags & p.UTILITY)
-	if p.fang_selected and tool != p.tool_equipped: release_hook(p)
 	p.tool_equipped = tool
-	if tool or p.fang_drawn:
+	if tool:
 		if flags & p.USE_TOOL:
 			if p.tethered or p.hook_flying: release_hook(p)
 			else:
 				transfer(p,look)
-				p.tool_cue = "Grapple" if tool else "Fang hook"
+				p.tool_cue = "Grapple"
 		if flags & p.RELEASE_TOOL: release_hook(p)
 	if p.hook_flying:
 		advance_hook(p)
 	advance_pulses(p)
 	if not p.tethered:
-		if not p.hook_flying: p.grab_target = 0
 		p.anchor_id = 0
 		p.reel_speed = 0.0
 
@@ -85,17 +82,6 @@ static func splash_damage(distance: float) -> float:
 
 static func advance_hook(p):
 	var origin: Vector3 = p.hook_position
-	# The host tracks the chosen body during flight. Keep normal hook speed and collision.
-	if p.grab_target and p.tool_id:
-		var found := false
-		for target in p.tool_targets:
-			if target.tool_id != p.grab_target or target.disabled or target.hp <= 0: continue
-			p.hook_velocity = origin.direction_to(target.position) * HOOK_SPEED
-			found = true
-			break
-		if not found:
-			release_hook(p)
-			return
 	var end: Vector3 = origin + p.hook_velocity * p.DT
 	var surface: Dictionary = p.ray(origin, end)
 	if surface:
@@ -104,7 +90,6 @@ static func advance_hook(p):
 	for target in p.tool_targets:
 		if target == p or target.disabled or not target.tool_id or target.hp <= 0:
 			continue
-		if p.grab_target and target.tool_id != p.grab_target: continue
 		var hit := body_contact(origin,end,target.position,target)
 		if hit.is_finite() and not p.ray(origin, target.position):
 			end = hit
@@ -113,9 +98,6 @@ static func advance_hook(p):
 	p.hook_ticks -= 1
 	if p.hook_ticks <= 0:
 		p.hook_flying = false
-	if p.grab_target and not caught and (surface or not p.hook_flying):
-		release_hook(p)
-		return
 	if surface or caught:
 		p.anchor_id = caught.tool_id if caught else 0
 		p.reel_speed = 0.
@@ -123,12 +105,10 @@ static func advance_hook(p):
 		p.anchor = caught.position if caught else end
 		if caught:
 			p.anchor_deaths = caught.deaths
-			# Stop only the nearest unobstructed pilot, once on attachment.
-			if p.fang_drawn: caught.stop_momentum()
 		p.anchor_velocity = Vector3.ZERO
 		p.anchor_mobility = 0.0
 		p.tethered = true
-		p.rope_length = maxf(min_length(p), p.position.distance_to(p.anchor))
+		p.rope_length = maxf(MIN_LENGTH, p.position.distance_to(p.anchor))
 
 static func follow_target(p):
 	for target in p.tool_targets:
@@ -254,7 +234,11 @@ static func core_contact(start: Vector3, end: Vector3, core: Dictionary, project
 	if core.get("kind") == "Barrier":
 		return preload("res://autocannon.gd").contact(start,end,core,projectile_radius)
 	var center: Vector3 = core.position
-	var radius := projectile_radius + (DISC_RADIUS if core.get("kind") == "Disc" else 1.5)
+	var radius := 1.5
+	match core.get("kind"):
+		"Disc": radius = DISC_RADIUS
+		"Mine": radius = MINE_RADIUS
+	radius += projectile_radius
 	if start.distance_squared_to(center) <= radius*radius: return start
 	if start.is_equal_approx(end): return Vector3.INF
 	var hit := Geometry3D.segment_intersects_sphere(start,end,center,radius)
@@ -307,9 +291,6 @@ const REEL_ACCEL := 380.0
 const MIN_LENGTH := 4.0
 const REEL_EASE_DISTANCE := 16.0
 
-static func min_length(p) -> float:
-	return 0. if p.fang_drawn else MIN_LENGTH
-
 static func mobility(body, radial: Vector3) -> float:
 	if body.frozen or body.motion_rate <= 0. or body.controlling_rocket():
 		return 0.0
@@ -332,17 +313,17 @@ static func swing(p, reel: bool):
 	if target:
 		p.anchor_velocity = Vector3.ZERO if target.frozen else target.velocity
 		p.anchor_mobility = mobility(target, radial)
-	solve_line(p,reel,mobility(p,radial),radial,target != null)
+	solve_line(p,reel,mobility(p,radial),radial)
 	if target:
 		if not target.frozen: target.velocity = p.anchor_velocity
 	elif p.anchor_id:
 		p.anchor += p.anchor_velocity * p.motion_dt
 
 # The airborne forecast uses this same constraint on a copy of the state.
-static func solve_line(p, reel: bool, own: float, radial: Vector3, live_target := false):
+static func solve_line(p, reel: bool, own: float, radial: Vector3):
 	if own <= 0. or p.motion_dt <= 0.: return
 	var offset: Vector3 = p.position - p.anchor
-	var minimum := min_length(p)
+	var minimum := MIN_LENGTH
 	var remaining: float = maxf(0.0, p.rope_length - minimum)
 	# Ease the winch under lateral load. Late reeling on a tight arc
 	# gives less leverage than building momentum on a wider approach.
@@ -392,20 +373,6 @@ static func solve_line(p, reel: bool, own: float, radial: Vector3, live_target :
 			correction -= radial * (pull / projection)
 		else:
 			correction -= normal * pull
-	if p.fang_drawn and p.anchor_id:
-		# Prevent the pilots crossing and reversing tension on successive ticks.
-		# At zero length, match velocities and recover any blocked travel slowly.
-		var limit: float = offset.length() / p.motion_dt
-		if p.rope_length == 0.:
-			# Only the host can resolve capsule contact. Replay and forecasts
-			# keep the final spacing instead of pulling through the other pilot.
-			var closing: float = p.reel_speed + (10. if live_target else 0.)
-			correction = p.anchor_velocity - p.velocity - radial * minf(limit, closing)
-		else:
-			var motion: Vector3 = p.velocity - p.anchor_velocity + correction
-			correction += radial * maxf(0., -motion.dot(radial) - limit)
-			var settle := 1. - smoothstep(0., MIN_LENGTH, p.rope_length)
-			correction -= (motion - radial * motion.dot(radial)) * settle
 	var share: float = own / (own + p.anchor_mobility)
 	p.velocity += correction * share
 	p.anchor_velocity -= correction * (1.0 - share)

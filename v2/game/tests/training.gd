@@ -253,11 +253,11 @@ func _initialize():
 	var path: Dictionary = game.training.targets.paths[14]
 	var route_time: float = path.time
 	var combat = game.teams.combat
-	combat.Demolisher.detonate(combat,game.teams.players[1],{"position":runner.position})
-	step(299)
-	check(runner.web_lines and path.physics and path.time == route_time,"web holds a Free World runner off its scripted route")
-	step(30)
-	check(not runner.web_lines and path.time > route_time,"Free World runner resumes its route when the web expires")
+	combat.Demolisher.detonate(combat,game.teams.players[1],{"position":runner.position+Vector3.DOWN*.7,"hp":20})
+	step(8)
+	check(runner.hp < 100 and path.physics and path.time == route_time,"mine knockback interrupts a Free World runner")
+	step(240)
+	check(not path.physics and path.time > route_time,"Free World runner returns after mine knockback")
 	game.restart_practice()
 	check(not game.pilot.safe,"impact on by default")
 	step(2)

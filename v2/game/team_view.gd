@@ -277,7 +277,7 @@ func overcharged() -> bool:
 
 func _input(event: InputEvent):
 	if game == null: return
-	if event.is_action_released("fire") or (event.is_action_released("aim") and twin_fang()): fire_held = false
+	if event.is_action_released("fire"): fire_held = false
 	if game.panel.selector.visible or game.chat.editing: return
 	if game.chat.choosing_call(event): return
 	if game.mouse_free and event is InputEventMouse: return
@@ -344,16 +344,14 @@ func _input(event: InputEvent):
 		get_viewport().set_input_as_handled()
 		return
 	if twin_fang():
-		# Fire casts the hook through the movement stream. Only a fresh
-		# detached Aim press can start a chain of melee attacks.
-		if event.is_action_pressed("fire"):
-			fire_held = false
-			return
 		if event.is_action_pressed("reload"): return
 		if event.is_action_pressed("aim"):
-			if not game.pilot.tethered and not game.pilot.hook_flying and not Input.is_action_pressed("fire"):
-				fire_held = true
-				game.team_action("fire")
+			get_viewport().set_input_as_handled()
+			game.team_action("catch")
+			return
+		if event.is_action_pressed("ability"):
+			get_viewport().set_input_as_handled()
+			game.team_action("ability",{"x":roundi(Input.get_axis("left","right")*100.)})
 			return
 	if katana():
 		if event.is_action_pressed("aim"):
@@ -386,14 +384,18 @@ func _input(event: InputEvent):
 		action = "charge"
 		charge_action = &"fire"
 		fire_held = false
-	elif event.is_action_pressed("ability"): action = "ability"
+	elif event.is_action_pressed("ability"):
+		if game.equipped_slot == 1 and game.team_state.me.weapon == "Demolisher":
+			charge_action = &"ability"
+			action = "charge"
+		else: action = "ability"
 	elif event.is_action_pressed("reload") or event.is_action_pressed("reset") and game.bindings.using_pad: action = "reload"
 	elif event.is_action_pressed("fire"):
 		action = "fire"
 		fire_held = true
 	elif event.is_action_pressed("practice"): action = "practice"
 	if action != "":
-		if action in ["fire","reload"]: charge_action = &""
+		if action in ["fire","reload"] and charge_action != &"ability": charge_action = &""
 		get_viewport().set_input_as_handled()
 		game.team_action(action)
 
@@ -671,7 +673,7 @@ func refresh(dt: float):
 	var info: Dictionary = state.me
 	if info.is_empty(): return
 	observe(state.players,mine)
-	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher"]: charge_action = &""
+	if not mine.alive or info.weapon not in ["Shotgun","Revolver","Katana","Rocket launcher","Demolisher"]: charge_action = &""
 	if not mine.alive or not katana(): guarding = false
 	damage_feedback(info,dt)
 	emitter.visible = mine.alive and not pilot.controlling_rocket() and not scoped and not paused and options.weapon and not options.minimal and info.blind <= 0
@@ -740,13 +742,6 @@ func refresh(dt: float):
 	present_decoys(state,dt)
 	volumes(clouds,state.clouds,mine.team,true)
 	volumes(orbs,state.orbs,mine.team,false)
-	for entry in state.players.values():
-		if not fx.active: break
-		for line in entry.get("web",[]):
-			var strain := smoothstep(line.length-Combat.Demolisher.WEB_SLACK,line.length,entry.position.distance_to(line.at))
-			var tint := Color("33b7dc").lerp(Color("fff5a0"),strain)
-			fx.tracer(entry.position,line.at,tint,.92,.025)
-			fx.glow(line.at,.075,tint,1.)
 	show_imprint(state.me.get("imprint",{}),mine.team)
 
 	haze.visible = vision.blind>0
@@ -932,7 +927,7 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 			if item.kind == "Wave":
 				fx.blade_wave(item.position,item.velocity.normalized(),item.axis)
 				continue
-			var explosive: bool = item.kind in ["Grenade","Web"]
+			var explosive: bool = item.kind in ["Grenade","Mine"]
 			var missile: bool = item.kind == "Missile"
 			var disc: bool = item.kind == "Disc"
 			if (explosive and model.get_meta("round_type","") != item.kind) or explosive != model.has_meta("pill") or missile != model.has_meta("missile") or disc != model.has_meta("disc"):
@@ -945,7 +940,17 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 				models[i] = model
 			model.position = coin_position(item) if disc else item.position
 			if explosive:
-				var tint: Color = Color("43e8f6") if item.kind == "Web" else color
+				var tint: Color = Color("43e8f6") if item.kind == "Mine" else color
+				if item.kind == "Mine":
+					var lamp: MeshInstance3D = model.get_meta("sensor")
+					lamp.visible = item.landed
+					if item.landed:
+						# Turn the cartridge upright and spread out its six feet.
+						model.basis = Basis(Quaternion(Vector3.UP,item.normal))*Basis(Vector3.BACK,PI*.5)*Basis.from_scale(Vector3(.65,1.75,1.75))
+						tint = Color("ff4b27") if item.team != team else Color("36f5ff")
+						lamp.material_override.albedo_color = tint if item.armed else Color("ffc138")
+						if item.armed: fx.glow(item.position+item.normal*.18,.11,tint,1.)
+						continue
 				var direction: Vector3 = item.velocity.normalized()
 				if direction.length_squared() > .9:
 					model.basis = Basis.looking_at(direction,Vector3.RIGHT if absf(direction.y) > .99 else Vector3.UP)*Basis(Vector3.RIGHT,item.spin)*Basis(Vector3.UP,-PI/2)
@@ -979,7 +984,12 @@ func volumes(models: Array, state: Array, team: int, cloud: bool):
 	while models.size()>model_count: models.pop_back().queue_free()
 
 func pill_model(kind: String) -> Node3D:
-	var model := Assets.equipment("web" if kind == "Web" else "grenade")
+	var model := Assets.equipment("web" if kind == "Mine" else "grenade")
+	if kind == "Mine":
+		var lamp := sphere(.066,Color.WHITE)
+		lamp.position.x = .23
+		model.add_child(lamp)
+		model.set_meta("sensor",lamp)
 	model.set_meta("pill",true)
 	model.set_meta("round_type",kind)
 	return model

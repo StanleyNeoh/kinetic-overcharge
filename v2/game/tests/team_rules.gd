@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, demolisher, blade_combo, blade_wave, sniper_charge, sniper_range, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, overlapping_marks, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_angles, coin_fan, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, vault_cut, vault_cover, vault_landing, fang_catch, catch_projectiles, demolisher, mine_triggers, mine_limit, mine_disarm, mine_cleanup, blade_combo, blade_wave, sniper_charge, sniper_range, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -603,9 +603,9 @@ func marksman() -> bool:
 	p.ammo[0] = 0
 	teams.action(1,"ability",{})
 	combat_ticks(30)
-	check(q.marked == 600 and p.mark_cd == 840 and not p.shot_seq and not p.beacon_loaded,"no round needed for a successful mark")
+	check(q.marked == 1200 and p.mark_cd == 480 and not p.shot_seq and not p.beacon_loaded,"20 second reveal and 8 second cooldown without ammo")
 	check(teams.state_for(2).marked and teams.state_for(2).contacts.is_empty(),"marked player gets a warning only")
-	check(teams.state_for(1).me.tag_time == 10 and teams.state_for(3).contacts == [2],"mark shared with an ally")
+	check(teams.state_for(1).me.tag_time == 20 and teams.state_for(3).contacts == [2],"mark shared with an ally")
 	wall = test_wall()
 	q.body.position = Vector3(0,80,-24)
 	combat_ticks(2)
@@ -614,7 +614,7 @@ func marksman() -> bool:
 	q.marked = 1
 	combat_ticks(1)
 	check(teams.state_for(3).contacts.is_empty() and not teams.state_for(2).marked,"mark expires")
-	q.marked = 600
+	q.marked = teams.combat.Marksman.DURATION
 	teams.ready_kit(q)
 	check(not q.marked,"respawning clears a mark")
 	teams.ready_kit(p)
@@ -627,6 +627,41 @@ func marksman() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(p.ammo[0] == 6 and not q.alive and p.amount == 70,"rifle follow-up eliminates after 0.4 s")
+	return true
+
+func overlapping_marks() -> bool:
+	duel()
+	enter(3)
+	enter(4)
+	var p: Dictionary = teams.players[1]
+	var ally: Dictionary = teams.players[3]
+	for hacker in [p,ally]:
+		teams.action(hacker.id,"class",{"role":"Hacker","sniper":"Marksman rifle"})
+		hacker.body.position = Vector3(0,80,0)
+	bodies[2].position = Vector3(0,80,-24)
+	bodies[4].position = Vector3(24,80,0)
+	teams.action(1,"ability",{})
+	combat_ticks(30)
+	teams.aim(1,-PI*.5,0)
+	combat_ticks(478)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(p.mark_cd == 1 and not p.lock_ticks,"a second lock cannot start a tick early")
+	teams.action(1,"ability",{})
+	combat_ticks(30)
+	var info: Dictionary = teams.state_for(1).me
+	check(info.tag_count == 2 and is_equal_approx(info.tag_time,691./60.) and teams.state_for(3).contacts == [2,4],"two team reveals with independent timers")
+	bodies[2].hp = 0
+	combat_ticks(1)
+	check(p.mark_cd == 240 and teams.state_for(3).contacts == [4] and teams.state_for(1).me.tag_count == 1,"the first target still rewards its Hacker and the second stays marked")
+	teams.aim(3,-PI*.5,0)
+	teams.action(3,"ability",{})
+	combat_ticks(30)
+	check(teams.state_for(3).me.tag_time == 20 and teams.state_for(1).me.tag_time < 20,"an allied refresh cannot extend another Hacker's timer")
+	combat_ticks(1169)
+	check(not teams.state_for(1).me.tag_count and teams.state_for(3).me.tag_count == 1 and teams.state_for(1).contacts == [4],"only the later lock remains active")
+	combat_ticks(31)
+	check(teams.state_for(1).contacts.is_empty() and not teams.state_for(3).me.tag_time,"last reveal expires after 20 seconds")
 	return true
 
 func autocannon() -> bool:
@@ -1038,6 +1073,7 @@ func coin_bounce() -> bool:
 	check(not p.shot_seq and teams.state_for(1).me.fan == 2,"a wall bounce leaves the fan charging")
 	teams.action(1,"cancel_charge",{})
 	p.body.velocity = Vector3.ZERO
+	p.body.position.x -= 4. # Strafe to open the bank angle.
 	combat_ticks(1)
 	var eye: Vector3 = p.start+p.body.eye_offset
 	shoot_coin(disc)
@@ -1094,6 +1130,7 @@ func coin_stack() -> bool:
 	var first: Dictionary = combat.orbs[0]
 	for i in [1,2]:
 		check(first.history[i].is_equal_approx(combat.orbs[i].position),"matching throws share the same path at equal age")
+	p.body.position.x -= 2.
 	for i in 3:
 		var selected: Dictionary = combat.orbs[2-i]
 		shoot_coin(selected)
@@ -1182,9 +1219,84 @@ func coin_timing() -> bool:
 				check(coin.kick == 0 and p.refund_seq == refunds and p.ammo[1] == 5 and q.body.hp == 100,"early shot passes through "+label)
 				continue
 			p.salvo = 0
-			var damage := 70 if fan else 90
-			check(coin.kick == 1 and p.refund_seq == refunds+1 and q.body.hp == 100-damage,"ricochet damage "+label)
-			check(p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"ricochet feedback "+label)
+			var damage := 35 if fan else 90
+			check(coin.kick == (0 if fan else 1) and p.refund_seq == refunds+1 and q.body.hp == 100-damage,"ricochet damage "+label)
+			check(p.hit == ("HIT" if fan else "CRIT") and p.hit_multiplier == (1. if fan else 2.) and not p.headshot_seq,"ricochet feedback "+label)
+	return true
+
+func coin_angles() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.slot = 1
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(6,80,-5)
+	teams.aim(1,0,PI*.5)
+	teams.action(1,"ability",{})
+	combat_ticks(15)
+	var coin: Dictionary = combat._owned(p,"Disc")
+	var eye: Vector3 = p.start+p.body.eye_offset
+	var open: Vector3 = coin.position
+	check(open.distance_to(eye+Vector3.UP*(open.y-eye.y)) > 1.4 and combat.disc_ready(coin,eye),"vertical toss peels clear of the overhead cone")
+	check(teams.state_for(1).orbs[0].line == coin.line and not teams.state_for(2).orbs[0].has("line"),"only the thrower receives the sightline")
+	for fan in [false,true]:
+		combat._hitscan(p,eye,Vector3.UP,combat.KITS.Rogue[1],fan)
+		check(not p.refund_seq and q.body.hp == 100,"holding aim straight up misses a real toss")
+		# Recreate a coin directly overhead even if inherited momentum cancels the peel.
+		coin.position = eye+Vector3.UP*3.
+		coin.history = [coin.position,open]
+		check(not teams.state_for(1).me.disc_active and coin in combat._cores(),"overhead coin is disarmable but not ready for its owner")
+		combat._hitscan(p,eye,eye.direction_to(open),combat.KITS.Rogue[1],fan)
+		check(not p.refund_seq,"a historical open angle cannot bypass a blocked live position")
+		coin.position = open
+		combat._hitscan(p,eye,Vector3.UP,combat.KITS.Rogue[1],fan)
+		check(not p.refund_seq,"a historical overhead position cannot redirect a round")
+		coin.history = [open]
+	check(not combat.disc_angle(Vector3.UP.rotated(Vector3.RIGHT,.24),Vector3.FORWARD),"inside 15 degrees overhead")
+	check(not combat.disc_angle(Vector3.FORWARD.rotated(Vector3.UP,.16),Vector3.FORWARD),"inside 10 degrees of release")
+	check(combat.disc_angle(Vector3.FORWARD.rotated(Vector3.UP,.19),Vector3.FORWARD),"tracking away from release opens up a shot")
+	shoot_coin(coin)
+	check(q.body.hp == 10 and p.refund_seq == 1 and not teams.state_for(1).me.disc_active,"tracking a steep flick earns a crit and resets the angle requirement")
+	combat._hitscan(p,eye,eye.direction_to(coin.position),combat.KITS.Rogue[1],true)
+	check(p.refund_seq == 1,"a follow-up cannot reuse the single shot sightline")
+	return true
+
+func coin_fan() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	p.slot = 1
+	p.body.position = Vector3(0,80,0)
+	q.body.position = Vector3(6,80,-5)
+	q.body.hp = 500
+	teams.aim(1,0,0)
+	teams.action(1,"charge",{})
+	combat_ticks(28)
+	teams.action(1,"ability",{})
+	combat_ticks(14)
+	var coin: Dictionary = combat._owned(p,"Disc")
+	var eye: Vector3 = p.start+p.body.eye_offset
+	var start: Vector3 = coin.position
+	var velocity: Vector3 = coin.velocity
+	var lifetime: int = coin.time
+	var line: Vector3 = coin.line
+	for i in 5*combat.FAN_INTERVAL+1:
+		var aim := eye.direction_to(coin.position)
+		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
+		if i == 0: teams.action(1,"release_charge",{})
+		combat_ticks(1)
+		if i%combat.FAN_INTERVAL: continue
+		var hits := 1+floori(float(i)/combat.FAN_INTERVAL)
+		check(p.shot_seq == hits and p.refund_seq == hits and p.ammo[1] == 6,"track and refund fan round "+str(hits))
+		check(q.body.hp == 500-35*hits and not p.headshot_seq and p.hit == "HIT","fan redirects for exactly 35 per round "+str(hits))
+		check(coin.position.distance_to(start+combat.disc_travel(velocity,i+1)) < .001 and coin.time == lifetime-i-1,"free flight continues through fan round "+str(hits))
+		check(coin.line == line and not coin.kick and coin.history == [coin.position],"no kick or stale hit position after round "+str(hits))
+		check(not p.shot[combat.Shot.HIT] and p.bursts.back().event[2] == "Ricochet","each redirect shows only the coin spark")
+	check(not p.salvo and not p.charging and not p.reload,"fan ends after the original six queued rounds")
 	return true
 
 func coin_shots() -> bool:
@@ -1230,6 +1342,7 @@ func coin_shots() -> bool:
 	check(disc.age == 90 and disc.time > 0,"kicks preserve total airtime")
 	teams._spawn(q)
 	q.body.position = Vector3(3,80,-6)
+	p.body.position.x -= 1.5 # Track across the last vertical kick.
 	combat_ticks(29)
 	shoot_coin(disc)
 	check(disc.velocity.is_equal_approx(first),"fourth kick repeats the first after turning")
@@ -1267,8 +1380,8 @@ func coin_targeting() -> bool:
 	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.normalized().y))
 	teams.action(1,"release_charge",{})
 	combat_ticks(1)
-	check(far.alive and far.body.hp == 30 and p.amount == 70,"fan ricochet deals 70 damage")
-	check(p.hit == "CRIT" and p.hit_multiplier == 2. and not p.headshot_seq,"fan ricochet reports a crit")
+	check(far.alive and far.body.hp == 65 and p.amount == 35,"fan ricochet deals 35 damage")
+	check(p.hit == "HIT" and p.hit_multiplier == 1. and not p.headshot_seq,"fan ricochet is a regular hit")
 	check(near.body.hp == 100 and ally.body.hp == 100,"ricochet skips cover and allies")
 	check(p.ammo[1] == 6 and p.salvo == 1 and teams.state_for(1).me.refund_seq == 1,"fan refunds the shot without extending the burst")
 	check(teams.state_for(1).me.fanning,"fan animates hammer")
@@ -1317,6 +1430,7 @@ func coin_range() -> bool:
 	combat_ticks(12)
 	var coin: Dictionary = combat._owned(p,"Disc")
 	var eye: Vector3 = p.start+p.body.eye_offset
+	coin.line = Vector3.DOWN
 	for offset in [.121,.119]:
 		coin.position = eye+Vector3.FORWARD*5.+Vector3.RIGHT*offset
 		coin.history = [coin.position]
@@ -1326,6 +1440,7 @@ func coin_range() -> bool:
 	check(p.refund_seq == 1 and p.ammo[1] == 6,"only a live coin hit refunds without a target")
 	p.ammo[1] = 1
 	p.cooldown = 0
+	coin.line = Vector3.DOWN
 	coin.position = eye+Vector3.FORWARD*5.
 	coin.history = [coin.position]
 	teams.aim(1,0,0)
@@ -1486,7 +1601,7 @@ func twin_fang() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(1)
 	check(not p.blocking and q.body.hp == 55 and q.get("last_damage_kind") == "Twin Fang","first strike deals 45 immediately without guarding")
-	check(q.body.velocity == Vector3.ZERO,"a damaging strike stops the pilot")
+	check(q.body.velocity == Vector3(49,-25,13),"alternating strikes leave both pilots free to move")
 	check(bodies[3].hp == 100 and bodies[4].hp == 100,"only the nearest enemy is struck")
 	check(p.bursts and p.bursts.back().event[teams.combat.Burst.KIND] == "Fang strike","one strike cue per attack")
 	var first_cut: int = p.cut
@@ -1508,102 +1623,148 @@ func twin_fang() -> bool:
 	teams.action(1,"fire",{})
 	combat_ticks(delay)
 	check(q.body.hp == 10 and bodies[4].hp == 100,"rapid melee misses distant targets and targets outside the forward cone")
-	bodies[3].position = Vector3(0,80,30)
-	bodies[4].position = Vector3(0,80,40)
-	q.body.position = Vector3(12,80,-18)
-	combat_ticks(1)
-	check(p.ready_target == 2,"grab brackets outside missile cone")
-	p.body.tool_id = 1
-	q.body.tool_id = 2
-	p.body.tool_targets = [q.body]
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(p.grab_cd == teams.combat.GRAB_COOLDOWN and teams.state_for(1).me.cd1 == 3.,"guided launch starts a three-second Grab cooldown")
-	check(p.bursts.back().event[teams.combat.Burst.KIND] == "Fang grab","guided launch broadcasts the Grab sound")
-	Pilot.Utility.advance_hook(p.body)
-	q.body.position.x += 3.
-	q.body.velocity = Vector3(40,6,-70)
-	q.body.evade_ticks = 3
-	q.body.evade_velocity = Vector3.RIGHT*60.
-	for i in 4:
-		if p.body.hook_flying: Pilot.Utility.advance_hook(p.body)
-	check(p.body.anchor_id == 2 and p.body.anchor == q.body.position,"assisted hook tracks a sidestep in flight")
-	check(q.body.velocity == Vector3.ZERO and not q.body.evade_ticks,"Grab stops flight and the remaining sidestep")
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(not p.body.tethered and not p.body.grab_target,"second press drops the guided line during cooldown")
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(not p.body.hook_flying and not p.ready_target and p.grab_cd == 178,"early Grab cannot relaunch or reset the timer")
 	Pilot.Utility.step(p.body,Pilot.USE_TOOL,Vector3.FORWARD)
-	check(p.body.hook_flying and p.body.tool_cue == "Fang hook","manual hook still works during Grab cooldown")
-	Pilot.Utility.step(p.body,Pilot.RELEASE_TOOL,Vector3.FORWARD)
-	combat_ticks(p.grab_cd-1)
-	check(p.grab_cd == 1 and not p.ready_target,"no bracket on the final cooldown tick")
-	combat_ticks(1)
-	check(p.ready_target == 2 and not p.grab_cd,"bracket returns when Grab recharges")
-	var wall := test_wall()
-	q.body.position = Vector3(0,80,-18)
-	combat_ticks(1)
-	check(not p.ready_target,"cover blocks grab")
-	wall.free()
-	teams.combat.clouds.append({"position":Vector3(0,80,-9),"radius":3.,"owner":2})
-	check(not teams.combat._target(p,"Grab",p.look),"hostile smoke blocks grab")
-	teams.combat.clouds.clear()
-	var enemy: int = q.team
-	q.team = p.team
-	check(not teams.combat._target(p,"Grab",p.look),"no grab on teammates")
-	q.team = enemy
-	q.body.disabled = true
-	check(not teams.combat._target(p,"Grab",p.look),"no grab on disabled pilots")
-	q.body.disabled = false
-	q.body.position = Vector3(0,80,8)
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(not p.ready_target and not p.body.hook_flying and not p.grab_cd,"no valid target leaves Grab ready")
-	q.body.position = Vector3(0,80,-6)
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(p.body.hook_flying and p.body.grab_target == 2,"ability shoots a guided hook")
-	teams.action(1,"fire",{})
-	combat_ticks(1)
-	check(not p.swing and q.body.hp == 10,"no melee during hook flight")
+	check(not p.body.hook_flying and not p.body.tethered,"the blades cannot launch a hook")
+	Pilot.Utility.step(p.body,Pilot.UTILITY|Pilot.USE_TOOL,Vector3.FORWARD)
+	check(p.body.tool_equipped and p.body.hook_flying,"slot three still launches the independent grapple")
+	Pilot.Utility.step(p.body,Pilot.UTILITY|Pilot.RELEASE_TOOL,Vector3.FORWARD)
+	check(not p.body.hook_flying and not p.body.tethered,"slot three releases the line")
+	return true
+
+func fang_duel():
+	duel()
+	teams.action(1,"class",{"role":"Rogue","katana":"Twin Fang"})
+	teams.action(2,"class",{"role":"Rogue","revolver":"Frontier"})
+	teams.players[2].slot = 1
+	bodies[1].position = Vector3(0,80,0)
+	bodies[2].position = Vector3(0,80,-6)
+	teams.aim(1,0,0)
+	teams.aim(2,PI,0)
+	combat_ticks(24)
+
+func vault_cut() -> bool:
+	fang_duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var origin: Vector3 = p.body.position
+	check(teams.action(1,"ability",{"x":"left"}) == "Invalid direction","only integer steering is accepted")
+	teams.action(1,"ability",{"x":-100})
+	tick()
+	check(p.vault_cd == 180 and teams.state_for(1).me.cd1 == 3. and p.body.vault_ticks == Pilot.VAULT_TICKS-1,"vault starts a three second cooldown")
+	check(teams.state_for(2).players[1].blade.vault == p.body.vault_ticks and not p.body.tethered,"opponents see an untethered vault")
+	var replay := Pilot.new()
+	root.add_child(replay)
+	replay.restore(p.body.snapshot())
+	for i in Pilot.VAULT_TICKS-1:
+		if i == 3:
+			teams.action(1,"ability",{"x":100})
+			teams.action(1,"fire",{})
+		tick()
+		replay.step([0.,0.,Vector2.ZERO,0])
+		if i+2 == Pilot.VAULT_TICKS/2:
+			check(p.body.position.distance_to(origin+Vector3(-3,2.1,-6.05)) < .01,"left vault clears the opponent at the apex")
+			check(q.body.hp == 40 and q.last_damage_kind == "Vaulting Cut","crossing delivers one 60 damage cut")
+	check(replay.position.distance_to(p.body.position)<.001 and replay.velocity==p.body.velocity,"guest replay reproduces the arc and exit speed")
+	replay.free()
+	check(p.body.position.distance_to(origin+Vector3.FORWARD*12.1)<.01 and p.body.velocity == Vector3.FORWARD*33.,"clear exit carries momentum")
+	check(q.body.hp == 40 and not p.vault and not p.body.vault_ticks,"no repeat damage or attack from a second press")
+	combat_ticks(p.vault_cd-1)
+	p.body.velocity = Vector3.FORWARD*52.
+	q.body.position = Vector3(30,80,30)
+	teams.action(1,"ability",{"x":50})
+	tick({},11)
+	check(p.body.position.x > 2.99 and p.body.velocity.z == -52. and not p.ready_target,"right vault works with no target and preserves flight speed")
 	teams.action(1,"slot_2",{})
+	tick()
+	check(not p.body.fang_drawn and not p.body.vault_ticks and not p.vault,"switching weapons cancels the arc")
+	return true
+
+func vault_cover() -> bool:
+	fang_duel()
+	var wall := test_wall()
+	var p: Dictionary = teams.players[1]
+	p.body.position.z = -8.
+	bodies[2].position = Vector3(0,80,-14)
+	teams.action(1,"ability",{})
+	tick({},12)
+	check(p.body.position.z > -12. and not p.body.vault_ticks and bodies[2].hp == 100,"a solid wall stops the arc and the blade")
+	wall.free()
+	teams.action(1,"settings",{"abilities":false})
+	p.vault_cd = 0
+	teams.action(1,"ability",{})
+	teams.action(1,"catch",{})
+	tick()
+	check(not p.vault_cd and not p.catch_window and not p.body.vault_ticks,"no vault or catch when abilities are disabled")
+	return true
+
+func vault_landing() -> bool:
+	fang_duel()
+	var p: Dictionary = teams.players[1]
+	var floor_body := test_wall()
+	floor_body.get_child(0).shape.size = Vector3(20,.2,60)
+	floor_body.position.y = 78.97
+	floor_body.force_update_transform()
+	var pillar := test_wall()
+	pillar.get_child(0).shape.size = Vector3(1.,10.,1.)
+	pillar.position.z = -6.
+	pillar.force_update_transform()
+	bodies[2].position = Vector3(1.,80,-6.)
+	p.body.ground = true
+	teams.action(1,"ability",{"x":-100})
+	tick({},Pilot.VAULT_TICKS)
+	check(p.body.ground and p.body.position.z < -12. and p.body.velocity.z < -32.9,"vault curves around a narrow pillar and carries speed onto level ground")
+	check(bodies[2].hp == 100,"the crossing blade cannot reach through the pillar")
+	tick()
+	check(p.body.velocity.z < -31. and p.body.velocity.z > -33.,"landing brakes at the normal ground rate")
+	pillar.free()
+	floor_body.free()
+	return true
+
+func fang_catch() -> bool:
+	fang_duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	var direction: Vector3 = (q.body.position+q.body.eye_offset).direction_to(p.body.position)
+	q.look = direction
+	teams.action(1,"catch",{})
+	teams.action(2,"fire",{})
 	combat_ticks(1)
-	check(not p.body.hook_flying and not p.body.fang_drawn,"holstering clears the hook")
-	# Team contact runs after movement. It must not bounce the tethered pair
-	# back apart or deal repeated impact damage as the winch finishes.
-	teams.action(1,"settings",{"contact":true})
-	teams.action(1,"slot_1",{})
-	combat_ticks(25)
-	p.body.position = Vector3(0,120,0)
-	q.body.position = Vector3(0,120,-8)
-	p.body.velocity = Vector3.FORWARD*56.
-	q.body.velocity = Vector3(44,15,-60)
-	var aim: Vector3 = (p.body.position+p.body.eye_offset).direction_to(q.body.position)
-	Pilot.Utility.step(p.body,Pilot.USE_TOOL,aim)
-	var bounce := 0.
-	var drift := 0.
-	var hp: float = q.body.hp
-	for i in 120:
-		teams.before_tick()
-		p.body.defer_motion = true
-		q.body.defer_motion = true
-		p.body.step([0.,0.,Vector2.UP,Pilot.WING | Pilot.REEL])
-		q.body.step([PI,0.,Vector2.UP,Pilot.WING])
-		p.body.solve_tether()
-		q.body.solve_tether()
-		p.body.finish_motion()
-		q.body.finish_motion()
-		var closing: bool = (q.body.velocity - p.body.velocity).dot(q.body.position - p.body.position) < 0.
-		teams.after_tick()
-		var delta: Vector3 = q.body.position - p.body.position
-		var relative: Vector3 = q.body.velocity - p.body.velocity
-		if closing: bounce = maxf(bounce,relative.dot(delta.normalized()))
-		if i > 90: drift = maxf(drift,relative.length())
-	check(p.body.tethered and p.body.rope_length == 0.,"team reel reaches zero length")
-	check(bounce < .01 and drift < .01 and q.body.hp >= hp,"tethered team contact has no rebound or ram damage (bounce %.4f, drift %.4f, HP %.2f to %.2f)"%[bounce,drift,hp,q.body.hp])
-	check(absf(p.body.position.distance_to(q.body.position)-.76) < .02,"opposing capsules touch without overlapping")
+	check(p.primed and not p.catch_window and p.body.hp == 100 and q.body.hp == 100,"catch absorbs the first incoming shot without reflecting")
+	check(not p.blocking and not p.reflect and teams.state_for(2).players[1].blade.primed,"caught charge is visible to both sides")
+	combat._hitscan(q,q.start+q.body.eye_offset,direction,combat.KITS.Rogue[1],false)
+	check(p.body.hp == 55 and p.primed,"a second round hits normally")
+	teams.action(1,"ability",{"x":100})
+	tick()
+	check(not p.primed and teams.state_for(1).me.blade.double,"vault spends exactly one stored catch")
+	tick({},10)
+	check(not q.alive and q.death.cause == "Vaulting Cut" and q.death.overkill == 5,"a 60 cut plus a 45 second blade defeats a full-health opponent")
+	teams._spawn(p)
+	check(not p.primed and not p.vault and not p.body.vault_ticks,"no stored power or motion crosses lives")
+	return true
+
+func catch_projectiles() -> bool:
+	fang_duel()
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	var combat = teams.combat
+	teams.action(1,"catch",{})
+	combat_ticks(1)
+	check(p.catch_window == 12 and p.parry_cd == 120,"catch opens for a fifth of a second")
+	var eye: Vector3 = p.start+Vector3.BACK*3.
+	combat._hitscan(q,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
+	check(p.body.hp == 55 and not p.primed and p.catch_window,"a shot from behind bypasses catch")
+	combat_ticks(12)
+	teams.action(1,"catch",{})
+	combat_ticks(1)
+	check(not p.catch_window and not p.primed,"missing a catch spends its cooldown")
+	combat_ticks(p.parry_cd)
+	teams.action(1,"catch",{})
+	combat._launch(q,"Shell",p.start+Vector3.FORWARD,Vector3.BACK*90.,120)
+	combat_ticks(1)
+	check(p.primed and p.body.hp == 55 and not combat.orbs,"a caught shell is consumed with no splash or reflection")
+	teams.action(1,"class",{"role":"Operator"})
+	check(not p.primed and not p.catch_window,"changing kit clears the stored catch")
 	return true
 
 func demolisher() -> bool:
@@ -1653,57 +1814,179 @@ func demolisher() -> bool:
 	q.body.position = pill.position+Vector3.UP
 	combat_ticks(1)
 	check(q.body.hp >= 75 and q.body.hp < 100 and not combat.orbs,"spent grenade has weaker timed splash")
-	q.body.position = Vector3(0,80,-10)
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(p.mine_loaded and not p.mine_cd and combat.orbs.is_empty(),"Ability loads a Web Grenade without firing")
-	teams.action(1,"fire",{})
-	combat_ticks(1)
-	check(not p.mine_loaded and teams.state_for(1).me.cd1 == 8.,"Web Grenade starts an eight-second cooldown on fire")
-	for i in 50:
-		if q.snared: break
-		combat_ticks(1)
-	var strands: int = q.body.web_lines.size()
-	check(strands >= 3 and teams.state_for(2).me.snared == 5.,"floor burst catches the target for five seconds")
-	q.body.velocity = Vector3.FORWARD*60.
-	tick({2:Pilot.BOOST | Pilot.REAR})
-	for i in 60:
-		teams.before_tick()
-		q.body.step([0.,0.,Vector2.UP,Pilot.SPRINT])
-		teams.after_tick()
-	check(q.body.web_lines.size() == strands and q.body.position.z > -12.,"boost and sustained sprint cannot escape a taut web")
-	teams.aim(2,0.,0.)
-	combat._evade(q,Vector2.UP)
-	check(q.body.evade_ticks > 0 and q.body.evade_velocity.z < 0.,"Afterimage starts away from the anchors")
-	tick({},q.body.evade_ticks)
-	check(q.body.position.z > -12. and q.body.web_lines.size() == strands,"Afterimage respects the same web limit")
-	var wall := test_wall()
-	q.body.position = Vector3(0,80,-22)
-	tick()
-	check(q.body.web_lines.size() == strands and q.body.velocity.z > 0.,"stretch and intervening cover leave every strand pulling")
-	wall.free()
-	tick({},q.snared-1)
-	check(q.body.web_lines.size() == strands and q.snared == 1,"all strands hold through the last tick")
-	tick()
-	check(q.body.web_lines.is_empty() and not teams.state_for(2).me.snared,"web and countdown expire together")
-	q.body.position = Vector3(0,80,-10)
-	combat_ticks(p.mine_cd-2)
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(p.mine_cd == 1 and not p.mine_loaded,"web cannot reload one tick early")
-	teams.aim(1,0,.1)
-	teams.action(1,"ability",{})
-	teams.action(1,"fire",{})
-	combat_ticks(5)
-	check(not combat._owned(p,"Web").is_empty(),"in flight")
-	teams.action(1,"ability",{})
-	combat_ticks(1)
-	check(q.body.web_lines and not combat.orbs,"airburst creates tethers on second press")
 	q.body.position = p.body.position+Vector3.RIGHT*16.
 	q.body.hp = 100
 	combat_ticks(1)
 	combat.Demolisher.explode(combat,p,{"position":p.start,"landed":false},{})
 	check(q.body.hp < 100 and q.body.hp > 90,"grenade splash extends past the 15 m rocket radius")
+	floor_body.free()
+	return true
+
+func mine_lane() -> StaticBody3D:
+	duel()
+	enter(3)
+	teams.action(1,"class",{"role":"Operator","launcher":"Demolisher"})
+	bodies[1].position = Vector3(0,80,0)
+	bodies[2].position = Vector3(18,80,-12)
+	bodies[3].position = Vector3(-18,80,-12)
+	teams.aim(1,0.,-.12)
+	var floor_body := StaticBody3D.new()
+	var surface := CollisionShape3D.new()
+	surface.shape = BoxShape3D.new()
+	surface.shape.size = Vector3(100,.2,100)
+	floor_body.add_child(surface)
+	floor_body.position = Vector3(0,78.9,-12)
+	root.add_child(floor_body)
+	return floor_body
+
+func mine_triggers() -> bool:
+	var floor_body := mine_lane()
+	var combat = teams.combat
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	teams.action(1,"charge",{})
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	var mine: Dictionary = combat._owned(p,"Mine")
+	check(mine and not mine.landed and p.ammo[0] == 4 and not p.missile,"same-tick tap launches directly without spending a grenade")
+	check(teams.state_for(1).me.cd1 == 2. and teams.state_for(1).me.mine_count == 1,"a launched mine has its own cooldown and count")
+	for i in 30:
+		if mine.landed: break
+		combat_ticks(1)
+	check(mine.landed and mine.arm == 30 and is_equal_approx(mine.position.y,79.15),"mine settles on the floor before arming")
+	var at: Vector3 = mine.position
+	q.body.position = at+Vector3.UP
+	combat_ticks(29)
+	check(mine.hp == 20 and q.body.hp == 100 and not teams.state_for(2).orbs[0].armed,"cannot trigger during the first half-second")
+	q.body.position += Vector3.RIGHT*4.
+	bodies[3].position = at+Vector3.UP
+	combat_ticks(1)
+	var other: Dictionary = teams.state_for(2).orbs[0]
+	check(other.armed and not other.own and other.normal == Vector3.UP and teams.state_for(1).orbs[0].own,"all pilots see the armed mine and only its owner sees ownership")
+	combat_ticks(p.mine_cd-2)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(combat.orbs.size() == 1 and p.mine_cd == 1 and mine.position == at,"friendly pilots cannot trigger, and a tap one tick early cannot replace a mine")
+	q.body.position.x -= 1.
+	combat_ticks(1)
+	check(not combat.orbs and q.body.hp == 30 and q.last_damage_kind == "Proximity Mine","an enemy entering the 3.5 m radius detonates once for 70 damage")
+	check(q.body.velocity.x > 0. and bodies[3].hp == 100 and p.body.hp == 100,"blast pushes the enemy and spares the nearby ally")
+	check(combat.Demolisher.mine_damage(5.25) == 35. and not combat.Demolisher.mine_damage(7.),"falloff outside the trigger ends at seven metres")
+	floor_body.free()
+	return true
+
+func mine_limit() -> bool:
+	var floor_body := mine_lane()
+	var combat = teams.combat
+	var p: Dictionary = teams.players[1]
+	var ally: Dictionary = teams.players[3]
+	teams.action(3,"class",{"role":"Operator","launcher":"Demolisher"})
+	teams.aim(3,0.,-.16)
+	teams.action(3,"ability",{})
+	for i in 5:
+		teams.aim(1,(i-2)*.25,-.13)
+		teams.action(1,"ability",{})
+		combat_ticks(120)
+	var oldest: Dictionary = combat._owned(p,"Mine")
+	var other: Dictionary = combat._owned(ally,"Mine")
+	check(oldest and other and combat.orbs.size() == 6 and teams.state_for(1).me.mine_count == 5,"the cap is per Operator, and mines persist beyond flight lifetime")
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not oldest.hp and other.hp and combat.orbs.size() == 6 and p.bursts[-2].event[2] == "Mine","sixth launch detonates exactly the oldest owned mine")
+	combat_ticks(50)
+	teams.action(1,"charge",{})
+	combat_ticks(23)
+	check(teams.state_for(1).me.mine_hold > .9 and combat.orbs.size() == 6,"hold shows progress and cannot detonate early")
+	combat_ticks(1)
+	check(combat.orbs == [other] and p.mine_cd > 0 and not p.mine_hold,"hold detonates all five planted mines during cooldown without touching an ally's")
+	combat_ticks(p.mine_cd)
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	check(combat.orbs == [other] and not p.mine_cd,"release after a hold never launches a stray mine")
+	teams.aim(1,0.,.55)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	var flying: Dictionary = combat._owned(p,"Mine")
+	teams.action(1,"charge",{})
+	combat_ticks(24)
+	check(not flying.landed and not flying.hp and combat.orbs == [other],"holding detonates even the last mine still in flight")
+	floor_body.free()
+	return true
+
+func mine_disarm() -> bool:
+	var floor_body := mine_lane()
+	var combat = teams.combat
+	var p: Dictionary = teams.players[1]
+	var q: Dictionary = teams.players[2]
+	teams.action(1,"ability",{})
+	combat_ticks(60)
+	var mine: Dictionary = combat._owned(p,"Mine")
+	var at: Vector3 = mine.position
+	var wall := test_wall()
+	wall.position = at+Vector3.FORWARD
+	wall.force_update_transform()
+	q.body.position = at+Vector3.FORWARD*2.+Vector3.UP
+	combat_ticks(1)
+	check(mine.hp == 20 and q.body.hp == 100,"solid cover blocks proximity")
+	var eye: Vector3 = q.body.position+q.body.eye_offset
+	combat._hitscan(q,eye,eye.direction_to(at),combat.KITS.Rogue[1],false)
+	check(mine.hp == 20 and mine in combat.orbs,"a pistol cannot disarm a mine through cover")
+	teams.action(1,"charge",{})
+	combat_ticks(24)
+	check(not combat.orbs and q.body.hp == 100,"solid cover also blocks manual blast damage")
+	wall.free()
+	q.body.position = Vector3(15,80,-10)
+	teams.aim(1,0.,-.14)
+	combat_ticks(p.mine_cd)
+	teams.action(1,"ability",{})
+	combat_ticks(55)
+	mine = combat._owned(p,"Mine")
+	q.body.position = mine.position+Vector3.UP+Vector3.FORWARD*6.
+	teams.action(2,"class",{"role":"Rogue","revolver":"Flashpoint"})
+	q.slot = 1
+	var dir: Vector3 = (q.body.position+q.body.eye_offset).direction_to(mine.position)
+	teams.aim(2,atan2(-dir.x,-dir.z),asin(dir.y))
+	teams.action(2,"fire",{})
+	combat_ticks(1)
+	check(not mine.hp and not combat.orbs and q.hit == "HIT" and not teams.state_for(1).me.mine_count,"a real pistol shot disarms the hostile mine")
+	check(q.body.hp == 100 and q.bursts.back().event[2] == "Mine destroyed","shooting it causes no damaging blast")
+	floor_body.free()
+	return true
+
+func mine_cleanup() -> bool:
+	var floor_body := mine_lane()
+	var p: Dictionary = teams.players[1]
+	var combat = teams.combat
+	teams.action(1,"charge",{})
+	combat_ticks(15)
+	teams.action(1,"slot_2",{})
+	combat_ticks(1)
+	teams.action(1,"release_charge",{})
+	combat_ticks(24)
+	check(not p.mine_hold and not p.mine_cd and not combat.orbs,"switching slots cancels a partial hold")
+	teams.action(1,"slot_1",{})
+	combat_ticks(12)
+	teams.action(1,"settings",{"abilities":false})
+	check(teams.action(1,"ability",{}) == "Abilities off","mine respects the ability setting")
+	teams.action(1,"charge",{})
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	check(not combat.orbs and not p.mine_cd,"a tap cannot bypass disabled abilities")
+	teams.action(1,"settings",{"abilities":true})
+	teams.action(1,"ability",{})
+	combat_ticks(60)
+	teams.action(1,"slot_2",{})
+	combat_ticks(1)
+	check(combat.orbs.size() == 1,"stowing the launcher preserves the trap")
+	teams.action(1,"class",{"role":"Hacker"})
+	check(not combat.orbs,"changing kit clears placed mines")
+	teams.action(1,"class",{"role":"Operator"})
+	combat_ticks(p.mine_cd)
+	teams.action(1,"ability",{})
+	combat_ticks(60)
+	p.body.hp = 0.
+	combat_ticks(1)
+	check(not p.alive and not combat.orbs,"death clears mines before respawn")
 	floor_body.free()
 	return true
 

@@ -15,7 +15,7 @@ Extract the entire [desktop ZIP](../scripts/PLAY.md). Launch **KineticOvercharge
 - **Explore, Pursuit and Time Trial** keep your full loadout. In Pursuit only catches count. The lime race hoops are guidance markers. Physical bars, props, waterfalls and the sea surface stop movement, shots and the grapple.
 - **Death feed** shows the four most recent deaths in the upper right for five seconds each. The arrow points from the attacker and weapon to the fallen pilot. Players and spectators see the same feed.
 - **Practice** opens First flight, School, Free World and the original drills. In Free World, enable **Dummy** and choose a nonzero population to see Iris, Bram and Ren facing you at spawn. The three pilots count toward the population. The rest of the field rotates pilots through each enabled movement pattern. The [five combat courses](combat_courses.gd) keep their original layouts and scoring.
-- **Practice → School** offers **Receive attack** on all 64 drills. Use your selected pilot to dodge timed shots in Ground and Flight school or face the instructor’s weapons and abilities. **Next drill** keeps you on the same side. Press **F** to swap sides if the key is free. Defense progress saves separately and unlocks **Replay defense** for that drill.
+- **Practice → School** offers **Receive attack** on all 65 drills. Use your selected pilot to dodge timed shots in Ground and Flight school or face the instructor’s weapons and abilities. **Next drill** keeps you on the same side. Press **F** to swap sides if the key is free. Defense progress saves separately and unlocks **Replay defense** for that drill.
 - **Pilot showcase** introduces [Iris Vale](../docs/field-kit/pilots.html#hacker) (Hacker), [Bram Ward](../docs/field-kit/pilots.html#operator) (Operator) and [Ren Calder](../docs/field-kit/pilots.html#rogue) (Rogue). Rotate a pilot, change uniforms, inspect a portrait or open their wings.
 - **Concept art** has 33 pilot, equipment and arena studies. Choose **Full view**, use the arrows to browse and press **Esc** to return.
 
@@ -27,7 +27,7 @@ Open **Practice → School → Hacker** for Follow-up shot, Mark for Death and B
 
 - **Sniper** has unlimited range, including Beacon Rounds. Scoping charges a body shot from 85 to 100 damage. A Beacon Round places a sensor on impact and shares nearby contacts with the team.
 - **[Marksman rifle](../concepts/round-2/equipment/marksman.png)** has an open 1.8× sight. Tap Fire once per round, up to once every 0.4 seconds. An eight-round magazine reloads in 1.6 seconds. Body shots deal 70 damage and headshots deal 210.
-- **Mark for Death** works with an empty magazine. Look for brackets on a visible enemy within 200 m. Press Ability and keep them in sight for half a second. The team sees their position for 10 seconds, even behind cover. Losing sight during acquisition costs nothing. A successful mark starts a 14-second cooldown. A death during the mark halves the remaining cooldown, whoever lands the last hit.
+- **Mark for Death** works with an empty magazine. Look for brackets on a visible enemy within 200 m. Press Ability and keep them in sight for half a second. Your team sees their position for 20 seconds, even behind cover. Losing sight during acquisition costs nothing. A successful mark starts an 8-second cooldown, so you can mark more than one pilot at a time. Each marked death halves your remaining cooldown, whoever lands the last hit.
 - **Pump shotgun** is Hacker’s default secondary. Hold Fire to tighten the spread. Ability deploys smoke and a decoy.
 - **Mirage SMG** trades the shotgun and smoke for automatic fire and Body switch. Hold Fire for 720 rounds per minute, with 30 rounds per magazine and a 1.5 second reload. Short bursts stay accurate. Within 25 m a hit deals 10 damage or 15 on a headshot.
 - **Body switch** creates a second Hacker for 15 seconds. Press Ability to deploy, then Aim to switch bodies. You can switch again after 0.5 seconds. Only the body you control can fire. The clone runs, turns and tracks enemies without shooting. Opponents see the same player tag over either body. Each body keeps its own health, magazine and movement. The HUD identifies your body and shows the AI body’s health.
@@ -35,10 +35,11 @@ Open **Practice → School → Hacker** for Follow-up shot, Mark for Death and B
 
 ### Operator practice
 
-Open **Practice → School → Operator** for Demolisher, Web Grenade, Explosive shells and Hold the line.
+Open **Practice → School → Operator** for Demolisher, Proximity Mine, Explosive shells and Hold the line.
 
 - **Rocket launcher** supports guided rockets, salvos and a homing missile. **[Demolisher](../concepts/round-2/equipment/demolisher.png)** fires four arcing grenades per drum. A direct hit deals 55 damage and an airshot deals 110. Splash reaches 18 m. Aim 2 degrees below your intended launch angle. The rotating casing deflects on each bounce. After ground contact, an enemy hit or the 1.5-second fuse sets off a weaker explosion for up to 25 damage.
-- **[Web Grenade](../concepts/round-2/equipment/ordnance.png)** replaces the next round. Press Ability to load, then Fire to launch. Press Ability again to burst in midair or let it burst on impact. The web catches visible enemies within 10 m and attaches up to five lines per pilot to nearby terrain. The lines hold for 5 seconds, even through boosts. Aim near a floor or wall to give the web anchors. The next web is available 8 seconds after firing.
+- **[Proximity Mine](../docs/studies/equipment/mines.png)** launches on a tap of Ability (**E**). Aim at the floor. Mines recharge in 2 seconds and use no grenades. The five cyan lights on the launcher count your mines. A sixth launch detonates the oldest. Hold **E** for 0.4 seconds to [detonate all](../docs/studies/equipment/mines-hold.png), even during recharge.
+- A mine arms 0.5 seconds after landing. An exposed enemy within 3.5 m triggers a 70-damage blast that fades to zero at 7 m. Cover blocks detection and damage. Shoot a hostile mine for 20 damage to disarm it safely. Your mines stay when you switch weapons and disappear on death.
 - **Minigun** spins up for sustained fire and can become a sentry. **[Autocannon](../concepts/round-2/equipment/autocannon.png)** fires four explosive shells per second with no spin-up. Each direct hit deals 24 damage. Nearby enemies take up to 14 splash damage within 4.5 m. Its 16-round magazine reloads in 2.3 seconds.
 - **Barrier dome** covers a 5 m radius. Deploy one 250 HP dome on open ground with Ability. Allies can fire through it. After 10 seconds, press Ability again to recall the dome with its remaining health. Each placement starts a new 10-second wait. In storage it recovers 12.5 HP per second, up to 250 HP. A broken dome takes 30 seconds to rebuild.
 
@@ -49,18 +50,18 @@ Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/r
 - **Flashpoint** is a 15-round semi-automatic pistol. Tap Fire for 25 body or 50 head damage, up to five shots per second. Press Ability (E) for **Flash Pulse**, a 90-degree flash within 15 m that recharges in 2.5 seconds. Every hit blocks sight for 0.8 seconds. Vision returns over the next 0.35 seconds. Look away or take cover to avoid it.
 - **Afterimage** moves you up to 9 m in 0.15 seconds along your movement input, or right with no input, without turning your aim. Tap Aim (right-click) once per second to sidestep. Obstacles stop the move. Use it within one second of Flash Pulse to leave an image at the flash position for affected opponents.
 - **Frontier** fires a single precision shot on Fire (left-click), dealing 45 body or 135 head damage. Hold Aim (right-click) to queue one more round every eight ticks, then release to fan up to six loaded rounds along the crosshair (35 body, 105 head).
-- **Ricochet Coin** launches on Ability (E). A gold ring appears after 0.2 seconds. Shoot the coin to recover the round, kick the coin back up and redirect the shot to the nearest visible enemy within 28 m. Every ricochet crits for 90 damage from a single shot or 70 from a fan round. If the coin hits an enemy or lands, any queued rounds still wait for you to release Aim.
+- **Ricochet Coin** launches on Ability (**E**). Steep throws drift right. Track the coin until its inner ring turns gold. It takes at least 0.2 seconds and must clear both straight up by 15° and the throw or last single hit by 10°. A hit refunds one round and redirects it to the nearest enemy visible from the coin within 28 m.
+- A **single** redirect crits for **90** and kicks the coin into a new arc. A **fan** redirect deals **35** with no crit or kick. Follow the moving coin to land several rounds in one fan. Each round must hit it separately. Direct fan headshots still deal **105**. Try **Interception → Fan the coin** to land two redirects in one burst, or swap sides to shoot down the instructor’s coin.
 - **Katana** keeps the charged wave. Press Ability to spend one of three Dash slash charges on a forward strike for 70 damage. With the katana drawn, hold Aim to reflect frontal shots for the first second and halve frontal damage afterward. Release and raise guard again to reflect once the one-second recovery ends.
-- **[Twin Fang](../concepts/round-2/equipment/fangs.png)** replaces the katana in slot 1 with a sword in each hand. The hook fires from the right blade. Both the manual hook and Grab cancel the target’s momentum on contact. Press **3** to draw the standard Grapple while gliding.
+- **[Twin Fang](../concepts/round-2/equipment/fangs.png)** puts one sword in each hand. Grapple stays in slot 3.
 
-| Action | Default controls | Result |
+| Twin Fang action | Default controls | Result |
 | --- | --- | --- |
-| Manual hook | Hold left click | Send the hook straight at terrain or a pilot. Release left click to detach. |
-| Grab | Tap **E** | Launch at the bracketed enemy closest to the crosshair within 90 m. A launch starts a 3-second cooldown. Tap **E** again to detach immediately. Cover and smoke can prevent a lock. A press without a target costs nothing. |
-| Reel | Hold right click while the hook is out | Reel toward terrain or pull both pilots together. The line can shorten to zero. Solid surfaces and pilot contact still stop movement. Release right click to stop reeling. |
-| Rapid melee | Tap or hold right click while detached | Tap for one immediate strike. Hold to alternate blades six times per second, faster than the katana. Each strike hits the nearest target in a 90° arc up to 7 m ahead for 45 base damage. A damaging hit stops the pilot. |
+| Strike | Tap or hold left click | Alternate blades up to six times per second. Each strike deals 45 damage to the nearest target in a 90° arc within 7 m. |
+| Vaulting Cut | Hold left or right and tap **E** | Arc up and to that side, then carry your speed forward. Each exposed enemy within 4.25 m as you pass takes 60 damage. No target required. Recharges in 3 seconds. |
+| [Catch](../docs/studies/equipment/fangs-catch.png) | Tap right click | Absorb the first frontal shot in the next 0.2 seconds. A miss also starts the 2-second cooldown. Melee and splash still hurt. |
 
-Try **Grab → reel → release → rapid melee**. Release right click, detach, then hold right click again to attack. Holding it through detachment keeps the blades idle. In midair, a dotted forecast shows slack and a solid line shows tension. The ring estimates when a moving target will enter melee range.
+Try **Catch → Vaulting Cut** in **Practice → School → Interception → Double cut**. When [both blades turn gold](../docs/studies/equipment/fangs-primed.png), aim past your opponent and vault. The second blade adds 45 damage for a total of 105. The vault spends the charge even if you miss.
 
 ## Multiplayer
 

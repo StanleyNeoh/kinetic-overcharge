@@ -18,6 +18,14 @@ $peer = if ($role -eq "host") { @("--host","--no-impact","--tuning=quick") } els
 & $godot --headless --path v2/game --script res://tests/link_latency.gd '--' --room=LPTEST01 --rtc --lobby --stall @peer
 ```
 
+To check [weapon actions](../../../game/tests/weapon_network.gd), use the same two profiles and peer flags with this command in each window. The host and guest must use the same build. For direct ENet omit `--rtc` on both sides and start the guest after `Hosting on UDP`.
+
+```powershell
+& $godot --headless --path v2/game --script res://tests/weapon_network.gd '--' --room=LPTEST01 --teams --rtc @peer
+```
+
+The guest plants and detonates a mine, catches a shot from the host, spends the charge on a left vault and tracks a steep coin toss with fan fire. The host checks what the opposing player can see and how much the redirected rounds deal. On Linux x86-64 with Godot 4.8 and protocol `ko-v2-9`, both local transports returned all six rounds on one coin. See [weapon results](schema.md#weapon-actions) for the required checks.
+
 The [room fixture](../../../game/tests/link_latency.gd) enters the team lobby, joins the opposing side and holds forward from tick 35 until tick 200, or 335 in the stalled run.
 
 The host reports guest displacement. Check both exit codes and inspect both logs for script or engine errors. Local checks do not establish internet latency.

@@ -21,7 +21,7 @@ The [Asset loader](../../../game/assets.gd) reads the exported GLBs. Open a rota
 | [Twin Fang](../../../docs/studies/equipment/fangs.png) | [Profile](fangs.png) · [Turn](fangs.webp) · [Blender](fangs.blend) · [GLB](fangs.glb) | FangR and FangL pivot independently. GripR and GripL follow the hilts as the blades alternate strikes. |
 | [Ricochet Coin](../../../docs/studies/equipment/coin.png) | [Turn](coin.webp) · [Blender](coin.blend) · [GLB](coin.glb) | The origin sits at the center of the reeded rim. Both faces carry the wing and orbit mark. |
 | [Demolisher grenade](../../../docs/studies/equipment/grenade.png) | [Turn](grenade.webp) · [Blender](grenade.blend) · [GLB](grenade.glb) | Gold bands and raised ribs show tumble and bounce. |
-| [Web Grenade](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | Cyan anchor ports deploy the lines on impact or during an airburst. |
+| [Proximity Mine casing](../../../docs/studies/equipment/web.png) | [Turn](web.webp) · [Blender](web.blend) · [GLB](web.glb) | In play the casing spreads out on landing and a sensor lights on top. See [planted mines](../../../docs/studies/equipment/mines.png). |
 | [Wings](../../../docs/studies/equipment/wings.png) | [Turn](wings.webp) · [Blender](wings.blend) · [GLB](wings.glb) | Every pilot can spread their wings while tethered. |
 | [Grapple winch](../../../docs/studies/equipment/winch.png) | [Turn](winch.webp) · [Blender](winch.blend) · [GLB](winch.glb) | The paired spools appear on the pilot’s back when they draw Grapple. |
 | [Grapple](../../../docs/studies/equipment/grapple.png) | [Turn](grapple.webp) · [Blender](grapple.blend) · [GLB](grapple.glb) | Reel and Anchor move independently. Keep the tip on the winch axis. |

@@ -1,0 +1,141 @@
+extends SceneTree
+
+# Local two-peer fixture. Exercise reliable actions, motion and private kit
+# snapshots together. Both peers use the same short lane above the arena.
+const ORIGIN := Vector3(0,220.903,0)
+var game
+var failed := false
+
+func check(ok: bool, msg: String):
+	if not ok:
+		printerr("FAIL ",msg)
+		failed = true
+
+func step(count: int):
+	for i in count: await physics_frame
+
+func press(action: String, down: bool):
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = down
+	game.team_view._input(event)
+
+func _initialize():
+	await physics_frame
+	game = preload("res://main.tscn").instantiate()
+	root.add_child(game)
+	var host := "--host" in OS.get_cmdline_user_args()
+	for i in 1200:
+		await physics_frame
+		if game.connected and game.team_state.get("players",{}).size() == 2: break
+	if game.team_state.get("players",{}).size() != 2 or game.team_state.get("phase","") != "sandbox":
+		printerr("FAIL expected two pilots in sandbox")
+		quit(1)
+		return
+	game.arena.box(Vector3(0,219,0),Vector3(100,2,100),Color.WHITE)
+	if host: await host_checks()
+	else: await guest_checks()
+	print("WEAPON NETWORK ", "host" if host else "guest", " failed=",failed)
+	quit(int(failed))
+
+func host_checks():
+	var id: int = game.inbox.keys()[0]
+	var p: Dictionary = game.teams.players[id]
+	for body in game.roster.values():
+		body.position = ORIGIN if body == p.body else ORIGIN+Vector3(10,0,-8)
+		body.velocity = Vector3.ZERO
+	game.team_action("class",{"role":"Rogue","revolver":"Frontier"})
+	game.team_view.select_slot(2)
+	var fired := false
+	var caught := false
+	var planted := false
+	var vault := false
+	var fan := false
+	var refunds := 0
+	for i in 900:
+		await physics_frame
+		if not game.inbox.has(id): break
+		for orb in game.team_state.orbs:
+			if orb.kind == "Mine" and orb.landed and orb.armed and not orb.own: planted = true
+			if orb.kind == "Disc": check(not orb.has("line"),"coin sightline leaked to a rival")
+		if p.catch_window and not fired:
+			var direction: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(p.body.position)
+			game.yaw = atan2(-direction.x,-direction.z)
+			game.pitch = asin(direction.y)
+			game.team_action("fire")
+			fired = true
+		if p.primed: caught = true
+		if p.body.vault_ticks and p.body.vault_side < 0 and p.vault.get("double",false): vault = true
+		if p.refund_fan and p.refund_seq > refunds:
+			refunds = p.refund_seq
+			var disc: Dictionary = game.teams.combat._owned(p,"Disc")
+			check(disc and not disc.kick,"fan kicked or consumed the coin")
+			if p.amount == 35 and p.hit_multiplier == 1.: fan = true
+	check(fired and caught,"guest caught the incoming round")
+	check(refunds >= 2,"server should accept several rounds on one coin")
+	check(planted and vault and fan,"host saw planted mine, left vault and 35 damage fan redirect %s"%str([planted,vault,fan]))
+
+func guest_checks():
+	for i in 240:
+		await physics_frame
+		if game.pilot.position.distance_to(ORIGIN)<.2: break
+	check(game.pilot.position.distance_to(ORIGIN)<.2,"guest received the start")
+	game.team_action("class",{"role":"Operator","launcher":"Demolisher"})
+	await step(25)
+	game.yaw = 0.
+	game.pitch = -.14
+	press("ability",true)
+	await step(3)
+	press("ability",false)
+	await step(80)
+	check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 4,"guest tap plants a mine")
+	press("ability",true)
+	await step(12)
+	check(game.team_state.me.mine_hold>0.,"hold progress returned to guest")
+	await step(27)
+	press("ability",false)
+	await step(12)
+	check(not game.team_state.me.mine_count,"hold detonates without an extra mine")
+	game.team_action("class",{"role":"Rogue","katana":"Twin Fang","revolver":"Frontier"})
+	await step(25)
+	game.pitch = 0.
+	press("aim",true)
+	press("aim",false)
+	for i in 36:
+		await physics_frame
+		if game.team_state.me.blade.get("primed",false): break
+	check(game.team_state.me.blade.get("primed",false) and game.pilot.hp == 100.,"guest stored a frontal shot")
+	Input.action_press("left")
+	press("ability",true)
+	press("ability",false)
+	Input.action_release("left")
+	var curved := false
+	var spent := false
+	for i in 45:
+		await physics_frame
+		if game.pilot.vault_ticks and game.pilot.position.x < -2.: curved = true
+		if game.team_state.me.blade.get("double",false): spent = true
+	check(curved and spent and game.team_state.me.cd1>0.,"guest replays the incoming left vault")
+	game.team_view.select_slot(2)
+	await step(30)
+	press("aim",true)
+	await step(30)
+	game.pitch = 1.55
+	game.team_action("ability")
+	await step(18)
+	var released := false
+	for i in 48:
+		var orbs: Array = game.team_state.orbs
+		for orb in orbs:
+			if orb.kind != "Disc" or not orb.own: continue
+			check(orb.has("line") and orb.has("motion_tick"),"owner receives angle and flight samples")
+			var at: Vector3 = game.team_view.coin_position(orb)
+			var aim: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(at)
+			game.yaw = atan2(-aim.x,-aim.z)
+			game.pitch = asin(aim.y)
+			if not released:
+				press("aim",false)
+				released = true
+		await physics_frame
+	print("GUEST FAN refunds=",game.team_state.me.refund_seq," ammo=",game.team_state.me.ammo)
+	check(released and game.team_state.me.refund_seq>=2 and game.team_state.me.refund_fan,"fan confirmation reached guest")

@@ -84,6 +84,7 @@ func equip(key: String, skin := ""):
 		for tag in ["FangR","FangL","GripR","GripL"]:
 			fangs[tag] = gear.find_child(tag,true,false)
 			fang_rest[tag] = fangs[tag].transform
+		fang_finish(fangs)
 	for side in ["R","L"]:
 		var grip := gear.find_child("Grip"+side,true,false)
 		if grip: grips[side] = grip.position
@@ -111,20 +112,46 @@ static func blade_motion(b: Dictionary) -> Dictionary:
 # The right blade's hooked point in FangR mesh space.
 const FANG_TIP := Vector3(-.434,.35,-.092)
 
+static func fang_finish(parts: Dictionary):
+	# A per-weapon override leaves the shared equipment mesh unchanged.
+	var sword: MeshInstance3D = parts.FangR
+	for i in sword.mesh.get_surface_count():
+		var material: StandardMaterial3D = sword.mesh.surface_get_material(i)
+		if material.resource_name != "Ink Ceramic": continue
+		var gold: StandardMaterial3D = material.duplicate()
+		gold.albedo_color = DISC_LIGHT
+		gold.emission_enabled = true
+		gold.emission = Color("ff9d18")
+		gold.emission_energy_multiplier = .65
+		parts.gold = gold
+		parts.edge = i
+		break
+
 static func fang_pose(parts: Dictionary, rest: Dictionary, blade: Dictionary, reduced: bool):
 	# Snap one sword forward and recover before the opposite hand strikes.
 	var phase: float = 1. - blade.get("swing",0.)
 	var active := "R" if blade.get("cut",1) else "L"
 	var strike := smoothstep(-.1,.2,phase) * (1. - smoothstep(.35,.95,phase))
-	if reduced: strike *= .35
+	var caught: bool = blade.get("primed",false) or blade.get("double",false)
+	var guard := clampf(blade.get("catch",0)/3.,0.,1.)
+	var vault: int = blade.get("vault",0)
+	var t := 1.-float(vault)/preload("res://pilot.gd").VAULT_TICKS
 	for side in ["L","R"]:
 		var s := 1. if side == "R" else -1.
-		var cut := strike if side == active and not blade.get("hook",false) else 0.
-		var hook := float(side == "R" and blade.get("hook",false))
+		var cut := strike if side == active else 0.
+		if vault:
+			var peak := .44 if side == active else .59
+			cut = 1.-smoothstep(0.,.34,absf(peak-t)) if side == active or caught else 0.
+		if reduced: cut *= .35
 		var label: String = "Fang"+side
-		var part: Node3D = parts[label]
-		part.position = rest[label].origin + Vector3(-.17*cut-.09*hook,-.04+.06*cut,s*.09*cut)
-		part.rotation = Vector3(s*lerpf(.94,.51,cut),s*lerpf(-.41,.45,cut)+.1*hook,.42*cut+.55*hook)
+		var part: MeshInstance3D = parts[label]
+		var offset := Vector3(-.17*cut,-.04+.06*cut,s*.09*cut)
+		var angles := Vector3(s*lerpf(.94,.51,cut),s*lerpf(-.41,.45,cut),.42*cut)
+		part.position = rest[label].origin + offset.lerp(Vector3(-.08,-.024,s*.07),guard)
+		part.rotation = angles.lerp(Vector3(s*.43,s*.77,.12),guard)
+		if parts.has("edge"):
+			var glow: Material = parts.gold if caught else null
+			if part.get_surface_override_material(parts.edge) != glow: part.set_surface_override_material(parts.edge,glow)
 		parts["Grip"+side].position = part.position
 
 var winch: Node3D
@@ -192,7 +219,7 @@ func pose(p: Dictionary, dt: float, show_outline: bool, reduced: bool, amplified
 	if still and p.has("blade"):
 		var blade: Dictionary = p.blade
 		still = not (blade.get("draw",0.) or blade.get("guard",false) or blade.get("follow",0.)
-			or blade.get("swing",0.) or blade.get("hook",false))
+			or blade.get("swing",0.) or blade.get("vault",0) or blade.get("catch",0) or blade.get("primed",false))
 	if still and resting and low==resting_low and unchanged: return
 	resting = still
 	resting_low = low

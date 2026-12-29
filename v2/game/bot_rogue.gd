@@ -22,12 +22,12 @@ var _refund := -1
 var _hit := -1
 var _follow := 0
 var _claims := []
+var _marked := {}
 
-enum State { READY, FLASH, EVADE, GRAB, REEL, RELEASE, STRIKE, FAN }
+enum State { READY, FLASH, EVADE, STRIKE, FAN }
 var state := State.READY
 var _victim := 0
 var _deadline := 0
-var _retry_grab := 0
 
 func _claimed(kind: String, target: int) -> bool:
 	for claim in _claims:
@@ -52,14 +52,8 @@ func _intercept(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 	var body: Pilot = p.body
 	var distance := body.position.distance_to(bot.contact)
 	var mobile: bool = not bot.intent.get("wait",false) and bot.intent.job not in ["anchor","cover","withdraw","escort"] and not (bot.intent.job=="steal" and bot.intent.get("press",false))
-	if body.grab_target:
-		if not visible or body.grab_target!=bot.target or not mobile or bot.tick>_deadline or distance<=6.:
-			state = State.RELEASE
-			return {"busy":true}
-		state = State.REEL
-		return {"busy":true,"reel":true,"claim":{"kind":"grab","target":bot.target,"at":body.position,"focus":bot.contact}}
+	if body.vault_ticks or p.catch_window: return {"slot":0,"busy":true}
 	if not visible or bot.target!=_victim or bot.tick>_deadline:
-		if state==State.GRAB: _retry_grab = bot.tick+36
 		state = State.READY
 	if not visible: return {}
 	if state==State.FLASH:
@@ -78,31 +72,59 @@ func _intercept(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		return {"slot":1,"action":"ability2","direct":true,"label":"flash",
 			"claim":{"kind":"flash","at":body.position,"focus":bot.contact,"target":bot.target}}
 	if p.loadout.get("katana")!="Twin Fang" or p.reload or p.salvo: return {}
+	if mobile and not p.vault_cd and not _claimed("vault",bot.target) and distance>=4.:
+		var vault := _vault(teams,p,bot,distance)
+		if vault: return vault
 	if distance<=Combat.TWIN_FANG.reach:
 		state = State.STRIKE
 		return {"slot":0}
 	if state==State.STRIKE: state = State.READY
-	if not mobile or p.grab_cd or p.swing or bot.tick<_retry_grab or _claimed("grab",bot.target): return {}
-	var reach := 38. if bot.intent.job=="intercept" or bot.webbed else 24.
-	if distance>reach or (bot.intent.mode=="hill" and _inside(body.position) and not _inside(bot.contact)): return {}
-	if state!=State.GRAB:
-		state = State.GRAB
-		_victim = bot.target
-		_deadline = bot.tick+42
-	var plan := {"slot":0,"busy":true,"claim":{"kind":"grab","target":bot.target,"at":body.position,"focus":bot.contact}}
-	if not p.slot and p.ready_target==bot.target:
-		plan.action = "ability1"
-		plan.label = "grab"
-		plan.direct = true
-	return plan
+	return {}
 
-# A snared pilot is a short opportunity for a three-round fan. Once
+# Try both flanks using only the last visible sample and the actual capsule.
+# Leave room to brake after crossing. Never vault off an objective or a ledge.
+func _vault(teams, p: Dictionary, bot, distance: float) -> Dictionary:
+	var body: Pilot = p.body
+	var speed := maxf(Pilot.VAULT_SPEED,body.velocity.length())
+	var reach := speed*Pilot.DT*Pilot.VAULT_TICKS
+	if distance>reach-.5 or reach>24. or body.evade_ticks or body.tethered: return {}
+	var to: Vector3 = bot.contact+bot.aim_error+bot.observed_velocity*(distance/speed)-body.position
+	if absf(to.y)>2.5 or absf(to.y)>to.length()*.45 or to.length()>reach: return {}
+	if body.ground: to.y = maxf(0.,to.y)
+	var aim := to.normalized()
+	var end := body.position+aim*reach
+	var stop := end+aim*speed*speed/(2.*Pilot.GROUND_ACCEL)
+	if body.out_of_bounds(stop) or (bot.intent.mode=="hill" and _inside(body.position) and not _inside(stop)): return {}
+	var ground := body.ray(stop+UP*.5,stop-UP*(3. if body.ground else 16.))
+	if not ground or ground.normal.y<.7: return {}
+	var lane := 1 if bot.intent.get("lane",1.)>0 else -1
+	for side in [lane,-lane]:
+		var start := body.global_transform
+		var clear := true
+		for tick in [5,11,17,Pilot.VAULT_TICKS,Pilot.VAULT_TICKS+1]:
+			var point := stop
+			if tick<=Pilot.VAULT_TICKS:
+				point = body.position+aim*speed*Pilot.DT*tick+Pilot.cut_offset(aim,side,tick)
+			if body.test_move(start,point-start.origin) or _ally_on_path(teams,p,start.origin,point,1.5):
+				clear = false
+				break
+			start.origin = point
+		if not clear: continue
+		var plan := {"slot":0,"busy":true,"aim":aim,"aligned":.999,"claim":{"kind":"vault","target":bot.target,"at":body.position,"focus":end}}
+		if bot.facing_us and not p.primed and not p.parry_cd and not p.swing:
+			plan.merge({"action":"catch","label":"catch"})
+		else:
+			plan.merge({"action":"ability1","label":"vault_cut","data":{"x":side*100}})
+		return plan
+	return {}
+
+# A marked pilot is a short opportunity for a three-round fan. Once
 # released, combat owns the remaining rounds and the bot keeps tracking.
 func _fan(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 	if not p.slot or p.loadout.get("revolver")!="Frontier" or p.salvo: return {}
 	var body: Pilot = p.body
 	var distance := body.position.distance_to(bot.contact)
-	var safe: bool = visible and bot.webbed and not p.reload and p.ammo[1]>=3 and distance>7. and distance<26. \
+	var safe: bool = visible and bot.target in _marked and not p.reload and p.ammo[1]>=3 and distance>7. and distance<26. \
 		and bot.intent.job not in ["withdraw","cover"] and not bot.intent.get("wait",false) \
 		and not teams.combat.covered(p,body.position+body.eye_offset,bot.contact)
 	if safe and teams.settings.friendly: safe = not _ally_on_path(teams,p,body.position,bot.contact,1.)
@@ -128,6 +150,7 @@ func plan(teams, p: Dictionary, bot, order: Dictionary) -> Dictionary:
 		return {}
 	var context: Dictionary = order.get("context",{})
 	_claims = context.get("claims",[])
+	_marked = context.get("marked",{})
 	var visible: bool = bot.target and bot.seen>=bot.react_at
 	var fan := _fan(teams,p,bot,visible)
 	if fan: return fan
@@ -339,7 +362,7 @@ func _clear(teams, p: Dictionary, eye: Vector3, coin: Vector3, head: Vector3) ->
 func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) -> int:
 	var origin := eye+Combat._disc_offset(p.body,eye)
 	var motion: Vector3 = p.body.velocity
-	var v := motion+Combat._disc_velocity(aim)
+	var v := motion+Combat._disc_velocity(aim,aim.cross(UP).normalized())
 	var last := 0
 	var banked := false
 	for tick in range(6,Combat.DISC_LIFE,6):
@@ -354,7 +377,8 @@ func _window(teams, p: Dictionary, eye: Vector3, head: Vector3, aim: Vector3) ->
 			v -= normal*(1.+Combat.DISC_RESTITUTION)*v.dot(normal)
 		origin = end
 		if tick<maxi(18,p.cooldown): continue
-		if _clear(teams,p,eye+motion*tick*Pilot.DT,origin,head):
+		var predicted_eye := eye+motion*tick*Pilot.DT
+		if Combat.disc_angle(predicted_eye.direction_to(origin),aim) and _clear(teams,p,predicted_eye,origin,head):
 			if last==tick-6: return tick
 			last = tick
 	return 0
@@ -387,7 +411,7 @@ func _coin(teams, p: Dictionary, bot, visible: bool) -> Dictionary:
 		var wave: float = bot.aim_phase+bot.tick*.09+bot.seed_value
 		var error := (eye.direction_to(point).cross(UP)*sin(wave)+UP*cos(wave*.73)*.7)*radius
 		tracking = eye.direction_to(point+error)
-		if orb.age>=14 and p.cooldown<=1 and _clear(teams,p,eye,point,head):
+		if orb.age>=14 and p.cooldown<=1 and Combat.disc_ready(orb,eye) and Combat.disc_angle(tracking,orb.line) and _clear(teams,p,eye,point,head):
 			return {"aim":tracking,"aligned":.9998,"slot":1,"action":"fire","label":"coin","hold":not visible,"busy":true}
 	if tracking!=Vector3.ZERO and bot.tick<_throw_until:
 		return {"aim":tracking,"slot":1,"hold":not visible,"busy":true}

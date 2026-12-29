@@ -43,13 +43,14 @@ var play_bots: Button
 
 func load_progress():
 	if not FileAccess.file_exists(save_path) or progress.load(save_path) != OK: return
-	# Retired Plasma Whip drills only had a play side. Save the new keys
-	# with the next completed drill, keeping progress from either version.
-	var retired := {"sweep":"fang_strikes","lash":"fang_hook","whip_combo":"fang_combo"}
-	for old_key in retired:
-		if not progress.has_section_key("play",old_key): continue
-		if progress.get_value("play",old_key): progress.set_value("play",retired[old_key],true)
-		progress.erase_section_key("play",old_key)
+	# Keep credit for the corresponding lesson on both sides of the range.
+	var retired := {"sweep":"fang_strikes","lash":"vault_cut","whip_combo":"vault_combo",
+		"fang_hook":"vault_cut","grab":"fang_catch","fang_combo":"vault_combo"}
+	for side in ["play","receive"]:
+		for old_key in retired:
+			if not progress.has_section_key(side,old_key): continue
+			if progress.get_value(side,old_key): progress.set_value(side,retired[old_key],true)
+			progress.erase_section_key(side,old_key)
 
 func setup(main):
 	game = main
@@ -207,7 +208,7 @@ func choose(i: int):
 func defense_kit(key: String) -> Array:
 	var role: String = game.inventory.role
 	if key in ["hook","reel","swing"]: return [role,3]
-	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","disc"])
+	var secondary := (role == "Hacker" and key in ["beacon","missile"]) or (role != "Hacker" and key in ["guard","disc","coin_fan"])
 	return [role,2 if secondary else 1]
 
 func defense_hint(row: Array) -> String:
@@ -231,11 +232,11 @@ func lesson_weapon(key: String, slot: int, role: String) -> String:
 	if role == "Operator" and slot == 1: return "Demolisher" if key in ["pill","mine"] else "Rocket launcher"
 	if role == "Operator" and slot == 2: return "Autocannon" if key in ["cannon","barrier"] else "Minigun"
 	if role == "Hacker" and slot == 1: return "Marksman rifle" if key in ["marksman","mark"] else "Sniper"
-	if role == "Rogue" and slot == 1: return "Twin Fang" if key in ["fang_strikes","fang_hook","grab","fang_combo"] else "Katana"
+	if role == "Rogue" and slot == 1: return "Twin Fang" if key in ["fang_strikes","vault_cut","fang_catch","vault_combo"] else "Katana"
 	if role == "Hacker" and slot == 2: return "Mirage" if key == "mirage" else "Pump shotgun"
 	if role == "Rogue" and slot == 2:
 		if key in ["flash","afterimage","pistol"]: return "Flashpoint"
-		if key in ["disc","bank","revolver","coin_hit"]: return "Frontier"
+		if key in ["disc","bank","revolver","coin_hit","coin_fan"]: return "Frontier"
 	return game.inventory.equipment_name(slot,role)
 
 func select(i: int):
@@ -344,8 +345,8 @@ func launch(side: bool):
 	players[1].practice_spawn = start
 	players[2].practice_spawn = target
 	players[3].practice_spawn = Map.LINE+Vector3(12,0,-35)
-	# Keep the roaming target out of the teaching lane for assisted grabs.
-	if row[0] in ["grab","fang_combo","fang_strikes"]: players[3].practice_spawn = start + Vector3.BACK*25.
+	# Keep the roaming target outside the blade drill.
+	if row[0] in ["vault_cut","fang_catch","vault_combo","fang_strikes"]: players[3].practice_spawn = start + Vector3.BACK*25.
 	players[1].next = group[1]
 	players[1].loadout = game.inventory.loadout.duplicate()
 	# Drill-specific weapons stay on the training copy of the loadout.
@@ -357,6 +358,9 @@ func launch(side: bool):
 	players[1].loadout.revolver = lesson_weapon(row[0],2,"Rogue")
 	players[2].loadout = players[1].loadout.duplicate() if side else {}
 	players[2].next = "Hacker"
+	if not side and row[0] in ["fang_catch","vault_combo"]:
+		players[2].next = "Rogue"
+		players[2].loadout.revolver = "Frontier"
 	players[3].next = "Operator"
 	var slot: int = row[3]
 	if not side and row[0] == "disarm":
@@ -375,23 +379,22 @@ func launch(side: bool):
 		p.body.tool_equipped = false
 	game.teams.action(1,"sandbox",{})
 	players[1].slot = mini(slot-1,1)
-	players[2].slot = drill.instructor_slot() if side else 0
+	players[2].slot = drill.instructor_slot() if side else int(row[0] in ["fang_catch","vault_combo"])
 	game.apply_team_state(game.view_for(1))
 	game.team_view.active = game.teams.active
 	game.equip(players[1].role)
 	game.equipped_slot = slot
 	game.yaw = PI if side and row[0] == "bank" else 0.
 	game.pitch = -atan2(.6,distance)
-	if row[0] in ["hook","reel","swing"] or (not side and row[0] == "fang_hook"): game.pitch = atan2(17.5,33.)
+	if row[0] in ["hook","reel","swing"]: game.pitch = atan2(17.5,33.)
 	if not side:
 		match row[0]:
-			"grab": game.yaw = -.48
 			"pill": game.pitch = -.055
 			"mine": game.pitch = -.11
 			"bank":
 				# Catch the inside face so the rebound has a clear line to the bot.
 				game.yaw = -0.66
-				game.pitch = 0.
+				game.pitch = .22
 	game.camera.position = start+Vector3.UP*.6
 	game.camera.rotation = Vector3(game.pitch,game.yaw,0)
 	pause(false)

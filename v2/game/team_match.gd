@@ -154,6 +154,7 @@ func leave(id: int):
 		return
 	var p: Dictionary = players[id]
 	combat.Mirage.discard(p)
+	combat.clear_mines(p)
 	if phase in ["pursuit","sandbox","result","trial"]:
 		players.erase(id)
 	elif p.body != null:
@@ -437,11 +438,14 @@ func _death(p: Dictionary):
 	# Any elimination during this life rewards the pilot who completed the lock.
 	if p.marked > 0:
 		for owner in players.values():
-			if owner.team == p.mark_team and owner.tag_id == p.id and owner.tag_spawn == p.spawn_id:
+			var mark: Dictionary = owner.marks.get(p.id,{})
+			if mark and owner.team == p.mark_team and mark.spawn == p.spawn_id and mark.until > combat.combat_tick:
 				owner.mark_cd = ceili(owner.mark_cd * .5)
+				owner.marks.erase(p.id)
 		p.marked = 0
 	combat.Mirage.discard(p)
 	combat.clear_coins(p)
+	combat.clear_mines(p)
 	p.body.hammer = false
 	p.alive = false
 	p.deaths += 1
@@ -736,10 +740,13 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 			state.clouds.back().decoy = decoy
 
 	for orb in combat.orbs:
-
+		if orb.kind == "Mine" and orb.landed:
+			state.orbs.append({"kind":"Mine","position":orb.position,"team":orb.team,"own":orb.owner==id,
+				"landed":true,"normal":orb.normal,"armed":not orb.arm,"hp":orb.hp})
+			continue
 		state.orbs.append({"position":orb.position,"team":orb.team,"kind":orb.kind,"velocity":orb.velocity,"trail":orb.trail.duplicate()})
 		if orb.kind == "Wave": state.orbs.back().axis = orb.axis
-		if orb.kind in ["Grenade","Web"]:
+		if orb.kind in ["Grenade","Mine"]:
 			state.orbs.back().landed = orb.landed
 			state.orbs.back().spin = orb.spin
 		if orb.kind == "Disc":
@@ -749,6 +756,7 @@ func state_for(id: int, rows: Dictionary = {}, motion_tick := -1) -> Dictionary:
 			state.orbs.back().age = orb.get("age",0)/60.
 			if orb.has("rest_normal"): state.orbs.back().rest_normal = orb.rest_normal
 			elif orb.owner == id:
+				state.orbs.back().line = orb.line
 				state.orbs.back().previous = orb.get("previous",orb.position)
 				if motion_tick >= 0: state.orbs.back().motion_tick = motion_tick
 

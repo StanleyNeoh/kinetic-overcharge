@@ -113,10 +113,7 @@ func exercise(mode: String):
 			game.pitch = .65
 			if weapon == "Twin Fang":
 				check(game.pilot.fang_drawn,label+" returns from Grapple")
-				press("aim")
-				press("aim",false)
-			else:
-				press("fire")
+			press("fire")
 			advance()
 			if weapon in ["Marksman rifle","Autocannon"]:
 				Input.action_press("fire")

@@ -15,7 +15,7 @@ func check(ok: bool, label: String):
 		printerr("FAIL ",label)
 		failures += 1
 
-func block(at: Vector3, size: Vector3):
+func block(at: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var collider := CollisionShape3D.new()
 	collider.shape = BoxShape3D.new()
@@ -23,6 +23,7 @@ func block(at: Vector3, size: Vector3):
 	body.add_child(collider)
 	body.position = at
 	root.add_child(body)
+	return body
 
 func start(at: Vector3, enemy: Vector3, mode := "deathmatch") -> Bot:
 	teams.action(1,"sandbox",{})
@@ -197,20 +198,60 @@ func recovery() -> bool:
 	check(player.hp==19. and player.velocity.y>20. and bot.stats.get("dash_issued",0)==1,"no safe recovery substitution")
 	return true
 
+func vault_paths() -> bool:
+	var at := Vector3(-25,.903,0)
+	var bot := start(at,at+Vector3.FORWARD*9.)
+	var p: Dictionary = teams.players[1]
+	p.loadout.katana = "Twin Fang"
+	bot.reset_life(p)
+	bot.intent = {"mode":"deathmatch","job":"solo","lane":1}
+	bot.tick = 100
+	bot.target = 2
+	bot.contact = rival.position
+	bot.seen = bot.react_at-1
+	bot.facing_us = true
+	check(not bot.rogue.plan(teams,p,bot,{}),"no pre-emptive catch before reaction")
+	bot.seen += 1
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "catch","attempt one catch against an opponent facing the blades")
+	bot.facing_us = false
+	var plan := bot.rogue.plan(teams,p,bot,{})
+	check(plan.get("data",{}).get("x") == 100,"open preferred flank when the opponent looks away")
+	var right := block(at+Vector3(3,2,-6),Vector3(2,6,2))
+	plan = bot.rogue.plan(teams,p,bot,{})
+	check(plan.get("data",{}).get("x") == -100,"vault on the free flank when the preferred path is blocked")
+	var left := block(at+Vector3(-3,2,-6),Vector3(2,6,2))
+	check(not bot.rogue.plan(teams,p,bot,{}),"two blocked flanks cancel the vault")
+	right.free()
+	left.free()
+	var end := block(at+Vector3(0,2,-18),Vector3(2,6,1))
+	check(not bot.rogue.plan(teams,p,bot,{}),"the landing needs enough room to brake")
+	end.free()
+	bot.intent.job = "escort"
+	check(not bot.rogue.plan(teams,p,bot,{}),"an escort holds formation")
+	bot.intent.job = "solo"
+	bot.facing_us = true
+	p.primed = true
+	check(bot.rogue.plan(teams,p,bot,{}).get("action") == "ability1","spend the caught shot instead of attempting another catch")
+	return true
+
 func twin_fang() -> bool:
-	var bot := start(Vector3(-16,.903,0),Vector3(-16,.903,-18))
+	var bot := start(Vector3(-16,.903,0),Vector3(-16,.903,-9))
 	var p: Dictionary = teams.players[1]
 	p.loadout.katana = "Twin Fang"
 	player.tool_id = 1
 	rival.tool_id = 2
 	player.tool_targets = [rival]
-	var reeled := false
+	var curved := false
+	var loss := 0.
 	for i in 150:
+		var before := rival.hp
 		if not step(bot,rival.position): return false
-		reeled = reeled or (player.anchor_id == 2 and player.reel_speed > 0.)
-		if rival.hp <= 10.: break
-	check(reeled and bot.stats.get("grab_issued",0) == 1,"Twin Fang bot keeps the first grab and reels a visible rival")
-	check(not player.tethered and teams.players[2].get("last_damage_kind","") == "Twin Fang" and rival.hp == 10.,"Twin Fang bot releases before landing two rapid strikes")
+		curved = curved or (player.vault_ticks > 0 and player.position.y > 2.8)
+		if teams.players[2].get("last_damage_kind","") == "Vaulting Cut":
+			loss = before-rival.hp
+			break
+	check(curved and bot.stats.get("vault_cut_issued",0) == 1,"Twin Fang bot commits to one visible crossing")
+	check(not player.tethered and loss == 60.,"bot curves through a 60 damage cut")
 	check(not p.guard_held and p.charges == 3,"Twin Fang bot never requests a katana dash or guard")
 	return true
 
@@ -219,8 +260,10 @@ func _initialize():
 	block(Vector3(0,-1,0),Vector3(150,2,150))
 	block(Vector3(2.5,5,4.5),Vector3(3,10,5))
 	block(Vector3(26.5,5,4.5),Vector3(3,10,5))
-	# The centered throw grazes the near face at z = .015 before the shot.
+	# The throw peels away from the firing line. Bank it off the back wall
+	# before it clears the near face of the corner.
 	block(Vector3(26.25,5,.515),Vector3(2.5,10,1))
+	block(Vector3(26.25,5,-1.5),Vector3(2.5,10,1))
 	for body in [player,rival]:
 		root.add_child(body)
 		body.arena_id = Pilot.Arena.Catalog.ORBIT
@@ -235,6 +278,7 @@ func _initialize():
 	check(swerve(),"swerve simulation")
 	check(options(),"constraints")
 	check(recovery(),"recovery")
+	check(vault_paths(),"vault path constraints")
 	check(twin_fang(),"Twin Fang simulation")
 	print("BOT ROGUE COMPLETE ",checks," checks, ",failures," failures")
 	quit(int(failures>0 or checks==0))

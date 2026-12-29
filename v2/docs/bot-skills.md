@@ -36,12 +36,13 @@ Each class planner exposes its current `state`. A new life or equipment revision
 
 | Sequence | Entry and follow-through | When it changes |
 | --- | --- | --- |
-| Mark for Death | Recognize a bracketed target, reserve it, start the lock and keep the rifle out. Ordinary rounds can fire during tracking | The lock can start on an empty magazine. A broken lock costs no cooldown. A scan already covering the target saves the mark |
+| Mark for Death | Recognize a bracketed target, reserve it, start the lock and keep the rifle out. Ordinary rounds can fire during tracking | A lock works with an empty magazine. A broken lock costs nothing. The 8-second recharge permits overlapping 20-second marks on different pilots. Save the mark when a scan already covers the target |
 | Mirage | Switch to the SMG inside 20 m, deploy the second body and control spread at the longer end of its range | Switch to a healthier or loaded grounded body when the job allows. Reacquire from its viewpoint. Return to the rifle outside 25 m |
-| Web Grenade | Check for terrain near the target, reserve the shot, load, launch and track the actual projectile. Burst within 6.5 m when the path is open | Losing contact before launch cancels the loaded round. An observed snare invites a direct grenade or a teammate's three-round Frontier fan |
+| Proximity Mine | Lead a visible pilot’s route by flight time and the half-second arming delay. Find exposed ground 11–55 m away, reserve the target and launch | Skip unsafe or overlapping placements. A visible, wounded pilot hit by a mine can draw focus fire |
 | Barrier dome | Check the floor, allies' existing domes and planned placements. Deploy for a close fight or an exposed position and shoot outward | Keep the dome while an ally uses it. Recall when the Operator has moved on and the recall delay has elapsed |
 | Flashpoint | Flash an opponent seen facing the Rogue. Choose a lateral Afterimage with room to land | A blocked route, an assigned crossing or a landing outside a held hill can veto the move |
-| Twin Fang | Reserve a bracketed target, Grab, reel, release within 6 m and strike while detached | Drop the line on lost contact, timeout or a conflicting duty. Fight with the sidearm outside melee range when Grab is unavailable |
+| Twin Fang | Check both arcs past a visible pilot. Reserve one crossing. Try a catch against a pilot facing the Rogue, then vault | Keep a safe landing and braking space. Use alternating strikes inside 7 m. Stay with an escort or hold a contested hill |
+| Frontier | Track an eligible coin for a single redirect. A visible, marked pilot can justify a three-round direct fan | Drop the fan before release if sight or a safe firing lane is lost. Keep aiming once the fan starts |
 
 See the [weapon checks](studies/bot-tactics/README.md#weapon-and-focus-fire-checks) for the difference between a planned action, a launch and a hit.
 
@@ -181,7 +182,9 @@ Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire fo
 
 ### Twin Fang
 
-With Twin Fang selected, [Rogue](../game/practice_bot.gd) can use Grab to close a gap of up to 24 m against a visible target. Hold the reel until the target is within 6 m, detach and strike. Check that Rogue alternates blades every ten ticks while the target stays in front and within 7 m. Both Rogue primaries allow flight and Grapple. Guard and Dash slash require the katana.
+[Rogue](../game/bot_rogue.gd) projects a visible opponent’s motion, then checks the capsule path, allies and stopping distance on both sides. At the minimum speed of 33 m/s the vault travels 12.1 m in 22 ticks. At its midpoint the Rogue is 3 m to one side and 2.1 m above the forward path. The vault can hit each opponent once as the Rogue crosses them. A wall can shield an opponent even when the Rogue clears it.
+
+Against a pilot facing the blades, the bot can try a 12-tick catch. A caught shot adds a 45-damage second strike to the next 60-damage vault. A miss leaves the catch on cooldown for two seconds. Normal attacks alternate every ten ticks within 7 m. Both primaries allow flight and slot 3 Grapple. Guard and Dash slash require the katana.
 
 ### Dash slash
 
@@ -211,18 +214,18 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 ### Ricochet Coin
 
-**Rules.** All three [tosses](../game/team_combat.gd#L1034) start directly below the crosshair. Each coin inherits the pilot's full velocity at release. A pilot coasting at that velocity sees the same arc as a stationary pilot. Later boosts, stops, reversals and camera turns leave the coin's flight unchanged. Walls and ceilings can deflect the coin. [Landing](../game/team_combat.gd#L1505) ends its shot window and clears its hit history.
+**Rules.** The Rogue carries up to three [coins](../game/team_combat.gd). Each inherits the pilot's velocity at release. Steep throws peel to the right. Walls and ceilings can deflect a coin. Landing closes the shot window and clears its history. Coins recharge one at a time every two seconds.
 
-The coin becomes a target after 12 physics ticks (0.2 seconds). Its hit radius is 12 cm. A [hit on the Rogue's own airborne coin](../game/team_combat.gd#L903) refunds the round and refreshes its three-second lifetime. Successive hits kick the coin right, left and up relative to the original throw. Each kick uses the pilot's velocity at release. Coins recharge one at a time every two seconds.
+The owner can hit a moving coin after 12 ticks (0.2 seconds) once it has cleared a 15° cone around straight up and a 10° cone around the throw or most recent single hit. The same limits apply to the aim ray and recent flight samples. Each hit within the 12 cm radius refunds one round. A single shot renews the three-second lifetime and kicks the coin right, left or up in sequence, relative to its original throw. Each kick includes the pilot's velocity at release. A fan leaves the coin on its current arc and clock. Each round must intersect it again.
 
-The [ricochet](../game/team_combat.gd#L1082) selects the closest visible enemy head within 28 m of the coin. Cover and smoke can block the shot. Every ricochet scores a regular crit as soon as the coin becomes a target. Only direct headshots earn the 3× multiplier.
+The ricochet selects the nearest visible enemy head within 28 m of the coin. Cover and smoke block the shot. A single redirect crits. A fan redirect deals base damage even though it aims at the head.
 
-| Revolver fire | Body | Ricochet (2×) | Direct headshot (3×) |
+| Revolver fire | Body | Ricochet | Direct headshot (3×) |
 | --- | ---: | ---: | ---: |
 | Single shot | 45 | 90 | 135 |
-| Fan round | 35 | 70 | 105 |
+| Fan round | 35 | 35 | 105 |
 
-Hold Aim to queue rounds and release to [fan along the crosshair](../game/team_combat.gd#L874). The rounds stay queued if the coin lands or hits an enemy while Aim is held.
+Hold Aim to queue rounds and release to fan along the crosshair. The rounds stay queued if the coin lands or hits an enemy while Aim is held.
 
 **The safe corner shot has two separate sightlines.** Measure the shot from the Rogue's eye to the coin, then from the coin to a likely enemy head position. The direct line from the Rogue to the enemy can remain blocked. A wall bounce can put the coin into position, but the revolver round still needs to reach it.
 
@@ -243,7 +246,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 1. Establish a plausible enemy area from an active friendly scan, a recent team sighting, the last visible trajectory or a repeated entrance. A habit alone can justify setting up a toss. Require fresh evidence for a speculative shot. Never query the hidden pilot to check the prediction.
 2. Try direct tosses, a moving toss, an elevated arc and a single wall bank. Add the pilot's velocity to the toss once at release. Project the pilot and coin separately. Apply gravity to the coin, check for collisions and stop at the floor. Discard any arc that needs the pilot to turn faster than allowed or leaves no time to shoot after a weapon change.
 3. For each remaining shot window, check the exposed body, the eye-to-coin path, possible second paths, competing targets, smoke, enemy access to the coin and the value of keeping cover. Use the estimated area to score possibilities. Only the combat system resolves the actual recipient.
-4. Watch the real coin after release. Fire only while it remains visible, reachable and useful. If it bounces differently, the enemy doubles back, a teammate crosses or a better direct shot appears, change the plan. Never use the engine's historical hit tolerance as perfect timing.
+4. Watch the real coin after release. Fire only while the gold ring is available and both paths remain useful. If it bounces differently, the enemy doubles back, a teammate crosses or a better direct shot appears, change the plan. Never use the engine's historical hit tolerance as perfect timing.
 5. A refund confirms contact with the coin. It says nothing about enemy damage. Check hit feedback before deciding to shoot the rising coin again, change angle, draw the katana or leave.
 
 | Opportunity | Proposed shot | Why it might fail |
@@ -268,7 +271,7 @@ The diagonal is blocked. Both legs of the corner shot are open.
 
 Consider a horizontal slice through cover, with positions in metres. The Rogue is at **(0, 0)**. A recent scan placed the opponent near **(5, 9)**. A rectangular obstruction covers **x = 1 to 4** and **z = 2 to 7**. The diagonal crosses the obstruction. A coin near **(5, 0)** gives the Rogue a clear first leg along z = 0. The second leg follows x = 5 for about 9 m, inside the 28 m limit.
 
-If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. Both a clear throw and a banked throw left a full-health enemy at 10 HP while the Rogue stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
+If the coin reaches only **(3, 0)**, the second leg cuts through the obstruction. Wait for a wider arc or abandon the shot. If a second eligible enemy is nearer to the coin, the game can redirect to that pilot instead. The [Rogue test](../game/tests/bot_rogue.gd) recreates the corner in the physics simulation. The clear throw on tick 76 hit on tick 115. The banked throw on tick 72 hit on tick 110. Both left a full-health enemy at 10 HP while the Rogue stayed behind cover. A [separate test](../game/tests/bot_skills.gd) supplies the location through a teammate's real beacon.
 
 ## How the objective changes the decision
 

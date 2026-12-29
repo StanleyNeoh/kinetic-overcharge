@@ -15,3 +15,4 @@ Record settled project choices across gameplay, art, tooling, workflow and archi
 | [DR 0009](0009-flight-routes.md) | V2 game | Expand the ten worlds, offer five or more races each and allow every mode to use the class loadout. Visible surfaces block movement, fire and grapple. |
 | [DR 0010](0010-v2-development.md) | Repository | Develop and verify changes in V2. Keep both games standalone. |
 | [DR 0011](0011-glide-stalls.md) | V2 movement | Turning against the flight path stalls the wings. Dive to recover. |
+| [DR 0012](0012-rogue-weapons.md) | V2 gameplay | Give Twin Fang a Vaulting Cut. Redirected Frontier fan rounds deal 35 without kicking the coin. Keep direct fan headshots. |

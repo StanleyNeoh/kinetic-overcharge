@@ -92,14 +92,14 @@ func _initialize():
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
 	check(events == ["coin-flick","Redirect","Strike"],"no repeated bursts or doubled dash sounds")
-	row.bursts = [[5,Vector3.ZERO,"Fang hook"],[6,Vector3.ZERO,"Fang grab"],[7,Vector3.ZERO,"Fang strike"]]
+	row.bursts = [[5,Vector3.ZERO,"Fang guard"],[6,Vector3.ZERO,"Fang catch"],[7,Vector3.ZERO,"Vaulting Cut"],[8,Vector3.ZERO,"Fang strike"]]
 	events.clear()
 	fx.combat(1,row,true,false)
 	fx.combat(1,row,true,false)
-	check(events == ["Fang grab","Fang strike"],"owner hears each attack once without repeating the predicted hook")
+	check(events == ["Fang guard","Fang catch","Vaulting Cut","Fang strike"],"owner hears each blade cue once")
 	events.clear()
 	fx.combat(2,row,false,false)
-	check(events == ["Fang hook","Fang grab","Fang strike"],"other pilots hear all three Twin Fang attacks")
+	check(events == ["Fang guard","Fang catch","Vaulting Cut","Fang strike"],"other pilots hear the same four combat cues")
 	fx.free()
 	for key in mix.FANG_CUES:
 		var player: AudioStreamPlayer = mix.clips[key]
@@ -107,20 +107,9 @@ func _initialize():
 		check(player.bus == &"Effects" and stream.data.count(0) < stream.data.size(),key+" has audio on the effects bus")
 	check(mix.clips["Fang strike"].stream.get_length() < preload("res://team_combat.gd").TWIN_FANG.delay/60.,"each strike finishes sounding before the next one")
 	var pilot := preload("res://pilot.gd").new()
-	var reel: AudioStreamPlayer = mix.clips["Fang reel"]
-	pilot.select_fang(true)
-	pilot.tethered = true
-	pilot.reel_speed = 4.
-	mix.movement(pilot,.1)
-	var pitch := reel.pitch_scale
-	check(mix.clips["Fang catch"].playing and reel.playing and reel.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,"Twin Fang catches and starts the reel loop")
-	pilot.reel_speed = 38.
-	mix.movement(pilot,.1)
-	check(reel.pitch_scale > pitch,"Twin Fang reel rises with speed")
-	pilot.tethered = false
-	pilot.reel_speed = 0.
-	mix.movement(pilot,.1)
-	check(not reel.playing and mix.clips["Fang release"].playing,"detach ends the hum and sounds the release")
+	for key in mix.FANG_CUES:
+		mix.ability(key,Vector3.ZERO,true)
+		check(mix.clips[key].playing and not mix.clips[key].stream.loop_mode,key+" sounds once without a reel loop")
 	mix.reset_pilot()
 	pilot.free()
 	if recorded:

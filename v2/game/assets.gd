@@ -37,7 +37,7 @@ const ART = {
 		"Marksman rifle":"equipment/marksman.png",
 		"Autocannon":"equipment/autocannon.png",
 		"Demolisher":"equipment/demolisher.png",
-		"Grenades":"equipment/ordnance.png",
+		"Grenade and mine":"equipment/ordnance.png",
 		"Wings and winch":"equipment/mobility.png",
 		"Twin Fang":"equipment/fangs.png",
 		"Field tools":"equipment/utilities.png",

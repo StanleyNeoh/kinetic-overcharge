@@ -5,7 +5,7 @@ const Arena = preload("res://arena.gd")
 const Pilot = preload("res://pilot.gd")
 const Hud = preload("res://hud.gd")
 const PORT = 39126
-const VERSION = "ko-v2-8"
+const VERSION = "ko-v2-9"
 const ToolView = preload("res://tool_view.gd")
 var tool_view := ToolView.new()
 var arena := Arena.new()
@@ -426,7 +426,7 @@ func _unhandled_input(event: InputEvent):
 	if mouse_free and event is InputEventMouse: return
 	if event.is_action_pressed("boost"):
 		pending_boosts.append(Pilot.REAR)
-	if equipped_slot == 3 or team_view.twin_fang():
+	if equipped_slot == 3:
 		if event.is_action_pressed("fire"): pending_flight |= Pilot.USE_TOOL
 		if event.is_action_released("fire"): pending_flight |= Pilot.RELEASE_TOOL
 	if event is InputEventMouseMotion:
@@ -499,13 +499,11 @@ func input_frame() -> Array:
 	var held := not wait_for_jump_release and Input.is_action_pressed("jump")
 	if held: flags |= Pilot.JUMP | Pilot.WING
 	var glide := not pilot.hammer and not pilot.ground and not bindings.using_pad and (held or bool(modifier_id & Pilot.Modifier.PERMANENT_WINGS))
-	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon"]:
+	if equipped_slot != 3 and team_view.fire_held and Input.is_action_pressed("fire") and team_state.get("me",{}).get("weapon","") in ["Minigun","Sniper","Mirage","Autocannon","Twin Fang"]:
 		flags |= Pilot.AUTO_FIRE
-	if equipped_slot == 3: flags |= Pilot.UTILITY
-	if equipped_slot == 3 or team_view.twin_fang():
-		if pilot.hook_flying or pilot.tethered: team_view.fire_held = false
-		if Input.is_action_pressed("aim"):
-			flags |= Pilot.AUTO_FIRE if equipped_slot == 1 and team_view.fire_held else Pilot.REEL
+	if equipped_slot == 3:
+		flags |= Pilot.UTILITY
+		if Input.is_action_pressed("aim"): flags |= Pilot.REEL
 	if pilot.ground and Input.is_action_pressed("sprint"):
 		flags |= Pilot.SPRINT
 	if glide and Input.is_action_pressed("back"):

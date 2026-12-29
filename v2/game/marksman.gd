@@ -2,8 +2,8 @@ extends RefCounted
 
 const GUN := {"name":"Marksman rifle","reach":200,"power":70,"delay":24,"capacity":8,"reload":96}
 const LOCK := 30
-const DURATION := 10*60
-const RECHARGE := 14*60
+const DURATION := 20*60
+const RECHARGE := 8*60
 const MIN_DOT := .99027 # Eight degrees from the reticle.
 
 # Press once, then keep the same pilot in sight. A broken lock costs nothing.
@@ -38,9 +38,19 @@ static func track(combat, p: Dictionary):
 	p.mark_cd = RECHARGE
 	target.marked = DURATION
 	target.mark_team = p.team
+	# A teammate can refresh the shared contact without extending our refund window.
+	p.marks[target.id] = {"spawn":target.spawn_id,"until":combat.combat_tick+DURATION}
 	combat._burst(p,target.start,"radar-double")
 
-static func remaining(players: Dictionary, p: Dictionary) -> float:
-	var q: Dictionary = players.get(p.tag_id,{})
-	if not q or not q.alive or not q.body or q.spawn_id != p.tag_spawn or q.mark_team != p.team: return 0.
-	return q.marked/60.
+static func expire(combat, p: Dictionary):
+	for id in p.marks.keys():
+		var q: Dictionary = combat.players.get(id,{})
+		var mark: Dictionary = p.marks[id]
+		if not q or not q.alive or q.spawn_id != mark.spawn or not q.marked or q.mark_team != p.team or mark.until <= combat.combat_tick:
+			p.marks.erase(id)
+
+static func remaining(p: Dictionary, tick: int) -> float:
+	if p.marks.is_empty(): return 0.
+	var next := DURATION
+	for mark in p.marks.values(): next = mini(next,mark.until-tick)
+	return next/60.

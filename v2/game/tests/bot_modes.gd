@@ -125,7 +125,7 @@ func scrimmage(mode: String, map: int):
 	var stages := {}
 	var flying := 0
 	var active_ticks := 0
-	var gear := {"marks":0,"mirages":0,"switches":0,"webs":0,"snares":0,"domes":0,"grabs":0,"strikes":0,"flashes":0,"dodges":0,"focus":0}
+	var gear := {"marks":0,"mirages":0,"switches":0,"mines":0,"detonations":0,"domes":0,"vaults":0,"catches":0,"strikes":0,"flashes":0,"dodges":0,"focus":0}
 	for p in teams.players.values(): gear.switches -= p.switch_seq
 	while elapsed < (duration*60 if mode == "ctf" else 1800) and teams.phase in ["sandbox","live","sudden"]:
 		var cmd: Dictionary = game.bot_roster.commands(teams,controllers)
@@ -136,16 +136,17 @@ func scrimmage(mode: String, map: int):
 		if loadouts:
 			for p in teams.players.values():
 				if p.mirage and p.mirage.ticks==1: gear.mirages += 1
-				if p.mine_cd==teams.combat.Demolisher.MINE_COOLDOWN: gear.webs += 1
-				if p.snared==teams.combat.Demolisher.WEB_TIME-1: gear.snares += 1
+				if p.mark_cd==teams.combat.Marksman.RECHARGE: gear.marks += 1
+				if p.mine_cd==teams.combat.Demolisher.MINE_COOLDOWN: gear.mines += 1
 				if p.evade_cd==60: gear.dodges += 1
 				if game.bot_roster.orders.get(p.id,{}).has("focus_id"): gear.focus += 1
 				for burst in p.bursts:
 					if burst.expires!=teams.combat.combat_tick+teams.combat.BURST_TICKS: continue
 					match burst.event[2]:
-						"radar-double": gear.marks += 1
+						"Mine": gear.detonations += 1
 						"Barrier": gear.domes += 1
-						"Fang grab": gear.grabs += 1
+						"Vaulting Cut": gear.vaults += 1
+						"Fang catch": gear.catches += 1
 						"Fang strike": gear.strikes += 1
 						"Flash": gear.flashes += 1
 		if trace:

@@ -102,8 +102,7 @@ func advance(body: Pilot):
 
 func snapshot(body: Pilot) -> Array:
 	var state := body.snapshot()
-	# Only append the number of extrapolated steps during a gap. The
-	# ordinary snapshot and the retired pilot fields stay unchanged.
+	# Only append the number of extrapolated steps during an input gap.
 	if started and missing: state.append(missing)
 	return state
 
@@ -153,7 +152,7 @@ func reconcile(body: Pilot, ack: int, values: Array):
 	for key in pending.keys():
 		if key > ack: break
 		pending.erase(key)
-	var extrapolated: int = values.back() if values.size() > Pilot.SERVER_STATE.size()+2 else 0
+	var extrapolated: int = values.back() if values.size() > Pilot.SERVER_STATE.size() else 0
 	var same_life := body.same_life(values)
 	# The host is temporarily simulating the previous controls. Don't undo a
 	# locally predicted press and then redo it when its packet arrives.

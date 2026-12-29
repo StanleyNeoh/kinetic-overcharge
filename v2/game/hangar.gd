@@ -24,24 +24,24 @@ const MODES := {
 const Pilot = preload("res://pilot.gd")
 const MIRAGE_HINT := "Hold Fire for full auto. Ability creates a clone for 15 s. Only you fire. Press Aim to swap every 0.5 s. Dying or stowing Mirage ends the clone."
 const CANNON_HINT := "Hold Fire for explosive shells. Deploy a 250 HP dome. Recall after 10 s to repair 12.5 HP/s. Rebuilds in 30 s if destroyed."
-const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fang":"GRAB","Rocket launcher":"LOCK-ON","Demolisher":"WEB GRENADE"}
+const PRIMARY_MODES := {"Sniper":"BEACON ROUND","Marksman rifle":"MARK FOR DEATH","Katana":"GUARD","Twin Fang":"VAULTING CUT","Rocket launcher":"LOCK-ON","Demolisher":"PROXIMITY MINE"}
 const PRIMARY_HINTS := {
 	"Sniper":"Unlimited range. Aim to charge up to 100 damage. Ability loads a lethal Beacon Round that reveals enemies near the impact to your team.",
-	"Marksman rifle":"Aim down sights. Tap Fire for 70 damage or 210 on a headshot. Press Ability and track a foe for 0.5 s to reveal them to allies for 10 s.",
+	"Marksman rifle":"Tap Fire for 70 damage or 210 on a headshot. Press Ability and track for 0.5 s to reveal a foe for 20 s. Mark another after 8 s.",
 	"Katana":"Hold Fire for an energy wave. Hold Aim to reflect for 1 s, then block half damage. Ability dashes forward.",
-	"Twin Fang":"Hold Fire to hook and stop a pilot. Hold Aim to reel in or, when detached, strike rapidly with alternating blades. Ability grabs or releases.",
+	"Twin Fang":"Hold Fire to alternate blades. Strafe and tap Ability to vault past foes for 60 damage. Tap Aim to catch one shot and add a 45 damage cut.",
 	"Rocket launcher":"Hold Fire for a salvo. Hold Aim to steer a rocket. Track an enemy with Ability for a homing missile.",
-	"Demolisher":"Fire just above the reticle. Bounced hits deal less. Ability loads a Web Grenade. Fire, then press Ability again for an airburst."
+	"Demolisher":"Tap Ability to launch a mine. Hold to detonate all five. A sixth launch detonates the oldest. Enemies can shoot mines to disarm them."
 }
 
 const PROFILE := {
 	"Hacker":["Mark targets and pick your shot.","Beacon round","Hit a pilot to kill and plant a beacon, even midair. Or shoot a surface. Recall after 15 s.","Smoke decoy","Hide in a 15 m cloud for 6 s while your decoy escapes.",Color("54ebff")],
 	"Operator":["Launch enemies and punish airborne targets.","Lock-on","Track for 0.2 s to fire a homing missile. 45 damage, one round, 4 s cooldown.","Deploy sentry","Covers 65 m with one magazine. Select slot 2 within 3 m to recover. Rebuilds in 30 s if destroyed.",Color("ff9656")],
-	"Rogue":["Revolver shots deal 45 damage. Direct headshots deal triple damage.","Dash slash","Dash forward through enemies. Hold Aim with the katana to halve frontal damage.","Ricochet Coin","Shoot your coin after 0.2 s to refund the round and crit the nearest visible enemy within 28 m.",Color("c89bff")]
+	"Rogue":["Revolver shots deal 45 damage. Direct headshots deal triple damage.","Dash slash","Dash forward through enemies. Hold Aim with the katana to halve frontal damage.","Ricochet Coin","Track the gold ring. Shots refund and redirect to a visible enemy within 28 m. Singles crit for 90. Fan rounds deal 35.",Color("c89bff")]
 }
 
 static func revolver_hint(weapon: String) -> String:
-	if weapon == "Frontier": return "Tap Fire for one shot. Hold Aim and release to fan. Toss a coin with Ability, then shoot it for a 2× crit."
+	if weapon == "Frontier": return "Ability tosses a coin. Track the gold ring. Tap Fire for a 90 crit or hold Aim and release to fan for 35 per hit without a kick."
 	return "Tap Fire to shoot. Press Ability to blind foes facing you within 15 m. Tap Aim to dash up to 9 m and leave an image for flashed foes."
 
 const Catalog = preload("res://arena_catalog.gd")
@@ -348,8 +348,8 @@ func class_brief(profile: Array):
 	var primary: String = kit.equipment_name(1)
 	if primary in PRIMARY_HINTS:
 		profile = profile.duplicate()
-		if primary == "Twin Fang": profile[1] = "Grab"
-		if primary == "Demolisher": profile[1] = "Web Grenade"
+		if primary == "Twin Fang": profile[1] = "Vaulting Cut"
+		if primary == "Demolisher": profile[1] = "Proximity Mine"
 		if primary == "Marksman rifle": profile[1] = "Mark for Death"
 		profile[2] = PRIMARY_HINTS[primary]
 	if kit.role == "Hacker" and kit.equipment_name(2) == "Mirage":
@@ -428,7 +428,7 @@ func deploy():
 	var secondary := "Rocket cam" if kit.equipment_name(1) == "Rocket launcher" else "Zoom"
 	if kit.equipment_name(2) == "Mirage": secondary = "Zoom / Body switch"
 	if kit.role == "Rogue":
-		secondary = "Reel or melee" if kit.equipment_name(1) == "Twin Fang" else "Guard"
+		secondary = "Catch a shot" if kit.equipment_name(1) == "Twin Fang" else "Guard"
 		secondary += " / Fan fire" if kit.revolver()=="Frontier" else " / Afterimage"
 	keys.text = move+"     Move\n"+key("jump")+"     Hop / wall run\n"
 	keys.text += key("jump")+"     Hold to glide / release to fold\n"

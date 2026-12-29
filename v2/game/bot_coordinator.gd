@@ -152,11 +152,11 @@ func _focus_fire(s: Squad, pilots: Dictionary, c: Dictionary, orders: Dictionary
 	if s.ids.size()<2 or c.holder or s.play.get("kind","")=="retreat":
 		s.fire_plan = FirePlan.WATCH
 		return
-	# Only confirmed effects count. A Web in flight or a lock attempt can miss.
+	# Only confirmed effects count. A mine in flight or a lock attempt can miss.
 	var exposed := {}
 	for id in s.ids:
 		var p: Dictionary = pilots[id]
-		if p.get("webbed",false): exposed[p.contact] = p.contact_spawn
+		if p.get("mine_hit",false): exposed[p.contact] = p.contact_spawn
 	for id in c.get("marked",{}): exposed[id] = c.marked[id]
 	match s.fire_plan:
 		FirePlan.RESET:
@@ -169,7 +169,7 @@ func _focus_fire(s: Squad, pilots: Dictionary, c: Dictionary, orders: Dictionary
 				return
 	if s.fire_plan==FirePlan.WATCH:
 		if not exposed: return
-		# Reports arrive in stable slot order. Prefer a visible snare.
+		# Reports arrive in stable slot order. Prefer a visible pilot wounded by a mine.
 		s.focus_id = exposed.keys()[0]
 		s.focus_spawn = exposed[s.focus_id]
 		s.fire_plan = FirePlan.FOCUS

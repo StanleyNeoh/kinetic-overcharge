@@ -42,7 +42,7 @@ _Avoid_: Jet thrust
 A launch away from a nearby rocket impact.
 
 **Grapple**:
-In V2, every pilot has Grapple in slot 3 and can use it during a Glide. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Opening or folding the wings keeps the tether attached. Twin Fang uses the same tether in slot 1 and can reel the line to zero.
+In V2, every pilot has Grapple in slot 3 and can use it during a Glide. Grapple tethers a pilot to terrain or another pilot. Reeling pulls both pilots together. Opening or folding the wings keeps the tether attached.
 
 **Melee**:
 A short strike with the grapple equipped. In teams a clear hit instantly eliminates an unprotected opponent.
@@ -104,7 +104,7 @@ A pilot who reveals enemies with a sniper’s Beacon Round or a marksman rifle�
 Hacker’s semi-automatic primary. Its open sight gives 1.8× magnification. In V2, body shots deal 70 damage and headshots deal 210.
 
 **Mark for Death**
-Track the bracketed enemy with the marksman rifle for half a second after pressing Ability. A lock reveals the pilot for 10 seconds and starts a 14-second cooldown. Death during the mark halves the remaining cooldown.
+Track the bracketed enemy with the marksman rifle for half a second after pressing Ability. A lock reveals that pilot to the team for 20 seconds and starts an eight-second cooldown. Several marks can overlap. Each marked death halves the caster’s remaining cooldown.
 
 **Mirage**
 Hacker’s fully automatic secondary weapon. Body hits deal 10 damage and headshots deal 15. Ammo and health stay with each body when switching.
@@ -127,8 +127,8 @@ The Autocannon places one 5 m radius dome with 250 HP. Allies can shoot through 
 **Demolisher**
 Operator’s grenade launcher. A direct hit deals 55 damage, doubled against an airborne pilot. After ground contact, a hit or the 1.5-second fuse triggers a weaker explosion.
 
-**Web Grenade**
-Demolisher’s alternate round. Impact or a second Ability press tethers visible enemies within 10 m to nearby terrain for five seconds. Boosts cannot break the lines. The eight-second cooldown starts when you fire.
+**Proximity Mine**
+With Demolisher drawn, tap Ability to launch a mine. It arms half a second after landing and triggers within 3.5 m of an exposed enemy. Hold Ability for 0.4 seconds to detonate all your mines. A sixth launch detonates the oldest. Shooting a hostile mine for 20 damage disarms it safely.
 
 **Sentry**:
 An **Operator** minigun deployed on the floor. It fires from the same magazine at visible enemies within 65 m. Spotting it marks it for the opposing team. It clicks when empty. The owner can select slot 2 within 3 m to pick it up with the remaining rounds. Destruction disables the minigun for 30 seconds.
@@ -140,17 +140,20 @@ A class that fights with a katana or Twin Fang in slot 1 and the Frontier revolv
 Hold Aim with the katana to reflect frontal shots for one second, then halve frontal damage. A second reflection requires a one-second recovery and a fresh press.
 
 **Twin Fang**
-Rogue’s paired swords in V2. Hold Fire to hook a surface or pilot. A hooked pilot loses momentum on contact. Hold Aim to reel the line down to zero and release Fire to detach. While detached, tap Aim for one strike or hold it to alternate blades six times per second. Each strike deals 45 damage to one target within 7 m.
+Rogue’s paired swords in V2. Hold Fire to alternate blades six times per second. Each strike deals 45 damage to one target within 7 m.
 
-**Grab**
-With Twin Fang drawn, press Ability to launch the hook at the bracketed visible enemy. Launching starts a three-second cooldown. Press Ability again to release at any time.
+**Vaulting Cut**
+Press Ability with Twin Fang to arc past a target or around cover. Steer left or right at takeoff. Each opponent within 4.25 m as you pass takes 60 damage if the blade has a clear path. The vault recharges in three seconds.
+
+**Catch**
+Tap Aim with Twin Fang to absorb one frontal shot in a 0.2-second window. Gold blades signal a second strike for 45 extra damage on the next Vaulting Cut. Each attempt starts a two-second cooldown.
 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.
 
 **Fan fire**
 
-Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, a fan round deals 35 damage to the body, 70 on a ricochet or 105 on a direct headshot.
+Hold Aim with Frontier to queue up to six loaded rounds. Release Aim to fire them in sequence along the crosshair. In V2, a fan round deals 35 damage to the body or through a coin and 105 on a direct headshot.
 
 **Dash slash**:
 A **Rogue** katana ability that spends a charge to turn towards the crosshair, gain speed and cut through nearby enemies. Dashing leaves the Rogue visible and targetable.
@@ -160,7 +163,7 @@ A **Rogue** katana ability that spends a charge to turn towards the crosshair, g
 In V2, press Ability with Flashpoint to blind facing enemies in a 90-degree cone within 15 m. Flash Pulse blocks sight for 0.8 seconds, then fades over 0.35 seconds. Tap Aim for Afterimage to move up to 9 m in 0.15 seconds once per second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
-In V2, press Ability with Frontier to toss a coin. The coin inherits the pilot’s full velocity at release. Coasting at that velocity keeps the usual aiming arc. Later changes in speed or direction leave the coin’s flight unchanged. A gold ring marks the coin as a target after 0.2 seconds. Shooting your coin returns one round, kicks it into another arc and redirects the shot to the nearest visible enemy within 28 m. Every ricochet scores a crit for 90 damage per single shot or 70 per fan round. The coin can bounce off walls and ceilings until it lands or hits an enemy. V1 uses a 25 m range.
+In V2, press Ability with Frontier to toss a coin. The coin inherits your velocity and can bounce off walls and ceilings. Steep throws drift right. After 0.2 seconds, a gold ring appears when the coin is more than 15° from straight up and more than 10° from the throw or last single hit. A hit returns one round and redirects it to the nearest visible enemy within 28 m. A single shot deals a 90-damage crit and kicks the coin away. A fan round deals 35 damage and lets the coin continue on its arc. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

@@ -2,6 +2,10 @@
 
 [Run the tests](README.md) · [Link timing](../../../game/tests/link_latency.gd)
 
+## Weapon actions
+
+[Weapon network](../../../game/tests/weapon_network.gd) prints `GUEST FAN refunds=<count> ammo=<rounds>` after the fan. The first field counts individual rounds returned to this guest. The second is the final cylinder count. At least two rounds must reach the same coin. The server checks that the coin stays in flight without a kick and that a redirect registers 35 damage at 1×. Both peers must emit `WEAPON NETWORK <host|guest> failed=false`, exit successfully and report no script or engine errors.
+
 ## Connection attempts
 
 Each `NET` line in [godot.log](../../../game/README.md#multiplayer) gives UTC time, a process-local `attempt` number, `role`, `transport` and milliseconds since the attempt started. The host keeps one attempt open for the room. Match a guest’s `guest_id` to the host’s `peer` within that room. Peer 1 is the host.

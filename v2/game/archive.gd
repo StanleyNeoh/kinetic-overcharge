@@ -195,10 +195,10 @@ func inspect(key: String):
 	for i in 2:
 		equipment[i].text = "0%d     %s    /    %s"%[i+1,ui.kit.equipment_name(i+1,role),ui.PROFILE[role][1+i*2]]
 		equipment[i].add_theme_color_override("font_color",ui.PROFILE[role][5])
-		if i == 0 and ui.kit.equipment_name(1,role) == "Demolisher": equipment[i].text = "01     Demolisher    /    Web Grenade"
+		if i == 0 and ui.kit.equipment_name(1,role) == "Demolisher": equipment[i].text = "01     Demolisher    /    Proximity Mine"
 		if i == 0 and ui.kit.equipment_name(1,role) == "Marksman rifle": equipment[i].text = "01     Marksman rifle    /    Mark for Death"
 		if i == 1 and ui.kit.equipment_name(2,role) == "Autocannon": equipment[i].text = "02     Autocannon    /    Barrier dome"
-		if i == 0 and ui.kit.equipment_name(1,role) == "Twin Fang": equipment[i].text = "01     Twin Fang    /    Grab"
+		if i == 0 and ui.kit.equipment_name(1,role) == "Twin Fang": equipment[i].text = "01     Twin Fang    /    Vaulting Cut"
 		if i == 1 and role == "Rogue":
 			var sidearm: String = ui.kit.revolver()
 			equipment[i].text = "02     %s    /    %s"%[sidearm,Assets.SIDEARM_ABILITIES[sidearm]]

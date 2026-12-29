@@ -15,8 +15,8 @@ const PERIOD := {
 	"beacon":300,"revolver":84,"disc":420,"flash":420,"smoke":360,"missile":255,"combo":270,"dash":90,
 	"rocket":40,"sniper":54,"airshot":82,"guide":54,"scope":210,"slash":24,"guard":180,
 	"melee":60,"pulse":105,"reload":180,"disarm":78,"mark":240,"mirage":240,
-	"mine":Combat.Demolisher.MINE_COOLDOWN,"bank":240,"coin_hit":180,"afterimage":180,
-	"grab":Combat.GRAB_COOLDOWN,"fang_combo":Combat.GRAB_COOLDOWN,"jumpjet":210
+	"mine":Combat.Demolisher.MINE_COOLDOWN,"bank":240,"coin_hit":180,"coin_fan":180,"afterimage":180,
+	"vault_cut":Combat.TwinFang.RECHARGE,"fang_catch":Combat.TwinFang.CATCH_DELAY,"vault_combo":Combat.TwinFang.RECHARGE,"jumpjet":210
 }
 var game
 var next_attack := START
@@ -35,7 +35,6 @@ var was_wall := false
 var glided := false
 var dived := false
 var hooked := false
-var reeled := false
 var blocked_shot := false
 var rope := 0.
 var prior_height := 0.
@@ -48,6 +47,7 @@ var minigun_hit := false
 var opened := false
 var saw_missile := false
 var hits := 0
+var last_refund := 0
 var last_incoming := 0
 var player_incoming := 0
 var attack_seen := false
@@ -71,16 +71,16 @@ func status() -> String:
 		if ticks < next_attack: return "BOT IN   %.1f s"%((next_attack-ticks)/60.)
 		return ("SEEN" if complete else "INCOMING")+"   /   "+Assets.pilot_label(game.teams.players[2].role).to_upper()
 	if complete: return "DRILL COMPLETE"
-	if key == "fang_hook":
-		if reeled: return "RELEASE FIRE"
-		return "REEL IN" if hooked else "HOOK THE BEAM"
-	if key in ["grab","fang_combo"]:
-		if reeled: return "RELEASE GRAB" if hooked else "STRIKE"
-		if not hooked and game.team_state.me.cd1: return "GRAB IN   %.1f s"%game.team_state.me.cd1
-		return "REEL IN" if hooked else "GRAB THE BOT"
+	if key in ["fang_catch","vault_combo"]:
+		var player: Dictionary = game.teams.players[1]
+		if player.primed or player.vault: return "VAULT THROUGH THE BOT"
+		if player.catch_window: return "CATCH"
+		var left := posmod(next_attack-ticks,Combat.TwinFang.CATCH_DELAY)
+		return "CATCH NOW" if left <= Combat.TwinFang.CATCH_WINDOW else "SHOT IN   %.1f s"%(left/60.)
+	if key == "vault_cut": return "CROSS THE BOT"
 	if key == "mine":
-		if game.team_state.me.web_flying: return "BURST NEAR TARGET"
-		return "FIRE NEAR TARGET" if game.teams.players[1].mine_loaded else "LOAD WEB GRENADE"
+		if game.team_state.me.mine_count: return "ARM OR HOLD TO DETONATE"
+		return "AIM AT THE BOT’S FEET"
 	if key == "mark": return "KEEP TRACKING" if game.team_state.me.lock_progress else "AIM AND MARK"
 	if key in ["marksman","cannon","fang_strikes"]: return "HITS   %d / 2"%hits
 	if key == "barrier":
@@ -97,10 +97,17 @@ func status() -> String:
 	if key == "reel":
 		if not game.pilot.tethered: return "HOOK THE BEAM"
 		return "LINE   %.1f m   /   %.1f m/s"%[game.pilot.rope_length,game.pilot.reel_speed]
+	if key == "coin_fan":
+		var me: Dictionary = game.team_state.me
+		if me.fanning: return "REDIRECTS   %d / 2"%hits
+		if me.fan < 2: return "QUEUE 2 OR MORE"
+		if me.disc_active: return "RELEASE AND TRACK"
+		return "TRACK THE COIN" if game.teams.combat._owned(game.teams.players[1],"Disc") else "TOSS A COIN"
 	if key == "bank":
 		var coin: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
 		if not coin: return "TOSS AT THE BLOCK"
-		return "SHOOT NOW" if coin.get("banked",false) else "WAIT FOR BOUNCE"
+		if not coin.get("banked",false): return "WAIT FOR BOUNCE"
+		return "SHOOT NOW" if Combat.disc_ready(coin,game.pilot.position+game.pilot.eye_offset) else "TRACK THE COIN"
 
 	if key == "guide":
 		if steered: return "RELEASE AIM"
@@ -160,7 +167,7 @@ func bot(id: int) -> Array:
 	if key in ["flash","afterimage"] and not receiving:
 		game.teams.aim(id,PI,0.)
 		return idle
-	if not receiving and key not in ["guard","core","barrier"]:
+	if not receiving and key not in ["guard","core","barrier","fang_catch","vault_combo"]:
 		if key == "airshot" and ticks%105 == 45: idle[3] = Pilot.JUMP
 		return idle
 	if key == "barrier" and blocked_shot: return idle
@@ -192,6 +199,8 @@ func bot(id: int) -> Array:
 	game.teams.aim(id,yaw,pitch)
 	var flags := 0
 	if not receiving:
+		if key in ["fang_catch","vault_combo"] and t >= 0 and t%Combat.TwinFang.CATCH_DELAY == 0 and not complete and not game.teams.players[1].primed:
+			act("fire")
 		if key in ["guard","barrier"] and t >= 0 and t%90 == 0:
 			act("fire")
 		if key == "core" and ticks%120 == 10 and not complete and not game.teams.combat._owned(p,"Beacon"):
@@ -227,17 +236,15 @@ func bot(id: int) -> Array:
 		"marksman","pistol","cannon","fang_strikes":
 			if t == 0 or t == Combat.weapon_kit(p).delay: act("fire")
 		"mine":
-			if t == 0:
-				act("ability1")
-				act("fire")
+			if t == 0: act("ability1")
 		"barrier":
 			if t == 0 and not game.teams.combat._owned(p,"Barrier"): act("ability2")
 			if t == 30 or t == 45: act("fire")
-		"grab","fang_combo":
+		"vault_cut":
 			if t == 0: act("ability1")
-			if key == "fang_combo" and t < 36: flags |= Pilot.REEL
-			if t == 36 and (b.tethered or b.hook_flying): act("ability1")
-			if key == "fang_combo" and t == 40: act("fire")
+		"fang_catch","vault_combo":
+			if t == 0: act("catch")
+			if t == 20: act("fire" if key == "fang_catch" else "ability1")
 		"tap":
 			if t == 0:
 				act("charge")
@@ -270,20 +277,24 @@ func bot(id: int) -> Array:
 			if t == 0: act("ability2")
 			if t == 5: act("sidearm_alt")
 			if key == "afterimage" and t == 65: act("fire")
-		"disc","bank","coin_hit":
+		"disc","bank","coin_hit","coin_fan":
 			if t == 0:
-				if key == "bank": game.teams.aim(id,-.66,0.)
+				if key == "bank": game.teams.aim(id,-.66,.22)
 				p.coins = Combat.DISC_CAPACITY
 				p.disc_cd = 0
 				act("ability2")
-			if t == {"bank":66,"coin_hit":36}.get(key,48):
+			var fan := key == "coin_fan"
+			if fan and t == 10: act("charge")
+			var fire_at: int = {"bank":84,"coin_hit":36,"coin_fan":22}.get(key,48)
+			if t == fire_at or (fan and p.salvo):
 				var disc: Dictionary = game.teams.combat._owned(p,"Disc")
 				if disc:
 					aim = disc.position-b.position-b.eye_offset
 					yaw = atan2(-aim.x,-aim.z)
 					pitch = asin(aim.normalized().y)
 					game.teams.aim(id,yaw,pitch)
-					act("fire")
+					if t == fire_at: act("release_charge" if fan else "fire")
+				elif fan and p.charging: act("cancel_charge")
 		"dash":
 			if t == 0: act("ability1")
 
@@ -304,9 +315,8 @@ func bot(id: int) -> Array:
 		"melee":
 			flags |= Pilot.UTILITY
 			if t == 0: act("melee")
-		"pull","fang_hook":
-			flags = Pilot.REEL
-			if key == "pull": flags |= Pilot.UTILITY
+		"pull":
+			flags = Pilot.REEL | Pilot.UTILITY
 			if t == 0: flags |= Pilot.USE_TOOL
 			if t == 90: flags |= Pilot.RELEASE_TOOL
 		"pulse":
@@ -334,7 +344,7 @@ func observe(cmd: Array) -> bool:
 		if volleys and not attack_seen:
 			attack_seen = q.shot_ticks or not q.bursts.is_empty() or q.blocking or q.body.boosted \
 				or q.melee_cd or q.mirage or q.lock_ticks
-		var denied_lock := volleys > 0 and key in ["missile","combo","grab","fang_combo"]
+		var denied_lock := volleys > 0 and key in ["missile","combo"]
 		complete = ticks >= START+duration and (attack_seen or q.deaths > 0 or denied_lock)
 		return complete
 	var flags: int = cmd[3]
@@ -399,16 +409,18 @@ func observe(cmd: Array) -> bool:
 			complete = loaded and not p.reload and p.ammo[0] == Combat.KITS.Hacker[0].capacity
 		"beacon": complete = source == Combat.BEACON_HIT or q.id in game.team_state.contacts
 		"revolver": complete = source == "Revolver"
+		"coin_fan":
+			if p.charging: hits = 0
+			if p.refund_seq != last_refund and p.refund_fan and source == "Revolver": hits += 1
+			last_refund = p.refund_seq
+			complete = hits >= 2
 		"coin_hit": complete = source == "Revolver" and p.disc_used and p.hit_multiplier == Combat.CRITICAL_MULTIPLIER
 		"fang_strikes":
 			if source == Combat.TWIN_FANG.name: hits += 1
 			complete = hits >= 2
-		"grab": complete = b.anchor_id == q.id and b.grab_target == q.id
-		"fang_hook","fang_combo":
-			if b.tethered and not hooked: rope = b.rope_length
-			var correct: bool = not b.anchor_id if key == "fang_hook" else b.anchor_id == q.id and b.grab_target == q.id
-			if b.tethered and correct and b.rope_length < rope-.3: reeled = true
-			complete = reeled and not b.tethered and (key == "fang_hook" or source == Combat.TWIN_FANG.name)
+		"vault_cut": complete = source == "Vaulting Cut"
+		"fang_catch": complete = p.primed
+		"vault_combo": complete = source == "Vaulting Cut" and p.vault.get("double",false)
 		"afterimage": complete = q.imprint.get("active",false)
 		"pistol":
 			if source == "Flashpoint": hits += 1
@@ -445,7 +457,7 @@ func observe(cmd: Array) -> bool:
 		"wave": complete = source == "Katana wave"
 		"guard": complete = p.blocking and p.incoming_seq > player_incoming and p.loss > 0
 		"pill": complete = source == "Direct grenade"
-		"mine": complete = q.snared > 0
+		"mine": complete = source == "Proximity Mine"
 		"dash": complete = source == "Dash slash"
 	player_incoming = p.incoming_seq
 	was_ground = b.ground

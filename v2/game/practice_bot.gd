@@ -13,7 +13,7 @@ var skill := {}
 var _role := ""
 var _kit := -1
 var _switch_seq := 0
-var webbed := false
+var mine_hit := false
 var facing_us := false
 var flight := preload("res://bot_flight.gd").new()
 var positions := preload("res://bot_position.gd").new()
@@ -98,7 +98,7 @@ func reset_life(p: Dictionary, retain_habits := false):
 	_kit = -1
 	refresh_kit(p)
 	_switch_seq = p.switch_seq
-	webbed = false
+	mine_hit = false
 	facing_us = false
 	positions.reset(retain_habits)
 	tactics = Tactics.new()
@@ -158,13 +158,13 @@ func report(teams, p: Dictionary, frame: int, allies: Array, order: Dictionary) 
 	var distance := maxf(0.,Vector2(at.x,at.z).length()-teams.HILL_RADIUS)
 	var speed := clampf(body.velocity.dot(at.direction_to(Vector3.ZERO)),20.,40.)
 	var abilities: bool = teams.settings.abilities and not body.hammer
-	var web: bool = p.role=="Operator" and p.loadout.get("launcher")=="Demolisher" and not p.mine_cd
-	var grab: bool = p.role=="Rogue" and p.loadout.get("katana")=="Twin Fang" and not p.grab_cd
+	var mine: bool = p.role=="Operator" and p.loadout.get("launcher")=="Demolisher" and not p.mine_cd
+	var vault: bool = p.role=="Rogue" and p.loadout.get("katana")=="Twin Fang" and not p.vault_cd
 	var result := {"id":p.id,"slot":p.slot_id,"spawn":p.spawn_id,"role":p.role,"human":false,
-		"kit":_kit,"control":abilities and (web or grab),
+		"kit":_kit,"control":abilities and (mine or vault),
 		"dome":abilities and p.role=="Operator" and p.loadout.get("minigun")=="Autocannon" and not p.barrier_cd,
 		"marksman":p.role=="Hacker" and p.loadout.get("sniper")=="Marksman rifle",
-		"contact_spawn":target_spawn,"webbed":webbed and target!=0 and teams.settings.abilities and tick-sampled_at<=SAMPLE[difficulty],
+		"contact_spawn":target_spawn,"mine_hit":mine_hit and target!=0 and teams.settings.abilities and tick-sampled_at<=SAMPLE[difficulty],
 		"position":at,"velocity":body.velocity,"ground":body.ground,"carrying":body.hammer,
 		"ready":ready,"recovering":flight.recovering,"blocked":p.freeze>0 or sidestep>0,
 		"hurt":body.hp<35 and not p.armor,"contact":target,"tick":frame,
@@ -208,7 +208,7 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 	var players: Dictionary = teams.players
 	var sample_at := Vector3.ZERO
 	var next_image := {}
-	webbed = false
+	mine_hit = false
 	facing_us = false
 	visible_count = 0
 	wounded_target = false
@@ -240,7 +240,7 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 		nearest = score
 		wounded_target = wounded
 		sample_at = q.body.position
-		webbed = not q.body.web_lines.is_empty()
+		mine_hit = wounded and q.get("last_damage_kind","") == "Proximity Mine"
 		facing_us = q.look.dot(sample_at.direction_to(origin))>=.5
 	# A visible smoke double competes at the same range and reaction delay.
 	# It cannot carry the Hammer or supply a damage readout.
@@ -263,7 +263,7 @@ func perceive(p: Dictionary, teams, context: Dictionary, priority := 0, finish :
 		next_image = cloud
 		sample_at = at
 		wounded_target = false
-		webbed = false
+		mine_hit = false
 		facing_us = false
 	var changed: bool = (image or next_image) and not is_same(image,next_image)
 	image = next_image
@@ -376,8 +376,8 @@ func engage(teams, p: Dictionary, distance: float):
 			var cannon: bool = p.loadout.get("minigun")=="Autocannon"
 			if p.loadout.get("launcher")=="Demolisher":
 				secondary = distance < (24. if p.slot else 19.) or distance > (47. if p.slot else 55.)
-				var web_ready: bool = teams.settings.abilities and not p.mine_cd and not p.mine_loaded
-				if cannon and not web_ready and not webbed and absf(observed_velocity.y)<5.: secondary = true
+				var mine_ready: bool = teams.settings.abilities and not p.mine_cd
+				if cannon and not mine_ready and not mine_hit and absf(observed_velocity.y)<5.: secondary = true
 			else:
 				secondary = distance < (36. if cannon else 27.)
 			if not cannon and (p.sentry_cd or teams.combat._owned(p,"Sentry")): secondary = false
@@ -393,7 +393,7 @@ func engage(teams, p: Dictionary, distance: float):
 		next_swap = tick+24
 		return
 	if p.body.fang_drawn:
-		if not p.body.tethered and not p.body.hook_flying and distance<=Combat.TWIN_FANG.reach and p.cooldown<=1:
+		if not p.body.vault_ticks and not p.catch_window and distance<=Combat.TWIN_FANG.reach and p.cooldown<=1:
 			request(teams,p,"fire","strike")
 		return
 	if not p.slot and p.role == "Rogue":
@@ -476,7 +476,7 @@ func shoot_equipment(teams, p: Dictionary, distance: float):
 		return
 	if p.guard_held: teams.action(p.id,"unguard",{})
 	if p.scoped: teams.action(p.id,"unscope",{})
-	if p.beacon_loaded or (p.mine_loaded and not slot):
+	if p.beacon_loaded:
 		teams.action(p.id,"ability1",{})
 		return
 	if p.role=="Operator" and Combat.weapon_kit(p).name in ["Demolisher","Autocannon"] and not operator.safe_shot(teams,p,core_point,distance): return
@@ -995,7 +995,7 @@ func think(teams, id: int, order := {}) -> Array:
 			sidestep = 36
 			# Pull toward a reachable obstacle before trying a lateral escape.
 			var eye: Vector3 = origin+p.body.eye_offset
-			if not p.body.fang_drawn and not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
+			if not skill and not target and not carrying and not p.blind and p.body.ray(eye,eye+p.look*12.):
 				grapple_until = tick+8
 				flags |= Pilot.UTILITY | Pilot.USE_TOOL
 				count("grapple_attempts")
@@ -1045,9 +1045,7 @@ func think(teams, id: int, order := {}) -> Array:
 				flags |= Pilot.BOOST | (Pilot.FORWARD if escaping or make_space else Pilot.REAR)
 				next_boost = tick+180
 				count("boost_issued")
-	if p.body.fang_drawn and (p.body.tethered or p.body.hook_flying):
-		flags |= Pilot.REEL if skill.get("reel",false) else Pilot.RELEASE_TOOL
-	elif grapple_until:
+	if grapple_until:
 		if target or tick >= grapple_until:
 			flags |= Pilot.UTILITY | Pilot.RELEASE_TOOL
 			grapple_until = 0

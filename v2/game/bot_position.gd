@@ -140,7 +140,7 @@ func can_cover(p: Dictionary, crossing: Vector3) -> bool:
 	if p.freeze or p.blind or p.reload or p.windup or p.casting or p.salvo or p.cooldown > 1: return false
 	if p.blocking or p.dash or p.swing or p.beacon_loaded: return false
 	var kit := Combat.weapon_kit(p)
-	if not p.ammo[p.slot] or kit.name in ["Katana","Twin Fang"] or (p.mine_loaded and not p.slot): return false
+	if not p.ammo[p.slot] or kit.name in ["Katana","Twin Fang"]: return false
 	var eye := body.position+body.eye_offset
 	var delta := crossing-eye
 	var distance := delta.length()
@@ -207,7 +207,7 @@ func _select(p: Dictionary, tick: int, focus: Vector3, intent: Dictionary, enemy
 	var desired := 12. if p.role == "Rogue" else (22. if p.role == "Operator" else 38.)
 	if p.role == "Hacker" and p.slot: desired = 14.
 	if p.role == "Operator" and Combat.weapon_kit(p).name == "Autocannon": desired = 28.
-	if p.role == "Rogue" and p.body.fang_drawn and not p.grab_cd: desired = 6.
+	if p.role == "Rogue" and p.body.fang_drawn and not p.vault_cd: desired = 6.
 	desired *= [.75,.90,1.][difficulty]
 	desired = intent.get("spacing",desired)
 	var velocity: Vector3 = _tracks.get(enemy,{}).get("velocity",Vector3.ZERO)

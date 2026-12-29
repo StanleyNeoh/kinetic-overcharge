@@ -7,56 +7,109 @@ const SPEED := 55.
 const GRAVITY := 26.
 const SPLASH := 18.
 const FUSE := 90
-const MINE_COOLDOWN := 8*60
-const WEB_TIME := 5*60
-const WEB_REACH := 25.
-const WEB_SLACK := .5
-const CAPTURE := 10.
+const MINE_COOLDOWN := 2*60
+const MINE_LIMIT := 5
+const MINE_HOLD := 24
+const MINE_ARM := 30
+const MINE_HP := 20
+const MINE_TRIGGER := 3.5
+const MINE_SPLASH := 7.
+const MINE_POWER := 70.
+
+static func mine_count(combat, p: Dictionary) -> int:
+	var count := 0
+	for orb in combat.orbs:
+		if orb.kind == "Mine" and orb.owner == p.id: count += 1
+	return count
+
+# A quick press and release can arrive in the same host tick. Consume the
+# hold once at the threshold, so its eventual release never fires a round.
+static func ability(combat, p: Dictionary):
+	if p.body.tool_equipped or p.commands.get("slot",p.slot) or p.armor or "cancel_charge" in p.commands:
+		p.mine_hold = 0
+		return
+	if "charge" in p.commands and not p.mine_hold: p.mine_hold = 1
+	elif p.mine_hold: p.mine_hold += 1
+	if p.mine_hold >= MINE_HOLD:
+		p.mine_hold = 0
+		for orb in combat.orbs.duplicate():
+			if orb.kind == "Mine" and orb.owner == p.id: detonate(combat,p,orb)
+		return
+	var aim: Vector3
+	if p.mine_hold and "release_charge" in p.commands:
+		p.mine_hold = 0
+		aim = p.commands.release_charge
+	elif "ability1" in p.commands and not p.mine_hold:
+		aim = p.commands.ability1
+	else:
+		return
+	if p.mine_cd: return
+	# The projectile list preserves launch order, including rounds in flight.
+	if mine_count(combat,p) >= MINE_LIMIT:
+		detonate(combat,p,combat._owned(p,"Mine"))
+	p.mine_cd = MINE_COOLDOWN
+	_launch(combat,p,p.start+p.body.eye_offset,aim,"Mine")
 
 static func fire(combat, p: Dictionary, eye: Vector3, aim: Vector3):
-	var web: bool = p.mine_loaded and combat.settings.abilities
+	_launch(combat,p,eye,aim,"Grenade")
+	if p.has("range_stats"): p.range_stats.shots += 1
+
+static func _launch(combat, p: Dictionary, eye: Vector3, aim: Vector3, kind: String):
 	var right := aim.cross(Vector3.UP).normalized()
 	if not right.is_zero_approx(): aim = aim.rotated(right,deg_to_rad(2.))
-	combat._launch(p,"Web" if web else "Grenade",eye,aim*SPEED,240)
+	combat._launch(p,kind,eye,aim*SPEED,240)
 	var orb: Dictionary = combat.orbs.back()
 	orb.landed = false
 	orb.spin = 0.
-	if web:
-		p.mine_loaded = false
-		p.mine_cd = MINE_COOLDOWN
-	elif p.has("range_stats"): p.range_stats.shots += 1
+	if kind == "Mine": orb.hp = MINE_HP
 	combat._burst(p,eye,"Launch")
 
-static func detonate(combat,p: Dictionary,orb: Dictionary):
+static func watch(combat, p: Dictionary, orb: Dictionary):
+	if orb.arm > 0:
+		orb.arm -= 1
+		if orb.arm: return
+		combat._burst(p,orb.position,"Mine armed")
+	for q in combat.live:
+		if q.team == p.team or q.body.hp <= 0: continue
+		if orb.position.distance_squared_to(q.start) > MINE_TRIGGER*MINE_TRIGGER: continue
+		if combat.covered(p,orb.position,q.start): continue
+		detonate(combat,p,orb)
+		return
+
+static func detonate(combat, p: Dictionary, orb: Dictionary):
+	if orb.hp <= 0: return
+	orb.hp = 0
 	combat.orbs.erase(orb)
 	var at: Vector3 = orb.position
-	var anchors := PackedVector3Array()
-	# A rotated spherical sample stays well spread, even inside tight rooms.
-	var phase := float(combat.combat_tick % 37)*TAU/37.
-	for i in 20:
-		var y := 1.-(i+.5)/10.
-		var r := sqrt(1.-y*y)
-		var angle := i*2.399963+phase
-		var direction := Vector3(r*cos(angle),y,r*sin(angle))
-		var hit: Dictionary = p.body.ray(at,at+direction*WEB_REACH)
-		if hit: anchors.append(hit.position+hit.normal*.06)
+	combat._burst(p,at,"Mine")
 	for q in combat.live:
-		if q.team == p.team or q.shield or q.body.hp <= 0 or q.start.distance_to(at)>CAPTURE: continue
-		if combat.covered(p,at,q.start) or q.body.web_lines: continue
-		for j in anchors.size():
-			var anchor := anchors[posmod(j+q.id,anchors.size())]
-			if q.body.ray(q.start,anchor): continue
-			q.body.web_lines.append({"at":anchor,"length":q.start.distance_to(anchor)+WEB_SLACK,"ticks":WEB_TIME})
-			if q.body.web_lines.size() == 5: break
-	combat._burst(p,at,"Grapple")
+		if q.body.hp <= 0 or (q != p and q.team == p.team and not combat.settings.friendly): continue
+		var delta: Vector3 = q.start-at
+		var power := mine_damage(delta.length())
+		if power <= 0 or combat.covered(p,at,q.start): continue
+		if combat.settings.knockback and not q.shield:
+			combat._push(p,q,delta.normalized()*power*.3)
+		if q == p: power = roundf(power*Pilot.Utility.SELF_DAMAGE_SCALE)
+		combat._damage(p,q,power,false,q.shield>0,false,"Proximity Mine")
+		q.incoming = -delta.normalized()
+	for core in combat._cores():
+		if core.team == p.team: continue
+		var point: Vector3 = combat.core_point(core,at)
+		var power := mine_damage(at.distance_to(point))
+		if power > 0 and not combat.covered(p,at,point):
+			combat._damage_beacon(p,core,power)
+
+static func mine_damage(distance: float) -> float:
+	return roundf(MINE_POWER*clampf((MINE_SPLASH-distance)/(MINE_SPLASH-MINE_TRIGGER),0.,1.))
 
 static func step(combat, p: Dictionary, orb: Dictionary):
-	var web: bool = orb.kind == "Web"
+	var mine: bool = orb.kind == "Mine"
+	if mine and orb.landed:
+		watch(combat,p,orb)
+		return
 	if orb.time <= 0:
-		if web: detonate(combat,p,orb)
-		else:
-			explode(combat,p,orb,{})
-			combat.orbs.erase(orb)
+		if not mine: explode(combat,p,orb,{})
+		combat.orbs.erase(orb)
 		return
 	if orb.time%3 == 0 and orb.trail[-1] != orb.position:
 		orb.trail.append(orb.position)
@@ -66,14 +119,22 @@ static func step(combat, p: Dictionary, orb: Dictionary):
 	var end: Vector3 = orb.position+orb.velocity*Pilot.DT
 	var wall: Dictionary = p.body.ray(orb.position,end)
 	if wall: end = wall.position
-	var hit: Dictionary = combat._trace(p,orb.position,end,.16)
+	var hit: Dictionary = combat._panel_hit(p,orb.position,end) if orb.get("dropping",false) else combat._trace(p,orb.position,end,.16)
 	if hit:
 		orb.position = hit.point
-		if web:
+		if mine:
+			# A dome stops the round. A body hit drops it at the pilot's feet.
+			if hit.get("beacon",{}).get("kind") == "Barrier":
+				combat.orbs.erase(orb)
+				return
 			orb.position -= orb.velocity.normalized()*.04
-			detonate(combat,p,orb)
+			orb.dropping = true
+			orb.velocity = Vector3.DOWN
 			return
 		if hit.has("player") and not orb.landed:
+			if combat.TwinFang.catch_shot(combat,p,hit.player,orb.velocity.normalized()):
+				combat.orbs.erase(orb)
+				return
 			var scale: float = combat._guard(hit.player,orb.velocity.normalized(),orb.get("reflected",false))
 			if not scale:
 				combat._reflect(orb,hit.player)
@@ -85,10 +146,19 @@ static func step(combat, p: Dictionary, orb: Dictionary):
 	orb.position = end
 	if not wall: return
 	var normal: Vector3 = wall.normal
-	orb.position += normal*.025
-	if web:
-		detonate(combat,p,orb)
+	if mine:
+		if normal.y > .65:
+			orb.position += normal*.15
+			orb.normal = normal
+			orb.landed = true
+			orb.arm = MINE_ARM
+			orb.velocity = Vector3.ZERO
+			orb.trail.clear()
+		else:
+			orb.position += normal*.04
+			orb.velocity = Vector3.DOWN.slide(normal)*maxf(1.,-orb.velocity.y)
 		return
+	orb.position += normal*.025
 	if not orb.landed and normal.y > .45:
 		orb.time = FUSE
 		orb.landed = true

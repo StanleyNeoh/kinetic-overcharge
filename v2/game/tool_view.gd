@@ -2,7 +2,6 @@ extends Node3D
 
 # Tethers and travelling pulses share a pool of unshaded line segments.
 const Pilot = preload("res://pilot.gd")
-const Suit = preload("res://flight_suit.gd")
 const CABLE := Color("56edf4")
 const GRIP := Vector3.UP*.25
 const BURST := Color("ff9354")
@@ -40,9 +39,7 @@ func draw_tools(game, dt: float):
 	if not body.disabled:
 		if body.tethered or body.hook_flying:
 			var grip: Vector3 = game.camera.position + game.camera.basis*Vector3(0.29,-0.21,-0.42)
-			var blades: bool = view and view.emitter.visible and view.emitter.weapon == "fangs"
-			if blades: grip = view.emitter.parts.FangR.to_global(Suit.FANG_TIP)
-			cable(grip,body.anchor if body.tethered else body.hook_position,.004 if blades else .038)
+			cable(grip,body.anchor if body.tethered else body.hook_position,.038)
 			# The attached cable keeps tension until the replacement makes contact.
 			if body.tethered and body.hook_flying:
 				cable(grip-game.camera.basis.x*.58,body.hook_position,.022)
@@ -61,7 +58,6 @@ func draw_tools(game, dt: float):
 				if view and id in view.suits:
 					var suit = view.suits[id]
 					start = suit.position + GRIP
-					if suit.equipped == "fangs": start = suit.fangs.FangR.to_global(Suit.FANG_TIP)
 				# Keep distant cables legible, but don't widen cables near the camera.
 				var eye: Vector3 = game.camera.position
 				var nearest := Geometry3D.get_closest_point_to_segment(eye,start,p.anchor)

@@ -11,12 +11,14 @@ Compare the two [ready](../../field-kit/pilots.html#trio/ready) [sets](../../fie
 - Hacker supports the shotgun pump from below. Her trigger hand drops out of sight [when aiming](../../field-kit/pilots.html#trio/aim2). Only the [sniper scope](../../field-kit/pilots.html#trio/aim) blacks out the surrounding view. The [Mirage SMG](../../field-kit/pilots.html#trio/mirage) has a short fore-end and an open stock. Aim switches to the clone. The centered preview tests alignment only. The [marksman rifle](../../field-kit/pilots.html#trio/marksman) keeps the periphery open while aiming.
 - Operator rests the launcher over his shoulder. The full-width front collar ends the tube. His left hand holds the minigun’s transverse handle during carry and moves underneath during inspection. Compare the [front quarter](minigun.png) with the [rear quarter](handle.png). The crossbar appears end-on in a side view. The [Autocannon](../../field-kit/pilots.html#trio/autocannon) rests on the left palm under the red shroud.
 - Rogue centers the katana with both hands and the edge down. In [Fan Shot](../../field-kit/pilots.html#trio/fan), his left hand passes palm down over the hammer with the thumb nearest the viewer. The pose follows [fan fire](../../../game/flight_emitter.gd).
-- Rogue carries [Twin Fang](fangs.png) with one sword in each hand. In **Practice → School → Interception**, check that the [right sword extends for a hook](fangs-hook.png) and the line follows its point. Hold Aim while detached to check the [shared melee pose](../../../game/flight_suit.gd). The swords should alternate, with one hand striking while the other stays ready. Both hands should follow their hilts through recovery.
+- With [Twin Fang](fangs.png), hold Fire to alternate blades. In **Practice → School → Interception → Double cut**, tap Aim as the bot shoots. The [crossed guards](fangs-catch.png) should keep the target visible. After the catch, [gold edges on both swords](fangs-primed.png) and the **DOUBLE CUT** cue show that a second strike is ready. Vault and check that both hands follow their hilts through recovery.
+- Open **Practice → School → Operator → Proximity Mine**. Aim to one side of the bot and tap Ability at the floor every two seconds. Check that the [cyan lights on the breech](mines.png) count active mines independently of the four grenades. Hold Ability to see [the orange lights and progress bar](mines-hold.png). The bar fills in 0.4 seconds. The in-game checks use the Linux Godot 4.8 Compatibility renderer at 1280 × 720.
+- In **Interception → Fan the coin**, hold Aim and toss a coin. A separate gold segment below the reticle represents each queued round. Follow the ring while firing. After [two redirects](fan-coin.png), the target should have 30 HP and the coin should stay on its arc. Check that a small spark leaves the coin visible for the next shot.
 - The shared [Grapple](../../field-kit/pilots.html#trio/hook) uses a single axis through the winch and anchor. Each pilot [inspects it one-handed](../../field-kit/pilots.html#trio/hookInspect).
 
 ## Inventory and evidence
 
-[The asset loader](../../../game/assets.gd) loads the twelve class weapons, Grapple, Beacon, sentry, Ricochet Coin, Power hammer, two grenade types, Wings and winch. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
+[The asset loader](../../../game/assets.gd) loads the twelve class weapons, Grapple, Beacon, sentry, Ricochet Coin, Power hammer, a grenade and a mine casing, Wings and winch. [Combat](../../../game/team_combat.gd) defines their gameplay behaviour. The inspection drawings provide side views for modelling.
 
 [Godot model sheet](models.png) · [Carry on left and aim on right](cameras.png) · [Sniper carry](sniper-ready.png)
 
@@ -33,7 +35,7 @@ The [profile and carry sheet](firearms.png) pairs each left-facing model with th
 | [Marksman rifle](marksman.png) | 6,196 | Open aperture, cyan inserts, magazine and reciprocating bolt |
 | [Flashpoint](revolver.png) | 3,140 | Separate slide, magazine and cyan underbarrel emitter |
 | [Demolisher grenade](grenade.png) | 952 | Raised gold bands around the barrel |
-| [Web Grenade](web.png) | 1,288 | Six cyan anchor ports |
+| [Proximity Mine casing](web.png) | 1,288 | Six cyan ports. The deployed model adds an arming light |
 | [Wings](wings.png) | 256 | Segmented flight surfaces and central mount |
 | [Winch](winch.png) | 940 | Two spools and cable guides |
 | [Frontier](frontier.png) | 7,324 | Long black barrel, fluted cylinder, half-moon sight, curved wood grip and star medallion |
@@ -49,7 +51,7 @@ In Godot 4.8 Compatibility, check all 21 GLBs for colors, vertices and named piv
 
 The preview camera uses a 58° vertical field of view at 1280 × 720. The camera sheet shows the launcher, Demolisher, Flashpoint, Frontier, shotgun, Mirage, minigun, Autocannon, marksman rifle, katana, Twin Fang and Grapple in order. Check moving grips and clearance in the [game](../../../game/flight_emitter.gd).
 
-[Swing checks](../../../game/tests/swing_forecast.gd) check that the hook stops a flying pilot, reels to zero and holds both pilots together. [Team checks](../../../game/tests/team_rules.gd) cover contact between the two pilot capsules and the interval between strikes. The [School checks](../../../game/tests/training_range.gd) cover the manual hook, reeling, assisted grab, release and rapid melee.
+[Swing checks](../../../game/tests/swing_forecast.gd) verify the independent Grapple in slot 3, including during guest replay. [Team checks](../../../game/tests/team_rules.gd) cover alternating strikes, frontal catches, crossing a target, collision and momentum on landing. [School checks](../../../game/tests/training_range.gd) run both sides of the drills, including Vaulting Cut, Double cut and Proximity Mine.
 
 ## Rebuild and verify
 

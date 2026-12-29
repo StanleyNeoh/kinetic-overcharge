@@ -46,8 +46,9 @@ func lane(kit: Dictionary, distance: float, abilities := true):
 		member.shield = 0
 		teams.aim(member.id,PI if member.team else 0.,0.)
 
-func tick():
-	bot.think(teams,1)
+func tick(team_radar := false):
+	if team_radar: roster.commands(teams,{1:bot})
+	else: bot.think(teams,1)
 	teams.before_tick()
 	teams.after_tick()
 
@@ -133,21 +134,22 @@ func body_switch() -> bool:
 
 func ordnance() -> bool:
 	lane(OPERATOR,36.)
+	p.cooldown = 110
 	for i in 130:
 		tick()
-		if q.body.web_lines: break
-	check(p.mine_cd>0 and not p.mine_loaded and not p.missile,"web launches once in place of a missile")
-	check(not q.body.web_lines.is_empty() and bot.stats.get("burst_web_issued",0)==1,"burst within reach of target and terrain")
+		if q.body.hp<100: break
+	check(p.mine_cd>0 and p.ammo[0]==4 and not p.missile,"a mine launches without using the main magazine")
+	check(q.body.hp==30 and q.last_damage_kind=="Proximity Mine" and bot.stats.get("mine_issued",0)==1,"place an armed mine near a visible grounded target")
 	var squad := {1:bot,3:Bot.new(true)}
 	for i in 5:
 		roster.commands(teams,squad)
 		teams.before_tick()
 		teams.after_tick()
-	check(roster.orders[3].get("focus_id",0)==q.id,"observed web calls focus fire without a mark")
+	check(roster.orders[3].get("focus_id",0)==q.id,"a confirmed mine hit calls focus fire without a mark")
 	for i in 160:
 		tick()
-		if q.body.hp<100 and q.last_damage_kind=="Direct grenade": break
-	check(q.body.hp<100 and q.last_damage_kind=="Direct grenade","gravity-compensated follow-up hits the snared target")
+		if not q.alive: break
+	check(not q.alive,"finish the wounded target after a mine hit")
 	lane(OPERATOR,14.)
 	for i in 110:
 		tick()
@@ -186,8 +188,8 @@ func protected_lanes() -> bool:
 	check(bot.operator.safe_shot(teams,p,line,32.),"safe shell")
 	p.slot = 0
 	check(not bot.operator.safe_shot(teams,p,line,32.),"same angle unsafe with a grenade")
-	p.mine_loaded = true
-	check(not bot.report(teams,p,4,[],order).cover,"Web Grenade cannot promise damage")
+	p.ammo[0] = 0
+	check(not bot.report(teams,p,4,[],order).cover,"a mine alone cannot promise immediate damage")
 	lane(HACKER,32.)
 	p.slot = 1
 	p.look = Vector3.FORWARD
@@ -199,15 +201,16 @@ func fan() -> bool:
 	for interrupt in [false,true]:
 		lane({"role":"Rogue","revolver":"Frontier","katana":"Katana"},16.)
 		p.slot = 1
-		q.body.web_lines = [{"at":q.body.position+Vector3.DOWN,"length":1.5,"ticks":200}]
+		q.marked = 200
+		q.mark_team = p.team
 		for i in 55:
-			tick()
+			tick(true)
 			if p.charging: break
-		check(p.charging>0 and bot.webbed,"prepare a fan against a visible snare")
+		check(p.charging>0 and q.marked,"prepare a fan against a visible mark")
 		var shots: int = p.shot_seq
 		var rounds: int = p.ammo[1]
 		if interrupt: q.body.position = START+Vector3.BACK*30.
-		for i in 32: tick()
+		for i in 32: tick(true)
 		if interrupt:
 			check(p.shot_seq==shots and not p.charging,"abandon a fan when sight breaks")
 		else:
@@ -222,16 +225,11 @@ func boundaries() -> bool:
 			tick()
 			if p.shot_seq>shots: break
 		check(p.shot_seq>shots and p.slot==1,"secondary fires with abilities off for "+kit.role)
-		check(not bot.skill and not p.mirage and not p.mine_loaded and not p.grab_cd,"no class action for "+kit.role)
+		check(not bot.skill and not p.mirage and not p.mine_cd and not p.vault_cd,"no class action for "+kit.role)
 	lane(OPERATOR,40.)
-	for i in 75:
-		tick()
-		if p.mine_loaded: break
-	check(p.mine_loaded,"saw load before launch")
-	q.body.position = START+Vector3.BACK*20.
-	p.blind = 1
-	for i in 6: tick()
-	check(not p.mine_loaded and not p.mine_cd,"lost target cancels unspent Web Grenade")
+	q.body.position.y += 15.
+	for i in 75: tick()
+	check(not p.mine_cd and not bot.stats.get("mine_issued",0),"no proximity shot at an airborne target without nearby ground")
 	teams.action(1,"sandbox",{})
 	teams.action(1,"class",OPERATOR)
 	bot.reset_life(p)

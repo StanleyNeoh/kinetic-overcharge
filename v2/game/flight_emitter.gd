@@ -46,6 +46,7 @@ var sword_gloves: ArrayMesh
 var wrist_poses := {}
 var cartridge: MeshInstance3D
 var frontier_steel: StandardMaterial3D
+var mine_lights: Array[StandardMaterial3D] = []
 var aim_weight := 0.
 
 func _init():
@@ -243,6 +244,7 @@ func fit_weapon(key: String, pilot: String, selected := ""):
 	fit_glove(1,".R")
 	parts.clear()
 	rest.clear()
+	mine_lights.clear()
 	model = Assets.equipment(key,skin)
 	add_child(model)
 	if key=="katana":
@@ -269,9 +271,21 @@ func fit_weapon(key: String, pilot: String, selected := ""):
 		if node:
 			parts[key_name] = node
 			rest[key_name] = node.transform
+	if key == "fangs": Suit.fang_finish(parts)
 	if key == "revolver":
 		cartridge = part(model,Vector3.ZERO,Vector3(.045,.015,.015),GOLD)
 		cartridge.hide()
+	if key == "demolisher":
+		# A raised counter on the breech stays visible at the hip and through the sight.
+		var panel := part(model,Vector3(.045,.065,0),Vector3(.052,.025,.09),Color("171522"),.004)
+		panel.rotation.z = -.32
+		var limit := preload("res://demolisher.gd").MINE_LIMIT
+		for i in limit:
+			var light := StandardMaterial3D.new()
+			light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mine_lights.append(light)
+			var z := (.5*(limit-1)-i)*.079/limit
+			part(panel,Vector3(.002,.012,z),Vector3(.034,.008,.011),light,.002)
 
 func present(dt: float, info: Dictionary, options: Dictionary,
 		fov: float, tint: Color, hp: float, velocity: Vector3, slot: int, boost_lethal: bool,
@@ -317,7 +331,12 @@ func present(dt: float, info: Dictionary, options: Dictionary,
 	var centered_grip := 0.
 	var slap := 0.
 	if weapon=="demolisher":
-		if info.get("mine_loaded",false): core.albedo_color = Color("20ddeb")
+		var count: int = info.get("mine_count",0)
+		var hold: float = info.get("mine_hold",0.) if count else 0.
+		for i in mine_lights.size():
+			var light := Color("29efff") if i < count else Color("393546")
+			if hold*mine_lights.size() > i: light = Color("ff8d36")
+			mine_lights[i].albedo_color = light.darkened(.35) if options.dim else light
 		parts.Drum.rotation.x = 0. if reduced else TAU*((info.ammo+kick)/4.+progress)
 		parts.Drum.position.y = rest.Drum.origin.y-.13*fold
 	if weapon=="fangs": Suit.fang_pose(parts,rest,info.get("blade",{}),reduced)

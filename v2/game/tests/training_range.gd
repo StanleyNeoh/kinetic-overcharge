@@ -58,26 +58,6 @@ func mouse(button: MouseButton, down: bool):
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
-func check_fang_hook():
-	tick(25)
-	mouse(MOUSE_BUTTON_LEFT,true)
-	tick(5)
-	check(game.pilot.anchor_id == 2,"Twin Fang left click hooks the pilot under the reticle")
-	mouse(MOUSE_BUTTON_RIGHT,true)
-	tick(140)
-	var target: Pilot = game.teams.players[2].body
-	check(game.pilot.tethered and game.pilot.rope_length == 0. and game.pilot.position.distance_to(target.position) < .8,"manual reel reaches body contact")
-	mouse(MOUSE_BUTTON_LEFT,false)
-	mouse(MOUSE_BUTTON_RIGHT,false)
-	tick(1)
-	check(not game.pilot.tethered and not game.teams.players[1].swing,"releasing the manual line leaves both blades ready")
-	mouse(MOUSE_BUTTON_RIGHT,true)
-	tick(1)
-	mouse(MOUSE_BUTTON_RIGHT,false)
-	check(target.hp == 55,"point-blank strike lands immediately after releasing a fully reeled hook")
-	tick(12)
-	check(target.hp == 55,"a tap lands only one strike")
-
 func practice(key: String):
 	match key:
 		"crouch": move(6,Pilot.CROUCH,Vector2.UP)
@@ -192,54 +172,58 @@ func practice(key: String):
 			tick(2)
 			check(game.pilot.evade_velocity.x < 0 and game.teams.players[2].imprint.get("active",false),"right-click uses the held direction and leaves an Afterimage")
 			game.team_view.refresh(1./60.)
-		"fang_hook":
-			mouse(MOUSE_BUTTON_LEFT,true)
-			tick(1)
-			check(game.pilot.hook_flying and game.pilot.tool_cue == "Fang hook","left click launches and sounds the manual hook")
+		"vault_cut":
+			Input.action_press("right")
+			use_ability(11)
+			Input.action_release("right")
+			check(game.pilot.position.x > game.teams.players[2].body.position.x+2.9 and not game.pilot.hook_flying,"held strafe selects the side of the vault")
+			check(game.teams.players[2].body.hp == 40 and game.team_state.me.cd1 > 0,"vault cuts at the apex and starts cooldown")
+		"fang_catch","vault_combo":
+			tick(110)
+			check(guide.drill.status() == "CATCH NOW","catch prompt just before the shot")
 			mouse(MOUSE_BUTTON_RIGHT,true)
-			tick(9)
-			check(game.pilot.tethered and game.pilot.fang_drawn,"hook attaches with Twin Fang drawn")
-			var start: float = game.pilot.rope_length
-			tick(12)
-			check(game.pilot.rope_length < start,"holding Aim through flight reels the hook")
-			mouse(MOUSE_BUTTON_LEFT,false)
-			tick(12)
-			check(not game.pilot.tethered and not game.teams.players[1].swing,"holding reel through release never starts melee")
 			mouse(MOUSE_BUTTON_RIGHT,false)
-		"grab","fang_combo":
-			if key == "fang_combo":
-				check_fang_hook()
-				guide.restart()
-				tick(5)
-			use_ability(6)
-			check(game.pilot.anchor_id == 2,"grab attaches to the bracketed bot")
-			check(game.team_state.me.cd1 > 0,"Grab timer runs while attached")
-			if key == "fang_combo":
-				for i in 80:
-					move(1,Pilot.REEL)
-					if game.pilot.position.distance_to(game.teams.players[2].body.position) < 6.5: break
-				check(guide.drill.reeled,"grab pulls the two pilots together")
-				use_ability(1)
-				check(not game.pilot.tethered,"tap ability again to detach")
-				act("fire")
+			tick(8)
+			check(game.team_state.me.blade.primed and game.pilot.hp == 100,"a tap catches the instructor's round")
+			if key == "vault_combo":
+				use_ability(12)
+				check(not game.teams.players[2].alive and not game.team_state.me.blade.primed,"full-health bot falls to the charged double cut")
 		"fang_strikes":
-			mouse(MOUSE_BUTTON_RIGHT,true)
+			mouse(MOUSE_BUTTON_LEFT,true)
 			tick(10)
 			check(game.teams.players[2].body.hp == 55 and not guide.drill.complete,"first strike starts the drill")
 			tick(1)
-			check(game.teams.players[2].body.hp == 10 and guide.drill.complete,"holding Aim strikes again after ten ticks")
-			mouse(MOUSE_BUTTON_RIGHT,false)
+			check(game.teams.players[2].body.hp == 10 and guide.drill.complete,"holding Fire strikes again after ten ticks")
+			mouse(MOUSE_BUTTON_LEFT,false)
 			tick(12)
-			check(game.teams.players[2].body.hp == 10,"releasing Aim stops the attack")
+			check(game.teams.players[2].body.hp == 10,"releasing Fire stops the attack")
 		"pistol":
 			act("fire",14)
 			act("fire",2)
+		"coin_fan":
+			check(guide.drill.status() == "QUEUE 2 OR MORE","fan drill starts with a queue prompt")
+			mouse(MOUSE_BUTTON_RIGHT,true)
+			tick(12)
+			check(guide.drill.status() == "TOSS A COIN","queue before the toss")
+			act("ability",18)
+			var coin: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
+			check(guide.drill.status() == "RELEASE AND TRACK","fan waits for an eligible coin")
+			for i in 6:
+				var aim: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(coin.position)
+				game.yaw = atan2(-aim.x,-aim.z)
+				game.pitch = asin(aim.y)
+				if i == 0: mouse(MOUSE_BUTTON_RIGHT,false)
+				tick(1)
+				if i == 0: check(not guide.drill.complete and guide.drill.hits == 1,"one redirect is insufficient")
+			check(guide.drill.complete and game.teams.players[2].body.hp == 30 and not coin.kick,"two fan redirects leave the bot at 30 HP")
 		"disc","bank","coin_hit":
 			act("ability",2)
 			tick(34)
 			if key == "bank":
 				check(guide.drill.status() == "WAIT FOR BOUNCE","coin approaches cover")
 				tick(30)
+				check(guide.drill.status() == "TRACK THE COIN","rebound starts inside the throw sightline")
+				tick(18)
 				check(guide.drill.status() == "SHOOT NOW","wall bounce opens shot")
 			var disc: Dictionary = game.teams.combat._owned(game.teams.players[1],"Disc")
 			if disc:
@@ -326,10 +310,11 @@ func practice(key: String):
 		"pill": act("fire",20)
 		"mine":
 			use_ability(1)
-			check(game.team_state.me.mine_loaded,"Web Grenade is loaded")
-			act("fire",65)
+			tick(1)
+			check(game.team_state.me.mine_count == 1 and game.team_state.me.ammo == 4,"tap launches the mine without a grenade")
+			tick(65)
 			game.team_view.refresh(1./60.)
-			check(not game.teams.players[2].body.web_lines.is_empty(),"range target is tethered")
+			check(game.teams.players[2].last_damage_kind == "Proximity Mine","range target triggers the mine")
 		"guard":
 			tick(46)
 			var aim := InputEventAction.new()
@@ -347,11 +332,12 @@ func check_retired_drills():
 	var saved := ConfigFile.new()
 	for key in ["sweep","lash","whip_combo","grab"]: saved.set_value("play",key,true)
 	saved.set_value("receive","scope",true)
+	saved.set_value("receive","fang_hook",true)
 	check(saved.save(guide.save_path) == OK,"write old School progress")
 	guide.load_progress()
-	for key in ["fang_strikes","fang_hook","fang_combo","grab"]:
+	for key in ["fang_strikes","vault_cut","vault_combo","fang_catch"]:
 		check(guide.done([key]),"keep progress for "+key)
-	check(guide.done(["scope"],true) and guide.progress.get_section_keys("play").size() == 4,"migrate once without duplicating progress")
+	check(guide.done(["scope"],true) and guide.done(["vault_cut"],true) and guide.progress.get_section_keys("play").size() == 4,"migrate once without duplicating progress")
 	guide.progress.clear()
 
 func check_movement_defense():
@@ -416,24 +402,29 @@ func check_instructor(key: String):
 			tick(20)
 			check(p.marked > 0,"mark the defender")
 		"pill": check(game.pilot.hp == 45 and p.last_damage_kind == "Direct grenade","direct Demolisher hit")
-		"mine": check(p.snared > 0,"defender caught in web")
+		"mine":
+			tick(60)
+			check(game.pilot.hp == 30 and p.last_damage_kind == "Proximity Mine","instructor plants a mine at the defender’s feet")
 		"barrier","cannon":
 			tick(50)
 			check(game.pilot.hp == 52 and p.last_damage_kind == "Autocannon","two incoming shells "+key)
 			if key == "barrier": check(not combat._owned(bot,"Barrier").is_empty(),"fire through a dome")
+		"coin_fan":
+			tick(30)
+			check(bot.disc_used and bot.refund_fan and game.pilot.hp == 30,"instructor lands two 35 damage redirects")
 		"bank","coin_hit":
-			tick(60)
+			tick(80 if key == "bank" else 60)
 			check(bot.disc_used and game.pilot.hp == 10 and bot.disc_bank_hit == (key == "bank"),"instructor ricochet "+key)
 		"disarm":
 			check(not guide.drill.attack_seen,"defender's beacon is not an incoming attack")
 			tick(70)
 			check(p.beacon_cd > 0 and combat._owned(p,"Beacon").is_empty(),"instructor wave destroys the beacon")
 		"fang_strikes": check(game.pilot.hp == 10 and p.last_damage_kind == "Twin Fang","two blade strikes")
-		"fang_hook","grab","fang_combo":
-			check(bot.body.anchor_id == 1 and (bot.body.grab_target == 1) == (key != "fang_hook"),"instructor hook "+key)
-			if key == "fang_combo":
-				tick(30)
-				check(not bot.body.tethered and game.pilot.hp == 55 and p.last_damage_kind == "Twin Fang","release into melee")
+		"vault_cut": check(game.pilot.hp == 40 and bot.body.vault_ticks,"instructor vault cuts on crossing")
+		"fang_catch","vault_combo":
+			check(bot.parry_cd and not bot.primed,"waiting out the bot's catch works")
+			tick(20)
+			check(game.pilot.hp == (55 if key == "fang_catch" else 40),"unpowered instructor attack "+key)
 		"afterimage": check(p.flash > 0 and p.imprint.get("active",false),"flash and sidestep")
 		"pistol": check(game.pilot.hp == 50 and p.last_damage_kind == "Flashpoint","two Flashpoint shots")
 
@@ -529,14 +520,14 @@ func _initialize():
 			guide.launch(false)
 			tick(5)
 			check(game.equipped_slot == row[3] and game.active_role == Course.CHAPTERS[c][1],"role and slot "+row[0])
-			if row[0] in ["disc","bank","flash"]:
+			if row[0] in ["disc","bank","flash","coin_fan"]:
 				check(game.team_state.me.skin == ("Flashpoint" if row[0] == "flash" else "Frontier"),"drill lends correct sidearm")
 			check(game.inventory.revolver() == ("Frontier" if row[0]=="flash" else "Flashpoint"),"lesson preserves saved secondary")
 			if row[0] == "flash": game.inventory.loadout.revolver = "Flashpoint"
 			if row[0] == "mirage":
 				check(game.inventory.loadout.shotgun == "Pump shotgun","Mirage loan preserves shotgun preference")
 				game.inventory.loadout.shotgun = "Mirage"
-			if row[0] in ["glide","tap","wall","hook","fang_hook","pistol","disc","mine"]: await capture(row[0])
+			if row[0] in ["glide","tap","wall","hook","vault_cut","pistol","disc","mine"]: await capture(row[0])
 			practice(row[0])
 			if row[0] == "marksman":
 				guide.restart()
@@ -544,7 +535,7 @@ func _initialize():
 				game.pitch = 0.
 				act("fire")
 				check(guide.drill.complete and game.teams.players[2].loss == 210,"one marksman headshot clears the drill")
-			if row[0] in ["fang_combo","afterimage","barrier"]: await capture(row[0])
+			if row[0] in ["vault_combo","afterimage","barrier"]: await capture(row[0])
 			if row[0] == "heavy":
 				var target: Dictionary = game.teams.players[2]
 				check(guide.drill.complete and target.alive and target.body.hp == 10,"heavy cut completes without killing the target")
@@ -636,7 +627,7 @@ func _initialize():
 			check(guide.drill.volleys >= 2,"repeat "+row[0])
 			await process_frame
 	var saved := ConfigFile.new()
-	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 64 and saved.get_section_keys("receive").size() == 64,"all progress saved")
+	check(saved.load(guide.save_path) == OK and saved.get_section_keys("play").size() == 65 and saved.get_section_keys("receive").size() == 65,"all progress saved")
 	guide.pause(true)
 	guide.advance()
 	check(guide.visible,"final drill returns to browser")

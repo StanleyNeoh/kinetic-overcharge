@@ -559,9 +559,9 @@ func refresh():
 		class_status.text = "Current    /    "+Assets.pilot_label(role)
 	description.text = Hangar.revolver_hint(inventory.revolver()) if role=="Rogue" else profile[0]
 	equipment.text = "%s    /    %s"%[inventory.equipment_name(1,role),profile[1]]
-	if inventory.equipment_name(1,role) == "Demolisher": equipment.text = "Demolisher    /    Web Grenade"
+	if inventory.equipment_name(1,role) == "Demolisher": equipment.text = "Demolisher    /    Proximity Mine"
 	if inventory.equipment_name(1,role) == "Marksman rifle": equipment.text = "Marksman rifle    /    Mark for Death"
-	if inventory.equipment_name(1,role) == "Twin Fang": equipment.text = "Twin Fang    /    Grab and melee"
+	if inventory.equipment_name(1,role) == "Twin Fang": equipment.text = "Twin Fang    /    Vaulting Cut"
 	abilities.text = "%s    /    %s"%[inventory.equipment_name(2,role),profile[3]]
 	if role == "Rogue":
 		var sidearm: String = inventory.revolver()

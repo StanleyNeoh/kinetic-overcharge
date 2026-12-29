@@ -138,7 +138,7 @@ func _cuts(body, center: Vector3, start: Vector3, end: Vector3) -> bool:
 func _safe(teams, p: Dictionary, c: Dictionary, allies: Array, center: Vector3, threat: Vector3) -> bool:
 	if _reserved(c,p.id,"smoke",center,CLOUD*1.5): return false
 	for claim in c.get("claims",[]):
-		if claim.owner==p.id or claim.kind not in ["missile","sentry","beacon","coin","dash","mark","web","grab","flash"]: continue
+		if claim.owner==p.id or claim.kind not in ["missile","sentry","beacon","coin","dash","mark","mine","vault","flash"]: continue
 		if _cuts(p.body,center,claim.at,claim.focus): return false
 	for cloud in teams.combat.clouds:
 		if cloud.position.distance_to(center)<CLOUD: return false

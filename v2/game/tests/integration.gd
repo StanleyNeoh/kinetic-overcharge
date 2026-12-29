@@ -113,10 +113,14 @@ func check_fang_pose():
 	check(suit.grips.has("R") and suit.grips.has("L"),"Twin Fang has two grips")
 	check(suit.resting,"stationary Twin Fang can reuse its pose")
 	var ready: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
-	pose.blade = {"hook":true}
+	pose.blade = {"catch":12}
 	suit.pose(pose,.1,false,false)
 	var extended: Vector3 = suit.fangs.FangR.to_global(suit.FANG_TIP)
-	check(not suit.resting and extended.z < ready.z,"remote right sword points forward to cast the hook")
+	check(not suit.resting and extended.x < 0 and ready.x > 0,"remote blades cross to catch an incoming shot")
+	pose.blade = {"primed":true}
+	suit.pose(pose,.1,false,false)
+	for blade in [suit.fangs.FangR,suit.fangs.FangL]:
+		check(blade.get_surface_override_material(suit.fangs.edge) == suit.fangs.gold,"caught charge lights both blade edges")
 	for cut in [1,0]:
 		pose.blade = {"swing":.8,"cut":cut}
 		suit.pose(pose,.1,false,false)
@@ -219,8 +223,24 @@ func check_hangar() -> bool:
 		for frame in 8: game.team_view.present_emitter(.05,info)
 		check(emitter.weapon==Assets.weapon_key(weapon) and emitter.model.transform.is_finite(),weapon+" camera pose")
 		check(emitter.hands[1].visible and emitter.hands[1].position.is_finite(),weapon+" grip")
+		if item=="Demolisher":
+			var lights: Array = emitter.mine_lights
+			check(lights.size() == 5,"five mines have five physical indicators")
+			var dark: Color = lights[0].albedo_color
+			info.mine_hold = .4
+			game.team_view.present_emitter(.05,info)
+			check(lights[0].albedo_color == dark,"holding with no mines never suggests a detonation")
+			info.mine_hold = 0.
+			info.mine_count = 3
+			game.team_view.present_emitter(.05,info)
+			for i in lights.size():
+				check((lights[i].albedo_color != dark) == (i < 3),"launcher counts mines separately from ammo")
+			var cyan: Color = lights[0].albedo_color
+			info.mine_hold = .4
+			game.team_view.present_emitter(.05,info)
+			check(lights[1].albedo_color.r > cyan.r and lights[2].albedo_color == cyan,"two lights turn orange at 40 percent hold")
 		if item=="Twin Fang":
-			for pose in [{"hook":true},{"swing":.8,"cut":1},{"swing":.8,"cut":0},{}]:
+			for pose in [{"catch":12},{"vault":11,"double":true},{"primed":true},{"swing":.8,"cut":1},{"swing":.8,"cut":0},{}]:
 				info.blade = pose
 				game.team_view.present_emitter(.05,info)
 				for side in [-1,1]:

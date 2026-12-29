@@ -48,26 +48,50 @@ const INPUT_MASK := 524287
 const SERVER_STATE := ["position","velocity","axis","deployed","hp","heal","ground","jump_buffer","launch","outside","deaths","stamina","rest_ticks","sprinting","forward_blast","floor_axis","team_mode","disabled","frozen","motion_rate","armored","healing_blocked","continuous","safe","spawn",
 	"tool_equipped", "tethered", "anchor", "scoped", "wall_normal", "wall_grace", "wall_exhausted",
 	"hook_flying", "hook_position", "hook_velocity", "hook_ticks", "anchor_id", "anchor_deaths", "rope_length", "reel_speed", "anchor_velocity", "anchor_mobility", "rockets", "rocket_ticks", "crouched", "remote_index",
-	"fang_selected","grab_target","evade_ticks","evade_velocity","web_lines"]
+	"fang_selected","vault_ticks","evade_ticks","evade_velocity","vault_axis","vault_side"]
 # Drawing Grapple temporarily covers the selected weapon without changing its slot.
 var fang_selected := false
 var fang_drawn: bool:
 	get: return fang_selected and not tool_equipped
-var grab_target := 0
+const GROUND_ACCEL := 76.
+const VAULT_TICKS := 22
+const VAULT_SPEED := 33.
+const VAULT_WIDTH := 3.
+const VAULT_HEIGHT := 2.1
+var vault_ticks := 0
+var vault_axis := Vector3.FORWARD
+var vault_side := 1
 var evade_ticks := 0
 var evade_velocity := Vector3.ZERO
-var web_lines: Array = []
 
 func select_fang(selected: bool):
 	if selected == fang_selected: return
-	Utility.release_hook(self)
+	if not selected: vault_ticks = 0
 	fang_selected = selected
 
-func stop_momentum():
-	velocity = Vector3.ZERO
-	# Afterimage adds its own displacement on top of ordinary velocity.
+func start_cut(aim: Vector3, side: int):
+	Utility.release_hook(self)
 	evade_ticks = 0
-	evade_velocity = Vector3.ZERO
+	vault_ticks = VAULT_TICKS
+	vault_side = side
+	var forward := aim.slide(Vector3.UP).normalized()
+	if forward.is_zero_approx(): forward = Vector3.UP.cross(wing_right)
+	var pitch := asin(clampf(aim.y,0. if ground else -.55,.65))
+	vault_axis = forward*cos(pitch)+Vector3.UP*sin(pitch)
+	velocity = vault_axis*maxf(VAULT_SPEED,velocity.length())
+	ground = false
+	deployed = false
+	sprinting = false
+	jump_buffer = 0.
+	_clear_wall()
+
+# This offset is added to ordinary forward motion. Its endpoints coincide,
+# so a clean vault exits with the pilot's forward momentum and no sideways kick.
+static func cut_offset(axis: Vector3, side: int, tick: int) -> Vector3:
+	var t := float(tick)/VAULT_TICKS
+	var right := axis.cross(Vector3.UP).normalized()
+	var wave := sin(PI*t)
+	return right*side*VAULT_WIDTH*wave*wave + Vector3.UP*VAULT_HEIGHT*4.*t*(1.-t)
 
 var collider: CollisionShape3D
 var crouched := false:
@@ -205,9 +229,6 @@ func snapshot() -> Array:
 		var value = get(key)
 		if value is PackedByteArray: value = value.duplicate()
 		values.append(value.duplicate(true) if value is Array else value)
-	# Preserve the two retired accuracy timer slots for existing network peers.
-	values.append(0)
-	values.append(0)
 	return values
 
 func same_life(values: Array) -> bool:
@@ -222,9 +243,8 @@ func restore(values: Array):
 		set(SERVER_STATE[i],value.duplicate(true) if value is Array else value)
 
 func reset():
-	web_lines.clear()
 	evade_ticks = 0
-	grab_target = 0
+	vault_ticks = 0
 	hammer = false
 	crouched = false
 	wall_exhausted = false
@@ -350,6 +370,7 @@ func step(cmd: Array):
 	if disabled:
 		return
 	var flags: int = cmd[3]
+	if flags & (UTILITY | BOOST) or hammer: vault_ticks = 0
 	if hammer:
 		flags &= SPRINT | CROUCH | JUMP | PRESS
 		tethered = false
@@ -380,12 +401,18 @@ func step(cmd: Array):
 	elif remote_index == -1 and rockets:
 		remote_index = rockets.size()-1
 	if controlling_rocket():
-		if web_lines: _tick_web()
 		velocity = Vector3.ZERO
 		sprinting = false
 		jump_buffer = 0.
 		Utility.steer(rockets[remote_index],look)
 		Utility.advance_pulses(self)
+		return
+	if vault_ticks:
+		# Advance on the same fixed tick as ordinary movement and guest replay.
+		Utility.step(self,flags,look)
+		motion_pending = true
+		motion_flags = flags
+		if not defer_motion: finish_motion()
 		return
 	if flags & PRESS:
 		jump_buffer = 0.1
@@ -413,7 +440,7 @@ func step(cmd: Array):
 			# Brake to zero before accelerating the other way. Preserve the
 			# normal coast and turn rates for releases and shallow turns.
 			var along_floor := velocity.slide(floor_axis)
-			var acceleration := 108. if sprinting else 76.
+			var acceleration := 108. if sprinting else GROUND_ACCEL
 			if team_mode and tangent.dot(along_floor.normalized()) < -.65:
 				velocity = along_floor.move_toward(Vector3.ZERO,180.*motion_dt)
 			else:
@@ -532,7 +559,7 @@ func _wall_step(flags: int) -> bool:
 
 func solve_tether():
 	if motion_pending and tethered:
-		Utility.swing(self, (fang_drawn or tool_equipped) and bool(motion_flags & REEL))
+		Utility.swing(self, tool_equipped and bool(motion_flags & REEL))
 
 func finish_motion():
 	defer_motion = false
@@ -540,9 +567,7 @@ func finish_motion():
 		return
 	motion_pending = false
 	velocity = limit_speed(velocity,motion_dt)
-	if web_lines: velocity = _web_velocity(velocity)
 	resolve_motion(motion_flags)
-	if web_lines: _tick_web()
 	for timer in ["jump_buffer","launch"]:
 		set(timer,maxf(0,get(timer)-motion_dt))
 	if out_of_bounds(position):
@@ -559,24 +584,6 @@ func finish_motion():
 		else:
 			reset()
 
-func _tick_web():
-	# A burst attaches all its strands at once. They expire as a group.
-	for strand in web_lines:
-		strand.ticks -= 1
-	if web_lines[0].ticks <= 0: web_lines.clear()
-
-func _web_velocity(v: Vector3) -> Vector3:
-	if motion_dt <= 0.: return v
-	for strand in web_lines:
-		# Keep the next step inside the strand's reach. Recover existing
-		# stretch at up to 10 m/s so a displacement cannot launch the pilot.
-		var offset: Vector3 = position-strand.at
-		var reach := maxf(strand.length,offset.length()-10.*motion_dt)
-		var next := offset+v*motion_dt
-		var excess := next.length()-reach
-		if excess > 0.: v -= next.normalized()*(excess/motion_dt)
-	return v
-
 func resolve_motion(flags: int):
 	var was_ground := ground
 	var was_flat := floor_axis.y > .9999
@@ -589,10 +596,13 @@ func resolve_motion(flags: int):
 			return
 	var jumping := bool(flags & JUMP)
 	var travel := velocity*motion_dt
-	if evade_ticks > 0:
-		var combined := velocity+evade_velocity
-		if web_lines: combined = _web_velocity(combined)
-		travel = combined*motion_dt
+	var cutting := vault_ticks > 0
+	if cutting:
+		var tick := VAULT_TICKS-vault_ticks
+		travel += cut_offset(vault_axis,vault_side,tick+1)-cut_offset(vault_axis,vault_side,tick)
+		vault_ticks -= 1
+	elif evade_ticks > 0:
+		travel = (velocity+evade_velocity)*motion_dt
 		evade_ticks -= 1
 	ground = false
 	var worst := 0.0
@@ -611,11 +621,18 @@ func resolve_motion(flags: int):
 			floor_axis = n
 			deployed = false
 		velocity = velocity.slide(n)
+		if cutting:
+			# Never carry the untravelled arc through a corner or a ceiling.
+			vault_ticks = 0
+			break
 		travel = hit.get_remainder().slide(n)
 		if travel.length_squared()<0.000001:
 			break
 	# Uphill motion is tangent to the floor despite having positive world Y.
-	if was_ground and not ground and not jumping and minf(velocity.y,velocity.dot(floor_axis)) <= 0.001 and not deployed:
+	# Resolve a level vault's landing now. A tiny gap left by floor recovery
+	# would otherwise turn it into an ordinary, speed-limited landing next tick.
+	var landing := cutting and not vault_ticks and velocity.y <= .001
+	if (was_ground or landing) and not ground and not jumping and minf(velocity.y,velocity.dot(floor_axis)) <= 0.001 and not deployed:
 		# Follow the downhill ramp even when a boost carries us past the lip in one tick.
 		var snap := 0.22 + (velocity.length()*motion_dt*0.25 if sprinting else 0.0)
 		var probe := move_and_collide(Vector3.DOWN*snap,true)
@@ -639,7 +656,7 @@ func resolve_motion(flags: int):
 			position.y = support.position.y+.901
 	if ground:
 		_clear_wall()
-	if ground and not was_ground and not jumping:
+	if ground and not was_ground and not jumping and not cutting:
 		velocity = velocity.limit_length(pace(flags))
 	if worst>10 and not safe and hp > 1:
 		hp = maxf(1, hp - damage_taken(impact(worst)))
