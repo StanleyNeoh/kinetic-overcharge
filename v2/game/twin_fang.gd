@@ -2,10 +2,11 @@ extends RefCounted
 
 const Pilot = preload("res://pilot.gd")
 const BLADES := {"name":"Twin Fang","reach":7.,"power":45,"delay":10,"capacity":1,"reload":0}
-const RECHARGE := 3*60
-const CATCH_WINDOW := 12
-const CATCH_DELAY := 2*60
-const REACH := 4.25
+const RECHARGE := 2*60
+const CATCH_WINDOW := 30
+const CATCH_DELAY := 75
+# At the peak the pilot is 3 m to the side and 3.5 m above the aim line.
+const REACH := 5.
 const POWER := 60
 
 static func clear(p: Dictionary):

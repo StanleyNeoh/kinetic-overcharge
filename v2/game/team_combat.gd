@@ -80,6 +80,7 @@ const DISC_HP := 30
 const DISC_DELAY := 120
 const DISC_CAPACITY := 3
 const DISC_ARM_TICKS := 12
+const DISC_HISTORY := 7
 const FLASH_HOLD_TICKS := 48
 const FLASH_FADE_TICKS := 21
 const FLASH_IMMUNITY := 120
@@ -678,6 +679,8 @@ func before():
 		if p.has("image_of"): continue
 		if p.body.hammer: _hammer_actions(p)
 		else: _equipment(p)
+		# Save the eye at the start of this movement step for the next fan shot.
+		if p.role == "Rogue" and orbs: p.coin_eye = p.start+p.body.eye_offset
 		p.body.scoped = p.scoped and not p.reload
 		if p.role == "Operator" and settings.abilities and not p.body.hammer and not p.casting and _missile_ready(p):
 			if not rivals:
@@ -917,7 +920,7 @@ func _equipment(p: Dictionary):
 		if kit.name == "Mirage":
 			var spread := lerpf(.12,2.1,minf(1.,p.spray/9.))
 			p.spray = mini(9,p.spray+1)
-			_hitscan(p,eye,_spread_aim(p,p.commands.fire,spread),kit,false)
+			_hitscan(p,eye,p.commands.fire,kit,false,false,spread)
 		elif kit.name == "Shotgun":
 			_shotgun(p,eye,p.commands.fire,draw)
 		elif p.beacon_loaded:
@@ -935,10 +938,9 @@ func _fire_revolver(p: Dictionary, kit: Dictionary, aim: Vector3, rounds: int):
 	_spend_round(p,kit)
 	var eye: Vector3 = p.start + p.body.eye_offset
 	var fan: bool = p.salvo > 0 or rounds > 1
-	if fan: aim = _spread_aim(p,aim,1.)
 	p.salvo = rounds-1
 	if p.salvo: p.cooldown = FAN_INTERVAL
-	_hitscan(p,eye,aim,kit,fan)
+	_hitscan(p,eye,aim,kit,fan,false,1. if fan else 0.)
 
 func _guard(q: Dictionary, direction: Vector3, reflected := false) -> float:
 	if not q.blocking or q.look.dot(-direction) < (.17 if q.reflect else .5): return 1.
@@ -965,37 +967,78 @@ static func _shot_end(eye: Vector3, aim: Vector3, reach: float) -> Vector3:
 	if is_inf(reach): reach = 2. * Pilot.Arena.District.Site.HORIZON
 	return eye + aim * reach
 
-func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false):
-	if kit.name == "Minigun" and not reflected: aim = _spread_aim(p,aim,1.8)
-	var end := _shot_end(eye,aim,kit.reach)
-	var wall: Dictionary = p.body.ray(eye,end)
-	if wall: end = wall.position
-	var hit := _trace(p,eye,end)
-	var disc := {}
-	var bounce := Vector3.INF
-	if kit.name == "Revolver" and not kit.has("pistol") and not reflected:
-		# Clip the ray at the first solid hit. Prefer the most recent position
-		# across all coins, then the closest coin on that ray.
-		var limit: Vector3 = hit.get("point",end)
-		var newest := 7
-		for coin in orbs:
-			if coin.kind != "Disc" or coin.owner != p.id: continue
-			if not disc_ready(coin,eye) or not disc_angle(aim,coin.line): continue
-			for age in mini(newest+1,coin.history.size()):
-				var point: Vector3 = coin.history[age]
-				if not disc_angle(eye.direction_to(point),coin.line): continue
-				var nearest := Geometry3D.get_closest_point_to_segment(point,eye,limit)
-				if point.distance_to(nearest) > DISC_RADIUS or p.body.ray(eye,point): continue
-				if age < newest or eye.distance_squared_to(point) < eye.distance_squared_to(bounce):
-					disc = coin
-					bounce = point
-					newest = age
-				break
-	var ricochet := bounce.is_finite()
-	# The coin supplies its own spark and outgoing tracer. A second impact
-	# flare or bullet hole here would obscure the next shot of a fan.
-	var impact := not ricochet and (not hit.is_empty() or not wall.is_empty())
-	_shot(p,eye,bounce if ricochet else hit.get("point",end),kit.name,impact,charged)
+# The camera and coin blend together over the last physics step. Project
+# their relative motion onto the plane perpendicular to the aim ray and
+# find the closest displayed position, measured back from the live tick.
+static func _fan_rewind(coin: Dictionary, eye: Vector3, previous_eye: Vector3, aim: Vector3, continuing: bool) -> float:
+	if coin.history.size() < 2 or previous_eye.distance_squared_to(eye) >= Pilot.MAX_VIEW_STEP_SQ: return 0.
+	var current: Vector3 = coin.position-eye
+	var offset := current.slide(aim)
+	if offset.length_squared() <= DISC_RADIUS*DISC_RADIUS and disc_angle(current.normalized(),coin.line,continuing): return 0.
+	var change: Vector3 = (coin.history[1]-previous_eye).slide(aim)-offset
+	if change.is_zero_approx(): return 0.
+	return clampf(-offset.dot(change)/change.length_squared(),0.,1.)
+
+# Test the crosshair before rolling fan spread. Clip at the first solid hit
+# only if a coin is actually under the crosshair. Prefer the most recent
+# sample across all coins, then the nearest coin on that ray.
+func _aimed_coin(p: Dictionary, eye: Vector3, aim: Vector3, limit: Vector3, fan: bool) -> Dictionary:
+	var best := {}
+	var newest := DISC_HISTORY
+	var clipped := false
+	for coin in orbs:
+		if coin.kind != "Disc" or coin.owner != p.id: continue
+		var continuing: bool = fan and coin.get("fan_hit",false)
+		# The displayed coin can be one sample behind the live position. A
+		# fan's opening round must clear the throw line on both aim and sample.
+		if not _live_disc(coin,eye,fan) or not disc_angle(aim,coin.line,continuing): continue
+		for age in mini(newest+1,coin.history.size()):
+			var point: Vector3 = coin.history[age]
+			var origin := eye
+			if fan and age == 0:
+				var previous_eye: Vector3 = p.get("coin_eye",eye)
+				var back := _fan_rewind(coin,eye,previous_eye,aim,continuing)
+				if back > 0.:
+					origin = eye.lerp(previous_eye,back)
+					point = point.lerp(coin.history[1],back)
+			if not disc_angle(origin.direction_to(point),coin.line,continuing): continue
+			var seen := point+(eye-origin)
+			var nearest := Geometry3D.get_closest_point_to_segment(seen,eye,limit)
+			if seen.distance_to(nearest) > DISC_RADIUS: continue
+			if not clipped:
+				limit = p.body.ray(eye,limit).get("position",limit)
+				limit = _trace(p,eye,limit).get("point",limit)
+				clipped = true
+				nearest = Geometry3D.get_closest_point_to_segment(seen,eye,limit)
+				if seen.distance_to(nearest) > DISC_RADIUS: continue
+			if p.body.ray(eye,point): continue
+			if origin != eye and (p.body.ray(origin,point) or _trace(p,eye,point)): continue
+			if age < newest or eye.distance_squared_to(point) < eye.distance_squared_to(best.point):
+				best = {"disc":coin,"point":point}
+				newest = age
+			break
+	return best
+
+func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charged: bool, reflected := false, spread := 0.):
+	var frontier: bool = kit.name == "Revolver" and not kit.has("pistol") and not reflected
+	var redirect := _aimed_coin(p,eye,aim,_shot_end(eye,aim,kit.reach),charged) if frontier and orbs else {}
+	var ricochet := not redirect.is_empty()
+	var hit := {}
+	var impact := false
+	var end: Vector3
+	if ricochet:
+		# Only the outgoing tracer and spark should mark a successful coin hit.
+		end = redirect.point
+	else:
+		if kit.name == "Minigun" and not reflected: spread = 1.8
+		if spread: aim = _spread_aim(p,aim,spread)
+		end = _shot_end(eye,aim,kit.reach)
+		var wall: Dictionary = p.body.ray(eye,end)
+		if wall: end = wall.position
+		hit = _trace(p,eye,end)
+		end = hit.get("point",end)
+		impact = not hit.is_empty() or not wall.is_empty()
+	_shot(p,eye,end,kit.name,impact,charged)
 	if p.has("range_stats"): p.range_stats.shots += 1
 	var amount: float = kit.power
 	if charged: amount = FAN_DAMAGE if kit.name == "Revolver" else 100.
@@ -1006,9 +1049,9 @@ func _hitscan(p: Dictionary, eye: Vector3, aim: Vector3, kit: Dictionary, charge
 		p.refund_seq += 1
 		# A snapshot may arrive after the last hammer stroke has finished.
 		p.refund_fan = charged
-		hit = _ricochet(p,disc,bounce,charged)
+		hit = _ricochet(p,redirect.disc,end,charged)
 		if not hit: return
-		aim = bounce.direction_to(hit.point)
+		aim = end.direction_to(hit.point)
 	if hit.has("beacon"):
 		_damage_beacon(p,hit.beacon,amount)
 	elif hit:
@@ -1104,13 +1147,17 @@ func _clear_deployables(p: Dictionary):
 	var beacon := _owned(p,"Beacon")
 	if beacon: beacons.erase(beacon)
 
-# A coin must move away from the original sightline and out of the overhead
-# cone. The same test drives the gold ring, live shots and rewound positions.
-static func disc_angle(direction: Vector3, line: Vector3) -> bool:
-	return direction.y < cos(deg_to_rad(15.)) and direction.dot(line) < cos(deg_to_rad(10.))
+# The overhead cone applies to every ray and position. Once a fan has
+# struck this coin it can track it back across the original throw line.
+static func disc_angle(direction: Vector3, line: Vector3, allow_return := false) -> bool:
+	return direction.y < cos(deg_to_rad(15.)) and (allow_return or direction.dot(line) < cos(deg_to_rad(10.)))
+
+static func _live_disc(disc: Dictionary, eye: Vector3, allow_return: bool) -> bool:
+	if disc.age < DISC_ARM_TICKS or disc.has("rest_normal"): return false
+	return disc_angle(eye.direction_to(disc.position),disc.line,allow_return)
 
 static func disc_ready(disc: Dictionary, eye: Vector3) -> bool:
-	return disc.age >= DISC_ARM_TICKS and not disc.has("rest_normal") and disc_angle(eye.direction_to(disc.position),disc.line)
+	return _live_disc(disc,eye,disc.get("fan_hit",false))
 
 func _active_coin(p: Dictionary) -> bool:
 	if not p.alive or not p.body: return false
@@ -1189,7 +1236,9 @@ func _ricochet(p: Dictionary, disc: Dictionary, origin: Vector3, fan := false) -
 	disc.banked = false
 	# Fans can track a single uninterrupted arc. Only a single shot resets
 	# the clock, changes the sightline and advances the kick sequence.
-	if not fan:
+	if fan:
+		disc.fan_hit = true
+	else:
 		var kick: Vector3 = DISC_KICKS[disc.kick]
 		disc.velocity = disc.throw_motion + kick.rotated(Vector3.UP,disc.yaw)
 		disc.kick = (disc.kick+1)%DISC_KICKS.size()
@@ -1617,6 +1666,9 @@ func _coin_contact(disc: Dictionary, owner: Dictionary, end: Vector3) -> Vector3
 
 func _move_disc(disc: Dictionary, owner: Dictionary):
 	var body: Pilot = owner.body
+	# The last round still gets the earned angle. Clear it before publishing
+	# the next view, including when a reload or weapon change cancels the fan.
+	if not owner.salvo: disc.erase("fan_hit")
 	disc.previous = disc.position
 	var end: Vector3 = disc.position + disc.velocity * Pilot.DT
 	var wall := body.ray(disc.position,end)
@@ -1643,7 +1695,7 @@ func _move_disc(disc: Dictionary, owner: Dictionary):
 	# Launch positions must never become valid through the shot history.
 	if disc.age < DISC_ARM_TICKS: return
 	disc.history.push_front(end)
-	if disc.history.size() > 7: disc.history.pop_back()
+	if disc.history.size() > DISC_HISTORY: disc.history.pop_back()
 
 func _projectiles():
 	if orbs.is_empty(): return

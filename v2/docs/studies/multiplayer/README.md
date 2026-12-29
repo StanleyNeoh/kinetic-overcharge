@@ -24,7 +24,7 @@ To check [weapon actions](../../../game/tests/weapon_network.gd), use the same t
 & $godot --headless --path v2/game --script res://tests/weapon_network.gd '--' --room=LPTEST01 --teams --rtc @peer
 ```
 
-The guest plants and detonates a mine, catches a shot from the host, spends the charge on a left vault and tracks a steep coin toss with fan fire. The host checks what the opposing player can see and how much the redirected rounds deal. On Linux x86-64 with Godot 4.8 and protocol `ko-v2-9`, both local transports returned all six rounds on one coin. See [weapon results](schema.md#weapon-actions) for the required checks.
+The guest plants and detonates a mine, catches a shot late in the half-second window and spends the charge on a left vault. The guest then fans a steep toss and repeats with a level toss that crosses the throw line mid-burst. The host checks that only the owner sees the tracking state and that redirects deal 35 damage. On Linux x86-64 with Godot 4.8 and protocol `ko-v2-9`, both local transports returned six rounds on each throw. See [weapon results](schema.md#weapon-actions) for the required checks.
 
 The [room fixture](../../../game/tests/link_latency.gd) enters the team lobby, joins the opposing side and holds forward from tick 35 until tick 200, or 335 in the stalled run.
 

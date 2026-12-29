@@ -75,8 +75,9 @@ func status() -> String:
 		var player: Dictionary = game.teams.players[1]
 		if player.primed or player.vault: return "VAULT THROUGH THE BOT"
 		if player.catch_window: return "CATCH"
-		var left := posmod(next_attack-ticks,Combat.TwinFang.CATCH_DELAY)
-		return "CATCH NOW" if left <= Combat.TwinFang.CATCH_WINDOW else "SHOT IN   %.1f s"%(left/60.)
+		var left := next_attack-ticks
+		if left < 0: left = posmod(left,Combat.TwinFang.CATCH_DELAY)
+		return "CATCH NOW" if left < Combat.TwinFang.CATCH_WINDOW else "SHOT IN   %.1f s"%(left/60.)
 	if key == "vault_cut": return "CROSS THE BOT"
 	if key == "mine":
 		if game.team_state.me.mine_count: return "ARM OR HOLD TO DETONATE"
@@ -244,7 +245,7 @@ func bot(id: int) -> Array:
 			if t == 0: act("ability1")
 		"fang_catch","vault_combo":
 			if t == 0: act("catch")
-			if t == 20: act("fire" if key == "fang_catch" else "ability1")
+			if t == Combat.TwinFang.CATCH_WINDOW+8: act("fire" if key == "fang_catch" else "ability1")
 		"tap":
 			if t == 0:
 				act("charge")

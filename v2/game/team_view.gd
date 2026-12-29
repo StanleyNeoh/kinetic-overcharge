@@ -847,9 +847,9 @@ func present_decoys(state: Dictionary, dt: float):
 			decoys.erase(key)
 
 # Match the camera's render time, keeping the model and marker in world space.
-func coin_position(coin: Dictionary) -> Vector3:
+func coin_position(coin: Dictionary, fraction := -1.) -> Vector3:
 	if not coin.has("previous"): return coin.position
-	var fraction: float = game.view_fraction
+	if fraction < 0.: fraction = game.view_fraction
 	if coin.has("motion_tick"):
 		# Guests predict their own movement between snapshots. Advance the coin
 		# to the same tick using only its last known position and velocity.
@@ -861,6 +861,16 @@ func coin_position(coin: Dictionary) -> Vector3:
 			var wall: Dictionary = game.pilot.ray(coin.position,end)
 			return wall.position if wall else end
 	return coin.previous.lerp(coin.position,fraction)
+
+func gold_ring(coin: Dictionary, point: Vector3) -> bool:
+	if not coin.own: return false
+	var aim: Vector3 = game.camera.global_position.direction_to(point)
+	if not Combat.disc_angle(aim,coin.line,coin.get("fan_hit",false)): return false
+	# A turn can carry the live coin overhead before the rendered frame
+	# catches up. The server always checks the overhead limit at both times.
+	if game.view_fraction >= 1.: return true
+	var eye: Vector3 = game.pilot.position+game.pilot.eye_offset
+	return Combat.disc_angle(eye.direction_to(coin_position(coin,1.)),coin.line,true)
 
 var imprint_suit: Suit
 var imprint_paint := StandardMaterial3D.new()

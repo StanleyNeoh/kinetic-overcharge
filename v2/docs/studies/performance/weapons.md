@@ -67,7 +67,7 @@ The [baseline](linux-20261229/before-visual.log) and [optimized](linux-20261229/
 
 ## Reproduce
 
-Install the [Linux editor and templates](../../../game/README.md#local-editor-setup) and Node.js (tested with 24.24.0). Run from the repository root on a quiet machine. Choose an available CPU pair or omit `KO_BENCH_CPUS`. The runner creates isolated copies and profiles under `build/v2-game/weapon-perf/` and leaves the ordinary application entry point intact.
+Install the [Linux editor and templates](../../../game/README.md#local-editor-setup) and Node.js (tested with 24.24.0). Run from the repository root at revision `fb245b1` on a quiet machine. Later changes to Twin Fang and Frontier intentionally change the replay. Choose an available CPU pair or omit `KO_BENCH_CPUS`. The runner creates isolated copies and profiles under `build/v2-game/weapon-perf/` and leaves the ordinary application entry point intact.
 
 ```bash
 KO_BENCH_CPUS=2,3 bash v2/tooling/benchmark-weapons.sh 567f919 8

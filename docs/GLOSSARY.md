@@ -143,10 +143,10 @@ Hold Aim with the katana to reflect frontal shots for one second, then halve fro
 Rogue’s paired swords in V2. Hold Fire to alternate blades six times per second. Each strike deals 45 damage to one target within 7 m.
 
 **Vaulting Cut**
-Press Ability with Twin Fang to arc past a target or around cover. Steer left or right at takeoff. Each opponent within 4.25 m as you pass takes 60 damage if the blade has a clear path. The vault recharges in three seconds.
+Press Ability with Twin Fang to vault 20 m from rest in half a second. Steer left or right at takeoff. The arc peaks 3.5 m above and 3 m to the side of your aim line. Each exposed opponent within 5 m as you pass takes 60 damage. The vault recharges in two seconds.
 
 **Catch**
-Tap Aim with Twin Fang to absorb one frontal shot in a 0.2-second window. Gold blades signal a second strike for 45 extra damage on the next Vaulting Cut. Each attempt starts a two-second cooldown.
+Tap Aim with Twin Fang to absorb one frontal shot in the next 0.5 seconds. Gold blades signal a second strike for 45 extra damage on the next Vaulting Cut. Each attempt starts a 1.25-second cooldown.
 
 **Heavy cut**:
 In V2, a normal katana cut deals 45 damage within 4.2 m. Hold Fire for 0.5 seconds and release to crit for 90 damage within 6.5 m. The charged cut also sends out an energy wave that deals 45 body damage and skips pilots already struck by the blade.
@@ -163,7 +163,7 @@ A **Rogue** katana ability that spends a charge to turn towards the crosshair, g
 In V2, press Ability with Flashpoint to blind facing enemies in a 90-degree cone within 15 m. Flash Pulse blocks sight for 0.8 seconds, then fades over 0.35 seconds. Tap Aim for Afterimage to move up to 9 m in 0.15 seconds once per second. Opponents flashed during the previous second see an image at the original position.
 
 **Ricochet Coin**:
-In V2, press Ability with Frontier to toss a coin. The coin inherits your velocity and can bounce off walls and ceilings. Steep throws drift right. After 0.2 seconds, a gold ring appears when the coin is more than 15° from straight up and more than 10° from the throw or last single hit. A hit returns one round and redirects it to the nearest visible enemy within 28 m. A single shot deals a 90-damage crit and kicks the coin away. A fan round deals 35 damage and lets the coin continue on its arc. V1 uses a 25 m range.
+In V2, press Ability with Frontier to toss a coin. The coin inherits your velocity and can bounce off walls and ceilings. Steep throws drift right. After 0.2 seconds, a gold ring appears when the coin is more than 15° from straight up and more than 10° from the throw or last single hit. A hit returns one round and redirects it to the nearest visible enemy within 28 m. A single shot deals a 90-damage crit and kicks the coin away. A fan round deals 35 damage and leaves the coin on its arc. Once the fan hits, keep tracking that coin even if it crosses the throw line. The 15° overhead limit always applies. V1 uses a 25 m range.
 
 **Smoke decoy**:
 A stationary cloud the **Hacker** deploys with the shotgun. The double sprints along the Hacker's heading, jumps and glides. An airborne double flies immediately along the Hacker's aim. Its dense core blocks vision, outlines and lock-on for everyone except the pilot who deployed it.

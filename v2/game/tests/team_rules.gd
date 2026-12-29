@@ -27,7 +27,7 @@ func fire_weapon(held := {}):
 
 func _initialize():
 	await process_frame
-	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, overlapping_marks, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_angles, coin_fan, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, vault_cut, vault_cover, vault_landing, fang_catch, catch_projectiles, demolisher, mine_triggers, mine_limit, mine_disarm, mine_cleanup, blade_combo, blade_wave, sniper_charge, sniper_range, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
+	for test in [timed_modes, capture_zone, hammer_throw, hammer_run, hammer_jump, roster, decoy_takeoff, flags_and_sight, contested_flags, beacons, beacon_hits, damage_tiers, revolver, projectile_headshots, movement_accuracy, projectile_accuracy, flashbang, coin_impact, coin_landing, mirage_switch, marksman, overlapping_marks, autocannon, coin_motion, coin_bounce, coin_stack, coin_paths, coin_timing, coin_angles, coin_fan, coin_fan.bind(40,0.), coin_fan.bind(30,30.), coin_fan_limits, coin_fan_motion, coin_shots, coin_targeting, coin_range, fan_fire, respawn_deployables, projectile_parry, reflect_gap, twin_fang, vault_cut, vault_cover, vault_landing, fang_catch, catch_projectiles, demolisher, mine_triggers, mine_limit, mine_disarm, mine_cleanup, blade_combo, blade_wave, sniper_charge, sniper_range, sword, dash_recharge, minigun, shot_counts, enemy_health, rockets, sentry, sentry_equipment, charge_and_lock, airshots, missile_ammo, operator_and_reload, class_switch, action_view, pursuit_reset, departures, cover, encounters, effects, loadouts, ties, rounds, round_resources, melee, guest_melee]:
 		teams = Teams.new()
 		if test.call() != true:
 			failed += 1
@@ -1263,7 +1263,8 @@ func coin_angles() -> bool:
 	check(p.refund_seq == 1,"a follow-up cannot reuse the single shot sightline")
 	return true
 
-func coin_fan() -> bool:
+func coin_fan(release_tick := 14, speed := 0.) -> bool:
+	# Preloading, charging alongside a toss and inheriting sideways motion.
 	duel()
 	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
 	var p: Dictionary = teams.players[1]
@@ -1271,13 +1272,14 @@ func coin_fan() -> bool:
 	var combat = teams.combat
 	p.slot = 1
 	p.body.position = Vector3(0,80,0)
+	p.body.velocity = Vector3.RIGHT*speed
 	q.body.position = Vector3(6,80,-5)
 	q.body.hp = 500
 	teams.aim(1,0,0)
 	teams.action(1,"charge",{})
-	combat_ticks(28)
+	combat_ticks(40-release_tick)
 	teams.action(1,"ability",{})
-	combat_ticks(14)
+	combat_ticks(release_tick)
 	var coin: Dictionary = combat._owned(p,"Disc")
 	var eye: Vector3 = p.start+p.body.eye_offset
 	var start: Vector3 = coin.position
@@ -1286,6 +1288,9 @@ func coin_fan() -> bool:
 	var line: Vector3 = coin.line
 	for i in 5*combat.FAN_INTERVAL+1:
 		var aim := eye.direction_to(coin.position)
+		var state: Dictionary = teams.state_for(1)
+		var row: Dictionary = state.orbs[0]
+		check(state.me.disc_active and combat.disc_angle(aim,row.line,row.get("fan_hit",false)),"gold ring through a tracked fan at tick "+str(coin.age))
 		teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
 		if i == 0: teams.action(1,"release_charge",{})
 		combat_ticks(1)
@@ -1297,6 +1302,91 @@ func coin_fan() -> bool:
 		check(coin.line == line and not coin.kick and coin.history == [coin.position],"no kick or stale hit position after round "+str(hits))
 		check(not p.shot[combat.Shot.HIT] and p.bursts.back().event[2] == "Ricochet","each redirect shows only the coin spark")
 	check(not p.salvo and not p.charging and not p.reload,"fan ends after the original six queued rounds")
+	if release_tick == 40:
+		check(not teams.state_for(1).me.disc_active,"the original angle restriction returns after the last round")
+	return true
+
+func coin_fan_limits() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
+	var p: Dictionary = teams.players[1]
+	var combat = teams.combat
+	var wall := test_wall()
+	p.slot = 1
+	teams.action(1,"charge",{})
+	teams.action(1,"ability",{})
+	combat_ticks(55)
+	var coin: Dictionary = combat._owned(p,"Disc")
+	var eye: Vector3 = p.start+p.body.eye_offset
+	# The last rendered sample is gold, but the next tick has already
+	# carried the coin back inside ten degrees of the throw.
+	var last_gold: Vector3 = coin.previous
+	var seen := eye.direction_to(last_gold)
+	check(combat.disc_angle(seen,coin.line) and not combat.disc_ready(coin,eye),"release at the gold ring boundary")
+	teams.aim(1,0.,asin(seen.y))
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	check(p.refund_seq == 1 and p.shot[combat.Shot.END] == last_gold,"release can hit the last visible gold sample")
+	var shared: Dictionary = teams.broadcast_views()
+	var mine: Dictionary = teams.state_for(1,{},55,shared).orbs[0]
+	var other: Dictionary = teams.state_for(2,{},55,shared).orbs[0]
+	check(mine.get("fan_hit",false) and not other.has("fan_hit"),"the fan angle is private to the coin owner")
+	teams.aim(1,PI,0.)
+	combat_ticks(combat.FAN_INTERVAL)
+	check(p.shot_seq == 2 and p.refund_seq == 1 and p.ammo[1] == 5,"looking away misses the next fan round")
+	var open: Vector3 = eye+Vector3.FORWARD*5.
+	coin.position = eye+Vector3.UP*5.
+	coin.history = [coin.position,open]
+	check(not combat.disc_ready(coin,eye) and not combat._aimed_coin(p,eye,Vector3.FORWARD,eye+Vector3.FORWARD*50.,true),"a past hit cannot bypass a live overhead coin")
+	coin.position = eye+Vector3.FORWARD*16.
+	coin.history = [coin.position]
+	check(not combat._aimed_coin(p,eye,Vector3.FORWARD,eye+Vector3.FORWARD*50.,true),"a wall stops a tracked fan shot")
+	coin.position = open
+	coin.history = [open]
+	check(not combat._aimed_coin(p,eye,Vector3.FORWARD,eye+Vector3.FORWARD*50.,false),"a single shot cannot borrow the fan angle")
+	var second: Dictionary = coin.duplicate(true)
+	second.erase("fan_hit")
+	second.line = Vector3.LEFT
+	second.position = eye+Vector3.LEFT*3.
+	second.history = [second.position]
+	combat.orbs.append(second)
+	check(not combat._aimed_coin(p,eye,Vector3.LEFT,eye+Vector3.LEFT*50.,true),"a second coin must earn its own opening hit")
+	check(combat.disc_ready(coin,eye),"the tracked coin is still eligible")
+	var q: Dictionary = teams.players[2]
+	q.start = eye+Vector3.FORWARD*3.-q.body.eye_offset
+	check(not combat._aimed_coin(p,eye,Vector3.FORWARD,eye+Vector3.FORWARD*50.,true),"a pilot in front of the coin blocks the fan")
+	teams.action(1,"slot_1",{})
+	combat_ticks(1)
+	check(not p.salvo and not combat.disc_ready(coin,eye),"a cancelled fan cannot leave the throw angle open")
+	wall.free()
+	return true
+
+func coin_fan_motion() -> bool:
+	duel()
+	teams.action(1,"class",{"role":"Rogue","revolver":"Frontier"})
+	var p: Dictionary = teams.players[1]
+	var combat = teams.combat
+	p.slot = 1
+	p.body.position = Vector3(0,80,0)
+	bodies[2].position = Vector3(6,80,-5)
+	teams.aim(1,0,0)
+	teams.action(1,"charge",{})
+	teams.action(1,"ability",{})
+	combat_ticks(39)
+	var coin: Dictionary = combat._owned(p,"Disc")
+	var before: Vector3 = p.body.position+p.body.eye_offset
+	teams.before_tick()
+	p.body.position.x += .6
+	teams.after_tick()
+	# A frame halfway through the turn blends both the eye and the coin.
+	var eye: Vector3 = p.body.position+p.body.eye_offset
+	var visible: Vector3 = coin.previous.lerp(coin.position,.5)
+	var aim := before.lerp(eye,.5).direction_to(visible)
+	check(not combat._aimed_coin(p,eye+Vector3.RIGHT*5.,aim,eye+Vector3.RIGHT*5.+aim*50.,true),"a large correction cannot bridge a gap to the old camera")
+	teams.aim(1,atan2(-aim.x,-aim.z),asin(aim.y))
+	teams.action(1,"release_charge",{})
+	combat_ticks(1)
+	check(p.refund_seq == 1 and p.shot[combat.Shot.END].is_equal_approx(visible),"fan hits the displayed coin between two moving camera positions")
 	return true
 
 func coin_shots() -> bool:
@@ -1435,6 +1525,8 @@ func coin_range() -> bool:
 		coin.position = eye+Vector3.FORWARD*5.+Vector3.RIGHT*offset
 		coin.history = [coin.position]
 		check(Pilot.Utility.core_contact(eye,eye+Vector3.FORWARD*10.,coin).is_finite() == (offset < .12),"enemy coin hit boundary at %.3f m"%offset)
+		var fan: Dictionary = combat._aimed_coin(p,eye,Vector3.FORWARD,eye+Vector3.FORWARD*10.,true)
+		check(not fan.is_empty() == (offset < .12),"fan hit boundary at %.3f m"%offset)
 		combat._hitscan(p,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
 		check(coin.history.is_empty() == (offset < .12),"coin hit boundary at %.3f m"%offset)
 	check(p.refund_seq == 1 and p.ammo[1] == 6,"only a live coin hit refunds without a target")
@@ -1642,15 +1734,24 @@ func fang_duel():
 	teams.aim(2,PI,0)
 	combat_ticks(24)
 
+func vault_floor() -> StaticBody3D:
+	var floor_body := test_wall()
+	floor_body.get_child(0).shape.size = Vector3(20,.2,60)
+	floor_body.position.y = 78.999
+	floor_body.force_update_transform()
+	return floor_body
+
 func vault_cut() -> bool:
 	fang_duel()
+	var platform := vault_floor()
 	var p: Dictionary = teams.players[1]
 	var q: Dictionary = teams.players[2]
 	var origin: Vector3 = p.body.position
+	q.body.position = origin+Vector3.FORWARD*10.
 	check(teams.action(1,"ability",{"x":"left"}) == "Invalid direction","only integer steering is accepted")
 	teams.action(1,"ability",{"x":-100})
 	tick()
-	check(p.vault_cd == 180 and teams.state_for(1).me.cd1 == 3. and p.body.vault_ticks == Pilot.VAULT_TICKS-1,"vault starts a three second cooldown")
+	check(p.vault_cd == 120 and teams.state_for(1).me.cd1 == 2. and p.body.vault_ticks == 29,"half-second vault starts a two second cooldown")
 	check(teams.state_for(2).players[1].blade.vault == p.body.vault_ticks and not p.body.tethered,"opponents see an untethered vault")
 	var replay := Pilot.new()
 	root.add_child(replay)
@@ -1662,18 +1763,22 @@ func vault_cut() -> bool:
 		tick()
 		replay.step([0.,0.,Vector2.ZERO,0])
 		if i+2 == Pilot.VAULT_TICKS/2:
-			check(p.body.position.distance_to(origin+Vector3(-3,2.1,-6.05)) < .01,"left vault clears the opponent at the apex")
+			check(p.body.position.distance_to(origin+Vector3(-3,3.5,-10)) < .01,"left vault clears the opponent at the apex")
 			check(q.body.hp == 40 and q.last_damage_kind == "Vaulting Cut","crossing delivers one 60 damage cut")
 	check(replay.position.distance_to(p.body.position)<.001 and replay.velocity==p.body.velocity,"guest replay reproduces the arc and exit speed")
 	replay.free()
-	check(p.body.position.distance_to(origin+Vector3.FORWARD*12.1)<.01 and p.body.velocity == Vector3.FORWARD*33.,"clear exit carries momentum")
+	platform.free()
+	check(p.body.position.distance_to(origin+Vector3.FORWARD*20.)<.01 and p.body.velocity == Vector3.FORWARD*40.,"clear exit carries momentum")
 	check(q.body.hp == 40 and not p.vault and not p.body.vault_ticks,"no repeat damage or attack from a second press")
-	combat_ticks(p.vault_cd-1)
+	combat_ticks(p.vault_cd-2)
+	teams.action(1,"ability",{})
+	combat_ticks(1)
+	check(not p.vault and p.vault_cd == 1,"one tick early cannot restart a vault")
 	p.body.velocity = Vector3.FORWARD*52.
 	q.body.position = Vector3(30,80,30)
 	teams.action(1,"ability",{"x":50})
-	tick({},11)
-	check(p.body.position.x > 2.99 and p.body.velocity.z == -52. and not p.ready_target,"right vault works with no target and preserves flight speed")
+	tick({},15)
+	check(p.body.position.x > 2.99 and p.body.velocity.z == -52. and not p.ready_target,"right vault is ready on time and preserves faster flight speed")
 	teams.action(1,"slot_2",{})
 	tick()
 	check(not p.body.fang_drawn and not p.body.vault_ticks and not p.vault,"switching weapons cancels the arc")
@@ -1681,8 +1786,13 @@ func vault_cut() -> bool:
 
 func vault_cover() -> bool:
 	fang_duel()
-	var wall := test_wall()
 	var p: Dictionary = teams.players[1]
+	bodies[2].position = p.body.position+Vector3.FORWARD*10.
+	teams.action(1,"ability",{})
+	tick({},Pilot.VAULT_TICKS)
+	check(bodies[2].position.y < 77. and bodies[2].hp == 100,"an opponent falling below blade reach escapes the cut")
+	p.vault_cd = 0
+	var wall := test_wall()
 	p.body.position.z = -8.
 	bodies[2].position = Vector3(0,80,-14)
 	teams.action(1,"ability",{})
@@ -1700,22 +1810,19 @@ func vault_cover() -> bool:
 func vault_landing() -> bool:
 	fang_duel()
 	var p: Dictionary = teams.players[1]
-	var floor_body := test_wall()
-	floor_body.get_child(0).shape.size = Vector3(20,.2,60)
-	floor_body.position.y = 78.97
-	floor_body.force_update_transform()
+	var floor_body := vault_floor()
 	var pillar := test_wall()
 	pillar.get_child(0).shape.size = Vector3(1.,10.,1.)
-	pillar.position.z = -6.
+	pillar.position = Vector3(-1.5,80,-10.)
 	pillar.force_update_transform()
-	bodies[2].position = Vector3(1.,80,-6.)
+	bodies[2].position = Vector3(0,80,-10.)
 	p.body.ground = true
 	teams.action(1,"ability",{"x":-100})
 	tick({},Pilot.VAULT_TICKS)
-	check(p.body.ground and p.body.position.z < -12. and p.body.velocity.z < -32.9,"vault curves around a narrow pillar and carries speed onto level ground")
+	check(p.body.ground and p.body.position.z < -19.9 and p.body.velocity.z < -39.9,"vault curves around a narrow pillar and carries speed onto level ground")
 	check(bodies[2].hp == 100,"the crossing blade cannot reach through the pillar")
 	tick()
-	check(p.body.velocity.z < -31. and p.body.velocity.z > -33.,"landing brakes at the normal ground rate")
+	check(is_equal_approx(p.body.velocity.z,-40.+Pilot.GROUND_ACCEL*Pilot.DT),"landing brakes at the normal ground rate")
 	pillar.free()
 	floor_body.free()
 	return true
@@ -1728,6 +1835,8 @@ func fang_catch() -> bool:
 	var direction: Vector3 = (q.body.position+q.body.eye_offset).direction_to(p.body.position)
 	q.look = direction
 	teams.action(1,"catch",{})
+	combat_ticks(29)
+	check(p.catch_window == 2 and teams.state_for(2).players[1].blade["catch"] == 2,"opponents see the longer catch window")
 	teams.action(2,"fire",{})
 	combat_ticks(1)
 	check(p.primed and not p.catch_window and p.body.hp == 100 and q.body.hp == 100,"catch absorbs the first incoming shot without reflecting")
@@ -1750,15 +1859,18 @@ func catch_projectiles() -> bool:
 	var combat = teams.combat
 	teams.action(1,"catch",{})
 	combat_ticks(1)
-	check(p.catch_window == 12 and p.parry_cd == 120,"catch opens for a fifth of a second")
+	check(p.catch_window == 30 and p.parry_cd == 75 and teams.state_for(1).me.parry_cd == 1.25,"half-second catch recharges in 1.25 seconds")
 	var eye: Vector3 = p.start+Vector3.BACK*3.
 	combat._hitscan(q,eye,Vector3.FORWARD,combat.KITS.Rogue[1],false)
 	check(p.body.hp == 55 and not p.primed and p.catch_window,"a shot from behind bypasses catch")
-	combat_ticks(12)
+	combat_ticks(29)
+	check(p.catch_window == 1,"catch is still live on the last tick")
+	combat_ticks(1)
+	check(not p.catch_window and p.parry_cd == 45,"an unused catch ends after exactly half a second")
+	combat_ticks(43)
 	teams.action(1,"catch",{})
 	combat_ticks(1)
-	check(not p.catch_window and not p.primed,"missing a catch spends its cooldown")
-	combat_ticks(p.parry_cd)
+	check(not p.catch_window and not p.primed and p.parry_cd == 1,"missing a catch spends its cooldown")
 	teams.action(1,"catch",{})
 	combat._launch(q,"Shell",p.start+Vector3.FORWARD,Vector3.BACK*90.,120)
 	combat_ticks(1)

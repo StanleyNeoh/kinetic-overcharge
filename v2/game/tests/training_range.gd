@@ -174,19 +174,21 @@ func practice(key: String):
 			game.team_view.refresh(1./60.)
 		"vault_cut":
 			Input.action_press("right")
-			use_ability(11)
+			use_ability(15)
 			Input.action_release("right")
 			check(game.pilot.position.x > game.teams.players[2].body.position.x+2.9 and not game.pilot.hook_flying,"held strafe selects the side of the vault")
 			check(game.teams.players[2].body.hp == 40 and game.team_state.me.cd1 > 0,"vault cuts at the apex and starts cooldown")
 		"fang_catch","vault_combo":
-			tick(110)
+			tick(40)
+			check(guide.drill.status() != "CATCH NOW","the shorter retry timer cannot prompt a catch before the first shot")
+			tick(50)
 			check(guide.drill.status() == "CATCH NOW","catch prompt just before the shot")
 			mouse(MOUSE_BUTTON_RIGHT,true)
 			mouse(MOUSE_BUTTON_RIGHT,false)
-			tick(8)
+			tick(28)
 			check(game.team_state.me.blade.primed and game.pilot.hp == 100,"a tap catches the instructor's round")
 			if key == "vault_combo":
-				use_ability(12)
+				use_ability(16)
 				check(not game.teams.players[2].alive and not game.team_state.me.blade.primed,"full-health bot falls to the charged double cut")
 		"fang_strikes":
 			mouse(MOUSE_BUTTON_LEFT,true)
@@ -420,10 +422,12 @@ func check_instructor(key: String):
 			tick(70)
 			check(p.beacon_cd > 0 and combat._owned(p,"Beacon").is_empty(),"instructor wave destroys the beacon")
 		"fang_strikes": check(game.pilot.hp == 10 and p.last_damage_kind == "Twin Fang","two blade strikes")
-		"vault_cut": check(game.pilot.hp == 40 and bot.body.vault_ticks,"instructor vault cuts on crossing")
+		"vault_cut":
+			tick(2)
+			check(game.pilot.hp == 40 and bot.body.vault_ticks,"instructor vault cuts on crossing")
 		"fang_catch","vault_combo":
-			check(bot.parry_cd and not bot.primed,"waiting out the bot's catch works")
-			tick(20)
+			check(bot.catch_window and not bot.primed,"instructor shows the full catch window")
+			tick(40)
 			check(game.pilot.hp == (55 if key == "fang_catch" else 40),"unpowered instructor attack "+key)
 		"afterimage": check(p.flash > 0 and p.imprint.get("active",false),"flash and sidestep")
 		"pistol": check(game.pilot.hp == 50 and p.last_damage_kind == "Flashpoint","two Flashpoint shots")

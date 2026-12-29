@@ -101,9 +101,10 @@ func _vault(teams, p: Dictionary, bot, distance: float) -> Dictionary:
 	for side in [lane,-lane]:
 		var start := body.global_transform
 		var clear := true
-		for tick in [5,11,17,Pilot.VAULT_TICKS,Pilot.VAULT_TICKS+1]:
+		for section in range(1,6):
 			var point := stop
-			if tick<=Pilot.VAULT_TICKS:
+			if section<=4:
+				var tick := roundi(Pilot.VAULT_TICKS*section/4.)
 				point = body.position+aim*speed*Pilot.DT*tick+Pilot.cut_offset(aim,side,tick)
 			if body.test_move(start,point-start.origin) or _ally_on_path(teams,p,start.origin,point,1.5):
 				clear = false

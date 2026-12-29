@@ -696,7 +696,7 @@ func _process(dt: float):
 			# Keep aim current even between simulation steps. Only blend
 			# consecutive eye positions, never a respawn or large correction.
 			var eye := pilot.position+pilot.eye_offset+prediction.view_offset
-			if previous_eye.distance_squared_to(eye) < 16.:
+			if previous_eye.distance_squared_to(eye) < Pilot.MAX_VIEW_STEP_SQ:
 				view_fraction = Engine.get_physics_interpolation_fraction()
 			camera.position = previous_eye.lerp(eye,view_fraction)
 			camera.rotation = Vector3(pitch,yaw,0)

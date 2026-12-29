@@ -182,9 +182,9 @@ Match bots carry Frontier. They toss Ricochet Coins with Ability and use Fire fo
 
 ### Twin Fang
 
-[Rogue](../game/bot_rogue.gd) projects a visible opponent’s motion, then checks the capsule path, allies and stopping distance on both sides. At the minimum speed of 33 m/s the vault travels 12.1 m in 22 ticks. At its midpoint the Rogue is 3 m to one side and 2.1 m above the forward path. The vault can hit each opponent once as the Rogue crosses them. A wall can shield an opponent even when the Rogue clears it.
+[Rogue](../game/bot_rogue.gd) projects a visible opponent’s motion, then checks the capsule path, allies and stopping distance on both sides. At the minimum speed of 40 m/s the vault travels 20 m in 30 ticks. At its midpoint the Rogue is 3 m to one side and 3.5 m above the forward path. The vault can hit each opponent within 5 m once on crossing and recharges in 120 ticks (2 seconds). A wall can shield an opponent even when the Rogue clears it.
 
-Against a pilot facing the blades, the bot can try a 12-tick catch. A caught shot adds a 45-damage second strike to the next 60-damage vault. A miss leaves the catch on cooldown for two seconds. Normal attacks alternate every ten ticks within 7 m. Both primaries allow flight and slot 3 Grapple. Guard and Dash slash require the katana.
+Against a pilot facing the blades, the bot can try a 30-tick catch (0.5 seconds). A caught shot adds a 45-damage second strike to the next 60-damage vault. Each attempt starts a 75-tick cooldown (1.25 seconds). Normal attacks alternate every ten ticks within 7 m. Both primaries allow flight and slot 3 Grapple. Guard and Dash slash require the katana.
 
 ### Dash slash
 
@@ -216,7 +216,9 @@ A dash that only dodges can be a success. Measure whether the Rogue reaches cove
 
 **Rules.** The Rogue carries up to three [coins](../game/team_combat.gd). Each inherits the pilot's velocity at release. Steep throws peel to the right. Walls and ceilings can deflect a coin. Landing closes the shot window and clears its history. Coins recharge one at a time every two seconds.
 
-The owner can hit a moving coin after 12 ticks (0.2 seconds) once it has cleared a 15° cone around straight up and a 10° cone around the throw or most recent single hit. The same limits apply to the aim ray and recent flight samples. Each hit within the 12 cm radius refunds one round. A single shot renews the three-second lifetime and kicks the coin right, left or up in sequence, relative to its original throw. Each kick includes the pilot's velocity at release. A fan leaves the coin on its current arc and clock. Each round must intersect it again.
+The owner can hit a moving coin after 12 ticks (0.2 seconds) once it has cleared a 15° cone around straight up and a 10° cone around the throw or most recent single hit. Each hit within the 12 cm radius refunds one round. A single shot renews the three-second lifetime and kicks the coin right, left or up in sequence, relative to its original throw. Each kick includes the pilot's velocity at release.
+
+Fan fire checks the crosshair against the coin before applying spread to direct shots. The first hit must clear the 10° limit on both the aim ray and the sampled position. It can use the last visible gold position as the coin returns. Later rounds in that burst may follow the same coin across the throw line. Each round must intersect it again. The coin keeps its arc and lifetime. The 15° overhead limit applies to the aim ray, the sampled position and the live coin throughout.
 
 The ricochet selects the nearest visible enemy head within 28 m of the coin. Cover and smoke block the shot. A single redirect crits. A fan redirect deals base damage even though it aims at the head.
 

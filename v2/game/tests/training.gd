@@ -97,6 +97,15 @@ func check_loadouts():
 			game.team_view.select_slot(1)
 			step()
 			check(game.team_state.me.weapon == "Twin Fang" and game.pilot.fang_drawn,"Twin Fang available on this course")
+			if game.training.map == 0:
+				var instant: bool = game.training.options.instant
+				game.training.options.instant = true
+				var p: Dictionary = game.teams.players[1]
+				p.vault_cd = 120
+				p.parry_cd = 75
+				step()
+				check(not p.vault_cd and not p.parry_cd,"Free World instant recharge clears both Twin Fang cooldowns")
+				game.training.options.instant = instant
 		game.team_action("class",{"role":role,"katana":"Katana"})
 		step()
 		for slot in [1,2,3]:

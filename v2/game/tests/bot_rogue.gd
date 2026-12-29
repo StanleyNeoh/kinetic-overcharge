@@ -200,9 +200,11 @@ func recovery() -> bool:
 
 func vault_paths() -> bool:
 	var at := Vector3(-25,.903,0)
-	var bot := start(at,at+Vector3.FORWARD*9.)
+	var bot := start(at,at+Vector3.FORWARD*17.)
 	var p: Dictionary = teams.players[1]
 	p.loadout.katana = "Twin Fang"
+	# At this range a blocked vault can otherwise fall back to throwing a coin.
+	p.coins = 0
 	bot.reset_life(p)
 	bot.intent = {"mode":"deathmatch","job":"solo","lane":1}
 	bot.tick = 100
@@ -216,14 +218,14 @@ func vault_paths() -> bool:
 	bot.facing_us = false
 	var plan := bot.rogue.plan(teams,p,bot,{})
 	check(plan.get("data",{}).get("x") == 100,"open preferred flank when the opponent looks away")
-	var right := block(at+Vector3(3,2,-6),Vector3(2,6,2))
+	var right := block(at+Vector3(3,3.5,-10),Vector3(2,6,2))
 	plan = bot.rogue.plan(teams,p,bot,{})
 	check(plan.get("data",{}).get("x") == -100,"vault on the free flank when the preferred path is blocked")
-	var left := block(at+Vector3(-3,2,-6),Vector3(2,6,2))
+	var left := block(at+Vector3(-3,3.5,-10),Vector3(2,6,2))
 	check(not bot.rogue.plan(teams,p,bot,{}),"two blocked flanks cancel the vault")
 	right.free()
 	left.free()
-	var end := block(at+Vector3(0,2,-18),Vector3(2,6,1))
+	var end := block(at+Vector3(0,2,-29),Vector3(2,6,1))
 	check(not bot.rogue.plan(teams,p,bot,{}),"the landing needs enough room to brake")
 	end.free()
 	bot.intent.job = "escort"

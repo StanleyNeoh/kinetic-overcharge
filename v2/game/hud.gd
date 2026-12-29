@@ -101,8 +101,10 @@ func draw_play(view):
 		course_info(minimal)
 		if game.team_state.get("armed",false):
 			var state: Dictionary = game.team_state
-			loadout(state.players[multiplayer.get_unique_id()],state.me,state.settings.abilities,minimal)
-			feedback(state.me,view)
+			var mine: Dictionary = state.players[multiplayer.get_unique_id()]
+			var on_coin: bool = mine.role == "Rogue" and scan_markers(state,mine)
+			loadout(mine,state.me,state.settings.abilities,minimal)
+			feedback(state.me,view,on_coin)
 	var p = game.pilot
 	var base := Vector2(26,y-100)
 	draw_rect(Rect2(base,Vector2(267,74)),BG)
@@ -359,12 +361,15 @@ func marker_visible(point: Vector3, clouds: Array, own := false) -> bool:
 		if closest.distance_to(cloud.position) < cloud.radius: return false
 	return true
 
-func scan_markers(state: Dictionary, mine: Dictionary):
+func scan_markers(state: Dictionary, mine: Dictionary, labels: Array[Rect2] = []) -> bool:
 	var closest := 65.
+	var on_coin := false
 	var mine_label := ""
 	var mine_pos := Vector2.ZERO
 	var mine_color := HOT
 	for orb in state.get("orbs",[]):
+		# Explore, Trial and Pursuit only need the thrower's own coin cue.
+		if not state.active and (orb.kind != "Disc" or not orb.own): continue
 		if orb.kind == "Mine" and orb.landed:
 			if game.camera.global_position.distance_squared_to(orb.position) > 24.*24. or not marker_visible(orb.position,state.clouds): continue
 			var pos: Vector2 = game.camera.unproject_position(orb.position)
@@ -388,14 +393,20 @@ func scan_markers(state: Dictionary, mine: Dictionary):
 		var tint := A.ICE if mine.team == orb.team else HOT
 		draw_arc(at,15.,0.,TAU,28,A.INK,5,true)
 		draw_arc(at,15.,0.,TAU,28,tint,2,true)
-		if orb.own and Combat.disc_angle(game.camera.global_position.direction_to(point),orb.line):
+		if game.team_view.gold_ring(orb,point):
+			# Keep the ring readable against the flash and reserve it before
+			# positioning pilot names and health bars.
+			var area := Rect2(at-Vector2.ONE*25.,Vector2.ONE*50.)
+			labels.append(area)
+			on_coin = on_coin or area.has_point(size*.5)
+			draw_arc(at,10.,0.,TAU,28,A.INK,4,true)
 			draw_arc(at,10.,0.,TAU,28,Emitter.DISC_LIGHT,2,true)
 		for axis in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			draw_line(at+axis*12.,at+axis*20.,tint,2,true)
 		if not orb.own: caption(at-Vector2(0,27),"COIN   %d HP"%orb.hp,tint,13)
 
 	if mine_label: caption(mine_pos,mine_label,mine_color,13)
-	if mine.role != "Hacker": return
+	if mine.role != "Hacker": return on_coin
 	var center := size*.5
 	for id in state.contacts:
 		var p: Dictionary = state.players[id]
@@ -418,6 +429,7 @@ func scan_markers(state: Dictionary, mine: Dictionary):
 		draw_polyline(points,Color("ff805a"),4,true)
 		if offscreen or id in state.me.obscured:
 			caption(anchor-direction*23,"%d m"%roundi(offset.length()),HOT,12)
+	return on_coin
 
 func recap_lines(state: Dictionary, view) -> Array[String]:
 	var id := multiplayer.get_unique_id()
@@ -543,8 +555,8 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 			marker(home+Vector3.UP*5,SUIT.COLORS[mine.team],"HOME   %d m"%distance)
 		else:
 			caption(Vector2(x,174),"Enter the home ring to score",L,17)
-	scan_markers(state,mine)
 	var labels: Array[Rect2] = []
+	var on_coin := scan_markers(state,mine,labels)
 	var pilots: Array[Rect2] = []
 	var incoming: bool = info.warning in ["Lock","Missile"]
 	var distant := []
@@ -639,7 +651,7 @@ func match_info(state: Dictionary, view, recap: Array[String] = []):
 		pilots.append_array(labels)
 		var warning := "MISSILE INBOUND" if info.warning == "Missile" else "MISSILE LOCK"
 		caption(missile_anchor(warning,pilots),warning,Color("ff6248"),23)
-	feedback(info,view)
+	feedback(info,view,on_coin)
 
 func tag_on_screen(pos: Vector2) -> bool:
 	return pos.y>=114 and pos.y<=size.y-120 and pos.x>=84 and pos.x<=size.x-84
@@ -903,7 +915,7 @@ static func damage_color(multiplier: float) -> Color:
 	if multiplier == Combat.MINI_CRIT_MULTIPLIER: return Color("ffde39")
 	return W
 
-func feedback(info: Dictionary, view):
+func feedback(info: Dictionary, view, on_coin := false):
 	var center := size/2
 	if view.options.numbers:
 		for pop in view.popups:
@@ -923,10 +935,11 @@ func feedback(info: Dictionary, view):
 		var tint := A.ICE if info.hit == "PROTECTED" else damage_color(factor)
 		if factor > 1.:
 			draw_arc(center,21,0,TAU,40,tint,2,true)
+		var inner := 22. if on_coin else 7.
 		for i in 4:
 			var ray := Vector2.RIGHT.rotated(PI/4+i*PI/2)
-			draw_line(center+ray*7,center+ray*18,A.INK,5,true)
-			draw_line(center+ray*7,center+ray*18,tint,3,true)
+			draw_line(center+ray*inner,center+ray*(inner+11.),A.INK,5,true)
+			draw_line(center+ray*inner,center+ray*(inner+11.),tint,3,true)
 		var label: String = info.hit
 		if factor > 1.:
 			label = Combat.crit_label(factor)

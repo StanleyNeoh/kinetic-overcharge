@@ -4,7 +4,7 @@
 
 ## Weapon actions
 
-[Weapon network](../../../game/tests/weapon_network.gd) prints `GUEST FAN refunds=<count> ammo=<rounds>` after the fan. The first field counts individual rounds returned to this guest. The second is the final cylinder count. At least two rounds must reach the same coin. The server checks that the coin stays in flight without a kick and that a redirect registers 35 damage at 1×. Both peers must emit `WEAPON NETWORK <host|guest> failed=false`, exit successfully and report no script or engine errors.
+[Weapon network](../../../game/tests/weapon_network.gd) prints `GUEST FAN refunds=<count> ammo=<rounds>` after each fan, first the steep toss and then the level toss. The first field counts rounds returned during that burst. The second is the final cylinder count. The guest must receive at least two refunds on the steep toss and at least four on the level toss. On the level toss the coin must remain eligible as it crosses back inside 10° of the throw. The server checks that the coin stays in flight without a kick and that a redirect registers 35 damage at 1×. Both peers must emit `WEAPON NETWORK <host|guest> failed=false`, exit successfully and report no script or engine errors.
 
 ## Connection attempts
 

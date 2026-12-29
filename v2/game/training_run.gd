@@ -211,6 +211,7 @@ func prepare() -> Dictionary:
 			me.charges = 3
 			me.recharge = 0
 			me.parry_cd = 0
+			me.vault_cd = 0
 			me.redirect = 0
 			me.beacon_cd = 0
 			me.smoke_cd = 0

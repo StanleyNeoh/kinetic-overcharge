@@ -57,8 +57,8 @@ func host_checks():
 		if not game.inbox.has(id): break
 		for orb in game.team_state.orbs:
 			if orb.kind == "Mine" and orb.landed and orb.armed and not orb.own: planted = true
-			if orb.kind == "Disc": check(not orb.has("line"),"coin sightline leaked to a rival")
-		if p.catch_window and not fired:
+			if orb.kind == "Disc": check(not orb.has("line") and not orb.has("fan_hit"),"coin tracking leaked to a rival")
+		if p.catch_window > 0 and p.catch_window <= 10 and not fired:
 			var direction: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(p.body.position)
 			game.yaw = atan2(-direction.x,-direction.z)
 			game.pitch = asin(direction.y)
@@ -101,7 +101,7 @@ func guest_checks():
 	game.pitch = 0.
 	press("aim",true)
 	press("aim",false)
-	for i in 36:
+	for i in 60:
 		await physics_frame
 		if game.team_state.me.blade.get("primed",false): break
 	check(game.team_state.me.blade.get("primed",false) and game.pilot.hp == 100.,"guest stored a frontal shot")
@@ -113,29 +113,45 @@ func guest_checks():
 	var spent := false
 	for i in 45:
 		await physics_frame
-		if game.pilot.vault_ticks and game.pilot.position.x < -2.: curved = true
+		if game.pilot.vault_ticks and game.pilot.position.x < -2. and game.pilot.position.y > ORIGIN.y+3.: curved = true
 		if game.team_state.me.blade.get("double",false): spent = true
 	check(curved and spent and game.team_state.me.cd1>0.,"guest replays the incoming left vault")
 	game.team_view.select_slot(2)
 	await step(30)
+	await track_fan(1.55,18)
+	await step(120) # Let the steep coin expire before tracking another.
+	await track_fan(0.,40)
+	# Leave through the game's normal channel shutdown before quitting.
+	game.offline("",true)
+	await step(12)
+
+func track_fan(pitch: float, release_tick: int):
+	var before: int = game.team_state.me.refund_seq
 	press("aim",true)
 	await step(30)
-	game.pitch = 1.55
+	game.yaw = 0.
+	game.pitch = pitch
 	game.team_action("ability")
-	await step(18)
+	await step(release_tick)
 	var released := false
+	var returned := false
 	for i in 48:
 		var orbs: Array = game.team_state.orbs
 		for orb in orbs:
-			if orb.kind != "Disc" or not orb.own: continue
+			if orb.kind != "Disc" or not orb.own or orb.has("rest_normal"): continue
 			check(orb.has("line") and orb.has("motion_tick"),"owner receives angle and flight samples")
 			var at: Vector3 = game.team_view.coin_position(orb)
 			var aim: Vector3 = (game.pilot.position+game.pilot.eye_offset).direction_to(at)
 			game.yaw = atan2(-aim.x,-aim.z)
 			game.pitch = asin(aim.y)
+			if orb.get("fan_hit",false) and aim.dot(orb.line) > cos(deg_to_rad(10.)):
+				returned = true
+				check(game.team_state.me.disc_active,"guest keeps the gold ring as the coin returns")
 			if not released:
 				press("aim",false)
 				released = true
 		await physics_frame
-	print("GUEST FAN refunds=",game.team_state.me.refund_seq," ammo=",game.team_state.me.ammo)
-	check(released and game.team_state.me.refund_seq>=2 and game.team_state.me.refund_fan,"fan confirmation reached guest")
+	var refunds: int = game.team_state.me.refund_seq-before
+	print("GUEST FAN refunds=",refunds," ammo=",game.team_state.me.ammo)
+	check(released and refunds>=2 and game.team_state.me.refund_fan,"fan confirmation reached guest")
+	if pitch == 0.: check(returned and refunds>=4,"late fan continues across the original throw line")

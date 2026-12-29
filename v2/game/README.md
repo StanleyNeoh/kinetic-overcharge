@@ -51,15 +51,15 @@ Open **Practice → School → Rogue** for the blade and [sidearm](../concepts/r
 - **Afterimage** moves you up to 9 m in 0.15 seconds along your movement input, or right with no input, without turning your aim. Tap Aim (right-click) once per second to sidestep. Obstacles stop the move. Use it within one second of Flash Pulse to leave an image at the flash position for affected opponents.
 - **Frontier** fires a single precision shot on Fire (left-click), dealing 45 body or 135 head damage. Hold Aim (right-click) to queue one more round every eight ticks, then release to fan up to six loaded rounds along the crosshair (35 body, 105 head).
 - **Ricochet Coin** launches on Ability (**E**). Steep throws drift right. Track the coin until its inner ring turns gold. It takes at least 0.2 seconds and must clear both straight up by 15° and the throw or last single hit by 10°. A hit refunds one round and redirects it to the nearest enemy visible from the coin within 28 m.
-- A **single** redirect crits for **90** and kicks the coin into a new arc. A **fan** redirect deals **35** with no crit or kick. Follow the moving coin to land several rounds in one fan. Each round must hit it separately. Direct fan headshots still deal **105**. Try **Interception → Fan the coin** to land two redirects in one burst, or swap sides to shoot down the instructor’s coin.
+- A **single** redirect crits for **90** and kicks the coin into a new arc. A **fan** redirect deals **35** with no crit or kick. After the first hit, keep the crosshair on the coin. Its ring stays gold as it crosses the throw line for the rest of that burst. The 15° overhead limit still applies. Each round checks your aim before fan spread. Direct fan headshots deal **105**. Try **Interception → Fan the coin** to land two redirects in one burst, or swap sides to shoot down the instructor’s coin.
 - **Katana** keeps the charged wave. Press Ability to spend one of three Dash slash charges on a forward strike for 70 damage. With the katana drawn, hold Aim to reflect frontal shots for the first second and halve frontal damage afterward. Release and raise guard again to reflect once the one-second recovery ends.
 - **[Twin Fang](../concepts/round-2/equipment/fangs.png)** puts one sword in each hand. Grapple stays in slot 3.
 
 | Twin Fang action | Default controls | Result |
 | --- | --- | --- |
 | Strike | Tap or hold left click | Alternate blades up to six times per second. Each strike deals 45 damage to the nearest target in a 90° arc within 7 m. |
-| Vaulting Cut | Hold left or right and tap **E** | Arc up and to that side, then carry your speed forward. Each exposed enemy within 4.25 m as you pass takes 60 damage. No target required. Recharges in 3 seconds. |
-| [Catch](../docs/studies/equipment/fangs-catch.png) | Tap right click | Absorb the first frontal shot in the next 0.2 seconds. A miss also starts the 2-second cooldown. Melee and splash still hurt. |
+| Vaulting Cut | Hold left or right and tap **E** | Travel 20 m from rest in 0.5 seconds, rising 3.5 m and curving 3 m to the side. Faster approaches carry through. Each exposed enemy within 5 m as you pass takes 60 damage. No target required. Recharges in 2 seconds. |
+| [Catch](../docs/studies/equipment/fangs-catch.png) | Tap right click | Absorb the first frontal shot in the next 0.5 seconds. Each attempt starts a 1.25-second cooldown. Melee and splash still hurt. |
 
 Try **Catch → Vaulting Cut** in **Practice → School → Interception → Double cut**. When [both blades turn gold](../docs/studies/equipment/fangs-primed.png), aim past your opponent and vault. The second blade adds 45 damage for a total of 105. The vault spends the charge even if you miss.
 

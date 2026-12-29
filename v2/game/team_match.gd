@@ -796,6 +796,7 @@ func _orb_state(orb: Dictionary, own: bool, motion_tick: int) -> Dictionary:
 		if orb.has("rest_normal"): row.rest_normal = orb.rest_normal
 		elif own:
 			row.line = orb.line
+			if orb.get("fan_hit",false): row.fan_hit = true
 			row.previous = orb.get("previous",orb.position)
 			if motion_tick>=0: row.motion_tick = motion_tick
 	return row

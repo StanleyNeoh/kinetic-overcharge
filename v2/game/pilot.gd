@@ -8,6 +8,7 @@ const TUNING := {
 var tuning := "baseline"
 
 const DT := 1.0/60
+const MAX_VIEW_STEP_SQ := 4.*4.
 const GRAVITY := 30.0
 const WALK_SPEED := 8.0
 const SPRINT_SPEED := 22.0
@@ -54,10 +55,10 @@ var fang_selected := false
 var fang_drawn: bool:
 	get: return fang_selected and not tool_equipped
 const GROUND_ACCEL := 76.
-const VAULT_TICKS := 22
-const VAULT_SPEED := 33.
+const VAULT_TICKS := 30
+const VAULT_SPEED := 40.
 const VAULT_WIDTH := 3.
-const VAULT_HEIGHT := 2.1
+const VAULT_HEIGHT := 3.5
 var vault_ticks := 0
 var vault_axis := Vector3.FORWARD
 var vault_side := 1
