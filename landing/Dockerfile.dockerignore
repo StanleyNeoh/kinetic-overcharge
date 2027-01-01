@@ -1,0 +1,23 @@
+# This Dockerfile needs a repository-root context. Only send website inputs.
+**
+!landing/.gitignore
+!landing/Caddyfile
+!landing/index.html
+!landing/package.json
+!landing/package-lock.json
+!landing/tsconfig.json
+!landing/vite.config.ts
+!landing/src/**
+!v2/game/kinetic.svg
+!v2/game/previews/*.jpg
+!v2/concepts/landing/*.mp4
+!v2/concepts/landing/*.png
+!v2/concepts/landing/*.vtt
+!v2/concepts/landing/*.webp
+!v2/concepts/round-2/maps/*/study-01.png
+!v2/concepts/round-2/characters/trio/ink.png
+!v2/concepts/round-2/characters/trio/ink-02-blue.png
+!v2/concepts/round-2/characters/trio/ink-02-red.png
+!v2/concepts/round-2/characters/trio/ink-hands-fan-shot.png
+!v2/concepts/round-2/equipment/*.png
+!v2/concepts/round-2/storyboard/early-start-01.png

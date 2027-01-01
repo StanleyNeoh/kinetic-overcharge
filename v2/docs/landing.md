@@ -22,7 +22,37 @@ npm --prefix landing test
 
 On Linux the browsers also require their desktop libraries. To run just one installed engine, use `npm --prefix landing test -- --project=chromium`.
 
-## Deploy
+## Deploy on Coolify
+
+Ensure the [Dockerfile](../../landing/Dockerfile), [Docker ignore rules](../../landing/Dockerfile.dockerignore) and [Caddy configuration](../../landing/Caddyfile) are on the GitHub branch you plan to deploy.
+
+1. Open the target project and environment in Coolify. Select **+ New** and **Public Repository**.
+2. Enter `https://github.com/StanleyNeoh/kinetic-overcharge` and select **Check Repository**. Choose the settings below. Some Coolify versions show **Dockerfile Location** under **General** after you create the application.
+3. Use the generated domain for a first check, or point a DNS record at the Coolify server and enter a domain such as `https://play.example.com`. Coolify handles HTTPS.
+4. Save the settings and select **Deploy**. Open the site, play both clips and visit `#versions` to verify the downloads.
+
+| Setting | Value |
+| --- | --- |
+| Branch | `master` |
+| Build Pack / Build Strategy | Dockerfile |
+| Base Directory | `/` |
+| Dockerfile Location | `/landing/Dockerfile` |
+| Ports Exposes | `8080` |
+| Ports Mappings | Leave empty |
+| Coolify Healthcheck | Leave off to use the image's check of `/` |
+
+Keep the repository root as the base directory. The build imports files from both `landing/` and `v2/`. The Dockerfile installs the locked dependencies, builds the site with Node and runs Caddy as a non-root user. The runtime serves only the production output. No custom build or start commands, persistent storage, environment variables or API tokens are required.
+
+Run the same container locally from the repository root with Docker.
+
+```sh
+docker build -f landing/Dockerfile -t kinetic-overcharge-landing .
+docker run --rm -p 127.0.0.1:8080:8080 kinetic-overcharge-landing
+```
+
+Open [the local site](http://127.0.0.1:8080/). See Coolify’s [Dockerfile settings](https://coolify.io/docs/applications/builds/dockerfile), [domains](https://coolify.io/docs/core/networking/domains) and [health checks](https://coolify.io/docs/applications/configuration/health-checks).
+
+## Deploy on a static host
 
 ```sh
 npm --prefix landing run build
