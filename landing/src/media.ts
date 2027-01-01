@@ -1,5 +1,7 @@
 import flight from '../../v2/concepts/landing/flight.mp4'
 import battle from '../../v2/concepts/landing/battle.mp4'
+import flightMobile from '../../v2/concepts/landing/flight-mobile.mp4'
+import battleMobile from '../../v2/concepts/landing/battle-mobile.mp4'
 import flightPoster from '../../v2/concepts/landing/flight.webp'
 import battlePoster from '../../v2/concepts/landing/battle.webp'
 import flightCaptions from '../../v2/concepts/landing/flight.vtt?no-inline'
@@ -109,17 +111,19 @@ export type MediaItem = {
   thumbnail?: string
   description: string
 } & (
-  | { kind: 'Gameplay'; video: string; captions: string; duration: string }
+  | { kind: 'Gameplay'; video: string; mobile: string; captions: string; duration: string }
   | { kind: 'Concept art' | 'Screenshots'; video?: never }
 )
 
 export const gameplay: MediaItem[] = [
   {
-    kind: 'Gameplay', title: 'Flight · Cobalt Run', image: flightPoster, video: flight, captions: flightCaptions, duration: '0:14',
+    kind: 'Gameplay', title: 'Flight · Cobalt Run', image: flightPoster,
+    video: flight, mobile: flightMobile, captions: flightCaptions, duration: '0:14',
     description: 'A first-person Time Trial through all 11 gates on Freefall. Dive for speed, then pull up to clear the valley.',
   },
   {
-    kind: 'Gameplay', title: 'Battle · King of the Hill', image: battlePoster, video: battle, captions: battleCaptions, duration: '0:18',
+    kind: 'Gameplay', title: 'Battle · King of the Hill', image: battlePoster,
+    video: battle, mobile: battleMobile, captions: battleCaptions, duration: '0:18',
     description: 'Ren fights for the hill in a four-on-four bot match on Neon District. Only uncontested seconds score.',
   },
 ]

@@ -1,7 +1,8 @@
-@import "tailwindcss";
+@import "tailwindcss" source(".");
 @import "@fontsource/anton/latin-400.css";
 @import "@fontsource/barlow-condensed/latin-600.css";
 @import "@fontsource/barlow-condensed/latin-700.css";
+@source "../index.html";
 
 @font-face {
   font-family: Inter;
@@ -332,7 +333,17 @@ dialog::backdrop { background: #040711ed; backdrop-filter: blur(7px) }
 .viewer-content { padding: 10px }
 .viewer-count { color: var(--color-muted); font-size: .875rem; font-variant-numeric: tabular-nums }
 .viewer-image { margin-block: 15px 20px; background: #060a11 }
-.viewer-image > * { width: 100%; height: min(70dvh, 610px, 53vw); object-fit: contain }
+.viewer-image > :is(img, video) { width: 100%; height: min(70dvh, 610px, 53vw); object-fit: contain }
+.viewer-image video { aspect-ratio: 16/9 }
+.playback-notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: #060a11e6;
+}
 .viewer-footer h3, .arena-caption h3 { font-size: 1.85rem; letter-spacing: .03em }
 .viewer-footer p { color: var(--color-muted); margin-top: .5rem; font-size: .93rem; line-height: 1.6 }
 
@@ -614,7 +625,7 @@ footer .shell > div a { display: flex; align-items: center; gap: .5em; font-size
   .viewer-content { padding-inline: 4px }
   .viewer-footer { flex-wrap: wrap-reverse; gap: 1rem }
   .viewer-footer p { font-size: .85rem }
-  .viewer-image > * { height: auto; max-height: 61dvh }
+  .viewer-image > :is(img, video) { height: auto; max-height: 61dvh }
   .viewer-image { margin-block: 13px }
   .viewer-footer h3 { font-size: 1.35rem }
   .band { padding-block: 2.6rem }

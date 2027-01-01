@@ -8,8 +8,8 @@ These recordings show the actual Godot 4.8 game at 1280 × 720 and 30 frames per
 
 | Clip | Scene | Files |
 | --- | --- | --- |
-| Flight, 14 seconds | The pilot dives and banks through all eleven gates of Cobalt Run in Freefall. | [MP4](flight.mp4) · [Poster](flight.webp) · [English captions](flight.vtt) |
-| Battle, 18 seconds | Ren fights in a local four-on-four King of the Hill bot match in Neon District. | [MP4](battle.mp4) · [Poster](battle.webp) · [English captions](battle.vtt) |
+| Flight, 14 seconds | The pilot dives and banks through all eleven gates of Cobalt Run in Freefall. | [720p](flight.mp4) · [540p mobile](flight-mobile.mp4) · [Poster](flight.webp) · [English captions](flight.vtt) |
+| Battle, 18 seconds | Ren fights in a local four-on-four King of the Hill bot match in Neon District. | [720p](battle.mp4) · [540p mobile](battle-mobile.mp4) · [Poster](battle.webp) · [English captions](battle.vtt) |
 
 ## Pilot illustrations
 

@@ -22,6 +22,12 @@ npm --prefix landing test
 
 On Linux the browsers also require their desktop libraries. To run just one installed engine, use `npm --prefix landing test -- --project=chromium`.
 
+### Check phone playback
+
+Run `npm --prefix landing test -- --grep "phone playback"` to check touch input, rotation, failure recovery and retry. On an iPhone, open the deployed page in Safari, tap **Watch gameplay**, enable captions and scrub near the end of Flight. Check that Battle loads in the same player. If Safari pauses a clip, use its native Play control.
+
+The [player](../../landing/src/useClipPlayback.ts) starts with a 540p H.264 Baseline MP4 on narrow screens and devices with a coarse pointer. Other screens start at 720p. If a stream fails, it tries the other encode. If both streams fail, it fetches the smaller file in one request and plays it locally. A custom Content Security Policy needs to allow same-origin media and fetch requests, and `blob:` in `media-src`.
+
 ## Deploy on Coolify
 
 Ensure the [Dockerfile](../../landing/Dockerfile), [Docker ignore rules](../../landing/Dockerfile.dockerignore) and [Caddy configuration](../../landing/Caddyfile) are on the GitHub branch you plan to deploy.
@@ -104,6 +110,12 @@ encode_landing_clip() {
     -af "volume=${gain}dB,afade=t=in:d=0.15,afade=t=out:st=$fade:d=0.25" \
     -c:v libx264 -profile:v high -level:v 3.1 -threads 3 -preset slow -crf 24 \
     -maxrate 4200k -bufsize 6400k -c:a aac -b:a 128k -movflags +faststart "$out/$clip.mp4"
+  ffmpeg -ss "$start" -i "$out/$clip.avi" -t "$length" \
+    -vf "scale=960:540:flags=lanczos,format=yuv420p,setsar=1,fade=t=out:st=$fade:d=0.25" \
+    -af "volume=${gain}dB,afade=t=in:d=0.15,afade=t=out:st=$fade:d=0.25" \
+    -c:v libx264 -profile:v baseline -level:v 3.1 -threads 3 -preset slow -crf 22 \
+    -refs 2 -g 60 -maxrate 1900k -bufsize 3000k -c:a aac -ar 44100 -b:a 96k \
+    -movflags +faststart "$out/$clip-mobile.mp4"
   ffmpeg -ss "$poster" -i "$out/$clip.avi" -frames:v 1 -vf scale=800:-2 \
     -c:v libwebp -quality 88 "$out/$clip.webp"
 }
@@ -111,4 +123,4 @@ encode_landing_clip flight 0.1 14 13.75 12 9.45
 encode_landing_clip battle 1.5 18 17.75 7 6.5
 ```
 
-Check the finish, the battle action, audio peaks and poster crops. Copy the selected MP4s and WebP posters to [the media folder](../concepts/landing/). Adjust the corresponding WebVTT captions, [gallery descriptions and durations](../../landing/src/media.ts) and [playback checks](../../landing/tests/page.spec.ts) when clips change.
+Check the finish, the battle action, audio peaks and poster crops. Copy both MP4 sizes for each clip and the WebP posters to [the media folder](../concepts/landing/). Both sizes share one caption track, so keep the trim points identical. Adjust the WebVTT captions, [gallery descriptions and durations](../../landing/src/media.ts) and [playback checks](../../landing/tests/page.spec.ts) when clips change.

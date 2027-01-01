@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Maximize2, Play, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Maximize2, Play, RefreshCw, X } from 'lucide-react'
 import { media, type MediaItem } from './media'
+import { useClipPlayback } from './useClipPlayback'
 
 export type Viewer = { items: MediaItem[]; index: number }
 const filters = ['All', 'Gameplay', 'Concept art', 'Screenshots'] as const
@@ -76,7 +77,6 @@ type ViewerProps = { viewer: Viewer; change: (viewer: Viewer | null) => void }
 export function MediaViewer({ viewer: { items, index }, change }: ViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const item = items[index]
-  const [failed, setFailed] = useState(false)
   const clipsOnly = items.every(i => i.video)
 
   useLayoutEffect(() => {
@@ -85,8 +85,9 @@ export function MediaViewer({ viewer: { items, index }, change }: ViewerProps) {
     return () => el.close()
   }, [])
 
+  const { video, status, retry } = useClipPlayback(item)
+
   function move(to: number) {
-    setFailed(false)
     change({ items, index: (to + items.length) % items.length })
   }
 
@@ -105,16 +106,19 @@ export function MediaViewer({ viewer: { items, index }, change }: ViewerProps) {
           <span className="viewer-count">{index + 1} / {items.length}</span>
           <button className="square ml-auto" aria-label="Close viewer" onClick={() => change(null)}><X /></button>
         </div>
-        <div className="viewer-image grid place-items-center">
-          {item.video && !failed ?
-            <video key={item.video} src={item.video} poster={item.image} controls autoPlay playsInline
-              onError={() => setFailed(true)} aria-label={item.title}
+        <div className="viewer-image relative grid place-items-center">
+          {item.video ? <>
+            <video ref={video} poster={item.image} controls playsInline preload="metadata" aria-label={item.title}
               onEnded={() => { if (clipsOnly && index === 0) move(1) }}>
-              <track kind="captions" label="English" srcLang="en" src={item.captions} />
-            </video> :
-            <img src={item.image} alt={item.description} />}
+              <track key={item.captions} kind="captions" label="English" srcLang="en" src={item.captions} />
+            </video>
+            {status === 'recovering' && <p className="playback-notice" role="status">Loading another version…</p>}
+            {status === 'failed' && <div className="playback-notice">
+              <p role="alert">Couldn’t load this clip.</p>
+              <button className="action primary" onClick={retry}><RefreshCw />Retry playback</button>
+            </div>}
+          </> : <img src={item.image} alt={item.description} />}
         </div>
-        {failed && <p role="alert">Playback is unavailable. <a className="text-link" href={item.video}>Open the MP4</a></p>}
         <div className="viewer-footer flex items-center gap-4">
           <div aria-live="polite" className="mr-auto">
             <h3 id="viewer-title">{item.title}</h3>

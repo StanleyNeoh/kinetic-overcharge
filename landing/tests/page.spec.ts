@@ -109,6 +109,107 @@ test('plays the real flight and battle recordings on demand', async ({ page }) =
   await expect(page.locator('video')).toHaveCount(0)
 })
 
+test.describe('phone playback', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('plays both smaller recordings inline and keeps the player on rotation', async ({ page }) => {
+    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+    const video = page.locator('dialog video')
+    await expect(video).toHaveAttribute('src', /flight-mobile-.*\.mp4$/)
+    await expect(video).toHaveAttribute('playsinline', '')
+    await expect(video).toHaveJSProperty('controls', true)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(video).toHaveJSProperty('videoWidth', 960)
+    await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 5 })
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(5)
+    await page.getByRole('button', { name: 'Battle', exact: true }).tap()
+    await expect(video).toHaveAttribute('src', /battle-mobile-.*\.mp4$/)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(video).toHaveJSProperty('videoHeight', 540)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('switches to the alternate recording if the first stream fails', async ({ page }) => {
+    await page.route('**/flight-mobile-*.mp4', route => route.fulfill({ status: 503 }))
+    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+    const video = page.locator('dialog video')
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(video).toHaveJSProperty('videoWidth', 1280)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('recovers broken streams inline with captions and no range request', async ({ page }) => {
+    await page.route('**/flight-*.mp4', route => route.request().resourceType() === 'fetch'
+      ? route.continue() : route.fulfill({ status: 503 }))
+    const fallback = page.waitForRequest(req => req.url().endsWith('.mp4') && req.resourceType() === 'fetch')
+    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+    expect((await fallback).headers().range).toBeUndefined()
+    const video = page.locator('dialog video')
+    await expect(video).toHaveAttribute('src', /^blob:/)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await video.evaluate((v: HTMLVideoElement) => { v.textTracks[0].mode = 'showing' })
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length)).toBe(5)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Battle', exact: true }).tap()
+    await expect(video).toHaveAttribute('src', /battle-mobile-.*\.mp4$/)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+  })
+
+  test('keeps native playback available when the browser requires a second tap', async ({ page }) => {
+    await page.evaluate(() => {
+      const original = HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play = function () {
+        HTMLMediaElement.prototype.play = original
+        return Promise.reject(new DOMException('Tap required', 'NotAllowedError'))
+      }
+    })
+    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+    const video = page.locator('dialog video')
+    await expect(video).toHaveJSProperty('controls', true)
+    await expect(video).toHaveJSProperty('paused', true)
+    await video.evaluate((v: HTMLVideoElement) => v.play())
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(video).toHaveAttribute('src', /flight-mobile-.*\.mp4$/)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('switching clips cancels pending recovery', async ({ page }) => {
+    await page.route('**/flight-*.mp4', route => route.fulfill({ status: 503 }))
+    await page.evaluate(() => {
+      const original = window.fetch
+      window.fetch = (input, init) => {
+        if (!String(input).endsWith('.mp4')) return original(input, init)
+        return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => {
+          dispatchEvent(new Event('recovery-cancelled'))
+          reject(init.signal?.reason)
+        }))
+      }
+    })
+    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+    await expect(page.getByRole('dialog').getByRole('status')).toBeVisible()
+    const cancelled = page.evaluate(() => new Promise<void>(resolve =>
+      addEventListener('recovery-cancelled', () => resolve(), { once: true })))
+    await page.getByRole('button', { name: 'Battle', exact: true }).tap()
+    await cancelled
+    const video = page.locator('dialog video')
+    await expect(video).toHaveAttribute('src', /battle-mobile-.*\.mp4$/)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('retries without leaving the page after a connection failure', async ({ page }) => {
+    await page.route('**/*.mp4', route => route.fulfill({ status: 503 }))
+    await page.locator('#media').getByRole('button', { name: /Play Flight/ }).tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('alert')).toContainText('Couldn’t load')
+    await page.unroute('**/*.mp4')
+    await dialog.getByRole('button', { name: 'Retry playback' }).tap()
+    await expect.poll(() => dialog.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+    await expect(dialog.getByRole('alert')).toHaveCount(0)
+  })
+})
+
 test('navigation, downloads and the gallery fit small screens', async ({ page }) => {
   for (const width of [320, 390, 768, 1024, 1920]) {
     await page.setViewportSize({ width, height: 800 })
