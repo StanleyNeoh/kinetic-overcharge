@@ -18,7 +18,9 @@ For multiple displays or Discord calls on Mac, start in a window on the display 
 
 For multiplayer, match the version and revision in `BUILD.txt` on every machine. Share room codes privately. Start a new room with fresh invites after updating. Direct hosts use UDP 39126 and local WebRTC signaling uses TCP 9081.
 
-## Release notes · 2.2.2
+## Release notes · 2.2.3
+
+- The Grapple forecast now shows where your swing will go if you stop reeling. Use it to line up your next gate or landing.
 
 - Open **Character select** in the lobby, Practice or the **Esc** menu. Each pilot has two primary and two secondary weapons. Changes apply immediately in Free World and other practice modes. In competitive matches, they apply on your next spawn, round or rematch.
 - **Iris Vale · Hacker** can mark a bracketed target for 20 seconds. Mark another after 8 seconds. Each marked death halves the remaining cooldown. Mirage deploys a moving double with your callsign every 22 seconds.
