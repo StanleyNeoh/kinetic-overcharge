@@ -12,6 +12,8 @@ A first-person movement game for up to eight players. Dive to build speed, skim 
 
 ## Play V2
 
+[Download the latest desktop release](https://github.com/StanleyNeoh/kinetic-overcharge/releases/latest) · [Build the landing page](v2/docs/landing.md)
+
 Open [Play V2.cmd](v2/Play%20V2.cmd) with the local editor installed or [launch the extracted desktop build](v2/scripts/PLAY.md). Choose **Explore** to visit the ten arenas alone. The [game guide](v2/game/README.md) covers lobbies, the art gallery and pilot showcase.
 
 ## Develop V2

@@ -4,6 +4,8 @@
 
 The [game loader](../game/assets.gd) reads [pilot rigs](round-2/characters/README.md), [equipment](round-2/equipment/README.md), [arena art](round-2/maps/README.md) and material maps from `round-2/`. The [export plugin](../game/addons/v2_assets/plugin.gd) packs the runtime selection.
 
+The [landing page illustrations and recordings](landing/README.md) are used only by the website. See the [capture instructions](../docs/landing.md#record-the-game).
+
 ## Rebuild assets
 
 - [Pilot generator](round-2/tools/ink-02/build.py) uses the [base rig generator](round-1/tools/flight-01/build.py), [MakeHuman anatomy and CC0 notices](round-1/tools/flight-01/anatomy.zip) and [Poly Haven materials](round-1/characters/rogue/materials/README.md). Keep these inputs in place for [rig checks](../docs/studies/pilots/README.md#rebuild-and-verify).

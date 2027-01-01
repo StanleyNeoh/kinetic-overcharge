@@ -9,6 +9,7 @@
 | Fly a course or explore a world | [Arena atlas](studies/arena-plans/index.html) · [Flight courses](studies/arena-plans/index.html#flights) · [Map notes and clues](studies/arena-plans/README.md) |
 | Inspect a pilot, weapon or team uniform | [Pilot viewer](field-kit/pilots.html) · [Gallery](field-kit/gallery.html) · [Art direction](art-direction.md) |
 | Edit an asset | [Sources and generators](../concepts/README.md) · [Rebuild rigs](studies/pilots/README.md#rebuild-and-verify) · [Rebuild equipment](studies/equipment/README.md) |
+| Maintain the game website | [Landing page, downloads and recording](landing.md) · [Promotional art](../concepts/landing/README.md) |
 | Check a change | [Verification guides](studies/README.md) · [Test scripts](../game/tests/) · [Field kit maintenance](field-kit/README.md) |
 | Understand the bots | [Tactics and flight](bot-tactics.md) · [Team coordination](team-coordination.md) · [Mode playbooks](studies/bot-tactics/playbooks.md) · [Push and retreat walkthrough](studies/bot-tactics/teamwork.html) · [Hill example](studies/bot-tactics/hill.html) |
 | Understand bot abilities | [Class tactics, placement, combinations and tests](bot-skills.md) |

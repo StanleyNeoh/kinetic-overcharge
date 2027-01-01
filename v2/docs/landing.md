@@ -1,0 +1,84 @@
+# V2 landing page
+
+[Website source](../../landing/) · [Media sources](../concepts/landing/README.md) · [Game release process](../game/README.md#desktop-builds-and-releases) · [Public downloads](https://github.com/StanleyNeoh/kinetic-overcharge/releases/latest)
+
+The React and Tailwind site builds independently from the Godot project. Vite reads the artwork and screenshots from this checkout. Keep the [preview images](../game/previews/) and the [V2 source art](../concepts/README.md) in place during a build. Node.js 22.12 or newer and npm are sufficient for the website.
+
+## Develop and test
+
+Run commands from the repository root.
+
+```sh
+npm --prefix landing ci
+npm --prefix landing run dev
+```
+
+The [Playwright tests](../../landing/tests/) build the production site, start a temporary local preview on port 4173 and exercise Chromium, Firefox and WebKit. They use simulated GitHub replies, including paginated results, partial uploads, connection loss and recovery. Playback tests decode the actual MP4s and load the English caption tracks.
+
+```sh
+npm --prefix landing exec -- playwright install chromium firefox webkit
+npm --prefix landing test
+```
+
+On Linux the browsers also require their desktop libraries. To run just one installed engine, use `npm --prefix landing test -- --project=chromium`.
+
+## Deploy
+
+```sh
+npm --prefix landing run build
+npm --prefix landing run preview
+```
+
+Serve the contents of `landing/dist/` over HTTPS from any static host. Keep `index.html`, `assets/`, `licenses.txt` and `font-licenses.txt` together. Asset URLs are relative so a project subdirectory works too. Serve MP4s as `video/mp4` with byte range support for seeking and captions as `text/vtt`. If the host sets a Content Security Policy, allow connections to `https://api.github.com`. No backend, GitHub token or game archives are needed on the site host.
+
+Open the site at `#download` to check the latest desktop files or at `#versions` to open the V2 archive. GitHub serves all game downloads, checksums and source archives directly.
+
+## How release updates work
+
+[The catalog](../../landing/src/releases.ts) reads GitHub’s [latest release and public releases](https://docs.github.com/en/rest/releases/releases) and [repository tags](https://docs.github.com/en/rest/repos/repos#list-repository-tags). GitHub [allows cross-origin browser requests](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests). The site follows pagination and keeps only V2 tags and releases in the live list, browser cache and bundled catalog. The three download cards use the V2 release GitHub marks **Latest**, or the most recently published stable V2 release when that designation belongs to another series. Published V2 pre-releases stay in **Version history**. A tag without a release is labeled **Source only**.
+
+The browser keeps a successful result for 15 minutes, refreshes while the page is visible, checks when a stale tab returns, and retries when the connection comes back. The refresh button requests another check immediately. If GitHub is unavailable or rate limits the browser, the page uses the last working data or the [bundled catalog](../../landing/src/releases.json) and provides a link to GitHub. An unavailable history feed does not block a new Latest release.
+
+For a future release, upload the three ZIPs and their matching `.zip.sha256` files from [the V2 release script](../scripts/bash/release.sh). Keep the suffixes `-windows-x86_64.zip`, `-macos-universal.zip` and `-linux-x86_64.zip`. The page uses GitHub’s actual filenames and byte sizes. If a ZIP is missing, its card links to the release assets. A tag alone never creates a play button.
+
+Publishing a GitHub release updates the live page without rebuilding. When preparing a fresh site package, optionally update the fallback with the following command. It only writes the local JSON file and refuses an incomplete set of ZIPs or checksums.
+
+```sh
+npm --prefix landing run snapshot
+```
+
+## Record the game
+
+The [capture script](../tooling/capture-landing.gd) runs the V2 scene with scripted controls. The flight driver steers toward the next gate. The battle driver uses the normal practice bot in a local four-on-four lobby. The game supplies the physics, hits, HUD and sound. Captures use a separate trial record. A fresh profile also keeps personal settings and callsigns out of the footage.
+
+The example below uses the [Linux setup](../../docs/agents/godot-linux.md), Godot 4.8 Standard, a working display and FFmpeg with H.264, AAC and WebP encoders. Run each recording separately. Use a new output folder if you want to keep older takes.
+
+```bash
+out="$PWD/build/landing"
+mkdir -p "$out"
+godot="$PWD/.tools/linux/godot/4.8/godot"
+capture=(--path v2/game --script "$PWD/v2/tooling/capture-landing.gd" --fixed-fps 30 --disable-vsync --resolution 1280x720)
+XDG_DATA_HOME="$out/data-flight" "$godot" "${capture[@]}" --write-movie "$out/flight.avi" -- flight freefall 2 15
+XDG_DATA_HOME="$out/data-battle" "$godot" "${capture[@]}" --write-movie "$out/battle.avi" -- battle neon-district Rogue 20
+```
+
+After `--`, pass the scene type, arena name, zero-based course index or class name, and duration in seconds. Flight uses Cobalt Run on Freefall. Battle uses King of the Hill on Neon District. Replace the Movie Writer and resolution options with `--headless` for a simulation check.
+
+Encode into the build folder to review the new takes first. Seek before the input so fade timings start at the trimmed first frame.
+
+```bash
+encode_landing_clip() {
+  local clip="$1" start="$2" length="$3" fade="$4" gain="$5" poster="$6"
+  ffmpeg -ss "$start" -i "$out/$clip.avi" -t "$length" \
+    -vf "format=yuv420p,fade=t=out:st=$fade:d=0.25" \
+    -af "volume=${gain}dB,afade=t=in:d=0.15,afade=t=out:st=$fade:d=0.25" \
+    -c:v libx264 -profile:v high -level:v 3.1 -threads 3 -preset slow -crf 24 \
+    -maxrate 4200k -bufsize 6400k -c:a aac -b:a 128k -movflags +faststart "$out/$clip.mp4"
+  ffmpeg -ss "$poster" -i "$out/$clip.avi" -frames:v 1 -vf scale=800:-2 \
+    -c:v libwebp -quality 88 "$out/$clip.webp"
+}
+encode_landing_clip flight 0.1 14 13.75 12 9.45
+encode_landing_clip battle 1.5 18 17.75 7 6.5
+```
+
+Check the finish, the battle action, audio peaks and poster crops. Copy the selected MP4s and WebP posters to [the media folder](../concepts/landing/). Adjust the corresponding WebVTT captions, [gallery descriptions and durations](../../landing/src/media.ts) and [playback checks](../../landing/tests/page.spec.ts) when clips change.
