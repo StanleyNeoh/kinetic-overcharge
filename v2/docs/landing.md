@@ -24,9 +24,11 @@ On Linux the browsers also require their desktop libraries. To run just one inst
 
 ### Check phone playback
 
-Run `npm --prefix landing test -- --grep "phone playback"` to check touch input, rotation, failure recovery and retry. On an iPhone, open the deployed page in Safari, tap **Watch gameplay**, enable captions and scrub near the end of Flight. Check that Battle loads in the same player. If Safari pauses a clip, use its native Play control.
+Run `npm --prefix landing test -- --grep "phone playback"` to check touch input, rotation, failure recovery and retry. On an iPhone, open the deployed page in Safari, tap **Watch gameplay**, enable captions and scrub near the end of Flight. Check that Battle loads in the same player. If the first attempt to start playback is rejected, tap **Play video** or use the native controls.
 
-The [player](../../landing/src/useClipPlayback.ts) starts with a 540p H.264 Baseline MP4 on narrow screens and devices with a coarse pointer. Other screens start at 720p. If a stream fails, it tries the other encode. If both streams fail, it fetches the smaller file in one request and plays it locally. A custom Content Security Policy needs to allow same-origin media and fetch requests, and `blob:` in `media-src`.
+The [player](../../landing/src/useClipPlayback.ts) starts with a 540p H.264 Baseline MP4 on narrow screens and devices with a coarse pointer. Other screens start at 720p. A rejected `play()` request leaves the native controls available. A media error triggers the alternate encode. If both streams fail, the player fetches the smaller file in one request and plays it locally. A custom Content Security Policy needs to allow same-origin media and fetch requests, and `blob:` in `media-src`.
+
+Use **Play directly** to open the selected mobile clip in a separate tab when the embedded player cannot start it. If all three attempts fail, expand **Playback details** to see the browser’s [media error codes](https://developer.mozilla.org/en-US/docs/Web/API/MediaError/code) and what happened to the full file request. A code of 4 alone cannot distinguish an unavailable response from an unsupported format. Check direct playback on the same phone before changing the encoding.
 
 ## Deploy on Coolify
 

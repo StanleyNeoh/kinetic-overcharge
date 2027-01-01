@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Maximize2, Play, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Play, RefreshCw, X } from 'lucide-react'
 import { media, type MediaItem } from './media'
 import { useClipPlayback } from './useClipPlayback'
 
@@ -85,7 +85,17 @@ export function MediaViewer({ viewer: { items, index }, change }: ViewerProps) {
     return () => el.close()
   }, [])
 
-  const { video, status, retry } = useClipPlayback(item)
+  const { video, playback, retry } = useClipPlayback(item)
+  const direct = item.video && (
+    <a className={playback.status === 'failed' ? 'action primary' : 'text-link'}
+      href={item.mobile} target="_blank" rel="noopener noreferrer"
+      onClick={() => video.current?.pause()}>Play directly <ArrowUpRight size={16} /></a>
+  )
+
+  function playManually() {
+    const player = video.current
+    if (player) void player.play().catch(() => player.focus())
+  }
 
   function move(to: number) {
     change({ items, index: (to + items.length) % items.length })
@@ -112,13 +122,22 @@ export function MediaViewer({ viewer: { items, index }, change }: ViewerProps) {
               onEnded={() => { if (clipsOnly && index === 0) move(1) }}>
               <track key={item.captions} kind="captions" label="English" srcLang="en" src={item.captions} />
             </video>
-            {status === 'recovering' && <p className="playback-notice" role="status">Loading another version…</p>}
-            {status === 'failed' && <div className="playback-notice">
-              <p role="alert">Couldn’t load this clip.</p>
-              <button className="action primary" onClick={retry}><RefreshCw />Retry playback</button>
+            {playback.status === 'recovering' && <p role="status" className="playback-notice">Loading the full clip…</p>}
+            {playback.status === 'failed' && <div className="playback-notice">
+              <p role="alert">Couldn’t load the embedded video.</p>
+              {direct}
+              <button className="text-link" onClick={retry}><RefreshCw size={15} />Retry playback</button>
             </div>}
           </> : <img src={item.image} alt={item.description} />}
         </div>
+        {item.video && playback.status === 'manual' && <div className="playback-help">
+          <button className="action primary" onClick={playManually}><Play fill="currentColor" />Play video</button>
+          {direct}
+        </div>}
+        {item.video && playback.status === 'failed' && <details className="playback-details">
+          <summary>Playback details</summary>
+          {playback.details.map(line => <p key={line}>{line}</p>)}
+        </details>}
         <div className="viewer-footer flex items-center gap-4">
           <div aria-live="polite" className="mr-auto">
             <h3 id="viewer-title">{item.title}</h3>

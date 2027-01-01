@@ -156,23 +156,31 @@ test.describe('phone playback', () => {
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
   })
 
-  test('keeps native playback available when the browser requires a second tap', async ({ page }) => {
-    await page.evaluate(() => {
-      const original = HTMLMediaElement.prototype.play
-      HTMLMediaElement.prototype.play = function () {
-        HTMLMediaElement.prototype.play = original
-        return Promise.reject(new DOMException('Tap required', 'NotAllowedError'))
-      }
+  for (const rejection of ['NotAllowedError', 'NotSupportedError']) {
+    test(`keeps the same playable clip after play() rejects with ${rejection}`, async ({ page }) => {
+      await page.evaluate(name => {
+        const original = HTMLMediaElement.prototype.play
+        HTMLMediaElement.prototype.play = function () {
+          HTMLMediaElement.prototype.play = original
+          return Promise.reject(new DOMException('Start rejected', name))
+        }
+      }, rejection)
+      await page.getByRole('button', { name: 'Watch gameplay' }).tap()
+      const dialog = page.getByRole('dialog')
+      const video = dialog.locator('video')
+      const manual = dialog.getByRole('button', { name: 'Play video', exact: true })
+      await expect(manual).toBeVisible()
+      await expect(video).toHaveJSProperty('controls', true)
+      await expect(video).toHaveJSProperty('paused', true)
+      await expect(video).toHaveAttribute('src', /flight-mobile-.*\.mp4$/)
+      await expect(dialog.getByRole('link', { name: 'Play directly' })).toHaveAttribute('href',
+        await video.evaluate((v: HTMLVideoElement) => v.getAttribute('src')!))
+      await manual.tap()
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+      await expect(manual).toHaveCount(0)
+      await expect(dialog.getByRole('alert')).toHaveCount(0)
     })
-    await page.getByRole('button', { name: 'Watch gameplay' }).tap()
-    const video = page.locator('dialog video')
-    await expect(video).toHaveJSProperty('controls', true)
-    await expect(video).toHaveJSProperty('paused', true)
-    await video.evaluate((v: HTMLVideoElement) => v.play())
-    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
-    await expect(video).toHaveAttribute('src', /flight-mobile-.*\.mp4$/)
-    await expect(page.getByRole('alert')).toHaveCount(0)
-  })
+  }
 
   test('switching clips cancels pending recovery', async ({ page }) => {
     await page.route('**/flight-*.mp4', route => route.fulfill({ status: 503 }))
@@ -203,10 +211,27 @@ test.describe('phone playback', () => {
     await page.locator('#media').getByRole('button', { name: /Play Flight/ }).tap()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('alert')).toContainText('Couldn’t load')
+    await expect(dialog.getByRole('link', { name: 'Play directly' })).toHaveAttribute('href', /flight-mobile-.*\.mp4$/)
+    await dialog.getByText('Playback details').tap()
+    await expect(dialog.getByText('Full file — HTTP 503')).toBeVisible()
     await page.unroute('**/*.mp4')
     await dialog.getByRole('button', { name: 'Retry playback' }).tap()
     await expect.poll(() => dialog.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
     await expect(dialog.getByRole('alert')).toHaveCount(0)
+    await expect(dialog.getByText('Playback details')).toHaveCount(0)
+  })
+
+  test('reports a non-video response and links to the selected clip outside the viewer', async ({ page }) => {
+    await page.route('**/*.mp4', route => route.fulfill({ contentType: 'text/html', body: '<p>Offline</p>' }))
+    await page.locator('#modes').getByRole('button', { name: /Play Battle/ }).tap()
+    const dialog = page.getByRole('dialog')
+    const direct = dialog.getByRole('link', { name: 'Play directly' })
+    await expect(direct).toHaveAttribute('href', /battle-mobile-.*\.mp4$/)
+    await expect(direct).toHaveAttribute('target', '_blank')
+    await dialog.getByText('Playback details').tap()
+    await expect(dialog.getByText(/server returned a web page/)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Flight', exact: true }).tap()
+    await expect(direct).toHaveAttribute('href', /flight-mobile-.*\.mp4$/)
   })
 })
 

@@ -341,9 +341,18 @@ dialog::backdrop { background: #040711ed; backdrop-filter: blur(7px) }
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 1rem;
+  gap: .25rem;
+  text-align: center;
   background: #060a11e6;
 }
+.playback-notice .text-link, .playback-help .text-link { min-height: 40px }
+.playback-notice .action, .playback-help .action { min-height: 44px; padding-inline: 1.15rem; font-size: 1rem }
+.playback-notice p { margin-bottom: .4rem }
+.playback-help a { color: var(--color-gold) }
+.playback-help, .playback-details { margin-bottom: 1rem; font-size: .875rem }
+.playback-help { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem }
+.playback-details summary { color: var(--color-muted); padding-block: .5rem }
+.playback-details p { line-height: 1.6 }
 .viewer-footer h3, .arena-caption h3 { font-size: 1.85rem; letter-spacing: .03em }
 .viewer-footer p { color: var(--color-muted); margin-top: .5rem; font-size: .93rem; line-height: 1.6 }
 

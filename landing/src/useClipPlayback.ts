@@ -1,9 +1,20 @@
 import { useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { MediaItem } from './media'
 
+type Playback =
+  | { status: 'ready' | 'manual' | 'recovering' }
+  | { status: 'failed'; details: string[] }
+
+const mediaErrors: Record<number, string> = {
+  1: 'Loading stopped',
+  2: 'Network interrupted',
+  3: 'Decoding failed',
+  4: 'Source unavailable or unsupported',
+}
+
 export function useClipPlayback(item: MediaItem) {
   const video = useRef<HTMLVideoElement>(null)
-  const [status, setStatus] = useState<'ready' | 'recovering' | 'failed'>('ready')
+  const [playback, setPlayback] = useState<Playback>({ status: 'ready' })
   const [attempt, retry] = useReducer(count => count + 1, 0)
 
   useLayoutEffect(() => {
@@ -19,49 +30,61 @@ export function useClipPlayback(item: MediaItem) {
     let localURL: string | undefined
     let fetching = false
     let resumeAt = 0
+    const details: string[] = []
 
     const start = (src: string) => {
-      setStatus('ready')
+      setPlayback({ status: 'ready' })
       player.src = src
-      // Keep native controls if the browser requires a second tap. A decoder
-      // may reject play() before the media element raises its error event.
-      void player.play().catch(error => {
-        if (!signal.aborted && !player.error && error.name === 'NotSupportedError' &&
-          player.getAttribute('src') === src) recover()
+      // A rejected play() can leave a playable, paused video. Only a media
+      // error should replace the source and interrupt the native controls.
+      void player.play().catch(() => {
+        if (signal.aborted || player.error || !player.paused || player.getAttribute('src') !== src) return
+        setPlayback({ status: 'manual' })
       })
     }
 
+    const fail = (reason: string) => {
+      setPlayback({ status: 'failed', details: [...details, `Full file — ${reason}`] })
+    }
+
     const recover = async () => {
-      if (fetching) return
-      if (localURL) {
-        setStatus('failed')
-        return
-      }
+      if (fetching || !player.error) return
+      const code = player.error.code
+      const reason = `${mediaErrors[code] ?? 'Media error'} (${code})`
+      if (localURL) return fail(reason)
+      const source = player.getAttribute('src')
+      details.push(`${source === item.mobile ? '540p' : '720p'} — ${reason}`)
       if (player.currentTime > 0) resumeAt = player.currentTime
       // Prefer native streaming with the other H.264 profile. This also works
       // on devices that cannot decode an in-memory video URL.
-      if (player.getAttribute('src') === primary) {
+      if (source === primary) {
         start(alternate)
         return
       }
 
       fetching = true
-      setStatus('recovering')
+      setPlayback({ status: 'recovering' })
       try {
         // If both streams failed, bypass byte ranges with one small full GET.
         const response = await fetch(item.mobile, { signal, cache: 'reload' })
-        if (!response.ok) throw new Error(`Video request failed (${response.status})`)
+        if (signal.aborted) return
+        if (response.status !== 200) return fail(`HTTP ${response.status}`)
+        if (response.headers.get('content-type')?.startsWith('text/html')) {
+          return fail('The server returned a web page instead of a video')
+        }
         const bytes = await response.arrayBuffer()
         if (signal.aborted) return
+        if (!bytes.byteLength) return fail('Empty response')
         localURL = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
         fetching = false
         start(localURL)
       } catch {
-        if (!signal.aborted) setStatus('failed')
+        if (!signal.aborted) fail('Could not retrieve the video')
       }
     }
 
-    player.addEventListener('error', () => { if (player.error) recover() }, { signal })
+    player.addEventListener('error', recover, { signal })
+    player.addEventListener('playing', () => setPlayback({ status: 'ready' }), { signal })
     player.addEventListener('loadedmetadata', () => {
       if (resumeAt > 0) player.currentTime = resumeAt
     }, { signal })
@@ -74,5 +97,5 @@ export function useClipPlayback(item: MediaItem) {
     }
   }, [item, attempt])
 
-  return { video, status, retry }
+  return { video, playback, retry }
 }
